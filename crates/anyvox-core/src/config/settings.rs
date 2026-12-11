@@ -1,0 +1,75 @@
+//! Persisted, versioned user settings. The API key is never part of them.
+
+use crate::config::currency::CurrencyCode;
+use crate::config::languages::{LanguageCode, LanguagePair};
+use crate::config::voices::VoiceChoice;
+use crate::config::volume::Volume;
+use crate::metrics::cost::UsdMicros;
+use crate::ports::app_audio::AppId;
+use crate::ports::devices::DeviceId;
+
+/// User settings, as saved by a [`SettingsStore`](crate::ports::settings_store::SettingsStore).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Settings {
+    /// Schema version, for migrations.
+    pub version: u32,
+    /// Selected languages, unset until the user chooses.
+    pub languages: Option<LanguagePair>,
+    /// Voice of the translated speech.
+    pub voice: VoiceChoice,
+    /// Whether the outbound direction takes part in the global toggle.
+    pub outbound_enabled: bool,
+    /// Whether the inbound direction takes part in the global toggle.
+    pub inbound_enabled: bool,
+    /// Microphone; `None` follows the system default.
+    pub microphone: Option<DeviceId>,
+    /// Headphones for inbound translation; `None` follows the system default.
+    pub headphones: Option<DeviceId>,
+    /// Call application captured for the inbound direction.
+    pub call_app: Option<AppId>,
+    /// Optional monthly spending cap; `None` disables it.
+    pub monthly_cap: Option<UsdMicros>,
+    /// Currency costs are shown in; `None` follows the Windows region.
+    pub currency: Option<CurrencyCode>,
+    /// Interface language; `None` follows the Windows display language.
+    pub ui_language: Option<LanguageCode>,
+    /// Languages chosen recently, most recent first, listed first in menus.
+    pub recent_languages: Vec<LanguageCode>,
+    /// Whether the floating pill is shown while translating.
+    pub pill_visible: bool,
+    /// Speaker mode: the microphone is closed to the session while the
+    /// translation plays.
+    pub speaker_mode: bool,
+    /// Volume of the translation played to the user.
+    pub translation_volume: Volume,
+    /// Whether the user hears their own translation in the headphones.
+    pub hear_own_translation: bool,
+}
+
+impl Settings {
+    /// Current schema version.
+    pub const CURRENT_VERSION: u32 = 1;
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            version: Self::CURRENT_VERSION,
+            languages: None,
+            voice: VoiceChoice::default(),
+            outbound_enabled: true,
+            inbound_enabled: true,
+            microphone: None,
+            headphones: None,
+            call_app: None,
+            monthly_cap: None,
+            currency: None,
+            ui_language: None,
+            recent_languages: Vec::new(),
+            pill_visible: true,
+            speaker_mode: false,
+            translation_volume: Volume::default(),
+            hear_own_translation: false,
+        }
+    }
+}

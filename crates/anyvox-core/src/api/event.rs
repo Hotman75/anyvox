@@ -1,0 +1,61 @@
+//! Events emitted by the engine. A window reads the snapshot first, then
+//! applies these events.
+
+use std::time::Duration;
+
+use crate::api::levels::LevelsFrame;
+use crate::api::snapshot::OutputRoute;
+use crate::config::direction::Direction;
+use crate::config::settings::Settings;
+use crate::error::ErrorCode;
+use crate::metrics::usage::UsageSnapshot;
+use crate::session::state::SessionState;
+
+/// Change notification from the engine.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum EngineEvent {
+    /// The global translation switch changed.
+    TranslationEnabledChanged(bool),
+    /// Time since translation was switched on, emitted about once per second
+    /// while it is on (the pill's timer).
+    TranslationElapsed(Duration),
+    /// Settings changed (by a command or by the engine, such as recent languages).
+    SettingsChanged(Settings),
+    /// A direction's session state changed.
+    StateChanged {
+        /// Direction concerned.
+        direction: Direction,
+        /// New state.
+        state: SessionState,
+    },
+    /// What a direction plays out changed.
+    OutputRouteChanged {
+        /// Direction concerned.
+        direction: Direction,
+        /// New route.
+        output: OutputRoute,
+    },
+    /// An error to show; `direction` is `None` when it concerns both.
+    Error {
+        /// Direction concerned, if any.
+        direction: Option<Direction>,
+        /// What went wrong.
+        code: ErrorCode,
+    },
+    /// Devices, applications or the virtual microphone changed; re-read the snapshot.
+    DevicesChanged,
+    /// Usage and cost figures changed.
+    UsageChanged(UsageSnapshot),
+    /// An API key was stored or deleted.
+    ApiKeyPresenceChanged(bool),
+    /// A new latency measurement (speech onset to first translated sound).
+    LatencyMeasured {
+        /// Direction concerned.
+        direction: Direction,
+        /// Measured latency.
+        latency: Duration,
+    },
+    /// New audio levels (only while levels are subscribed).
+    Levels(LevelsFrame),
+}

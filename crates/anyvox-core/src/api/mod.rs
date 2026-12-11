@@ -1,0 +1,7 @@
+//! Engine interface used by the desktop shell and the console: commands in,
+//! events and snapshots out. Errors are codes, never text.
+
+pub mod command;
+pub mod event;
+pub mod levels;
+pub mod snapshot;

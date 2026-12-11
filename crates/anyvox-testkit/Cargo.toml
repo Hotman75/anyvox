@@ -9,6 +9,8 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyvox-core = { path = "../anyvox-core" }
+hound = "=3.5.1"
 
 [lints]
 workspace = true

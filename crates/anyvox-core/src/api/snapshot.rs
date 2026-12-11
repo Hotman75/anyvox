@@ -1,0 +1,134 @@
+//! Complete engine state: the single source of truth for any window.
+
+use std::time::Duration;
+
+use crate::config::direction::Direction;
+use crate::config::settings::Settings;
+use crate::error::ErrorCode;
+use crate::metrics::usage::UsageSnapshot;
+use crate::ports::app_audio::AppAudioInfo;
+use crate::ports::devices::DeviceInfo;
+use crate::ports::virtual_mic::VirtualMicStatus;
+use crate::session::state::SessionState;
+
+/// What a direction currently plays out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum OutputRoute {
+    /// The translation.
+    Translation,
+    /// Silence (for example the first seconds of a connection).
+    Silence,
+    /// The original voice. Inbound, Anyvox plays nothing: the call
+    /// application already plays the original.
+    #[default]
+    Original,
+}
+
+/// State of one direction. Whether it takes part in the global switch is in
+/// [`Settings`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DirectionSnapshot {
+    /// Session state.
+    pub state: SessionState,
+    /// What the direction plays out.
+    pub output: OutputRoute,
+    /// Last error, cleared when the direction recovers.
+    pub last_error: Option<ErrorCode>,
+    /// Most recent latency measurement.
+    pub last_latency: Option<Duration>,
+    /// Median of recent latency measurements.
+    pub median_latency: Option<Duration>,
+    /// Translated audio waiting to be played (shown when large).
+    pub playback_backlog: Duration,
+}
+
+/// Available devices and applications. Selections are in [`Settings`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DevicesSnapshot {
+    /// Recording endpoints.
+    pub capture: Vec<DeviceInfo>,
+    /// Playback endpoints.
+    pub render: Vec<DeviceInfo>,
+    /// Applications currently producing audio.
+    pub apps: Vec<AppAudioInfo>,
+    /// Whether per-application capture is supported.
+    pub app_capture_supported: bool,
+    /// Virtual microphone status.
+    pub virtual_mic: VirtualMicStatus,
+}
+
+impl Default for DevicesSnapshot {
+    fn default() -> Self {
+        Self {
+            capture: Vec::new(),
+            render: Vec::new(),
+            apps: Vec::new(),
+            app_capture_supported: false,
+            virtual_mic: VirtualMicStatus::Missing,
+        }
+    }
+}
+
+/// Everything a window needs to render, without the API key itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EngineSnapshot {
+    /// Global translation switch.
+    pub translation_enabled: bool,
+    /// Time since translation was last switched on (zero when off); drives
+    /// the pill's timer.
+    pub translation_elapsed: Duration,
+    /// Outbound direction.
+    pub outbound: DirectionSnapshot,
+    /// Inbound direction.
+    pub inbound: DirectionSnapshot,
+    /// Current settings (languages, voice, selections, preferences).
+    pub settings: Settings,
+    /// Available devices and applications.
+    pub devices: DevicesSnapshot,
+    /// Usage and cost.
+    pub usage: UsageSnapshot,
+    /// Whether an API key is stored.
+    pub api_key_present: bool,
+}
+
+impl EngineSnapshot {
+    /// State of `direction`.
+    pub fn direction(&self, direction: Direction) -> &DirectionSnapshot {
+        match direction {
+            Direction::Outbound => &self.outbound,
+            Direction::Inbound => &self.inbound,
+        }
+    }
+
+    /// Mutable state of `direction`.
+    pub fn direction_mut(&mut self, direction: Direction) -> &mut DirectionSnapshot {
+        match direction {
+            Direction::Outbound => &mut self.outbound,
+            Direction::Inbound => &mut self.inbound,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_is_off_without_key() {
+        let snapshot = EngineSnapshot::default();
+        assert!(!snapshot.translation_enabled);
+        assert!(!snapshot.api_key_present);
+        assert_eq!(snapshot.translation_elapsed, Duration::ZERO);
+        for direction in Direction::ALL {
+            assert_eq!(snapshot.direction(direction).state, SessionState::Off);
+        }
+    }
+
+    #[test]
+    fn direction_mut_targets_the_right_side() {
+        let mut snapshot = EngineSnapshot::default();
+        snapshot.direction_mut(Direction::Inbound).output = OutputRoute::Translation;
+        assert_eq!(snapshot.inbound.output, OutputRoute::Translation);
+        assert_eq!(snapshot.outbound.output, OutputRoute::Original);
+    }
+}

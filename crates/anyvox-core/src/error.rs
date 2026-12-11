@@ -1,0 +1,130 @@
+//! Error codes emitted by the core and its ports.
+//!
+//! The core never produces user-facing text: the interface maps each code to a
+//! translated message through [`ErrorCode::as_str`]. Adapters keep any raw
+//! detail (server reasons, OS errors) to themselves and never put keys, audio
+//! or translated text in it.
+
+use std::fmt;
+
+/// Stable, language-neutral error identifier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ErrorCode {
+    /// No API key is stored.
+    ApiKeyMissing,
+    /// The service rejected the API key.
+    ApiKeyRejected,
+    /// The service reported an exhausted quota.
+    QuotaExceeded,
+    /// The local monthly spending cap is reached.
+    BudgetReached,
+    /// The service rejected the session configuration.
+    ConfigurationRejected,
+    /// The selected voice is not in the list of known voices.
+    VoiceUnknown,
+    /// Network failure or unreachable service.
+    Network,
+    /// Unexpected or malformed message from the service.
+    Protocol,
+    /// The requested audio device does not exist.
+    DeviceNotFound,
+    /// An audio device in use disappeared.
+    DeviceLost,
+    /// An audio device exists but cannot be opened.
+    DeviceUnavailable,
+    /// Per-application audio capture is not supported on this system.
+    AppCaptureUnsupported,
+    /// The selected application is not producing audio or no longer exists.
+    AppNotFound,
+    /// No virtual microphone (virtual cable) is installed.
+    VirtualMicMissing,
+    /// The virtual microphone is the system default recording device.
+    VirtualMicIsDefault,
+    /// The system credential store is not usable.
+    SecretStoreUnavailable,
+    /// Settings could not be read or written.
+    SettingsUnavailable,
+    /// Invariant violation inside Anyvox.
+    Internal,
+}
+
+impl ErrorCode {
+    /// Every code, in declaration order.
+    pub const ALL: [ErrorCode; 18] = [
+        Self::ApiKeyMissing,
+        Self::ApiKeyRejected,
+        Self::QuotaExceeded,
+        Self::BudgetReached,
+        Self::ConfigurationRejected,
+        Self::VoiceUnknown,
+        Self::Network,
+        Self::Protocol,
+        Self::DeviceNotFound,
+        Self::DeviceLost,
+        Self::DeviceUnavailable,
+        Self::AppCaptureUnsupported,
+        Self::AppNotFound,
+        Self::VirtualMicMissing,
+        Self::VirtualMicIsDefault,
+        Self::SecretStoreUnavailable,
+        Self::SettingsUnavailable,
+        Self::Internal,
+    ];
+
+    /// Stable identifier used as a translation key by the interface.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ApiKeyMissing => "api_key_missing",
+            Self::ApiKeyRejected => "api_key_rejected",
+            Self::QuotaExceeded => "quota_exceeded",
+            Self::BudgetReached => "budget_reached",
+            Self::ConfigurationRejected => "configuration_rejected",
+            Self::VoiceUnknown => "voice_unknown",
+            Self::Network => "network",
+            Self::Protocol => "protocol",
+            Self::DeviceNotFound => "device_not_found",
+            Self::DeviceLost => "device_lost",
+            Self::DeviceUnavailable => "device_unavailable",
+            Self::AppCaptureUnsupported => "app_capture_unsupported",
+            Self::AppNotFound => "app_not_found",
+            Self::VirtualMicMissing => "virtual_mic_missing",
+            Self::VirtualMicIsDefault => "virtual_mic_is_default",
+            Self::SecretStoreUnavailable => "secret_store_unavailable",
+            Self::SettingsUnavailable => "settings_unavailable",
+            Self::Internal => "internal",
+        }
+    }
+}
+
+impl fmt::Display for ErrorCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl std::error::Error for ErrorCode {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn identifiers_are_unique() {
+        let ids: HashSet<_> = ErrorCode::ALL.iter().map(|c| c.as_str()).collect();
+        assert_eq!(ids.len(), ErrorCode::ALL.len());
+    }
+
+    #[test]
+    fn identifiers_are_snake_case_ascii() {
+        for code in ErrorCode::ALL {
+            assert!(
+                code.as_str()
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c == '_'),
+                "{code}"
+            );
+        }
+    }
+}
