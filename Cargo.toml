@@ -1,0 +1,34 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/anyvox-core",
+    "crates/anyvox-audio-win",
+    "crates/anyvox-gemini",
+    "crates/anyvox-store",
+    "crates/anyvox-fake-gemini",
+    "crates/anyvox-testkit",
+    "crates/anyvox-cli",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/Hotman75/anyvox"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

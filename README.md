@@ -88,6 +88,33 @@ with the first release, in English and in French.
 
 Rust for the audio core, [Tauri](https://tauri.app) for the desktop shell.
 
+## Development
+
+Requirements: Windows, [rustup](https://rustup.rs) and the Visual Studio C++ build tools. The
+Rust version is pinned in `rust-toolchain.toml` and installed by rustup on first use; dependency
+versions are locked in `Cargo.lock`.
+
+```sh
+cargo build --workspace --locked
+cargo test --workspace --locked
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+```
+
+Secret scan: CI runs [gitleaks](https://github.com/gitleaks/gitleaks) on every push. To also scan
+staged changes locally before each commit, install gitleaks and run
+`git config core.hooksPath scripts/hooks`.
+
+| Crate | Role |
+|---|---|
+| `anyvox-core` | Audio processing, pipeline, session state machine, metrics, engine. No dependency on other Anyvox crates. |
+| `anyvox-audio-win` | Windows audio: capture, playback, per-application capture, devices, virtual microphone. |
+| `anyvox-gemini` | Gemini Live Translate WebSocket client. |
+| `anyvox-store` | Settings, API key in the Windows Credential Manager, usage totals. |
+| `anyvox-fake-gemini` | Local server replaying recorded scenarios, for tests at no cost. |
+| `anyvox-testkit` | Test doubles and audio helpers. |
+| `anyvox-cli` | Headless engine and test tools. |
+
 ## License
 
 [MIT](LICENSE)
