@@ -57,8 +57,12 @@ The Gemini API has a free tier that works with the same model. Before relying on
 limits:
 
 - Capacity is not guaranteed and is rate limited.
-- Audio sent on the free tier may be reviewed by humans and used to improve Google products. Do
-  not use it for confidential calls.
+- Data use depends on where you are. According to Google's terms, in the European Economic Area,
+  Switzerland and the United Kingdom the paid-service data terms apply to all services, including
+  unpaid quota, so your data is not used to train Google's models. Elsewhere, the free tier lets
+  Google use your data to improve its products. Check the
+  [Gemini API terms](https://aistudio.google.com/docs/terms) for your situation, and do not use
+  the free tier for confidential calls.
 - Google's terms restrict which services may be offered to users in the European Economic Area,
   Switzerland and the United Kingdom. Read the
   [Gemini API terms](https://aistudio.google.com/docs/terms) for your situation; the paid tier is
