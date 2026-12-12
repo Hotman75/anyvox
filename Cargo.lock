@@ -15,6 +15,14 @@ dependencies = [
 [[package]]
 name = "anyvox-cli"
 version = "0.0.0"
+dependencies = [
+ "anyvox-audio-win",
+ "anyvox-core",
+ "anyvox-fake-gemini",
+ "anyvox-gemini",
+ "anyvox-testkit",
+ "tokio",
+]
 
 [[package]]
 name = "anyvox-core"

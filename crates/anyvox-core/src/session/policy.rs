@@ -38,8 +38,13 @@ pub struct Policy {
     /// deadline of the session it replaces, pause or not.
     pub switch_margin: Duration,
     /// The replaced session is closed once its translated output has had no
-    /// sound for this long after the switch.
+    /// sound for this long after the switch, provided the replacement has
+    /// already produced sound (otherwise see `drain_wait`).
     pub drain_quiet: Duration,
+    /// Until the replacement has produced sound, the replaced session is
+    /// kept this long after its last sound: its last sentence may come well
+    /// after the switch, and nothing waits to be played meanwhile.
+    pub drain_wait: Duration,
     /// The replaced session is closed at the latest this long after the switch.
     pub drain_max: Duration,
     /// Translated audio of the replacement session held while the replaced
@@ -73,6 +78,7 @@ impl Default for Policy {
             switch_pause: Duration::from_millis(300),
             switch_margin: Duration::from_secs(10),
             drain_quiet: Duration::from_millis(300),
+            drain_wait: Duration::from_secs(3),
             drain_max: Duration::from_secs(10),
             pending_output_max: Duration::from_secs(30),
             audible_floor: 32,

@@ -129,13 +129,26 @@ impl Uplink {
         }
     }
 
-    /// Processes one captured block.
+    /// Processes one captured block: [`Uplink::analyze`] then
+    /// [`Uplink::send`] on the same route.
     pub fn process(
         &mut self,
         block: &AudioBlock,
         route: UplinkRoute,
         tx: Option<&mut dyn SessionTx>,
     ) -> UplinkReport {
+        let mut report = self.analyze(block);
+        self.send(route, tx, &mut report);
+        report
+    }
+
+    /// First half of a block: speech detection, resampling, speech gate,
+    /// pre-roll and chunking. Nothing is sent or dropped yet, so the caller
+    /// can tell the session state machine about a speech change and get
+    /// the route for this very block before calling [`Uplink::send`]:
+    /// the pre-roll queued on speech onset is then not discarded by a route
+    /// computed before the onset.
+    pub fn analyze(&mut self, block: &AudioBlock) -> UplinkReport {
         let mut report = UplinkReport::default();
         let voiced = self.detector.detect(block);
 
@@ -173,7 +186,19 @@ impl Uplink {
         } else {
             self.pre_roll.push(pcm);
         }
+        report
+    }
 
+    /// Second half of a block: sends held chunks on `route`, within the
+    /// burst allowance, or drops them on [`UplinkRoute::Discard`]. Adds
+    /// what was sent to `report`. Call once per block, after
+    /// [`Uplink::analyze`].
+    pub fn send(
+        &mut self,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+        report: &mut UplinkReport,
+    ) {
         self.credit = (self.credit + self.credit_per_block).min(self.credit_max);
         match (route, tx) {
             (UplinkRoute::Discard, _) => {
@@ -182,10 +207,9 @@ impl Uplink {
                     self.chunker.clear();
                 }
             }
-            (UplinkRoute::Send, Some(tx)) => self.drain(tx, &mut report),
+            (UplinkRoute::Send, Some(tx)) => self.drain(tx, report),
             _ => {}
         }
-        report
     }
 
     /// Sends held chunks within the burst allowance.
@@ -226,6 +250,12 @@ impl Uplink {
     /// Chunks dropped so far because the send queue was full.
     pub fn dropped_chunks(&self) -> u64 {
         self.queue.dropped()
+    }
+
+    /// How long before the block reporting [`SpeechChange::Started`] the
+    /// speech is estimated to have begun (see [`VoiceDetector::onset_delay`]).
+    pub fn onset_delay(&self) -> Duration {
+        self.detector.onset_delay()
     }
 
     /// Delay added by the resampler, in 48 kHz samples.

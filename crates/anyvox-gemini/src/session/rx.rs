@@ -28,6 +28,10 @@ impl SessionRx for GeminiSessionRx {
     fn set_notify(&mut self, notify: Notify) {
         self.shared.set_notify(notify);
     }
+
+    fn dropped_audio(&self) -> u64 {
+        self.shared.dropped_audio()
+    }
 }
 
 impl Drop for GeminiSessionRx {
@@ -45,5 +49,16 @@ mod tests {
         let shared = Arc::new(Shared::new(1));
         drop(GeminiSessionRx::new(Arc::clone(&shared)));
         assert!(shared.close_requested());
+    }
+
+    #[test]
+    fn reports_dropped_audio_of_the_shared_queue() {
+        let shared = Arc::new(Shared::new(1));
+        let rx = GeminiSessionRx::new(Arc::clone(&shared));
+        shared.set_ready();
+        for _ in 0..3 {
+            shared.emit(SessionEvent::Audio(vec![1]));
+        }
+        assert_eq!(rx.dropped_audio(), 2);
     }
 }

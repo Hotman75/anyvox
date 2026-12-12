@@ -1,0 +1,71 @@
+//! What the [`Engine`] publishes after each command and tick: the direction
+//! snapshot, usage (at most once a second while audio is sent), the elapsed
+//! translation time and the level meters (30 Hz at most, when subscribed).
+
+use std::time::Duration;
+
+use crate::api::event::EngineEvent;
+use crate::api::levels::LevelsFrame;
+use crate::engine::engine::Engine;
+use crate::ports::clock::Timestamp;
+
+/// Shortest time between two level events (30 Hz at most).
+const LEVELS_INTERVAL: Duration = Duration::from_millis(33);
+
+/// Shortest time between two usage events caused by audio sent.
+const USAGE_INTERVAL: Duration = Duration::from_secs(1);
+
+impl Engine {
+    /// Copies what changed into the snapshot and emits periodic events.
+    pub(super) fn publish(&mut self, now: Timestamp) {
+        self.publish_elapsed(now);
+        let state = self.outbound.state_mut();
+        if state.take_changed() {
+            self.snapshot.outbound = state.snapshot().clone();
+            self.changed = true;
+        }
+        self.usage_pending |= state.take_usage_changed();
+        let usage_due = self
+            .last_usage
+            .is_none_or(|at| now.saturating_duration_since(at) >= USAGE_INTERVAL);
+        if self.usage_pending && usage_due {
+            self.usage_pending = false;
+            self.last_usage = Some(now);
+            self.snapshot.usage.session = self.outbound.state().usage();
+            self.changed = true;
+            self.events
+                .push_back(EngineEvent::UsageChanged(self.snapshot.usage));
+        }
+        self.publish_levels(now);
+    }
+
+    fn publish_elapsed(&mut self, now: Timestamp) {
+        let elapsed = Duration::from_secs(self.toggle.elapsed(now).as_secs());
+        if elapsed == self.snapshot.translation_elapsed {
+            return;
+        }
+        self.snapshot.translation_elapsed = elapsed;
+        self.changed = true;
+        if self.toggle.is_on() {
+            self.events
+                .push_back(EngineEvent::TranslationElapsed(elapsed));
+        }
+    }
+
+    fn publish_levels(&mut self, now: Timestamp) {
+        let due = self
+            .last_levels
+            .is_none_or(|at| now.saturating_duration_since(at) >= LEVELS_INTERVAL);
+        if !due {
+            return;
+        }
+        self.last_levels = Some(now);
+        let outbound = self.outbound.state_mut().take_peaks();
+        if self.levels_subscribed {
+            self.events.push_back(EngineEvent::Levels(LevelsFrame {
+                outbound,
+                ..LevelsFrame::default()
+            }));
+        }
+    }
+}

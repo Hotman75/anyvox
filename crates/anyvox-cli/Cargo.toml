@@ -9,6 +9,14 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyvox-audio-win = { path = "../anyvox-audio-win" }
+anyvox-core = { path = "../anyvox-core" }
+# The CLI only ever talks to the local fake server.
+anyvox-fake-gemini = { path = "../anyvox-fake-gemini" }
+anyvox-gemini = { path = "../anyvox-gemini" }
+# WAV files and in-memory stores (the CLI never touches the system vault).
+anyvox-testkit = { path = "../anyvox-testkit" }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 
 [lints]
 workspace = true

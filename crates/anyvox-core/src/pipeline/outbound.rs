@@ -105,19 +105,41 @@ impl Outbound {
         tx: Option<&mut dyn SessionTx>,
         out: &mut AudioBlock,
     ) -> OutboundReport {
+        let mut report = self.detect(mic);
+        self.finish(&mut report, route, tx, out);
+        report
+    }
+
+    /// First half of a block: effects and speech detection (see
+    /// [`Uplink::analyze`]). The report carries the input level and any
+    /// speech change; call [`Outbound::finish`] next with the route
+    /// decided after that change.
+    pub fn detect(&mut self, mic: &AudioBlock) -> OutboundReport {
         let input = Level::measure(mic.samples());
         self.processed = *mic;
         self.effects.process(&mut self.processed);
-        let uplink = self.uplink.process(&self.processed, route, tx);
-        let translation_samples = self.downlink.pull(&mut self.translation);
+        OutboundReport {
+            uplink: self.uplink.analyze(&self.processed),
+            input,
+            ..OutboundReport::default()
+        }
+    }
+
+    /// Second half of a block: sends on `route`, then mixes the
+    /// translation and writes the block to play into `out`. Completes the
+    /// report returned by [`Outbound::detect`].
+    pub fn finish(
+        &mut self,
+        report: &mut OutboundReport,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+        out: &mut AudioBlock,
+    ) {
+        self.uplink.send(route, tx, &mut report.uplink);
+        report.translation_samples = self.downlink.pull(&mut self.translation);
         self.router.mix(&self.processed, &self.translation, out);
         self.post_effects.process(out);
-        OutboundReport {
-            uplink,
-            input,
-            output: Level::measure(out.samples()),
-            translation_samples,
-        }
+        report.output = Level::measure(out.samples());
     }
 
     /// Queues translated audio (PCM16 at 24 kHz); returns whether it

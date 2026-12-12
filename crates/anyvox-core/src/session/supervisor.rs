@@ -24,64 +24,23 @@ use std::sync::Arc;
 
 use crate::api::snapshot::OutputRoute;
 use crate::audio::format::{DOWNLINK_SAMPLE_RATE, samples_in};
-use crate::error::ErrorCode;
 use crate::metrics::usage::TokenUsage;
 use crate::ports::clock::Clock;
 use crate::ports::notify::Notify;
-use crate::ports::translation::{
-    SendError, SessionConfig, SessionEvent, SessionPair, SessionTx, TranslationConnector,
-};
-use crate::session::action::{Action, SendRoute};
-use crate::session::close_reason::CloseReason;
+use crate::ports::translation::{SessionConfig, SessionEvent, SessionTx, TranslationConnector};
+use crate::session::action::SendRoute;
 use crate::session::event::MachineEvent;
 use crate::session::gate::{RenewalGate, RenewalSlot};
 use crate::session::id::SessionId;
 use crate::session::machine::Machine;
+use crate::session::open_session::OpenSession;
 use crate::session::playback::{Playback, is_audible};
 use crate::session::policy::Policy;
 use crate::session::state::{BlockCause, SessionState};
 
-/// Something the engine has to pass on (interface, playback, usage).
-#[derive(Clone, PartialEq, Eq)]
-pub enum SupervisorOutput {
-    /// The direction's state changed.
-    StateChanged(SessionState),
-    /// What the direction plays out changed.
-    OutputChanged(OutputRoute),
-    /// An error to show.
-    Error(ErrorCode),
-    /// Translated audio to play, PCM16 mono at 24 kHz, in playing order.
-    Translated(Vec<i16>),
-    /// Tokens reported since the previous usage output.
-    Usage(TokenUsage),
-}
+mod execute;
 
-impl fmt::Debug for SupervisorOutput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::StateChanged(state) => f.debug_tuple("StateChanged").field(state).finish(),
-            Self::OutputChanged(route) => f.debug_tuple("OutputChanged").field(route).finish(),
-            Self::Error(code) => f.debug_tuple("Error").field(code).finish(),
-            Self::Translated(samples) => f
-                .debug_struct("Translated")
-                .field("samples", &samples.len())
-                .finish(),
-            Self::Usage(usage) => f.debug_tuple("Usage").field(usage).finish(),
-        }
-    }
-}
-
-/// An open session and the usage it last reported.
-struct OpenSession {
-    id: SessionId,
-    pair: SessionPair,
-    usage: TokenUsage,
-    /// Asked to close; kept until its end is reported.
-    closing: bool,
-    /// The end of the audio stream was refused by a full queue: retried on
-    /// every poll until taken.
-    end_pending: bool,
-}
+pub use crate::session::supervisor_output::SupervisorOutput;
 
 /// Use of the shared renewal slot.
 enum SlotUse {
@@ -106,6 +65,8 @@ pub struct Supervisor {
     playback: Playback,
     outputs: VecDeque<SupervisorOutput>,
     state: SessionState,
+    /// Translated blocks dropped by adapters, sessions gone included.
+    dropped_received: u64,
 }
 
 impl Supervisor {
@@ -132,6 +93,7 @@ impl Supervisor {
             playback: Playback::new(pending_max, policy.audible_floor),
             outputs: VecDeque::new(),
             state: SessionState::Off,
+            dropped_received: 0,
         }
     }
 
@@ -174,6 +136,12 @@ impl Supervisor {
         self.run(MachineEvent::Unblock);
     }
 
+    /// Cause of the block kept until [`Supervisor::unblock`], even while
+    /// translation is off.
+    pub fn block_cause(&self) -> Option<BlockCause> {
+        self.machine.block_cause()
+    }
+
     /// The uplink's send queue is empty while sending: every chunk held
     /// while the session opened has been handed to it.
     pub fn held_audio_sent(&mut self) {
@@ -188,8 +156,16 @@ impl Supervisor {
             self.slot = SlotUse::Held { _slot: slot };
             self.run(MachineEvent::RenewalSlotGranted);
         }
-        for session in self.sessions.iter_mut().filter(|s| s.end_pending) {
-            session.end_pending = session.pair.tx.end_audio_stream() == Err(SendError::Full);
+        // A session being closed is not sent its end: closing ends it.
+        for session in self
+            .sessions
+            .iter_mut()
+            .filter(|s| s.end_pending && !s.closing)
+        {
+            session.end_stream();
+        }
+        for session in &mut self.sessions {
+            self.dropped_received += session.take_dropped();
         }
         let ids: Vec<SessionId> = self.sessions.iter().map(|s| s.id).collect();
         for id in ids {
@@ -245,36 +221,42 @@ impl Supervisor {
         self.sessions.iter().filter(|s| s.closing).count()
     }
 
+    /// Translated audio blocks lost before reaching playback so far: dropped
+    /// by a session adapter whose receive queue was full, or by the renewal
+    /// when the replacement's kept audio grew too large.
+    pub fn dropped_translation(&self) -> u64 {
+        self.dropped_received + self.playback.dropped()
+    }
+
     fn on_session_event(&mut self, id: SessionId, event: SessionEvent) {
         match event {
             SessionEvent::Ready => self.run(MachineEvent::SessionReady(id)),
             SessionEvent::Audio(samples) => {
-                if is_audible(&samples, self.machine.policy().audible_floor) {
-                    self.run(MachineEvent::AudibleOutput(id));
-                }
+                // Accepted first: the machine may let this session go on
+                // hearing it (end of a drain), and its sound must not be
+                // dropped as coming from a session no longer played.
+                let audible = is_audible(&samples, self.machine.policy().audible_floor);
                 if let Some(samples) = self.playback.accept(id, samples) {
                     self.outputs
                         .push_back(SupervisorOutput::Translated(samples));
+                }
+                if audible {
+                    self.run(MachineEvent::AudibleOutput(id));
                 }
             }
             SessionEvent::GoAway { time_left } => self.run(MachineEvent::GoAway(id, time_left)),
             SessionEvent::Usage(totals) => {
                 if let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) {
-                    let delta = TokenUsage {
-                        input_tokens: totals
-                            .input_tokens
-                            .saturating_sub(session.usage.input_tokens),
-                        output_tokens: totals
-                            .output_tokens
-                            .saturating_sub(session.usage.output_tokens),
-                    };
-                    session.usage = totals;
+                    let delta = session.usage_delta(totals);
                     if delta != TokenUsage::default() {
                         self.outputs.push_back(SupervisorOutput::Usage(delta));
                     }
                 }
             }
             SessionEvent::Closed(reason) => {
+                if let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) {
+                    self.dropped_received += session.take_dropped();
+                }
                 self.sessions.retain(|s| s.id != id);
                 self.run(MachineEvent::SessionClosed(id, reason));
             }
@@ -304,60 +286,8 @@ impl Supervisor {
         }
     }
 
-    fn execute(&mut self, action: Action) -> Option<MachineEvent> {
-        match action {
-            Action::Open(id) => {
-                let mut pair = self.connector.open(&self.config);
-                pair.rx.set_notify(self.notify.clone());
-                self.sessions.push(OpenSession {
-                    id,
-                    pair,
-                    usage: TokenUsage::default(),
-                    closing: false,
-                    end_pending: false,
-                });
-            }
-            Action::Close(id) => match self.session_mut(id) {
-                Some(session) => {
-                    session.closing = true;
-                    session.pair.tx.close();
-                }
-                // Already gone: its closure is confirmed at once.
-                None => return Some(MachineEvent::SessionClosed(id, CloseReason::Local)),
-            },
-            Action::EndAudioStream(id) => {
-                if let Some(session) = self.session_mut(id) {
-                    // A full queue keeps the end for later; any other refusal
-                    // means the session is already gone.
-                    session.end_pending =
-                        session.pair.tx.end_audio_stream() == Err(SendError::Full);
-                }
-            }
-            Action::Route(_) => {}
-            Action::Play(route) => {
-                for samples in self.playback.set_route(route) {
-                    self.outputs
-                        .push_back(SupervisorOutput::Translated(samples));
-                }
-            }
-            Action::Output(route) => self
-                .outputs
-                .push_back(SupervisorOutput::OutputChanged(route)),
-            Action::ReportError(code) => self.outputs.push_back(SupervisorOutput::Error(code)),
-            Action::RequestRenewalSlot => match self.gate.try_acquire() {
-                Some(slot) => {
-                    self.slot = SlotUse::Held { _slot: slot };
-                    return Some(MachineEvent::RenewalSlotGranted);
-                }
-                None => self.slot = SlotUse::Waiting,
-            },
-            Action::ReleaseRenewalSlot => self.slot = SlotUse::None,
-        }
-        None
-    }
-
     /// The session `id`, unless it is closing.
-    fn session_mut(&mut self, id: SessionId) -> Option<&mut OpenSession> {
+    pub(super) fn session_mut(&mut self, id: SessionId) -> Option<&mut OpenSession> {
         self.sessions.iter_mut().find(|s| s.id == id && !s.closing)
     }
 }

@@ -9,6 +9,8 @@
 pub mod energy;
 pub mod preroll;
 
+use std::time::Duration;
+
 use crate::audio::block::AudioBlock;
 
 /// Decides, block by block, whether someone is speaking.
@@ -21,6 +23,13 @@ pub trait VoiceDetector: Send {
 
     /// Forgets everything learnt (noise floor included), as if freshly built.
     fn reset(&mut self);
+
+    /// How long before the start of the block that reports speech the
+    /// speech is estimated to have begun (detectors that confirm speech
+    /// over several blocks report it late). Zero by default.
+    fn onset_delay(&self) -> Duration {
+        Duration::ZERO
+    }
 }
 
 /// Change in speech activity reported by the uplink.

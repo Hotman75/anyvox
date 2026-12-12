@@ -353,6 +353,8 @@ impl Sim {
         self.clock
             .set(Timestamp::from_origin(Duration::from_millis(self.now)));
         for (i, dir) in self.dirs.iter_mut().enumerate() {
+            // Same order as the engine: the speech change reaches the
+            // supervisor before the route is read and audio is sent.
             dir.speak(script(i, self.now));
             dir.send();
         }

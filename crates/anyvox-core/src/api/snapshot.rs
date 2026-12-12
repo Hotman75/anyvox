@@ -40,6 +40,16 @@ pub struct DirectionSnapshot {
     pub median_latency: Option<Duration>,
     /// Translated audio waiting to be played (shown when large).
     pub playback_backlog: Duration,
+    /// Translated audio blocks lost before playback so far (receive queue
+    /// or renewal buffer full); non-zero means the translation had holes.
+    pub dropped_translation: u64,
+    /// Captured audio chunks dropped before reaching the service so far (the
+    /// send queue was full); non-zero means the service missed some speech.
+    pub dropped_outgoing: u64,
+    /// Blocks in which the session refused audio so far (its queue was full,
+    /// it was not ready or it was closed); the refused chunks stay queued
+    /// and are sent again.
+    pub send_errors: u64,
 }
 
 /// Available devices and applications. Selections are in [`Settings`].

@@ -22,3 +22,9 @@ impl<T> Clone for Shared<T> {
         Self(Arc::clone(&self.0))
     }
 }
+
+impl<T: Default> Default for Shared<T> {
+    fn default() -> Self {
+        Self::new(T::default())
+    }
+}

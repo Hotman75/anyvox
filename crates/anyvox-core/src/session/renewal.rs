@@ -89,6 +89,8 @@ pub(crate) struct Drain {
     pub session: SessionId,
     pub switched_at: Timestamp,
     pub last_audible: Option<Timestamp>,
+    /// The replacement B has produced sound, now waiting behind A's.
+    pub successor_heard: bool,
 }
 
 impl Drain {
@@ -98,6 +100,7 @@ impl Drain {
             session,
             switched_at: now,
             last_audible: None,
+            successor_heard: false,
         }
     }
 
@@ -106,13 +109,25 @@ impl Drain {
         self.last_audible = Some(now);
     }
 
+    /// B produced translated audio with sound.
+    pub fn successor_heard(&mut self) {
+        self.successor_heard = true;
+    }
+
     /// Whether A has finished: quiet for long enough since the switch, or
-    /// drained for the longest allowed time.
+    /// drained for the longest allowed time. Quiet means `drain_quiet` once
+    /// B has sound waiting, `drain_wait` before: A's last sentence may come
+    /// late, and holding A open then delays nothing.
     pub fn done(&self, policy: &Policy, now: Timestamp) -> bool {
         let quiet_since = self
             .last_audible
             .map_or(self.switched_at, |heard| heard.max(self.switched_at));
-        now >= quiet_since + policy.drain_quiet || now >= self.switched_at + policy.drain_max
+        let quiet = if self.successor_heard {
+            policy.drain_quiet
+        } else {
+            policy.drain_wait.max(policy.drain_quiet)
+        };
+        now >= quiet_since + quiet || now >= self.switched_at + policy.drain_max
     }
 }
 
@@ -185,6 +200,7 @@ mod tests {
         let policy = Policy::default();
         let id = crate::session::id::SessionIds::default().next_id();
         let mut drain = Drain::new(id, at(1_000));
+        drain.successor_heard();
         assert!(!drain.done(&policy, at(1_299)));
         assert!(drain.done(&policy, at(1_300)));
         drain.heard(at(1_200));
@@ -194,5 +210,21 @@ mod tests {
             drain.heard(at(ms));
         }
         assert!(drain.done(&policy, at(11_000)));
+    }
+
+    #[test]
+    fn drain_waits_longer_until_the_successor_has_sound() {
+        let policy = Policy::default();
+        let id = crate::session::id::SessionIds::default().next_id();
+        let mut drain = Drain::new(id, at(1_000));
+        drain.heard(at(1_100));
+        assert!(!drain.done(&policy, at(1_400)));
+        assert!(!drain.done(&policy, at(4_099)));
+        assert!(drain.done(&policy, at(4_100)));
+        // A's last sentence, late; then B speaks: 300 ms of quiet suffice.
+        drain.heard(at(3_000));
+        drain.successor_heard();
+        assert!(!drain.done(&policy, at(3_299)));
+        assert!(drain.done(&policy, at(3_300)));
     }
 }

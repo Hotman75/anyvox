@@ -582,6 +582,8 @@ fn renewal_by_age_switches_on_a_pause() {
     assert_eq!(rig.state(), SessionState::Streaming);
 
     rig.at(pause + 400, MachineEvent::AudibleOutput(s(1)));
+    // B has sound waiting: 300 ms of quiet from A end the drain.
+    rig.at(pause + 450, MachineEvent::AudibleOutput(s(2)));
     assert!(rig.tick_to(pause + 600).is_empty());
     let actions = rig.tick_to(pause + 700);
     assert_eq!(
@@ -649,6 +651,7 @@ fn configuration_change_during_a_drain_waits_for_it() {
     rig.config_changed();
     rig.send(MachineEvent::RenewalSlotGranted);
     rig.at(500, MachineEvent::SessionReady(s(2)));
+    rig.at(520, MachineEvent::AudibleOutput(s(2)));
     let actions = rig.at(550, MachineEvent::ConfigChanged);
     assert!(actions.is_empty(), "{actions:?}");
     let actions = rig.tick_to(800);

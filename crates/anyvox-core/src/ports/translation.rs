@@ -95,6 +95,13 @@ pub trait SessionRx: Send {
 
     /// Registers the callback invoked when an event becomes pending.
     fn set_notify(&mut self, notify: Notify);
+
+    /// Translated audio blocks the adapter dropped so far because its
+    /// receive queue was full (a running total for this session). Adapters
+    /// that never drop keep the default.
+    fn dropped_audio(&self) -> u64 {
+        0
+    }
 }
 
 /// Both halves of a newly opened session.

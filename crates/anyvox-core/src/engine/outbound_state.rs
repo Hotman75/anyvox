@@ -1,0 +1,216 @@
+//! What the outbound direction publishes: its snapshot, session usage and
+//! meter peaks, and the supervisor outputs that change them.
+
+use std::time::Duration;
+
+use crate::api::event::EngineEvent;
+use crate::api::levels::DirectionLevels;
+use crate::api::snapshot::DirectionSnapshot;
+use crate::audio::format::UPLINK_CHUNK_DURATION;
+use crate::config::direction::Direction;
+use crate::engine::direction::Events;
+use crate::error::ErrorCode;
+use crate::metrics::usage::UsageTotals;
+use crate::pipeline::outbound::Outbound;
+use crate::session::state::SessionState;
+use crate::session::supervisor::{Supervisor, SupervisorOutput};
+
+/// Step the published playback backlog is rounded down to, so the snapshot
+/// does not change on every block.
+const BACKLOG_STEP: Duration = Duration::from_millis(10);
+
+/// Published state of the outbound direction.
+#[derive(Clone, Debug, Default)]
+pub struct OutboundState {
+    snapshot: DirectionSnapshot,
+    usage: UsageTotals,
+    peaks: DirectionLevels,
+    changed: bool,
+    usage_changed: bool,
+}
+
+impl OutboundState {
+    /// Nothing measured yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The direction's snapshot.
+    pub fn snapshot(&self) -> &DirectionSnapshot {
+        &self.snapshot
+    }
+
+    /// Usage of this run of the engine (tokens and audio sent).
+    pub fn usage(&self) -> UsageTotals {
+        self.usage
+    }
+
+    /// Whether the snapshot changed since the last call.
+    pub fn take_changed(&mut self) -> bool {
+        std::mem::take(&mut self.changed)
+    }
+
+    /// Whether usage changed since the last call.
+    pub fn take_usage_changed(&mut self) -> bool {
+        std::mem::take(&mut self.usage_changed)
+    }
+
+    /// Highest peaks since the last call.
+    pub fn take_peaks(&mut self) -> DirectionLevels {
+        std::mem::take(&mut self.peaks)
+    }
+
+    /// Applies every pending supervisor output to the chain and the snapshot.
+    pub fn apply_outputs(
+        &mut self,
+        supervisor: &mut Supervisor,
+        outbound: &mut Outbound,
+        events: &mut Events,
+    ) {
+        while let Some(output) = supervisor.next_output() {
+            match output {
+                SupervisorOutput::Translated(pcm) => {
+                    outbound.push_translation(&pcm);
+                }
+                SupervisorOutput::OutputChanged(route) => {
+                    outbound.set_output(route);
+                    self.snapshot.output = route;
+                    self.changed = true;
+                    events.push_back(EngineEvent::OutputRouteChanged {
+                        direction: Direction::Outbound,
+                        output: route,
+                    });
+                }
+                SupervisorOutput::StateChanged(state) => {
+                    self.snapshot.state = state;
+                    if state == SessionState::Streaming {
+                        self.snapshot.last_error = None;
+                    }
+                    self.changed = true;
+                    events.push_back(EngineEvent::StateChanged {
+                        direction: Direction::Outbound,
+                        state,
+                    });
+                }
+                SupervisorOutput::Error(code) => {
+                    self.set_error(code);
+                    events.push_back(EngineEvent::Error {
+                        direction: Some(Direction::Outbound),
+                        code,
+                    });
+                }
+                SupervisorOutput::Usage(delta) => {
+                    self.usage.tokens = self.usage.tokens.saturating_add(delta);
+                    self.usage_changed = true;
+                }
+            }
+        }
+        let dropped = supervisor.dropped_translation();
+        if dropped != self.snapshot.dropped_translation {
+            self.snapshot.dropped_translation = dropped;
+            self.changed = true;
+        }
+    }
+
+    /// Records the last error.
+    pub fn set_error(&mut self, code: ErrorCode) {
+        self.snapshot.last_error = Some(code);
+        self.changed = true;
+    }
+
+    /// Clears the last error if `which` selects it.
+    pub fn clear_error_if(&mut self, which: impl Fn(ErrorCode) -> bool) {
+        if self.snapshot.last_error.is_some_and(which) {
+            self.snapshot.last_error = None;
+            self.changed = true;
+        }
+    }
+
+    /// Records a latency measurement and the new median.
+    pub fn set_latency(&mut self, last: Duration, median: Duration) {
+        self.snapshot.last_latency = Some(last);
+        self.snapshot.median_latency = Some(median);
+        self.changed = true;
+    }
+
+    /// Records the playback backlog, rounded down to 10 ms.
+    pub fn set_backlog(&mut self, backlog: Duration) {
+        let steps = backlog.as_nanos() / BACKLOG_STEP.as_nanos();
+        let rounded = BACKLOG_STEP * u32::try_from(steps).unwrap_or(u32::MAX);
+        if rounded != self.snapshot.playback_backlog {
+            self.snapshot.playback_backlog = rounded;
+            self.changed = true;
+        }
+    }
+
+    /// Counts uplink chunks sent to the service.
+    pub fn add_sent_chunks(&mut self, chunks: usize) {
+        if chunks == 0 {
+            return;
+        }
+        let chunks = u32::try_from(chunks).unwrap_or(u32::MAX);
+        self.usage.sent_audio += UPLINK_CHUNK_DURATION * chunks;
+        self.usage_changed = true;
+    }
+
+    /// Records how sending went in one block: whether the session refused
+    /// audio, and the total of chunks the uplink dropped so far.
+    pub fn record_sending(&mut self, refused: bool, dropped_total: u64) {
+        if refused {
+            self.snapshot.send_errors = self.snapshot.send_errors.saturating_add(1);
+            self.changed = true;
+        }
+        if dropped_total != self.snapshot.dropped_outgoing {
+            self.snapshot.dropped_outgoing = dropped_total;
+            self.changed = true;
+        }
+    }
+
+    /// Raises the meter peaks.
+    pub fn record_levels(&mut self, input_peak: f32, output_peak: f32) {
+        self.peaks.input_peak = self.peaks.input_peak.max(input_peak);
+        self.peaks.output_peak = self.peaks.output_peak.max(output_peak);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backlog_is_rounded_and_flags_changes() {
+        let mut state = OutboundState::new();
+        state.set_backlog(Duration::from_millis(37));
+        assert_eq!(state.snapshot().playback_backlog, Duration::from_millis(30));
+        assert!(state.take_changed());
+        state.set_backlog(Duration::from_millis(39));
+        assert!(!state.take_changed(), "same step");
+    }
+
+    #[test]
+    fn counts_sent_audio_and_keeps_highest_peaks() {
+        let mut state = OutboundState::new();
+        state.add_sent_chunks(3);
+        assert_eq!(state.usage().sent_audio, Duration::from_millis(300));
+        assert!(state.take_usage_changed());
+        state.record_levels(0.2, 0.1);
+        state.record_levels(0.1, 0.4);
+        let peaks = state.take_peaks();
+        assert_eq!((peaks.input_peak, peaks.output_peak), (0.2, 0.4));
+        assert_eq!(state.take_peaks(), DirectionLevels::default());
+    }
+
+    #[test]
+    fn counts_refusals_and_follows_dropped_chunks() {
+        let mut state = OutboundState::new();
+        state.record_sending(false, 0);
+        assert!(!state.take_changed());
+        state.record_sending(true, 0);
+        state.record_sending(true, 4);
+        assert!(state.take_changed());
+        assert_eq!(state.snapshot().send_errors, 2);
+        assert_eq!(state.snapshot().dropped_outgoing, 4);
+        state.record_sending(false, 4);
+        assert!(!state.take_changed());
+    }
+}

@@ -56,8 +56,11 @@ struct SessionState {
     /// Most chunks left pending before sends fail with [`SendError::Full`].
     capacity: Option<usize>,
     stream_ends: Vec<Timestamp>,
+    /// Calls to `end_audio_stream`, refused ones included.
+    end_attempts: usize,
     events: VecDeque<SessionEvent>,
     notify: Option<Notify>,
+    dropped_audio: u64,
 }
 
 impl SessionState {
@@ -151,8 +154,10 @@ impl TranslationConnector for FakeConnector {
             pending_from: 0,
             capacity: connector.send_capacity,
             stream_ends: Vec::new(),
+            end_attempts: 0,
             events: VecDeque::new(),
             notify: None,
+            dropped_audio: 0,
         };
         match behavior {
             OpenBehavior::Pending => {}
@@ -269,7 +274,8 @@ impl FakeSessionControl {
     }
 
     /// Changes how many pending chunks this session holds before
-    /// [`SendError::Full`]; `None` means no limit.
+    /// [`SendError::Full`] (the end of the audio stream is refused too);
+    /// `None` means no limit.
     pub fn set_send_capacity(&self, capacity: Option<usize>) {
         self.shared.lock().capacity = capacity;
     }
@@ -277,6 +283,12 @@ impl FakeSessionControl {
     /// Times at which the client ended its audio stream.
     pub fn audio_stream_ends(&self) -> Vec<Timestamp> {
         self.shared.lock().stream_ends.clone()
+    }
+
+    /// Calls the client made to end its audio stream, refused ones
+    /// included (on a closed session or a full queue).
+    pub fn end_stream_attempts(&self) -> usize {
+        self.shared.lock().end_attempts
     }
 
     /// Whether the session is closed, by either side.
@@ -287,6 +299,12 @@ impl FakeSessionControl {
     /// Whether the client closed the session.
     pub fn closed_by_client(&self) -> bool {
         self.shared.lock().closed_by_client
+    }
+
+    /// Sets the running total of audio blocks the receiving half reports
+    /// dropped, as an adapter with a full receive queue would.
+    pub fn set_dropped_audio(&self, total: u64) {
+        self.shared.lock().dropped_audio = total;
     }
 }
 
@@ -313,11 +331,17 @@ impl SessionTx for FakeTx {
 
     fn end_audio_stream(&mut self) -> Result<(), SendError> {
         let mut state = self.shared.lock();
+        state.end_attempts += 1;
         if state.closed {
             return Err(SendError::Closed);
         }
         if !state.ready {
             return Err(SendError::NotReady);
+        }
+        // The end goes through the same outgoing queue as audio.
+        let pending = state.sent.len() - state.pending_from;
+        if state.capacity.is_some_and(|max| pending >= max) {
+            return Err(SendError::Full);
         }
         let at = state.clock.now();
         state.stream_ends.push(at);
@@ -346,6 +370,10 @@ impl SessionRx for FakeRx {
 
     fn set_notify(&mut self, notify: Notify) {
         self.shared.lock().notify = Some(notify);
+    }
+
+    fn dropped_audio(&self) -> u64 {
+        self.shared.lock().dropped_audio
     }
 }
 

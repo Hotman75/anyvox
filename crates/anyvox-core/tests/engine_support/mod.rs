@@ -1,0 +1,310 @@
+//! Engine driven on fake time: fake microphone and cable, fake translation
+//! service that answers each chunk with a tone, in-memory stores.
+//!
+//! Every step is one 10 ms block: the clock moves, the microphone receives
+//! the block, the engine ticks, then the cable plays one block.
+
+#![allow(dead_code, reason = "shared by several test files")]
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use anyvox_core::api::command::EngineCommand;
+use anyvox_core::api::event::EngineEvent;
+use anyvox_core::api::snapshot::EngineSnapshot;
+use anyvox_core::audio::convert::f32_to_pcm16;
+use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, DOWNLINK_SAMPLE_RATE};
+use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::settings::Settings;
+use anyvox_core::engine::engine::{Engine, EngineDeps};
+use anyvox_core::ports::clock::{Clock, MonotonicClock, Timestamp};
+use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
+use anyvox_core::ports::translation::SessionEvent;
+use anyvox_core::ports::virtual_mic::VirtualMicStatus;
+use anyvox_core::session::policy::Policy;
+use anyvox_testkit::fake_clock::FakeClock;
+use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
+use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
+use anyvox_testkit::fake_sink::FakeSinkHandle;
+use anyvox_testkit::memory_secrets::MemorySecretStore;
+use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::signals;
+
+/// Microphone identifier.
+pub const MIC: &str = "mic";
+/// Playback end of the virtual cable.
+pub const CABLE: &str = "cable";
+
+/// Engine and the fakes around it.
+pub struct Harness {
+    pub clock: FakeClock,
+    pub engine: Engine,
+    pub service: FakeConnectorHandle,
+    pub devices: FakeDevicesHandle,
+    pub settings: MemorySettingsStore,
+    pub events: Vec<EngineEvent>,
+    /// Steps run so far.
+    pub steps: u64,
+    /// Captured audio not yet handed to the microphone ([`Harness::step_late`]).
+    late: Vec<f32>,
+}
+
+/// Settings with a language pair chosen.
+pub fn settings_with_languages() -> Settings {
+    Settings {
+        languages: Some(LanguagePair {
+            mine: LanguageCode::new("fr").expect("valid code"),
+            theirs: LanguageCode::new("en").expect("valid code"),
+        }),
+        ..Settings::default()
+    }
+}
+
+impl Harness {
+    /// Microphone, cable and key present, languages chosen, sessions ready
+    /// as soon as opened.
+    pub fn new() -> Self {
+        Self::with_policy(Policy::default())
+    }
+
+    /// Like [`Harness::new`] with another session policy.
+    pub fn with_policy(policy: Policy) -> Self {
+        Self::with_settings(policy, settings_with_languages())
+    }
+
+    /// Like [`Harness::new`] with another policy and saved settings.
+    pub fn with_settings(policy: Policy, saved: Settings) -> Self {
+        let clock = FakeClock::new();
+        let (connector, service) = FakeConnector::with_clock(clock.clone());
+        service.set_open_behavior(OpenBehavior::Ready);
+        let (catalog, devices) = FakeDevices::new();
+        devices.add_device(device(MIC, DeviceFlow::Capture, DeviceKind::Physical, true));
+        devices.add_device(device(
+            CABLE,
+            DeviceFlow::Render,
+            DeviceKind::Virtual,
+            false,
+        ));
+        devices.set_virtual_mic(VirtualMicStatus::Ready {
+            render_device: DeviceId::new(CABLE),
+            is_default_microphone: false,
+        });
+        let catalog = Arc::new(catalog);
+        let settings = MemorySettingsStore::with(saved);
+        let secrets = MemorySecretStore::with_key("test-key").expect("valid key");
+        let deps = EngineDeps {
+            clock: Arc::new(clock.clone()),
+            connector: Arc::new(connector),
+            devices: catalog.clone(),
+            virtual_mic: catalog,
+            secrets: Arc::new(secrets),
+            settings: Arc::new(settings.clone()),
+        };
+        let engine = Engine::new(deps, policy);
+        let mut harness = Self {
+            clock,
+            engine,
+            service,
+            devices,
+            settings,
+            events: Vec::new(),
+            steps: 0,
+            late: Vec::new(),
+        };
+        harness.drain_events();
+        harness
+    }
+
+    /// Current time.
+    pub fn now(&self) -> Timestamp {
+        self.clock.now()
+    }
+
+    /// Sends a command and collects the events it caused.
+    pub fn command(&mut self, command: EngineCommand) {
+        self.engine.handle(command);
+        self.drain_events();
+    }
+
+    /// Runs one step with `block` on the microphone.
+    pub fn step(&mut self, block: &[f32]) {
+        self.clock.advance(BLOCK_DURATION);
+        if let Some(mic) = self.devices.capture(&DeviceId::new(MIC)) {
+            mic.push(block);
+        }
+        self.engine.tick();
+        if let Some(cable) = self.cable() {
+            cable.play(BLOCK_SAMPLES);
+        }
+        self.drain_events();
+        self.steps += 1;
+    }
+
+    /// Runs one step capturing `block`, but hands the microphone's blocks
+    /// over only once `burst` of them are waiting (a late driver): the
+    /// engine reads them together, the first ones behind time.
+    pub fn step_late(&mut self, block: &[f32], burst: usize) {
+        self.late.extend_from_slice(block);
+        if self.late.len() >= burst.max(1) * BLOCK_SAMPLES {
+            let ready = std::mem::take(&mut self.late);
+            self.step(&ready);
+        } else {
+            self.step(&[]);
+        }
+    }
+
+    /// Runs `signal` through the microphone, one block per step, calling
+    /// `each` before every step.
+    pub fn run_with(&mut self, signal: &[f32], mut each: impl FnMut(&mut Self)) {
+        for block in signal.chunks(BLOCK_SAMPLES) {
+            each(self);
+            self.step(block);
+        }
+    }
+
+    /// Runs `signal` through the microphone.
+    pub fn run(&mut self, signal: &[f32]) {
+        self.run_with(signal, |_| {});
+    }
+
+    /// Latest cable stream.
+    pub fn cable(&self) -> Option<FakeSinkHandle> {
+        self.devices.render(&DeviceId::new(CABLE))
+    }
+
+    /// Everything the cable played so far.
+    pub fn played(&self) -> Vec<f32> {
+        self.cable().map(|c| c.played()).unwrap_or_default()
+    }
+
+    /// The engine's snapshot.
+    pub fn snapshot(&self) -> &EngineSnapshot {
+        self.engine.snapshot()
+    }
+
+    fn drain_events(&mut self) {
+        while let Some(event) = self.engine.next_event() {
+            self.events.push(event);
+        }
+    }
+}
+
+/// Fake translation: answers every chunk a session received with a tone of
+/// the same length, `delay` later, at an amplitude chosen per session.
+pub struct Echo {
+    pub delay: Duration,
+    /// Amplitude of the answers of session `n` (0-based), the last one
+    /// repeating.
+    pub amplitudes: Vec<f32>,
+    /// Whether quiet chunks get a tone too (otherwise zeros, as the service
+    /// answers silence).
+    pub answer_silence: bool,
+    /// Answers still due when a session's audio stream ends are held back
+    /// until this long after the end (a service finishing its last
+    /// sentence late).
+    pub final_delay: Option<Duration>,
+    /// Answers refused because their session was already closed.
+    pub lost: usize,
+    queue: Vec<(Timestamp, usize, Vec<i16>)>,
+    ends_seen: Vec<usize>,
+}
+
+impl Echo {
+    pub fn new(delay: Duration, amplitudes: Vec<f32>) -> Self {
+        Self {
+            delay,
+            amplitudes,
+            answer_silence: true,
+            final_delay: None,
+            lost: 0,
+            queue: Vec::new(),
+            ends_seen: Vec::new(),
+        }
+    }
+
+    /// Collects new chunks and sends the answers that are due, oldest first.
+    pub fn serve(&mut self, harness: &Harness) {
+        let now = harness.now();
+        let sessions = harness.service.sessions();
+        self.ends_seen.resize(sessions.len(), 0);
+        for (index, session) in sessions.iter().enumerate() {
+            for chunk in session.take_pending() {
+                let amplitude = self.amplitudes[index.min(self.amplitudes.len() - 1)];
+                let quiet = chunk.samples.iter().all(|s| s.unsigned_abs() < 300);
+                let answer = if quiet && !self.answer_silence {
+                    vec![0; tone(amplitude, Duration::from_millis(100)).len()]
+                } else {
+                    tone(amplitude, Duration::from_millis(100))
+                };
+                self.queue.push((chunk.at + self.delay, index, answer));
+            }
+            let ends = session.audio_stream_ends();
+            if let Some(extra) = self.final_delay
+                && ends.len() > self.ends_seen[index]
+            {
+                self.ends_seen[index] = ends.len();
+                let end = *ends.last().expect("checked");
+                for (at, owner, _) in &mut self.queue {
+                    if *owner == index && *at > end {
+                        *at = (*at).max(end + extra);
+                    }
+                }
+            }
+        }
+        self.queue.sort_by_key(|(at, _, _)| *at);
+        let due = self
+            .queue
+            .iter()
+            .take_while(|(at, _, _)| *at <= now)
+            .count();
+        for (_, index, pcm) in self.queue.drain(..due) {
+            if !sessions[index].emit(SessionEvent::Audio(pcm)) {
+                self.lost += 1;
+            }
+        }
+    }
+}
+
+/// A 500 Hz tone as the service sends it (PCM16 at 24 kHz).
+pub fn tone(amplitude: f32, duration: Duration) -> Vec<i16> {
+    let samples = signals::sine(DOWNLINK_SAMPLE_RATE, 500.0, amplitude, duration);
+    let mut pcm = vec![0_i16; samples.len()];
+    f32_to_pcm16(&samples, &mut pcm);
+    pcm
+}
+
+/// Peak of each 10 ms block of `samples`.
+pub fn block_peaks(samples: &[f32]) -> Vec<f32> {
+    samples
+        .chunks(BLOCK_SAMPLES)
+        .map(|b| b.iter().fold(0.0_f32, |m, s| m.max(s.abs())))
+        .collect()
+}
+
+/// Dependencies for the real engine thread ([`anyvox_core::engine::worker`]):
+/// monotonic clock, microphone, cable and key present, languages chosen.
+pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
+    let (connector, service) = FakeConnector::new();
+    let (catalog, devices) = FakeDevices::new();
+    devices.add_device(device(MIC, DeviceFlow::Capture, DeviceKind::Physical, true));
+    devices.add_device(device(
+        CABLE,
+        DeviceFlow::Render,
+        DeviceKind::Virtual,
+        false,
+    ));
+    devices.set_virtual_mic(VirtualMicStatus::Ready {
+        render_device: DeviceId::new(CABLE),
+        is_default_microphone: false,
+    });
+    let catalog = Arc::new(catalog);
+    let deps = EngineDeps {
+        clock: Arc::new(MonotonicClock::new()),
+        connector: Arc::new(connector),
+        devices: catalog.clone(),
+        virtual_mic: catalog,
+        secrets: Arc::new(MemorySecretStore::with_key("test-key").expect("valid")),
+        settings: Arc::new(MemorySettingsStore::with(settings_with_languages())),
+    };
+    (deps, devices, service)
+}

@@ -133,6 +133,12 @@ impl VoiceDetector for EnergyVad {
     fn reset(&mut self) {
         *self = Self::new(self.config);
     }
+
+    /// Speech is confirmed on the last block of the attack run: it began
+    /// at the first one.
+    fn onset_delay(&self) -> Duration {
+        BLOCK_DURATION * self.config.attack_blocks.max(1).saturating_sub(1)
+    }
 }
 
 #[cfg(test)]

@@ -136,6 +136,12 @@ impl Machine {
         }
     }
 
+    /// Cause of the block kept until [`MachineEvent::Unblock`], switched
+    /// off included.
+    pub fn block_cause(&self) -> Option<BlockCause> {
+        self.block
+    }
+
     /// Sessions of this direction open, opening or closing.
     pub fn sessions_in_use(&self) -> usize {
         let active = match self.phase {
@@ -366,10 +372,12 @@ impl Machine {
                 }
             }
             MachineEvent::AudibleOutput(id) => {
-                if let Some(drain) = live.drain.as_mut()
-                    && drain.session == id
-                {
-                    drain.heard(now);
+                if let Some(drain) = live.drain.as_mut() {
+                    if drain.session == id {
+                        drain.heard(now);
+                    } else if id == live.main.session {
+                        drain.successor_heard();
+                    }
                 }
             }
             MachineEvent::SessionClosed(id, reason) => {
