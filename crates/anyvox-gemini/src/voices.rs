@@ -10,13 +10,12 @@ use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::session::close_reason::CloseReason;
 use ureq::Agent;
 use ureq::http::HeaderValue;
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 use crate::config::ClientConfig;
 use crate::endpoint::Endpoint;
+use crate::http::{self, error_kind};
 use crate::protocol::close::classify_http;
 use crate::protocol::voice_list::parse_page;
-use crate::tls;
 use crate::transport::{KEY_HEADER, key_header};
 
 /// Largest page the documentation allows.
@@ -49,18 +48,7 @@ impl GeminiVoiceCatalog {
         endpoint: Endpoint,
         config: &ClientConfig,
     ) -> Self {
-        let tls = TlsConfig::builder()
-            .provider(TlsProvider::Rustls)
-            .root_certs(RootCerts::WebPki)
-            .unversioned_rustls_crypto_provider(tls::crypto_provider())
-            .build();
-        let agent = Agent::config_builder()
-            .http_status_as_error(false)
-            .max_redirects(0)
-            .timeout_global(Some(config.http_timeout))
-            .tls_config(tls)
-            .build()
-            .new_agent();
+        let agent = http::agent(config.http_timeout);
         Self {
             secrets,
             endpoint,
@@ -155,19 +143,6 @@ impl fmt::Debug for GeminiVoiceCatalog {
 /// Error code for a refused voice-list request.
 fn error_code(reason: CloseReason) -> ErrorCode {
     reason.error_code().unwrap_or(ErrorCode::Protocol)
-}
-
-/// Kind of a transport failure, without any detail that could hold a URL
-/// or a header.
-fn error_kind(error: &ureq::Error) -> &'static str {
-    match error {
-        ureq::Error::Timeout(_) => "timeout",
-        ureq::Error::HostNotFound => "host not found",
-        ureq::Error::ConnectionFailed => "connection failed",
-        ureq::Error::Io(_) => "i/o",
-        ureq::Error::Tls(_) => "tls",
-        _ => "other",
-    }
 }
 
 #[cfg(test)]

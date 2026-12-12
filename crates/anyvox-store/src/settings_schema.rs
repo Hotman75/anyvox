@@ -202,6 +202,26 @@ mod tests {
     }
 
     #[test]
+    fn malformed_language_codes_fall_back_to_defaults() {
+        let json = r#"{
+            "version": 1,
+            "languages": { "mine": "fr", "theirs": "<b>" },
+            "ui_language": "fr_FR",
+            "recent_languages": ["x", "en", "pt-BR-"]
+        }"#;
+        let settings = serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        let defaults = Settings::default();
+        assert_eq!(settings.languages, defaults.languages);
+        assert_eq!(settings.ui_language, defaults.ui_language);
+        assert_eq!(
+            settings.recent_languages,
+            vec![LanguageCode::new("en").unwrap()]
+        );
+    }
+
+    #[test]
     fn empty_object_is_the_default() {
         let settings = serde_json::from_str::<SettingsV1>("{}")
             .unwrap()

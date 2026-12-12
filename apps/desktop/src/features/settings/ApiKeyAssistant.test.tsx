@@ -84,6 +84,22 @@ describe("Gemini key", () => {
     expect(screen.getByText("Key saved")).toBeTruthy();
   });
 
+  it("opens Google's key page in the browser, with no address sent", async () => {
+    render(<ApiKeyAssistant hadKey={false} onStart={() => {}} onDone={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "aistudio.google.com/apikey" }));
+    expect(calls("open_api_key_page")).toEqual([undefined]);
+    expect(screen.getByText(/and sign in\./)).toBeTruthy();
+  });
+
+  it("says when the browser could not be opened", async () => {
+    invokeMock.mockImplementation((command) =>
+      command === "open_api_key_page" ? Promise.reject("browser_unavailable") : Promise.resolve(),
+    );
+    render(<ApiKeyAssistant hadKey={false} onStart={() => {}} onDone={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "aistudio.google.com/apikey" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The browser could not be opened.");
+  });
+
   it("sends one key at a time", async () => {
     invokeMock.mockImplementation(() => new Promise(() => {}));
     render(<ApiKeyAssistant hadKey={false} onStart={() => {}} onDone={() => {}} />);

@@ -23,6 +23,18 @@ afterEach(() => {
 // tests drive (see tauri.ts).
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.resolve()) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
+vi.mock("@tauri-apps/api/dpi", () => ({
+  LogicalSize: class {
+    constructor(
+      public width: number,
+      public height: number,
+    ) {}
+  },
+}));
 vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({ minimize: vi.fn(), close: vi.fn() }),
+  getCurrentWindow: () => ({
+    minimize: vi.fn(),
+    close: vi.fn(),
+    setSize: vi.fn(() => Promise.resolve()),
+  }),
 }));

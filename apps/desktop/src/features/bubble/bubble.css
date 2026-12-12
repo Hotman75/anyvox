@@ -1,0 +1,257 @@
+/* Floating bubble (mock-up "maquettes-v1/bulle.html"). The window is
+   see-through: only the bubble and its shadow are drawn. */
+html.view-bubble,
+html.view-bubble body {
+  background: transparent;
+}
+.bulle-page {
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  /* Same as MARGIN in BubbleWindow.tsx. */
+  padding: 10px;
+}
+.bulle {
+  /* Its own width, whatever the window's: the window follows it. */
+  flex: none;
+  height: 44px;
+  min-width: 248px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 10px;
+  border-radius: 22px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text);
+  /* No desktop blur behind a web view: nearly opaque instead. */
+  background: rgba(14, 22, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--hl);
+  cursor: grab;
+}
+.light .bulle {
+  background: rgba(246, 250, 255, 0.97);
+  border-color: var(--stroke-hi);
+  box-shadow:
+    0 4px 10px rgba(20, 40, 90, 0.2),
+    inset 0 1px 0 var(--hl);
+}
+.bulle.actif {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(14, 22, 42, 0.95);
+  border-color: rgba(96, 205, 255, 0.4);
+}
+.light .bulle.actif {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(246, 250, 255, 0.97);
+  border-color: rgba(0, 104, 156, 0.4);
+}
+.bulle.faible {
+  background: linear-gradient(var(--warn-soft), var(--warn-soft)), rgba(14, 22, 42, 0.95);
+  border-color: var(--warn-stroke);
+}
+.light .bulle.faible {
+  background: linear-gradient(var(--warn-soft), var(--warn-soft)), rgba(246, 250, 255, 0.97);
+}
+.bulle.erreur {
+  background: linear-gradient(var(--err-soft), var(--err-soft)), rgba(14, 22, 42, 0.95);
+  border-color: var(--err-stroke);
+}
+.light .bulle.erreur {
+  background: linear-gradient(var(--err-soft), var(--err-soft)), rgba(246, 250, 255, 0.97);
+}
+.bulle .grip {
+  display: grid;
+  place-items: center;
+  opacity: 0.45;
+  margin-right: -2px;
+}
+.bulle .grip .i {
+  width: 12px;
+  height: 12px;
+}
+.bulle .lp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  padding: 0 2px;
+}
+.bulle .lp .i {
+  width: 13px;
+  height: 13px;
+  color: var(--text2);
+}
+/* Fixed width: the same room in every state, no jump. */
+.bulle .etat-b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 144px;
+  flex: none;
+  overflow: hidden;
+}
+.bulle .chrono {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text2);
+}
+.bulle .bulle-onde {
+  width: 48px;
+  height: 22px;
+  display: block;
+  flex: none;
+}
+.bulle .dot.ambre {
+  background: var(--warn);
+  animation: none;
+}
+.bulle .attente,
+.bulle .faible-b,
+.bulle .erreur-b,
+.bulle .pret {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.bulle .attente {
+  color: var(--warn);
+}
+.bulle .faible-b,
+.bulle .erreur-b {
+  font-weight: 600;
+}
+.bulle .faible-b {
+  color: var(--warn);
+}
+.bulle .erreur-b {
+  color: var(--err);
+}
+.bulle .pret {
+  color: var(--text2);
+}
+.bulle .pret .pt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ok);
+}
+.bulle .etat-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bulle .faible-b .i,
+.bulle .erreur-b .i {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.bulle .spin {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  border-top-color: var(--warn);
+  animation: bulle-spin 0.9s linear infinite;
+}
+@keyframes bulle-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulle .spin {
+    animation: none;
+  }
+}
+.bulle .mini {
+  display: flex;
+  border-radius: 15px;
+  background: var(--layer-in);
+  border: 1px solid var(--stroke);
+}
+.bulle .mini button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text2);
+}
+.bulle .mini button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--layer);
+}
+.bulle .mini button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--layer-h);
+  box-shadow:
+    inset 0 1px 0 var(--hl),
+    0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.bulle .mini .i {
+  width: 15px;
+  height: 15px;
+}
+.bulle .pb {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+.bulle .pb.start {
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.bulle .pb.start .i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+.bulle .pb.stop {
+  background: var(--live-soft);
+  border: 1.5px solid var(--live);
+  color: var(--live-text);
+}
+.bulle .pb.stop .i {
+  width: 13px;
+  height: 13px;
+}
+.bulle .pb:focus-visible,
+.bulle .retour:focus-visible {
+  border-radius: 50%;
+}
+.bulle .retour {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin-left: -4px;
+  flex: none;
+  color: var(--text2);
+}
+.bulle .retour:hover {
+  color: var(--text);
+  background: var(--layer);
+}
+.bulle .retour .i {
+  width: 14px;
+  height: 14px;
+}

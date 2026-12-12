@@ -1,4 +1,5 @@
-//! Commands about the calling window and the settings window.
+//! Commands about the calling window, the floating bubble and the settings
+//! window.
 
 use crate::error::ShellError;
 use crate::shell::Shell;
@@ -31,8 +32,22 @@ pub mod ipc {
     use tauri::{AppHandle, State, WebviewWindow};
 
     use crate::error::ShellError;
+    use crate::floating;
     use crate::settings_window;
     use crate::shell::Shell;
+
+    /// Floating mode: the bubble replaces the main window. Async, as
+    /// creating a window from a synchronous command deadlocks on Windows.
+    #[tauri::command]
+    pub async fn show_bubble_window(app: AppHandle) {
+        floating::to_bubble(&app);
+    }
+
+    /// Back from the bubble: the main window replaces it (async, as above).
+    #[tauri::command]
+    pub async fn show_main_window(app: AppHandle) {
+        floating::to_main(&app);
+    }
 
     /// Opens the settings window on `section` (`general` when absent).
     /// Async on purpose: creating a window from a synchronous command

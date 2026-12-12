@@ -191,6 +191,11 @@ fn levels_flow_only_while_a_window_listens() {
 
     // One window left: frames keep coming.
     window::set_levels_subscribed(&rig.shell, "main", false).expect("unsubscribed");
+    assert_eq!(
+        rig.shell.levels().windows(),
+        ["pill"],
+        "frames go to the pill only"
+    );
     rig.sink.clear_levels();
     std::thread::sleep(Duration::from_millis(300));
     assert!(
@@ -200,6 +205,7 @@ fn levels_flow_only_while_a_window_listens() {
 
     // Last window destroyed: frames stop.
     window::set_levels_subscribed(&rig.shell, "pill", false).expect("unsubscribed");
+    assert!(rig.shell.levels().windows().is_empty());
     std::thread::sleep(Duration::from_millis(100));
     rig.sink.clear_levels();
     std::thread::sleep(Duration::from_millis(400));

@@ -18,9 +18,13 @@ fn audio_goes_through_and_usage_is_a_running_total() {
     }
     session.pair.tx.end_audio_stream().unwrap();
 
+    let full = TokenUsage {
+        input_tokens: 50,
+        output_tokens: 50,
+    };
     let mut samples = 0;
     let mut usage = Vec::new();
-    while samples < 48_000 || usage.len() < 2 {
+    while samples < 48_000 || usage.last() != Some(&full) {
         match session.next() {
             SessionEvent::Audio(block) => {
                 assert!(block.iter().all(|&s| s == 700));
@@ -30,18 +34,16 @@ fn audio_goes_through_and_usage_is_a_running_total() {
             other => panic!("unexpected {other:?}"),
         }
     }
-    assert_eq!(
-        usage,
-        vec![
-            TokenUsage {
-                input_tokens: 25,
-                output_tokens: 25
-            },
-            TokenUsage {
-                input_tokens: 50,
-                output_tokens: 50
-            },
-        ]
+    // Two reports of 25 tokens each. Totals still waiting in the queue are
+    // merged into the newest, so the first one (25) may never be seen; any
+    // seen is a running total.
+    let half = TokenUsage {
+        input_tokens: 25,
+        output_tokens: 25,
+    };
+    assert!(
+        usage == vec![half, full] || usage == vec![full],
+        "{usage:?}"
     );
     eventually(|| harness.fake.recorder().connections()[0].stream_ends == 1);
     let record = &harness.fake.recorder().connections()[0];

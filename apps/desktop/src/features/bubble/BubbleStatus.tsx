@@ -1,0 +1,86 @@
+import { useTranslation } from "react-i18next";
+import { Icon } from "../../components/ui/Icon";
+import { formatTimer, splitDuration } from "../../lib/duration";
+import "../live-status/live-status.css";
+import { BubbleWave } from "./BubbleWave";
+import type { BubbleView } from "./bubbleView";
+
+interface BubbleStatusProps {
+  view: BubbleView;
+  elapsedMs: number;
+}
+
+/**
+ * The state block: fixed width, so the bubble does not jump between
+ * states. While translating: only the red dot, the timer and the wave.
+ */
+export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
+  const { t } = useTranslation();
+
+  if (view.kind === "live") {
+    return (
+      <span className="etat-b" data-tauri-drag-region>
+        <i className="dot" role="img" aria-label={t("call.live")} data-tauri-drag-region />
+        <span
+          className="chrono num"
+          role="timer"
+          aria-label={t("call.elapsed", splitDuration(elapsedMs))}
+          data-tauri-drag-region
+        >
+          {formatTimer(elapsedMs)}
+        </span>
+        <BubbleWave />
+      </span>
+    );
+  }
+
+  if (view.kind === "connecting") {
+    return (
+      <span className="etat-b" data-tauri-drag-region>
+        <span className="attente" role="status" data-tauri-drag-region>
+          <i className="spin" aria-hidden="true" />
+          {t("call.reconnecting")}
+        </span>
+      </span>
+    );
+  }
+
+  if (view.kind === "weak" || view.kind === "outboundOff") {
+    const text = t(view.kind === "weak" ? "call.weak" : "call.outboundOff");
+    return (
+      <span className="etat-b" data-tauri-drag-region>
+        <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />
+        <span className="faible-b" role="status" title={text} data-tauri-drag-region>
+          <Icon name="warn" />
+          <span className="etat-t">{text}</span>
+        </span>
+      </span>
+    );
+  }
+
+  if (view.kind === "blocked") {
+    const impossible = view.reason === "impossible";
+    const text = t(impossible ? "call.unavailable" : "call.notReady");
+    return (
+      <span className="etat-b" data-tauri-drag-region>
+        <span
+          className={impossible ? "erreur-b" : "faible-b"}
+          role={impossible ? "alert" : "status"}
+          data-tauri-drag-region
+        >
+          <Icon name={impossible ? "err" : "warn"} />
+          <span className="etat-t">{text}</span>
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <span className="etat-b" data-tauri-drag-region>
+      <span className="pret" role="status" data-tauri-drag-region>
+        <i className="pt" aria-hidden="true" />
+        {t("call.ready")}
+      </span>
+    </span>
+  );
+}

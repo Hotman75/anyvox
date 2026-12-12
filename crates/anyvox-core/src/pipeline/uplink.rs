@@ -6,9 +6,12 @@
 //! 2. 48 → 16 kHz resampling and conversion to PCM16 (always, so the filter
 //!    never restarts and the pre-roll is ready);
 //! 3. the speech gate: audio passes while speech is detected and for the
-//!    send tail after it (2 s); otherwise it only feeds the 500 ms
-//!    pre-roll. Nothing outside speech and its tail is ever queued: a
-//!    second of silence sent costs as much as a second of speech;
+//!    send tail after it (2 s), stretched for as long as the caller keeps
+//!    the tail open ([`Uplink::keep_tail_open`]: the session state machine
+//!    ends the stream once the translation is quiet); otherwise it only
+//!    feeds the 500 ms pre-roll. Nothing outside speech and its tail is
+//!    ever queued: a second of silence sent costs as much as a second of
+//!    speech;
 //! 4. on speech onset, the pre-roll is queued first, so the attack of the
 //!    first word is kept;
 //! 5. chunking into 100 ms chunks of 3,200 bytes; at the end of the tail
@@ -59,8 +62,9 @@ pub enum UplinkRoute {
 pub struct UplinkConfig {
     /// Audio kept before speech onset and sent first.
     pub pre_roll: Duration,
-    /// Audio keeps being sent this long after speech ends (the session
-    /// state machine's speech tail, 2 s).
+    /// Audio keeps being sent at least this long after speech ends (the
+    /// session state machine's speech tail, 2 s), longer while the tail is
+    /// kept open.
     pub speech_tail: Duration,
     /// Most audio held while no session is ready.
     pub held_max: Duration,
@@ -103,6 +107,11 @@ pub struct Uplink {
     speaking: bool,
     tail_blocks: u32,
     tail_left: u32,
+    /// Set by the caller while the session's stream stays open: audio keeps
+    /// passing the gate after speech, past the tail.
+    keep_open: bool,
+    /// Audio passed the gate in the last block analysed.
+    passing: bool,
     /// Sending allowance, in uplink samples.
     credit: usize,
     credit_per_block: usize,
@@ -122,6 +131,8 @@ impl Uplink {
             speaking: false,
             tail_blocks: (config.speech_tail.as_nanos() / BLOCK_DURATION.as_nanos()) as u32,
             tail_left: 0,
+            keep_open: false,
+            passing: false,
             credit: credit_max,
             credit_per_block: BLOCK_UPLINK_SAMPLES * config.burst_factor.max(1) as usize,
             credit_max,
@@ -161,6 +172,17 @@ impl Uplink {
         self.gate(&AudioBlock::silence(), voiced)
     }
 
+    /// Keeps the send tail open (or lets it close) from the next block
+    /// analysed. While open, audio keeps passing the gate after speech, even
+    /// past `speech_tail` or after the tail ran out (held audio sent late),
+    /// so the session goes on receiving silence; once closed, the tail ends
+    /// as usual and its last partial chunk is padded and queued. The caller
+    /// keeps it open while the session state machine sends to a session,
+    /// which ends the stream once the translation is quiet.
+    pub fn keep_tail_open(&mut self, open: bool) {
+        self.keep_open = open;
+    }
+
     /// Resampling, speech gate, pre-roll and chunking of a block judged
     /// `voiced`.
     fn gate(&mut self, block: &AudioBlock, voiced: bool) -> UplinkReport {
@@ -188,19 +210,36 @@ impl Uplink {
         }
 
         if self.is_sending() {
+            if !self.passing && !self.speaking {
+                // Reopened after the tail ran out: what the pre-roll holds
+                // came before, not after, what is sent next.
+                self.pre_roll.clear();
+            }
+            self.passing = true;
             let queue = &mut self.queue;
             self.chunker.push(pcm, |c| queue.push(c));
             if !self.speaking {
-                self.tail_left -= 1;
-                if self.tail_left == 0 {
-                    self.chunker.flush_padded(|c| queue.push(c));
-                    report.tail_ended = true;
+                self.tail_left = self.tail_left.saturating_sub(1);
+                if self.tail_left == 0 && !self.keep_open {
+                    self.close_tail(&mut report);
                 }
             }
         } else {
+            if self.passing {
+                // The tail was kept open past its length, then closed.
+                self.close_tail(&mut report);
+            }
             self.pre_roll.push(pcm);
         }
         report
+    }
+
+    /// The send tail ends: the last partial chunk is padded and queued.
+    fn close_tail(&mut self, report: &mut UplinkReport) {
+        let queue = &mut self.queue;
+        self.chunker.flush_padded(|c| queue.push(c));
+        self.passing = false;
+        report.tail_ended = true;
     }
 
     /// Second half of a block: sends held chunks on `route`, within the
@@ -243,6 +282,7 @@ impl Uplink {
                 self.queue.clear();
                 if !self.speaking {
                     self.tail_left = 0;
+                    self.passing = false;
                     self.chunker.clear();
                 }
             }
@@ -271,9 +311,10 @@ impl Uplink {
         }
     }
 
-    /// Whether audio currently passes the speech gate (speech or its tail).
+    /// Whether audio currently passes the speech gate (speech, its tail,
+    /// or the tail kept open).
     pub fn is_sending(&self) -> bool {
-        self.speaking || self.tail_left > 0
+        self.speaking || self.tail_left > 0 || self.keep_open
     }
 
     /// Whether speech is detected now (without the tail).
@@ -311,6 +352,8 @@ impl Uplink {
         self.queue.clear();
         self.speaking = false;
         self.tail_left = 0;
+        self.keep_open = false;
+        self.passing = false;
         self.credit = self.credit_max;
     }
 }
@@ -320,6 +363,7 @@ impl std::fmt::Debug for Uplink {
         f.debug_struct("Uplink")
             .field("speaking", &self.speaking)
             .field("tail_left", &self.tail_left)
+            .field("keep_open", &self.keep_open)
             .field("queued_chunks", &self.queue.len())
             .finish()
     }

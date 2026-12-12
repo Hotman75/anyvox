@@ -72,7 +72,8 @@ impl Setup {
         let session = self.service.last().expect("opened");
         session.set_send_capacity(Some(0));
         self.sup.speech_ended();
-        self.wait(Duration::from_millis(2_100));
+        // No translated sound yet: the tail waits for the first answer.
+        self.wait(Policy::default().first_audio_wait + Duration::from_millis(100));
         assert!(session.end_stream_attempts() >= 1, "end tried");
         assert!(session.audio_stream_ends().is_empty(), "end held back");
     }

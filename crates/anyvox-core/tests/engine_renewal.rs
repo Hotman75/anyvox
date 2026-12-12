@@ -18,6 +18,20 @@ const RATE: u32 = INTERNAL_SAMPLE_RATE;
 /// Answer amplitude of each session, in opening order.
 const LEVELS: [f32; 5] = [0.15, 0.3, 0.45, 0.6, 0.75];
 
+/// `policy` with a fixed 300 ms send tail. A switch in a pause waits for
+/// the end of A's tail; these tests are about A's drain after a switch on
+/// a short pause, so the tail must end within it (the adaptive tail itself
+/// is tested in `engine_tail.rs`).
+fn short_tail(policy: Policy) -> Policy {
+    let tail = Duration::from_millis(300);
+    Policy {
+        speech_tail: tail,
+        first_audio_wait: tail,
+        tail_max: tail,
+        ..policy
+    }
+}
+
 /// Session whose answer a block carries, if it is a whole answer block.
 fn session_of(peak: f32) -> Option<usize> {
     LEVELS.iter().position(|level| (peak - level).abs() < 0.03)
@@ -68,11 +82,11 @@ fn cable_plays_each_session_after_the_previous_one() {
 /// is refused or dropped.
 #[test]
 fn late_last_sentence_of_a_is_played() {
-    let policy = Policy {
+    let policy = short_tail(Policy {
         renew_at_age: Duration::from_secs(4),
         assumed_lifetime: Duration::from_secs(30),
         ..Policy::default()
-    };
+    });
     let mut h = Harness::with_policy(policy);
     let mut echo = Echo::new(Duration::from_millis(800), LEVELS.to_vec());
     echo.answer_silence = false;
@@ -121,11 +135,11 @@ fn late_last_sentence_of_a_is_played() {
 /// nothing is refused or dropped.
 #[test]
 fn fast_successor_does_not_cut_a_after_a_short_pause() {
-    let policy = Policy {
+    let policy = short_tail(Policy {
         renew_at_age: Duration::from_secs(4),
         assumed_lifetime: Duration::from_secs(30),
         ..Policy::default()
-    };
+    });
     let mut h = Harness::with_policy(policy);
     let mut echo = Echo::new(Duration::from_millis(800), LEVELS.to_vec());
     echo.answer_silence = false;

@@ -160,7 +160,8 @@ fn pre_roll_is_sent_before_each_utterance() {
     h.command(EngineCommand::SetTranslationEnabled(true));
     let quiet = signals::silence(RATE, secs(1.0));
     let first = signals::speech_like(RATE, secs(1.5), 21);
-    let pause = signals::silence(RATE, secs(3.0));
+    // Longer than the tail of an unanswered phrase (`first_audio_wait`).
+    let pause = signals::silence(RATE, secs(4.0));
     let second = signals::speech_like(RATE, secs(1.5), 22);
     h.run(&signals::concat(&[&quiet, &first, &pause, &second, &pause]));
 

@@ -1,12 +1,24 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Settings window: core events, its own title bar (move, close) and the application's own commands.",
+  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes and Google's API key page.",
   "windows": ["settings"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-start-dragging",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    "allow-get-snapshot",
+    "allow-set-direction-enabled",
+    "allow-set-mode",
+    "allow-set-languages",
+    "allow-set-ui-language",
+    "allow-set-theme",
+    "allow-select-microphone",
+    "allow-verify-and-store-api-key",
+    "allow-clear-api-key",
+    "allow-settings-section",
+    "allow-language-catalog",
+    "allow-open-api-key-page"
   ]
 }

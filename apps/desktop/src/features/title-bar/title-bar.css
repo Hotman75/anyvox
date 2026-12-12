@@ -55,13 +55,19 @@
   background: var(--close-hover);
   color: #fff;
 }
-.tb button.gear {
+.tb button.gear,
+.tb button.flottant {
   width: 36px;
   height: 32px;
   border-radius: 4px;
   margin-right: 4px;
   color: var(--text2);
 }
-.tb button.gear:hover {
+/* The floating-mode button sits between the gear and the system buttons. */
+.tb button.gear + button.flottant {
+  margin-left: -6px;
+}
+.tb button.gear:hover,
+.tb button.flottant:hover {
   color: var(--text);
 }

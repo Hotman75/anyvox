@@ -232,6 +232,12 @@ pub struct Echo {
     /// until this long after the end (a service finishing its last
     /// sentence late).
     pub final_delay: Option<Duration>,
+    /// A service that translates only while it receives audio (an
+    /// unconfirmed hypothesis). Answers still due when a session's audio stream ends are
+    /// never sent; those with sound are counted in `starved`.
+    pub starve_on_end: bool,
+    /// Answers with sound dropped by `starve_on_end`.
+    pub starved: usize,
     /// Answers refused because their session was already closed.
     pub lost: usize,
     queue: Vec<(Timestamp, usize, Vec<i16>)>,
@@ -245,6 +251,8 @@ impl Echo {
             amplitudes,
             answer_silence: true,
             final_delay: None,
+            starve_on_end: false,
+            starved: 0,
             lost: 0,
             queue: Vec::new(),
             ends_seen: Vec::new(),
@@ -268,6 +276,17 @@ impl Echo {
                 self.queue.push((chunk.at + self.delay, index, answer));
             }
             let ends = session.audio_stream_ends();
+            if self.starve_on_end && ends.len() > self.ends_seen[index] {
+                self.ends_seen[index] = ends.len();
+                let end = *ends.last().expect("checked");
+                let mut starved = 0;
+                self.queue.retain(|(at, owner, pcm)| {
+                    let dropped = *owner == index && *at > end;
+                    starved += usize::from(dropped && pcm.iter().any(|s| *s != 0));
+                    !dropped
+                });
+                self.starved += starved;
+            }
             if let Some(extra) = self.final_delay
                 && ends.len() > self.ends_seen[index]
             {

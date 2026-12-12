@@ -13,6 +13,8 @@ pub enum ShellError {
     InvalidArgument,
     /// The engine has stopped (the application is quitting).
     EngineStopped,
+    /// The default browser could not be opened.
+    BrowserUnavailable,
 }
 
 impl ShellError {
@@ -22,6 +24,7 @@ impl ShellError {
             Self::Engine(code) => code.as_str(),
             Self::InvalidArgument => "invalid_argument",
             Self::EngineStopped => "engine_stopped",
+            Self::BrowserUnavailable => "browser_unavailable",
         }
     }
 }
@@ -44,7 +47,11 @@ mod tests {
 
     #[test]
     fn shell_codes_do_not_clash_with_core_codes() {
-        for own in [ShellError::InvalidArgument, ShellError::EngineStopped] {
+        for own in [
+            ShellError::InvalidArgument,
+            ShellError::EngineStopped,
+            ShellError::BrowserUnavailable,
+        ] {
             assert!(
                 ErrorCode::ALL
                     .iter()

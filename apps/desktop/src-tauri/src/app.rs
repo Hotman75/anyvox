@@ -4,20 +4,26 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyvox_core::error::ErrorCode;
-use anyvox_store::DataDir;
-use tauri::{AppHandle, Manager, RunEvent};
+use anyvox_gemini::CatalogDownload;
+use anyvox_store::{DataDir, LanguageCatalogCache};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::bridge;
-use crate::commands::{api_key, devices, engine, mode, settings, window as window_cmd};
+use crate::bubble_window::BubblePosition;
+use crate::commands::{
+    api_key, devices, engine, external, languages, mode, settings, window as window_cmd,
+};
+use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
+use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
 use crate::settings_window::SettingsRequests;
 use crate::shell::Shell;
 use crate::startup_dialog;
 use crate::tray;
 use crate::ui_sink::TauriSink;
-use crate::window;
 use crate::wiring::{self, Wiring};
+use crate::{floating, window};
 
 /// Folder of the log files, under the data folder.
 const LOG_FOLDER: &str = "logs";
@@ -37,9 +43,13 @@ pub fn run() {
         // First: a second launch reopens this instance's window and exits
         // while the plugins load, before `setup` starts a second engine.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            window::open(app);
+            floating::to_main(app);
         }))
+        // Opens one constant page in the browser, from Rust only (see
+        // `commands::external`): no webview is granted the plugin itself.
+        .plugin(tauri_plugin_opener::init())
         .manage(SettingsRequests::default())
+        .manage(BubblePosition::default())
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
@@ -66,10 +76,15 @@ pub fn run() {
             window_cmd::ipc::set_levels_subscribed,
             window_cmd::ipc::open_settings_window,
             window_cmd::ipc::settings_section,
+            window_cmd::ipc::show_bubble_window,
+            window_cmd::ipc::show_main_window,
+            external::ipc::open_api_key_page,
+            languages::ipc::language_catalog,
         ])
         .setup(move |app| {
             log::info!("Anyvox {} starting", env!("CARGO_PKG_VERSION"));
             let data_dir = data_dir.ok_or(ErrorCode::SettingsUnavailable)?;
+            start_language_catalog(app.handle(), &data_dir)?;
             let wiring::Started {
                 handle,
                 events,
@@ -77,7 +92,7 @@ pub fn run() {
             } = wiring::start(&data_dir)?;
             let shell = Shell::new(handle);
             let ui_language = shell.engine().snapshot().settings.ui_language;
-            let sink = Arc::new(TauriSink::new(app.handle().clone()));
+            let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);
             app.manage(shell);
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
@@ -107,6 +122,27 @@ pub fn run() {
         RunEvent::Exit => shut_down(app),
         _ => {}
     });
+}
+
+/// Serves the language catalog at once (cache or shipped file), then
+/// downloads the latest published one in the background and tells the
+/// windows if it is adopted.
+fn start_language_catalog(app: &AppHandle, data_dir: &DataDir) -> std::io::Result<()> {
+    let service = Arc::new(LanguageCatalogService::load(LanguageCatalogCache::new(
+        data_dir,
+    )));
+    app.manage(Arc::clone(&service));
+    let emitter = app.clone();
+    service.spawn_refresh(
+        || CatalogDownload::published().fetch(),
+        move |catalog| {
+            let dto = LanguageCatalogDto::new(catalog, CatalogOrigin::Download);
+            if emitter.emit(LANGUAGE_CATALOG_CHANNEL, dto).is_err() {
+                log::debug!("language catalog not delivered");
+            }
+        },
+    )?;
+    Ok(())
 }
 
 /// Stops the engine (sessions closed, events drained) before the process ends.

@@ -167,7 +167,12 @@ fn ready_after_speech_is_over_sends_held_audio_then_ends_the_stream() {
     );
     assert_eq!(rig.state(), SessionState::Streaming);
     assert!(rig.tick_to(3_000).is_empty(), "still flushing");
-    let actions = rig.send(MachineEvent::HeldAudioSent);
+    // Sent in a burst, the held phrase is translated only while the session
+    // keeps receiving (unconfirmed hypothesis): the tail counts from the
+    // end of the flush, and waits for the phrase's first answer.
+    assert!(rig.send(MachineEvent::HeldAudioSent).is_empty());
+    assert!(rig.tick_to(6_100).is_empty(), "tail after the flush");
+    let actions = rig.tick_to(6_200);
     assert_eq!(
         actions,
         [
@@ -185,16 +190,38 @@ fn held_audio_never_confirmed_ends_the_stream_after_the_flush_limit() {
     rig.send(MachineEvent::SpeechStarted);
     rig.at(500, MachineEvent::SpeechEnded);
     rig.at(2_600, MachineEvent::SessionReady(s(1)));
-    assert!(rig.tick_to(5_500).is_empty());
-    let actions = rig.tick_to(5_600);
+    // The flush gives up at 5.6 s; the tail counts from there, waiting
+    // `first_audio_wait` for an answer that never comes.
+    assert!(rig.tick_to(8_700).is_empty());
+    let actions = rig.tick_to(8_800);
     assert!(has(&actions, Action::EndAudioStream(s(1))));
     assert_eq!(rig.state(), SessionState::Idle);
+}
+
+#[test]
+fn the_flush_is_awaited_only_until_the_held_audio_is_sent() {
+    let mut rig = Rig::new();
+    rig.send(MachineEvent::Enable);
+    rig.send(MachineEvent::SpeechStarted);
+    assert!(!rig.machine.awaits_held_audio(), "connecting");
+    rig.at(250, MachineEvent::SessionReady(s(1)));
+    assert!(rig.machine.awaits_held_audio());
+    rig.at(300, MachineEvent::HeldAudioSent);
+    assert!(!rig.machine.awaits_held_audio());
+
+    let mut rig = Rig::new();
+    rig.send(MachineEvent::Enable);
+    rig.send(MachineEvent::SpeechStarted);
+    rig.at(250, MachineEvent::SessionReady(s(1)));
+    rig.tick_to(3_250);
+    assert!(!rig.machine.awaits_held_audio(), "gave up at `flush_max`");
 }
 
 #[test]
 fn held_audio_sent_while_speaking_changes_nothing() {
     let mut rig = Rig::streaming();
     assert!(rig.send(MachineEvent::HeldAudioSent).is_empty());
+    rig.at(500, MachineEvent::AudibleOutput(s(1)));
     rig.at(1_000, MachineEvent::SpeechEnded);
     assert!(rig.tick_to(2_900).is_empty());
     assert!(has(&rig.tick_to(3_000), Action::EndAudioStream(s(1))));
@@ -348,6 +375,8 @@ fn block_while_connecting_or_backing_off() {
 #[test]
 fn end_of_speech_tail_goes_idle_then_closes_after_ninety_seconds() {
     let mut rig = Rig::streaming();
+    // The phrase was answered and the translation is quiet.
+    rig.at(500, MachineEvent::AudibleOutput(s(1)));
     rig.at(1_000, MachineEvent::SpeechEnded);
     assert!(rig.tick_to(2_900).is_empty());
     let actions = rig.tick_to(3_000);
@@ -364,6 +393,55 @@ fn end_of_speech_tail_goes_idle_then_closes_after_ninety_seconds() {
     let actions = rig.tick_to(93_000);
     assert!(has(&actions, Action::Close(s(1))));
     assert_eq!(rig.state(), SessionState::Dormant);
+}
+
+/// Translated sound still coming at the end of the 2 s tail keeps
+/// the stream open; it ends once the sound has stopped for `tail_quiet`.
+#[test]
+fn tail_stretches_while_the_translation_has_sound() {
+    let mut rig = Rig::streaming();
+    rig.at(1_000, MachineEvent::SpeechEnded);
+    for ms in (1_100..=3_850).step_by(250) {
+        rig.tick_to(ms);
+        assert!(
+            rig.send(MachineEvent::AudibleOutput(s(1))).is_empty(),
+            "still translating at {ms} ms"
+        );
+    }
+    assert_eq!(rig.state(), SessionState::Streaming);
+    assert!(rig.tick_to(4_500).is_empty(), "quiet for less than 750 ms");
+    let actions = rig.tick_to(4_600);
+    assert_eq!(
+        actions,
+        [
+            Action::EndAudioStream(s(1)),
+            Action::Route(SendRoute::Discard)
+        ]
+    );
+    assert_eq!(rig.state(), SessionState::Idle);
+}
+
+/// Sound from another session (A draining) does not stretch the tail of
+/// the main session, and endless sound stops at `tail_max`.
+#[test]
+fn tail_ends_at_the_limit_whatever_the_sound() {
+    let mut rig = Rig::streaming();
+    rig.at(1_000, MachineEvent::SpeechEnded);
+    rig.tick_to(4_100);
+    rig.send(MachineEvent::AudibleOutput(s(9)));
+    assert!(has(&rig.tick_to(4_200), Action::EndAudioStream(s(1))));
+
+    let mut rig = Rig::streaming();
+    rig.at(1_000, MachineEvent::SpeechEnded);
+    let mut ended = None;
+    while rig.now < 8_000 && ended.is_none() {
+        let actions = rig.tick_to(rig.now + 100);
+        if has(&actions, Action::EndAudioStream(s(1))) {
+            ended = Some(rig.now);
+        }
+        rig.send(MachineEvent::AudibleOutput(s(1)));
+    }
+    assert_eq!(ended, Some(7_000), "6 s after the end of speech");
 }
 
 #[test]
@@ -565,9 +643,11 @@ fn renewal_by_age_switches_on_a_pause() {
     );
 
     let pause = 55 * MIN + 5_000;
+    rig.at(pause - 500, MachineEvent::AudibleOutput(s(1)));
     rig.at(pause, MachineEvent::SpeechEnded);
-    assert!(rig.tick_to(pause + 200).is_empty());
-    let actions = rig.tick_to(pause + 300);
+    // A's tail is not cut by the switch: it waits for the tail to end.
+    assert!(rig.tick_to(pause + 1_900).is_empty());
+    let actions = rig.tick_to(pause + 2_000);
     assert_eq!(
         actions,
         [
@@ -582,14 +662,14 @@ fn renewal_by_age_switches_on_a_pause() {
     // The phrase ended with A's stream: B starts with the next speech.
     assert_eq!(rig.state(), SessionState::Idle);
 
-    rig.at(pause + 400, MachineEvent::AudibleOutput(s(1)));
+    rig.at(pause + 2_100, MachineEvent::AudibleOutput(s(1)));
     // B has sound waiting: 300 ms of quiet from A end the drain, but, the
     // switch being made in a pause, not before 3 s after A's stream ended
     // (its last sentence may be late).
-    rig.at(pause + 450, MachineEvent::AudibleOutput(s(2)));
-    let actions = rig.tick_to(pause + 3_200);
+    rig.at(pause + 2_150, MachineEvent::AudibleOutput(s(2)));
+    let actions = rig.tick_to(pause + 4_900);
     assert!(!has(&actions, Action::Close(s(1))), "A's end may be late");
-    let actions = rig.tick_to(pause + 3_300);
+    let actions = rig.tick_to(pause + 5_000);
     assert_eq!(
         actions,
         [
@@ -923,3 +1003,6 @@ mod pause;
 
 #[path = "machine_limits_tests.rs"]
 mod limits;
+
+#[path = "machine_tail_tests.rs"]
+mod tail;

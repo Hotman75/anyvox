@@ -64,6 +64,16 @@ impl LevelSubscriptions {
             .is_empty()
     }
 
+    /// Labels of the subscribed windows: level frames go to these only.
+    pub fn windows(&self) -> Vec<String> {
+        self.windows
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .cloned()
+            .collect()
+    }
+
     fn tell_engine(&self, subscribed: bool) -> Result<(), ShellError> {
         if self
             .engine

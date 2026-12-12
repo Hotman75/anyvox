@@ -3,11 +3,16 @@ import appIcon from "../../assets/app-icon.svg";
 import wordmarkDark from "../../assets/wordmark-dark.svg";
 import wordmarkLight from "../../assets/wordmark-light.svg";
 import { Icon } from "../../components/ui/Icon";
-import { closeWindow, minimizeWindow, openSettingsWindow } from "../../ipc/window";
+import {
+  closeWindow,
+  minimizeWindow,
+  openSettingsWindow,
+  showBubbleWindow,
+} from "../../ipc/window";
 import "./title-bar.css";
 
 interface TitleBarProps {
-  /** `main`: name, gear, minimise and close. `settings`: title and close. */
+  /** `main`: name, gear, floating mode, minimise and close. `settings`: title and close. */
   variant: "main" | "settings";
 }
 
@@ -37,6 +42,17 @@ export function TitleBar({ variant }: TitleBarProps) {
           onClick={() => void openSettingsWindow()}
         >
           <Icon name="gear" />
+        </button>
+      )}
+      {variant === "main" && (
+        <button
+          type="button"
+          className="flottant"
+          aria-label={t("titleBar.floating")}
+          title={t("titleBar.floating")}
+          onClick={() => void showBubbleWindow().catch(() => {})}
+        >
+          <Icon name="float" />
         </button>
       )}
       {variant === "main" && (

@@ -1,0 +1,18 @@
+/* Flag of a language (3:2), or a globe when it has no country. */
+.flag {
+  width: 18px;
+  height: 12px;
+  flex: none;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--stroke-hi);
+}
+.i.flag-none,
+.sel .i.flag-none,
+.opt .i.flag-none {
+  width: 18px;
+  height: 14px;
+  box-shadow: none;
+  color: var(--text2);
+  stroke-width: inherit;
+}

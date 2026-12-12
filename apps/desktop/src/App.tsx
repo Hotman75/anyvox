@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BubbleWindow } from "./features/bubble/BubbleWindow";
 import { CallWindow } from "./features/call/CallWindow";
 import { SettingsWindow } from "./features/settings/SettingsWindow";
 import { applyUiLanguage } from "./i18n";
@@ -6,10 +7,13 @@ import { useEngine } from "./state/engine";
 import { useTheme } from "./theme/useTheme";
 
 /** The window to draw, chosen by the URL the shell opened (`?view=`). */
-function currentView(): { view: "main" | "settings"; section: string | null } {
+type View = "main" | "settings" | "bubble";
+
+function currentView(): { view: View; section: string | null } {
   const params = new URLSearchParams(window.location.search);
+  const asked = params.get("view");
   return {
-    view: params.get("view") === "settings" ? "settings" : "main",
+    view: asked === "settings" || asked === "bubble" ? asked : "main",
     section: params.get("section"),
   };
 }
@@ -24,5 +28,7 @@ export function App() {
   useTheme(theme);
   useEffect(() => applyUiLanguage(uiLanguage), [uiLanguage]);
 
-  return view === "settings" ? <SettingsWindow initial={section} /> : <CallWindow />;
+  if (view === "settings") return <SettingsWindow initial={section} />;
+  if (view === "bubble") return <BubbleWindow />;
+  return <CallWindow />;
 }

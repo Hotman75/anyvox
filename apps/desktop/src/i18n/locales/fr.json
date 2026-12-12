@@ -13,6 +13,7 @@
   },
   "titleBar": {
     "settings": "Réglages",
+    "floating": "Mode flottant",
     "minimize": "Réduire",
     "close": "Fermer"
   },
@@ -33,7 +34,7 @@
     "all": "Toutes les langues"
   },
   "call": {
-    "live": "En direct",
+    "live": "Traduction active",
     "weak": "Connexion faible",
     "reconnecting": "Reconnexion",
     "elapsed": "Durée : {{hours}} h {{minutes}} min {{seconds}} s",
@@ -186,7 +187,7 @@
     "storeFailedKept": "Ta clé précédente est conservée.",
     "intro": "Anyvox traduit avec Gemini, de Google. Il te faut une clé : Google la donne gratuitement.",
     "steps": {
-      "open": "Ouvre aistudio.google.com/apikey et connecte-toi.",
+      "open": "Ouvre <site>aistudio.google.com/apikey</site> et connecte-toi.",
       "create": "Crée une clé, puis copie-la.",
       "paste": "Colle-la ici, puis vérifie-la."
     },
@@ -207,6 +208,12 @@
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
     "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox."
+  },
+  "bubble": {
+    "label": "Bulle flottante Anyvox",
+    "backToMain": "Revenir à la fenêtre principale",
+    "openMain": "Ouvre la fenêtre principale pour voir pourquoi",
+    "activity": "Activité des voix"
   },
   "startup": {
     "title": "Anyvox",
@@ -233,6 +240,7 @@
     "internal": "Un problème est survenu dans Anyvox.",
     "invalid_argument": "Cette valeur n'est pas valide.",
     "engine_stopped": "Anyvox est en train de se fermer.",
+    "browser_unavailable": "Impossible d'ouvrir le navigateur.",
     "unknown": "Erreur inconnue."
   }
 }

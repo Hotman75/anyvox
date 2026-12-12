@@ -1,23 +1,27 @@
 //! Delivers the bridge's output to the webviews as Tauri events.
 
 use std::fmt;
+use std::sync::Arc;
 
 use tauri::{AppHandle, Emitter};
 
+use crate::bridge::levels::LevelSubscriptions;
 use crate::bridge::{EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
 
-/// [`UiSink`] emitting to every webview of the application. Without a
-/// window, emitting does nothing.
+/// [`UiSink`] emitting engine events to every webview of the application,
+/// and level frames to the subscribed windows only. Without a window,
+/// emitting does nothing.
 pub struct TauriSink {
     app: AppHandle,
+    levels: Arc<LevelSubscriptions>,
 }
 
 impl TauriSink {
-    /// Sink for `app`.
-    pub fn new(app: AppHandle) -> Self {
-        Self { app }
+    /// Sink for `app`; level frames go to the windows in `levels`.
+    pub fn new(app: AppHandle, levels: Arc<LevelSubscriptions>) -> Self {
+        Self { app, levels }
     }
 }
 
@@ -35,6 +39,8 @@ impl UiSink for TauriSink {
     }
 
     fn levels(&self, levels: &LevelsDto) {
-        let _ = self.app.emit(LEVELS_CHANNEL, levels);
+        for window in self.levels.windows() {
+            let _ = self.app.emit_to(window.as_str(), LEVELS_CHANNEL, levels);
+        }
     }
 }

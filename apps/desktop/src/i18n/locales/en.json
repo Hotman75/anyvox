@@ -13,6 +13,7 @@
   },
   "titleBar": {
     "settings": "Settings",
+    "floating": "Floating mode",
     "minimize": "Minimise",
     "close": "Close"
   },
@@ -33,7 +34,7 @@
     "all": "All languages"
   },
   "call": {
-    "live": "Live",
+    "live": "Translating",
     "weak": "Weak connection",
     "reconnecting": "Reconnecting",
     "elapsed": "Duration: {{hours}} h {{minutes}} min {{seconds}} s",
@@ -186,7 +187,7 @@
     "storeFailedKept": "Your previous key is kept.",
     "intro": "Anyvox translates with Gemini, from Google. You need a key: Google gives it for free.",
     "steps": {
-      "open": "Open aistudio.google.com/apikey and sign in.",
+      "open": "Open <site>aistudio.google.com/apikey</site> and sign in.",
       "create": "Create a key, then copy it.",
       "paste": "Paste it here, then check it."
     },
@@ -207,6 +208,12 @@
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
     "note": "Time of your voice sent for translation, counted by Anyvox."
+  },
+  "bubble": {
+    "label": "Anyvox floating bubble",
+    "backToMain": "Back to the main window",
+    "openMain": "Open the main window to see why",
+    "activity": "Voice activity"
   },
   "startup": {
     "title": "Anyvox",
@@ -233,6 +240,7 @@
     "internal": "Something went wrong inside Anyvox.",
     "invalid_argument": "This value is not valid.",
     "engine_stopped": "Anyvox is shutting down.",
+    "browser_unavailable": "The browser could not be opened.",
     "unknown": "Unknown error."
   }
 }

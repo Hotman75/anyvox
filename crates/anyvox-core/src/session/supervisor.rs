@@ -148,6 +148,12 @@ impl Supervisor {
         self.run(MachineEvent::HeldAudioSent);
     }
 
+    /// Whether the session still waits for the audio held while it opened
+    /// ([`Supervisor::held_audio_sent`] is pointless otherwise).
+    pub fn awaits_held_audio(&self) -> bool {
+        self.machine.awaits_held_audio()
+    }
+
     /// Reads session events, retries the renewal slot and checks timers.
     pub fn poll(&mut self) {
         if matches!(self.slot, SlotUse::Waiting)

@@ -30,7 +30,7 @@ describe("CallWindow", () => {
         s.outbound.output = "translation";
       }),
     );
-    expect(screen.getByText("Live")).toBeTruthy();
+    expect(screen.getByText("Translating")).toBeTruthy();
     expect(screen.getByRole("timer").textContent).toBe("12:34");
     await userEvent.click(screen.getByRole("button", { name: "Stop translating" }));
     expect(calls("set_translation_enabled")).toEqual([{ enabled: true }, { enabled: false }]);

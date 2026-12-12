@@ -33,10 +33,10 @@ fn configuration_switches_as_soon_as_ready() {
     let mut speech = Speech::default();
     speech.start();
     let far = at(3_600_000);
-    assert!(ready(RenewReason::Config).switch_due(&policy, &speech, at(400), far));
+    assert!(ready(RenewReason::Config).switch_due(&policy, &speech, at(400), far, true));
     let mut opening = ready(RenewReason::Config);
     opening.ready_at = None;
-    assert!(!opening.switch_due(&policy, &speech, at(400), far));
+    assert!(!opening.switch_due(&policy, &speech, at(400), far, true));
 }
 
 #[test]
@@ -46,11 +46,28 @@ fn age_switches_on_a_pause_or_before_the_deadline() {
     speech.start();
     let replacement = ready(RenewReason::Age);
     let deadline = at(60_000);
-    assert!(!replacement.switch_due(&policy, &speech, at(1_000), deadline));
-    assert!(replacement.switch_due(&policy, &speech, at(50_000), deadline));
+    assert!(!replacement.switch_due(&policy, &speech, at(1_000), deadline, true));
+    assert!(replacement.switch_due(&policy, &speech, at(50_000), deadline, true));
     speech.end(at(1_000));
-    assert!(!replacement.switch_due(&policy, &speech, at(1_299), deadline));
-    assert!(replacement.switch_due(&policy, &speech, at(1_300), deadline));
+    assert!(!replacement.switch_due(&policy, &speech, at(1_299), deadline, false));
+    assert!(replacement.switch_due(&policy, &speech, at(1_300), deadline, false));
+}
+
+#[test]
+fn a_pause_switch_waits_for_the_tail_unless_the_deadline_is_near() {
+    let policy = Policy::default();
+    let mut speech = Speech::default();
+    speech.start();
+    speech.end(at(1_000));
+    let replacement = ready(RenewReason::Age);
+    let deadline = at(60_000);
+    // A's stream still carries its tail: no switch in this pause.
+    assert!(!replacement.switch_due(&policy, &speech, at(3_000), deadline, true));
+    assert!(replacement.switch_due(&policy, &speech, at(3_000), deadline, false));
+    // Near the deadline the switch is forced, tail or not.
+    assert!(replacement.switch_due(&policy, &speech, at(50_000), deadline, true));
+    // A configuration change does not wait either.
+    assert!(ready(RenewReason::Config).switch_due(&policy, &speech, at(3_000), deadline, true));
 }
 
 #[test]

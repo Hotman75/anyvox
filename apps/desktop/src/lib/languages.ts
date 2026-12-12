@@ -1,16 +1,18 @@
-// Languages offered by the service come from the dated data file, never
-// from code. Their names come from the system (Intl), in the UI language.
-import data from "../../../../data/languages.json";
+// Languages offered by the service come from the dated catalog (data file,
+// or its latest published version served by the shell), never from code.
+// Their names come from the system (Intl), in the UI language, so a language
+// added to the catalog shows without any update.
+import { currentCatalog } from "../state/languageCatalog";
+import { languageRegion } from "./flags";
+import { EMBEDDED_CATALOG, type LanguageCatalog } from "./languageCatalog";
 
-/** Codes of the languages the service translates, in file order. */
-export const SUPPORTED_LANGUAGES: readonly string[] = data.languages;
-
-const ALIASES: Readonly<Record<string, string>> = data.aliases;
+/** Codes of the languages in the shipped data file, in file order. */
+export const SUPPORTED_LANGUAGES: readonly string[] = EMBEDDED_CATALOG.languages;
 
 /** Canonical code for `code` (aliases resolved), if the service offers it. */
-export function supportedCode(code: string): string | null {
-  const canonical = ALIASES[code] ?? code;
-  return SUPPORTED_LANGUAGES.includes(canonical) ? canonical : null;
+export function supportedCode(code: string, catalog: LanguageCatalog = currentCatalog()): string | null {
+  const canonical = catalog.aliases[code] ?? code;
+  return catalog.languages.includes(canonical) ? canonical : null;
 }
 
 /** Short badge for a code: its primary subtag in capitals (`pt-BR` gives `PT`). */
@@ -53,16 +55,29 @@ export interface LanguageOption {
   code: string;
   badge: string;
   name: string;
+  /** Country whose flag stands for the language; `null` shows a globe. */
+  region: string | null;
 }
 
-/** Every supported language, sorted by name in `uiLanguage`. */
-export function languageOptions(uiLanguage: string): LanguageOption[] {
-  const collator = new Intl.Collator(uiLanguage);
-  return SUPPORTED_LANGUAGES.map((code) => ({
+/** Option for `code`, as is (no alias resolved). */
+function option(code: string, uiLanguage: string, catalog: LanguageCatalog): LanguageOption {
+  return {
     code,
     badge: languageBadge(code),
     name: languageName(code, uiLanguage),
-  })).sort((a, b) => collator.compare(a.name, b.name));
+    region: languageRegion(code, catalog),
+  };
+}
+
+/** Every supported language, sorted by name in `uiLanguage`. */
+export function languageOptions(
+  uiLanguage: string,
+  catalog: LanguageCatalog = currentCatalog(),
+): LanguageOption[] {
+  const collator = new Intl.Collator(uiLanguage);
+  return catalog.languages
+    .map((code) => option(code, uiLanguage, catalog))
+    .sort((a, b) => collator.compare(a.name, b.name));
 }
 
 /**
@@ -75,14 +90,9 @@ export function optionFor(
   code: string,
   uiLanguage: string,
 ): LanguageOption {
-  const canonical = supportedCode(code) ?? code;
-  return (
-    options.find((o) => o.code === canonical) ?? {
-      code: canonical,
-      badge: languageBadge(canonical),
-      name: languageName(canonical, uiLanguage),
-    }
-  );
+  const catalog = currentCatalog();
+  const canonical = supportedCode(code, catalog) ?? code;
+  return options.find((o) => o.code === canonical) ?? option(canonical, uiLanguage, catalog);
 }
 
 /** Folds case and accents, for searching names. */

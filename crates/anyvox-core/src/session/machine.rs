@@ -16,6 +16,7 @@ use crate::session::policy::Policy;
 use crate::session::renewal::{Drain, RenewReason, Replacement, Wish};
 use crate::session::speech::Speech;
 use crate::session::state::{BlockCause, SessionState};
+use crate::session::tail::Tail;
 
 /// State machine of one direction's translation sessions.
 #[derive(Clone, Debug)]
@@ -74,6 +75,8 @@ struct Live {
     /// Held audio may still be going out until this instant (or until
     /// [`MachineEvent::HeldAudioSent`]): the stream is not ended before.
     flush_until: Option<Timestamp>,
+    /// What decides when the main session's stream may end after speech.
+    tail: Tail,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,6 +160,12 @@ impl Machine {
             _ => 0,
         };
         active + self.closing.len()
+    }
+
+    /// Whether the held audio's flush is still awaited (see
+    /// [`MachineEvent::HeldAudioSent`]).
+    pub fn awaits_held_audio(&self) -> bool {
+        matches!(self.phase, Phase::Live(live) if live.flush_until.is_some())
     }
 
     /// Whether `session` was asked to close and its end is still awaited.
@@ -307,6 +316,7 @@ impl Machine {
                     drain: None,
                     renew_failures: 0,
                     flush_until: Some(now + self.policy.flush_max),
+                    tail: Tail::default(),
                 };
                 self.progress(live, now, out)
             }
@@ -365,8 +375,15 @@ impl Machine {
                     not_before: now,
                 });
             }
-            MachineEvent::SpeechStarted => live.sending = true,
-            MachineEvent::HeldAudioSent => live.flush_until = None,
+            MachineEvent::SpeechStarted => {
+                live.sending = true;
+                live.tail.phrase_started();
+            }
+            MachineEvent::HeldAudioSent => {
+                if live.flush_until.take().is_some() {
+                    live.tail.flushed(now);
+                }
+            }
             MachineEvent::SessionReady(id) => {
                 if let Some(replacement) = live.replacement.as_mut()
                     && replacement.session == id
@@ -382,6 +399,9 @@ impl Machine {
                 }
             }
             MachineEvent::AudibleOutput(id) => {
+                if id == live.main.session {
+                    live.tail.heard(now);
+                }
                 if let Some(drain) = live.drain.as_mut() {
                     if drain.session == id {
                         drain.heard(now);
@@ -432,6 +452,7 @@ impl Machine {
                     drain: None,
                     renew_failures: 0,
                     flush_until: None,
+                    tail: Tail::default(),
                 };
                 self.progress(live, now, out)
             }
@@ -480,8 +501,17 @@ impl Machine {
     /// Timers and renewal steps of a live session, after any event.
     fn progress(&mut self, mut live: Live, now: Timestamp, out: &mut Vec<Action>) -> Phase {
         let policy = self.policy;
-        let flushing = live.flush_until.is_some_and(|until| now < until);
-        if live.sending && !flushing && !self.speech.within_tail(now, policy.speech_tail) {
+        if let Some(until) = live.flush_until
+            && now >= until
+        {
+            // Gave up waiting for the held audio: the tail counts from here.
+            live.flush_until = None;
+            live.tail.flushed(until);
+        }
+        if live.sending
+            && live.flush_until.is_none()
+            && live.tail.is_over(&policy, &self.speech, now)
+        {
             out.push(Action::EndAudioStream(live.main.session));
             live.sending = false;
             live.idle_since = now;
@@ -532,7 +562,7 @@ impl Machine {
         let flushing = live.flush_until.is_some_and(|until| now < until);
         if let Some(replacement) = live.replacement
             && !flushing
-            && replacement.switch_due(&policy, &self.speech, now, live.main.deadline)
+            && replacement.switch_due(&policy, &self.speech, now, live.main.deadline, live.sending)
         {
             Self::switch(&mut live, replacement, &policy, &self.speech, now, out);
         }
@@ -572,6 +602,7 @@ impl Machine {
             ready_at,
             deadline: ready_at + policy.assumed_lifetime,
         };
+        live.tail = Tail::default();
         live.replacement = None;
         live.drain = Some(Drain::new(replaced, now, policy, in_pause, last_sent));
     }
@@ -601,6 +632,16 @@ impl Machine {
                         ready_at,
                         deadline: ready_at + self.policy.assumed_lifetime,
                     };
+                    live.tail = Tail::default();
+                    // As in `switch`: A's held audio and tail are gone with
+                    // it; in a pause, B starts with the next speech instead
+                    // of being sent (and billed) the rest of A's tail.
+                    live.flush_until = None;
+                    if live.sending && !self.speech.is_active() {
+                        live.sending = false;
+                        live.idle_since = now;
+                        live.last_sent = now;
+                    }
                     self.progress(live, now, out)
                 }
                 None => {

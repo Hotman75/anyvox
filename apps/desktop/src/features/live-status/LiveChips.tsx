@@ -6,7 +6,7 @@ interface LiveChipsProps {
   connection: "ok" | "connecting" | "weak";
 }
 
-/** Red "Live" chip, plus a warning chip while the connection is not there. */
+/** Red "Translating" chip, plus a warning chip while the connection is not there. */
 export function LiveChips({ connection }: LiveChipsProps) {
   const { t } = useTranslation();
   return (

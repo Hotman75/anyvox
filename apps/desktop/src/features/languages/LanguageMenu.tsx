@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { fold, type LanguageOption, searchLanguages, supportedCode } from "../../lib/languages";
+import { LanguageFlag } from "./LanguageFlag";
 
 /** Most recent languages listed first. */
 const MAX_RECENT = 5;
@@ -93,6 +94,7 @@ export function LanguageMenu({
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onChoose(o.code)}
     >
+      <LanguageFlag code={o.code} region={o.region} />
       <b className="code">{o.badge}</b>
       <span>
         <Highlighted name={o.name} query={query} />

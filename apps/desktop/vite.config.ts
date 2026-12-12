@@ -13,5 +13,10 @@ export default defineConfig({
     // Relative to this folder (the Vite root).
     fs: { allow: [".", "../../data"] },
   },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    // Flags (src/lib/flags.ts) stay separate files, fetched only when shown,
+    // instead of some 260 inlined copies in the script.
+    assetsInlineLimit: (file) => (file.includes("country-flag-icons") ? false : undefined),
+  },
 });

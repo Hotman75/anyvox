@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
-import { verifyAndStoreApiKey } from "../../ipc/apiKey";
+import { openApiKeyPage, verifyAndStoreApiKey } from "../../ipc/apiKey";
 import { errorCode } from "../../ipc/errors";
 import type { ErrorCode } from "../../ipc/types";
 
@@ -30,6 +30,8 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
   const field = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [empty, setEmpty] = useState(true);
+  // Why Google's key page could not be opened (the browser, not the key).
+  const [openError, setOpenError] = useState<ErrorCode | null>(null);
   // One check at a time, and no update once the assistant is gone.
   const inFlight = useRef(false);
   const mounted = useRef(true);
@@ -39,6 +41,13 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
       mounted.current = false;
     };
   }, []);
+
+  const openKeyPage = () => {
+    setOpenError(null);
+    openApiKeyPage().catch((error: unknown) => {
+      if (mounted.current) setOpenError(errorCode(error));
+    });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -87,10 +96,32 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
         {STEPS.map((s, i) => (
           <li key={s}>
             <b>{i + 1}</b>
-            <span>{t(`apiKey.steps.${s}`)}</span>
+            <span>
+              {s === "open" ? (
+                <Trans
+                  i18nKey="apiKey.steps.open"
+                  components={{
+                    site: (
+                      <button
+                        type="button"
+                        className="lien-ext"
+                        onClick={openKeyPage}
+                      />
+                    ),
+                  }}
+                />
+              ) : (
+                t(`apiKey.steps.${s}`)
+              )}
+            </span>
           </li>
         ))}
       </ol>
+      {openError && (
+        <Note tone="err" role="alert">
+          <p>{t(`errors.${openError}`, { defaultValue: t("errors.unknown") })}</p>
+        </Note>
+      )}
       <label className="lbl" htmlFor="api-key-field">
         {t("apiKey.field")}
       </label>

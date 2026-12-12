@@ -17,6 +17,9 @@ const SETTINGS_FILE: &str = "settings.json";
 /// File holding the usage totals.
 const USAGE_FILE: &str = "usage.json";
 
+/// Last language catalog downloaded and checked.
+const LANGUAGE_CATALOG_FILE: &str = "languages.json";
+
 /// Folder holding Anyvox's data files. Created on first save.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataDir {
@@ -50,6 +53,11 @@ impl DataDir {
     pub fn usage_path(&self) -> PathBuf {
         self.root.join(USAGE_FILE)
     }
+
+    /// Path of the cached language catalog.
+    pub fn language_catalog_path(&self) -> PathBuf {
+        self.root.join(LANGUAGE_CATALOG_FILE)
+    }
 }
 
 /// `%LOCALAPPDATA%`, or `%USERPROFILE%\AppData\Local` if the former is unset.
@@ -72,6 +80,10 @@ mod tests {
             Path::new("C:\\data\\Anyvox\\settings.json")
         );
         assert_eq!(dir.usage_path(), Path::new("C:\\data\\Anyvox\\usage.json"));
+        assert_eq!(
+            dir.language_catalog_path(),
+            Path::new("C:\\data\\Anyvox\\languages.json")
+        );
     }
 
     #[test]

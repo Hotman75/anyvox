@@ -75,13 +75,17 @@ impl Replacement {
     }
 
     /// Whether B, once ready, should take over from a session whose
-    /// deadline is `deadline`.
+    /// deadline is `deadline`. `tail_running`: A's stream is still open
+    /// after speech (its adaptive tail, see `session/tail.rs`); a switch in
+    /// that pause would end A's stream and cut its last words, so it waits
+    /// for the tail to end, unless the deadline is near.
     pub fn switch_due(
         &self,
         policy: &Policy,
         speech: &Speech,
         now: Timestamp,
         deadline: Timestamp,
+        tail_running: bool,
     ) -> bool {
         if self.ready_at.is_none() {
             return false;
@@ -89,10 +93,13 @@ impl Replacement {
         if self.reason == RenewReason::Config {
             return true;
         }
+        if now + policy.switch_margin >= deadline {
+            return true;
+        }
         let paused = speech
             .paused_for(now)
             .is_some_and(|pause| pause >= policy.switch_pause);
-        paused || now + policy.switch_margin >= deadline
+        paused && !tail_running
     }
 }
 

@@ -250,3 +250,19 @@
   gap: 8px;
   margin-top: 14px;
 }
+/* A link that opens the browser (a button: the window never navigates). */
+.lien-ext {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lien-ext:hover {
+  text-decoration-thickness: 2px;
+}

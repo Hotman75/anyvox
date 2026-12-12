@@ -9,6 +9,8 @@
 pub mod api_key;
 pub mod devices;
 pub mod engine;
+pub mod external;
+pub mod languages;
 pub mod mode;
 pub mod settings;
 pub mod window;

@@ -1,12 +1,13 @@
-//! Notification-area icon: left click or "Open" shows the window, "Quit"
-//! exits the application (the only way to stop the engine).
+//! Notification-area icon: left click or "Open" shows the main window (in
+//! place of the floating bubble), "Quit" exits the application (the only
+//! way to stop the engine).
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Result};
 
+use crate::floating;
 use crate::labels::TrayLabels;
-use crate::window;
 
 const OPEN: &str = "open";
 const QUIT: &str = "quit";
@@ -21,7 +22,7 @@ pub fn build(app: &AppHandle, labels: &TrayLabels) -> Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
-            OPEN => window::open(app),
+            OPEN => floating::to_main(app),
             QUIT => {
                 log::info!("quit requested from the tray");
                 app.exit(0);
@@ -35,7 +36,7 @@ pub fn build(app: &AppHandle, labels: &TrayLabels) -> Result<()> {
                 ..
             } = event
             {
-                window::open(tray.app_handle());
+                floating::to_main(tray.app_handle());
             }
         });
     if let Some(icon) = app.default_window_icon() {

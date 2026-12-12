@@ -32,6 +32,9 @@ pub enum EndpointError {
     /// The voice-list address is not a usable `https://` (or loopback
     /// `http://`) URL.
     VoicesUrl,
+    /// The language catalog address is not a usable `https://` (or
+    /// loopback `http://`) URL.
+    CatalogUrl,
 }
 
 impl fmt::Display for EndpointError {
@@ -39,6 +42,7 @@ impl fmt::Display for EndpointError {
         f.write_str(match self {
             Self::LiveUrl => "unsupported Live API address",
             Self::VoicesUrl => "unsupported voice-list address",
+            Self::CatalogUrl => "unsupported language catalog address",
         })
     }
 }
@@ -93,7 +97,7 @@ impl Default for Endpoint {
 }
 
 /// `url` uses `secure`, or `plain` towards a loopback host.
-fn is_allowed(url: &str, secure: &str, plain: &str) -> bool {
+pub(crate) fn is_allowed(url: &str, secure: &str, plain: &str) -> bool {
     let Ok(uri) = url.parse::<Uri>() else {
         return false;
     };

@@ -7,6 +7,7 @@ import {
   searchLanguages,
   supportedCode,
 } from "./languages";
+import { resetLanguageCatalog, useLanguageCatalogStore } from "../state/languageCatalog";
 
 describe("languages", () => {
   it("come from the data file, aliases resolved", () => {
@@ -26,6 +27,27 @@ describe("languages", () => {
     const options = languageOptions("en");
     expect(optionFor(options, "nb", "en")).toBe(options.find((o) => o.code === "no"));
     expect(optionFor(options, "tlh", "en")).toMatchObject({ code: "tlh", badge: "TLH" });
+  });
+
+  it("follow the catalog in use, so a new language needs no update", () => {
+    const catalog = {
+      retrieved: "2027-01-03",
+      languages: ["fr", "eo"],
+      aliases: {},
+      regions: { fr: "FR" },
+    };
+    useLanguageCatalogStore.setState({ catalog });
+    try {
+      expect(supportedCode("eo")).toBe("eo");
+      expect(supportedCode("de")).toBeNull();
+      const options = languageOptions("en", catalog);
+      expect(options.map((o) => o.code)).toEqual(["eo", "fr"]);
+      expect(options[0]).toMatchObject({ name: "Esperanto", region: null });
+      // A saved code the catalog dropped is still shown.
+      expect(optionFor(options, "de", "en")).toMatchObject({ code: "de", name: "German" });
+    } finally {
+      resetLanguageCatalog();
+    }
   });
 
   it("are named inside a sentence as the system writes them", () => {

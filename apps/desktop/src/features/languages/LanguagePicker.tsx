@@ -6,6 +6,8 @@ import { setLanguages } from "../../ipc/settings";
 import type { LanguagePair } from "../../ipc/types";
 import { languageOptions, optionFor, supportedCode } from "../../lib/languages";
 import { useEngine } from "../../state/engine";
+import { useLanguageCatalog } from "../../state/languageCatalog";
+import { LanguageFlag } from "./LanguageFlag";
 import { LanguageMenu } from "./LanguageMenu";
 import "./languages.css";
 
@@ -32,7 +34,8 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
   const [chosen, setChosen] = useState<Partial<LanguagePair> | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const buttons = useRef<Record<Side, HTMLButtonElement | null>>({ mine: null, theirs: null });
-  const options = useMemo(() => languageOptions(i18n.language), [i18n.language]);
+  const catalog = useLanguageCatalog();
+  const options = useMemo(() => languageOptions(i18n.language, catalog), [i18n.language, catalog]);
   const current: Partial<LanguagePair> = chosen ?? pair ?? {};
 
   useEffect(() => {
@@ -107,6 +110,7 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
         >
           {option ? (
             <>
+              <LanguageFlag code={option.code} region={option.region} />
               <b className="code" aria-hidden="true">
                 {option.badge}
               </b>
@@ -124,7 +128,7 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
   };
 
   const canonical = (code: string | undefined) =>
-    code === undefined ? undefined : (supportedCode(code) ?? code);
+    code === undefined ? undefined : (supportedCode(code, catalog) ?? code);
   const mine = canonical(current.mine);
   const theirs = canonical(current.theirs);
   const same = mine !== undefined && mine === theirs;

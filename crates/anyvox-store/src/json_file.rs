@@ -41,19 +41,34 @@ pub(crate) fn read<T: DeserializeOwned>(path: &Path) -> Result<Option<T>, JsonFi
 pub(crate) fn write_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), JsonFileError> {
     let mut bytes = serde_json::to_vec_pretty(value).map_err(|_| JsonFileError::Malformed)?;
     bytes.push(b'\n');
+    write_bytes_atomic(path, &bytes)
+}
+
+/// Writes `bytes` to `path` as [`write_atomic`] does, for a document the
+/// caller already holds as text (checked before).
+pub(crate) fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<(), JsonFileError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let temp = temp_path(path);
+    write_through(&temp_path(path), path, bytes)
+}
+
+/// Writes `bytes` to the new file `temp`, then renames it over `path`.
+/// `temp` must not exist: a file (or link) already there is never written
+/// through nor removed.
+fn write_through(temp: &Path, path: &Path, bytes: &[u8]) -> Result<(), JsonFileError> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temp)?;
     let written = (|| {
-        let mut file = fs::File::create(&temp)?;
-        file.write_all(&bytes)?;
+        file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
-        fs::rename(&temp, path)
+        fs::rename(temp, path)
     })();
     if written.is_err() {
-        let _ = fs::remove_file(&temp);
+        let _ = fs::remove_file(temp);
     }
     written.map_err(Into::into)
 }
@@ -146,6 +161,22 @@ mod tests {
             })
             .count();
         assert_eq!(leftovers, 0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_existing_temporary_file_is_left_alone() {
+        let dir = scratch("existing-temp");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("x.json");
+        let temp = dir.join("x.json.tmp");
+        fs::write(&temp, b"someone else's").unwrap();
+        assert!(matches!(
+            write_through(&temp, &path, b"{}"),
+            Err(JsonFileError::Io)
+        ));
+        assert_eq!(fs::read(&temp).unwrap(), b"someone else's");
+        assert!(!path.exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -1,11 +1,11 @@
-//! Switches to the replacement made in a pause: B gets no speech tail, and
-//! A's drain counts from the end of its last stream, however the direction
-//! came back to it.
+//! Switches to the replacement made in a pause: A keeps its whole tail, B
+//! gets none of it, and A's drain counts from the end of its last stream,
+//! however the direction came back to it.
 
 use super::*;
 
-/// Speaking on S1, then a pause: S2 ready, the switch made 300 ms into the
-/// pause, at `pause + 300`.
+/// Speaking on S1 (answered), then a pause: S2 ready, the switch made once
+/// A's tail is over, at `pause + 2_000`.
 fn switched_in_a_pause(pause: u64) -> (Rig, Vec<Action>) {
     let mut rig = Rig::streaming();
     rig.now = 1_000;
@@ -13,15 +13,17 @@ fn switched_in_a_pause(pause: u64) -> (Rig, Vec<Action>) {
     rig.send(MachineEvent::RenewalSlotGranted);
     rig.tick_to(55 * MIN + 300);
     rig.send(MachineEvent::SessionReady(s(2)));
+    rig.at(pause - 500, MachineEvent::AudibleOutput(s(1)));
     rig.at(pause, MachineEvent::SpeechEnded);
-    rig.tick_to(pause + 200);
-    let actions = rig.tick_to(pause + 300);
+    let held = rig.tick_to(pause + 1_900);
+    assert!(held.is_empty(), "A's tail is not cut: {held:?}");
+    let actions = rig.tick_to(pause + 2_000);
     (rig, actions)
 }
 
-/// The end of A's stream is the end of the phrase: the tail of the pause
-/// is sent to no one, and B's stream is not ended at the tail's end
-/// without having started.
+/// The end of A's stream is the end of the phrase: the tail went to A,
+/// none of it is sent to B, and B's stream is not ended without having
+/// started.
 #[test]
 fn switch_in_a_pause_sends_the_tail_to_no_one() {
     let pause = 55 * MIN + 5_000;
@@ -37,7 +39,7 @@ fn switch_in_a_pause_sends_the_tail_to_no_one() {
         SessionState::Idle,
         "A drains, B waits for speech"
     );
-    let actions = rig.tick_to(pause + 2_500);
+    let actions = rig.tick_to(pause + 8_000);
     assert!(
         !has(&actions, Action::EndAudioStream(s(2))),
         "B's stream ended without starting: {actions:?}"
@@ -54,6 +56,7 @@ fn switch_in_a_pause_sends_the_tail_to_no_one() {
 #[test]
 fn drain_after_switching_back_on_counts_from_the_last_stream() {
     let mut rig = Rig::streaming();
+    rig.at(500, MachineEvent::AudibleOutput(s(1)));
     rig.at(1_000, MachineEvent::SpeechEnded);
     let actions = rig.tick_to(3_000);
     assert!(has(&actions, Action::EndAudioStream(s(1))), "phrase ended");

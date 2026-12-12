@@ -2,19 +2,19 @@
 
 use std::fmt;
 
-/// BCP-47 language code (for example `fr` or `pt-BR`), kept as given.
+use crate::config::bcp47;
+
+/// Well-formed BCP-47 language code (for example `fr` or `pt-BR`), kept as
+/// given.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct LanguageCode(String);
 
 impl LanguageCode {
-    /// Wraps a code; returns `None` if it is empty or contains whitespace.
+    /// Wraps a code; returns `None` if it is not a well-formed BCP-47 tag
+    /// (in particular if it is empty or contains whitespace).
     pub fn new(code: impl Into<String>) -> Option<Self> {
         let code = code.into();
-        if code.is_empty() || code.chars().any(char::is_whitespace) {
-            None
-        } else {
-            Some(Self(code))
-        }
+        bcp47::is_well_formed(&code).then_some(Self(code))
     }
 
     /// The code as text.
@@ -49,5 +49,15 @@ mod tests {
         assert!(LanguageCode::new("").is_none());
         assert!(LanguageCode::new("pt BR").is_none());
         assert_eq!(LanguageCode::new("pt-BR").unwrap().as_str(), "pt-BR");
+    }
+
+    #[test]
+    fn rejects_malformed_tags() {
+        for code in ["<b>", "f", "fr-", "-fr", "fr_FR", "123", "fr-toolongsubtag"] {
+            assert!(LanguageCode::new(code).is_none(), "{code}");
+        }
+        for code in ["fr", "zh-Hans", "sr-Latn-RS", "es-419"] {
+            assert_eq!(LanguageCode::new(code).unwrap().as_str(), code);
+        }
     }
 }

@@ -17,3 +17,4 @@ pub mod speech;
 pub mod state;
 pub mod supervisor;
 pub mod supervisor_output;
+mod tail;

@@ -38,6 +38,22 @@
   --parle: #60cdff;
   --ecoute: #d2c4ff;
   --ecoute-soft: rgba(210, 196, 255, 0.16);
+  /* "Glass wave" drawing (read by features/speak-wave/palette.ts). */
+  --wave-rest: rgba(255, 255, 255, 0.16);
+  --wave-parle-core: #60cdff;
+  --wave-parle-bright: #d0f1ff;
+  --wave-parle-tail: #2596e8;
+  --wave-parle-halo: rgba(96, 205, 255, 0.18);
+  --wave-parle-echo: rgba(155, 228, 255, 0.34);
+  --wave-parle-rest-mid: rgba(96, 205, 255, 0.28);
+  --wave-ecoute-core: #d2c4ff;
+  --wave-ecoute-bright: #f4eeff;
+  --wave-ecoute-tail: #8f75f5;
+  --wave-ecoute-halo: rgba(182, 160, 255, 0.2);
+  --wave-ecoute-echo: rgba(210, 196, 255, 0.32);
+  --wave-ecoute-veil-mid: rgba(182, 160, 255, 0.4);
+  --wave-ecoute-veil-edge: rgba(143, 117, 245, 0);
+  --wave-ecoute-rest-mid: rgba(210, 196, 255, 0.26);
   /* Field borders: at least 3:1 against the window (WCAG 1.4.11). */
   --field: #7086ad;
   --code: #9be0ff;
@@ -86,6 +102,21 @@
   --parle: #00689c;
   --ecoute: #5a3ec8;
   --ecoute-soft: rgba(90, 62, 200, 0.1);
+  --wave-rest: rgba(15, 40, 80, 0.15);
+  --wave-parle-core: #00689c;
+  --wave-parle-bright: #0e94d6;
+  --wave-parle-tail: #00486e;
+  --wave-parle-halo: rgba(0, 104, 156, 0.15);
+  --wave-parle-echo: rgba(14, 148, 214, 0.34);
+  --wave-parle-rest-mid: rgba(0, 104, 156, 0.24);
+  --wave-ecoute-core: #5a3ec8;
+  --wave-ecoute-bright: #7d62e8;
+  --wave-ecoute-tail: #3f269e;
+  --wave-ecoute-halo: rgba(90, 62, 200, 0.16);
+  --wave-ecoute-echo: rgba(90, 62, 200, 0.3);
+  --wave-ecoute-veil-mid: rgba(90, 62, 200, 0.25);
+  --wave-ecoute-veil-edge: rgba(90, 62, 200, 0);
+  --wave-ecoute-rest-mid: rgba(90, 62, 200, 0.22);
   --field: #7c91b0;
   --code: var(--accent);
   --code-soft: var(--accent-soft);

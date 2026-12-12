@@ -8,6 +8,7 @@
 pub mod devices;
 pub mod event;
 pub mod input;
+pub mod language_catalog;
 pub mod levels;
 pub mod mode;
 pub mod settings;

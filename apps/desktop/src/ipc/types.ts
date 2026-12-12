@@ -22,7 +22,7 @@ export interface SessionState {
 
 export type OutputRoute = "translation" | "silence" | "original";
 
-/** Error code (core codes plus `invalid_argument` and `engine_stopped`). */
+/** Error code (core codes plus `invalid_argument`, `engine_stopped` and `browser_unavailable`). */
 export type ErrorCode = string;
 
 export interface DirectionSnapshot {

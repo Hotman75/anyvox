@@ -32,6 +32,7 @@ impl OutboundDirection {
         block: &AudioBlock,
         events: &mut Events,
     ) {
+        self.hold_tail();
         let report = self.outbound.detect(block);
         self.play_block(now, start, report, events);
     }
@@ -44,6 +45,7 @@ impl OutboundDirection {
         start: Timestamp,
         events: &mut Events,
     ) {
+        self.hold_tail();
         let report = self.outbound.detect_missing();
         self.play_block(now, start, report, events);
     }
@@ -56,6 +58,7 @@ impl OutboundDirection {
         block: &AudioBlock,
         events: &mut Events,
     ) {
+        self.hold_tail();
         let mut report = self.outbound.detect(block);
         self.report_speech(start, &report);
         let route = self.send_route();
@@ -166,6 +169,14 @@ impl OutboundDirection {
             .is_some_and(WholeSentence::is_playing)
     }
 
+    /// Keeps the uplink's send tail open while audio goes to a session: the
+    /// state machine, not the uplink, decides when the stream ends (once
+    /// the translation is quiet, see `session/tail.rs`).
+    fn hold_tail(&mut self) {
+        let open = matches!(self.send_route(), SendRoute::Send(_));
+        self.outbound.uplink_mut().keep_tail_open(open);
+    }
+
     /// Where the block's audio goes, read after its speech change, so the
     /// pre-roll queued on speech onset is held or sent, not discarded.
     /// Nothing goes out while a sentence plays.
@@ -180,9 +191,13 @@ impl OutboundDirection {
 
     /// Reports held audio as sent once the uplink's queue is empty while
     /// sending, applies the supervisor's outputs and counts what was sent.
+    /// Reported only while the flush is awaited: each report runs the state
+    /// machine, which would judge the tail before `settle` has read the
+    /// translated audio already received.
     fn after_send(&mut self, route: SendRoute, report: &OutboundReport, events: &mut Events) {
         if let Some(supervisor) = self.supervisor.as_mut()
             && matches!(route, SendRoute::Send(_))
+            && supervisor.awaits_held_audio()
             && self.outbound.uplink().queued_chunks() == 0
         {
             supervisor.held_audio_sent();
@@ -201,10 +216,12 @@ impl OutboundDirection {
     fn write_block(&mut self, now: Timestamp, report: &OutboundReport, events: &mut Events) {
         let mut output_peak = report.output.peak;
         let mut sentence_over = false;
+        let mut sentence_started = false;
         if let Some(sentence) = self.sentence.as_mut() {
             let was_playing = sentence.is_playing();
             sentence.next_block(now, &mut self.out);
             sentence_over = was_playing && !sentence.is_playing();
+            sentence_started = !was_playing && sentence.is_playing();
             output_peak = Level::measure(self.out.samples()).peak;
         }
         let translated =
@@ -219,6 +236,13 @@ impl OutboundDirection {
         }
         self.state.record_levels(report.input.peak, output_peak);
         self.write_out();
+        if sentence_started && self.relayed_speaking {
+            // Cut while the user still speaks: nothing is sent during the
+            // playback, so the stream's tail runs now rather than after it
+            // (silence sent and billed for nothing).
+            self.relay_speech(false, now);
+            self.settle(events);
+        }
         if sentence_over {
             self.resync_speech(now, events);
         }
