@@ -1,0 +1,51 @@
+{
+  "tray": {
+    "tooltip": "Anyvox",
+    "open": "Ouvrir Anyvox",
+    "quit": "Quitter"
+  },
+  "bridge": {
+    "title": "Vérification du pont",
+    "loading": "Chargement…",
+    "translation": "Traduction",
+    "on": "Activée",
+    "off": "Coupée",
+    "toggle": "Activer ou couper",
+    "outboundState": "État du sens sortant",
+    "output": "Sortie",
+    "apiKey": "Clé API",
+    "present": "Enregistrée",
+    "absent": "Aucune",
+    "keyPlaceholder": "Colle une clé",
+    "saveKey": "Enregistrer la clé",
+    "clearKey": "Supprimer la clé",
+    "levels": "Niveau du micro",
+    "events": "Événements reçus",
+    "droppedEvents": "Événements manqués",
+    "lastError": "Dernière erreur",
+    "none": "Aucune"
+  },
+  "errors": {
+    "api_key_missing": "Aucune clé API n'est enregistrée.",
+    "api_key_rejected": "Cette clé API a été refusée.",
+    "quota_exceeded": "Le quota du service est épuisé.",
+    "budget_reached": "Ton plafond de dépense mensuel est atteint.",
+    "configuration_rejected": "Le service a refusé les réglages de la session.",
+    "voice_unknown": "Cette voix n'est pas disponible.",
+    "network": "Le service est injoignable.",
+    "protocol": "Le service a répondu de façon inattendue.",
+    "device_not_found": "Ce périphérique audio n'existe pas.",
+    "device_lost": "Un périphérique audio a été débranché.",
+    "device_unavailable": "Ce périphérique audio ne peut pas être ouvert.",
+    "app_capture_unsupported": "La capture du son d'une application n'est pas prise en charge sur ce système.",
+    "app_not_found": "Cette application ne joue pas de son.",
+    "virtual_mic_missing": "Le câble virtuel n'est pas installé.",
+    "virtual_mic_is_default": "Le câble virtuel est le micro par défaut.",
+    "secret_store_unavailable": "Le coffre d'identifiants de Windows est inutilisable.",
+    "settings_unavailable": "Les réglages ne peuvent être ni lus ni enregistrés.",
+    "internal": "Un problème est survenu dans Anyvox.",
+    "invalid_argument": "Cette valeur n'est pas valide.",
+    "engine_stopped": "Anyvox est en train de se fermer.",
+    "unknown": "Erreur inconnue."
+  }
+}

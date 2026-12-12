@@ -1,0 +1,131 @@
+//! Settings changes. Values are checked before reaching the engine.
+
+use anyvox_core::api::command::EngineCommand;
+use anyvox_core::config::volume::Volume;
+use anyvox_core::metrics::cost::UsdMicros;
+
+use crate::dto::input;
+use crate::dto::settings::{LanguagePairDto, VoiceDto};
+use crate::error::ShellError;
+use crate::shell::Shell;
+
+/// Changes the language pair.
+pub fn set_languages(shell: &Shell, languages: LanguagePairDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetLanguages(input::languages(languages)?))
+}
+
+/// Changes the voice of the translated speech.
+pub fn set_voice(shell: &Shell, voice: VoiceDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetVoice(input::voice(voice)?))
+}
+
+/// Sets (micro-dollars) or clears (`None`) the monthly spending cap.
+pub fn set_monthly_cap(shell: &Shell, cap_usd_micros: Option<u64>) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetMonthlyCap(cap_usd_micros.map(UsdMicros)))
+}
+
+/// Sets the display currency; `None` follows the Windows region.
+pub fn set_currency(shell: &Shell, currency: Option<String>) -> Result<(), ShellError> {
+    let currency = currency.as_deref().map(input::currency).transpose()?;
+    shell.send(EngineCommand::SetCurrency(currency))
+}
+
+/// Sets the interface language; `None` follows the Windows display language.
+pub fn set_ui_language(shell: &Shell, language: Option<String>) -> Result<(), ShellError> {
+    let language = language.map(input::language).transpose()?;
+    shell.send(EngineCommand::SetUiLanguage(language))
+}
+
+/// Shows or hides the floating pill while translating.
+pub fn set_pill_visible(shell: &Shell, visible: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetPillVisible(visible))
+}
+
+/// Switches speaker mode on or off.
+pub fn set_speaker_mode(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetSpeakerMode(enabled))
+}
+
+/// Sets the translation volume, in percent (0 to 100).
+pub fn set_translation_volume(shell: &Shell, percent: u8) -> Result<(), ShellError> {
+    if percent > Volume::MAX.percent() {
+        return Err(ShellError::InvalidArgument);
+    }
+    shell.send(EngineCommand::SetTranslationVolume(Volume::from_percent(
+        percent,
+    )))
+}
+
+/// Lets the user hear their own translation, or not.
+pub fn set_hear_own_translation(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetHearOwnTranslation(enabled))
+}
+
+/// Tauri wrappers.
+pub mod ipc {
+    use tauri::State;
+
+    use crate::dto::settings::{LanguagePairDto, VoiceDto};
+    use crate::error::ShellError;
+    use crate::shell::Shell;
+
+    #[tauri::command]
+    pub fn set_languages(
+        shell: State<'_, Shell>,
+        languages: LanguagePairDto,
+    ) -> Result<(), ShellError> {
+        super::set_languages(&shell, languages)
+    }
+
+    #[tauri::command]
+    pub fn set_voice(shell: State<'_, Shell>, voice: VoiceDto) -> Result<(), ShellError> {
+        super::set_voice(&shell, voice)
+    }
+
+    #[tauri::command]
+    pub fn set_monthly_cap(
+        shell: State<'_, Shell>,
+        cap_usd_micros: Option<u64>,
+    ) -> Result<(), ShellError> {
+        super::set_monthly_cap(&shell, cap_usd_micros)
+    }
+
+    #[tauri::command]
+    pub fn set_currency(
+        shell: State<'_, Shell>,
+        currency: Option<String>,
+    ) -> Result<(), ShellError> {
+        super::set_currency(&shell, currency)
+    }
+
+    #[tauri::command]
+    pub fn set_ui_language(
+        shell: State<'_, Shell>,
+        language: Option<String>,
+    ) -> Result<(), ShellError> {
+        super::set_ui_language(&shell, language)
+    }
+
+    #[tauri::command]
+    pub fn set_pill_visible(shell: State<'_, Shell>, visible: bool) -> Result<(), ShellError> {
+        super::set_pill_visible(&shell, visible)
+    }
+
+    #[tauri::command]
+    pub fn set_speaker_mode(shell: State<'_, Shell>, enabled: bool) -> Result<(), ShellError> {
+        super::set_speaker_mode(&shell, enabled)
+    }
+
+    #[tauri::command]
+    pub fn set_translation_volume(shell: State<'_, Shell>, percent: u8) -> Result<(), ShellError> {
+        super::set_translation_volume(&shell, percent)
+    }
+
+    #[tauri::command]
+    pub fn set_hear_own_translation(
+        shell: State<'_, Shell>,
+        enabled: bool,
+    ) -> Result<(), ShellError> {
+        super::set_hear_own_translation(&shell, enabled)
+    }
+}

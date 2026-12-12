@@ -1,0 +1,110 @@
+//! Texts the shell shows itself (tray menu), read from the interface's
+//! translation files so every text lives in one place.
+
+use serde_json::Value;
+
+/// Interface translation files, by primary language subtag.
+const LOCALES: &[(&str, &str)] = &[
+    ("en", include_str!("../../src/i18n/locales/en.json")),
+    ("fr", include_str!("../../src/i18n/locales/fr.json")),
+];
+
+/// Language used when the preferred one has no translation file.
+const FALLBACK: &str = "en";
+
+/// Labels of the tray icon and its menu.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrayLabels {
+    /// Tooltip of the icon.
+    pub tooltip: String,
+    /// "Open" menu item.
+    pub open: String,
+    /// "Quit" menu item.
+    pub quit: String,
+}
+
+/// Tray labels in `ui_language` if set, else in the Windows display language.
+pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
+    let system = sys_locale::get_locale();
+    let locale = pick_locale(ui_language.or(system.as_deref()));
+    TrayLabels {
+        tooltip: text(locale, "tray", "tooltip"),
+        open: text(locale, "tray", "open"),
+        quit: text(locale, "tray", "quit"),
+    }
+}
+
+/// The translation file for `language` (a BCP-47 tag such as `fr-FR`), or
+/// the fallback.
+fn pick_locale(language: Option<&str>) -> &'static str {
+    let primary = language
+        .and_then(|tag| tag.split(['-', '_']).next())
+        .map(str::to_ascii_lowercase);
+    LOCALES
+        .iter()
+        .map(|(code, _)| *code)
+        .find(|code| primary.as_deref() == Some(*code))
+        .unwrap_or(FALLBACK)
+}
+
+/// `section.key` in `locale`, else in the fallback, else the key itself.
+fn text(locale: &str, section: &str, key: &str) -> String {
+    lookup(locale, section, key)
+        .or_else(|| lookup(FALLBACK, section, key))
+        .unwrap_or_else(|| format!("{section}.{key}"))
+}
+
+fn lookup(locale: &str, section: &str, key: &str) -> Option<String> {
+    let (_, file) = LOCALES.iter().find(|(code, _)| *code == locale)?;
+    let root: Value = serde_json::from_str(file).ok()?;
+    root.get(section)?.get(key)?.as_str().map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_the_primary_subtag() {
+        assert_eq!(pick_locale(Some("fr-FR")), "fr");
+        assert_eq!(pick_locale(Some("FR")), "fr");
+        assert_eq!(pick_locale(Some("de-DE")), FALLBACK);
+        assert_eq!(pick_locale(None), FALLBACK);
+    }
+
+    #[test]
+    fn every_locale_has_the_tray_texts() {
+        for (code, _) in LOCALES {
+            for key in ["tooltip", "open", "quit"] {
+                assert!(lookup(code, "tray", key).is_some(), "{code}: tray.{key}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_error_code_is_translated() {
+        let shell = [
+            crate::error::ShellError::InvalidArgument,
+            crate::error::ShellError::EngineStopped,
+        ];
+        let codes = anyvox_core::error::ErrorCode::ALL
+            .iter()
+            .map(|code| code.as_str())
+            .chain(shell.iter().map(|error| error.code()))
+            .chain(["unknown"]);
+        for code in codes {
+            for (locale, _) in LOCALES {
+                assert!(
+                    lookup(locale, "errors", code).is_some(),
+                    "{locale}: errors.{code}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn labels_follow_the_setting() {
+        assert_eq!(tray_labels(Some("fr")).quit, "Quitter");
+        assert_eq!(tray_labels(Some("en")).quit, "Quit");
+    }
+}

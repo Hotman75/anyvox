@@ -8,6 +8,7 @@ members = [
     "crates/anyvox-fake-gemini",
     "crates/anyvox-testkit",
     "crates/anyvox-cli",
+    "apps/desktop/src-tauri",
 ]
 
 [workspace.package]

@@ -1,0 +1,13 @@
+//! Commands the interface calls. They mirror the core's
+//! [`EngineCommand`](anyvox_core::api::command::EngineCommand)s.
+//!
+//! Each family has plain functions over a [`Shell`](crate::shell::Shell),
+//! which tests call without any window, and an `ipc` submodule with the thin
+//! Tauri wrappers registered in the app. Failures are codes
+//! ([`ShellError`](crate::error::ShellError)), never text.
+
+pub mod api_key;
+pub mod devices;
+pub mod engine;
+pub mod settings;
+pub mod window;

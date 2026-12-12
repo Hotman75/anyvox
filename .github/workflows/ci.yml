@@ -16,6 +16,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the pinned toolchain (rust-toolchain.toml)
         run: rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: apps/desktop/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      # The desktop shell embeds the built interface (`frontendDist`): it must
+      # exist before any Rust step compiles the shell.
+      - name: Install web dependencies (package-lock.json)
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Type-check and build the interface
+        working-directory: apps/desktop
+        run: npm run build
       - name: Format
         run: cargo fmt --all --check
       - name: Lint

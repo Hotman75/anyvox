@@ -1,0 +1,22 @@
+//! Anyvox desktop shell: assembles the engine with the Windows, Gemini and
+//! store adapters, exposes the engine's commands to the interface, relays
+//! its events and snapshot, and owns the window, the tray icon and the logs.
+//!
+//! The bridge, the commands' logic and the DTOs know no Tauri type (only
+//! the `ipc` wrappers, the window, the tray and [`app`] do), so tests drive
+//! them around an engine running on fakes, without any window.
+
+pub mod app;
+pub mod bridge;
+pub mod commands;
+pub mod dto;
+pub mod error;
+pub mod labels;
+pub mod logging;
+pub mod shell;
+pub mod tray;
+pub mod ui_sink;
+pub mod window;
+pub mod wiring;
+
+pub use app::run;

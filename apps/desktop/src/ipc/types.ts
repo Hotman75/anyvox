@@ -1,0 +1,136 @@
+// Mirrors of the Rust DTOs (apps/desktop/src-tauri/src/dto). Keep in sync.
+
+export type Direction = "outbound" | "inbound";
+
+export type SessionStateName =
+  | "off"
+  | "dormant"
+  | "connecting"
+  | "streaming"
+  | "idle"
+  | "renewing"
+  | "warm"
+  | "backoff"
+  | "blocked";
+
+export type BlockCause = "keyMissing" | "keyRejected" | "quota" | "budget" | "configuration";
+
+export interface SessionState {
+  name: SessionStateName;
+  blockCause: BlockCause | null;
+}
+
+export type OutputRoute = "translation" | "silence" | "original";
+
+/** Error code (core codes plus `invalid_argument` and `engine_stopped`). */
+export type ErrorCode = string;
+
+export interface DirectionSnapshot {
+  state: SessionState;
+  output: OutputRoute;
+  lastError: ErrorCode | null;
+  lastLatencyMs: number | null;
+  medianLatencyMs: number | null;
+  playbackBacklogMs: number;
+  droppedTranslation: number;
+  droppedOutgoing: number;
+  sendErrors: number;
+}
+
+export interface LanguagePair {
+  mine: string;
+  theirs: string;
+}
+
+export type Voice = { kind: "reproduced" } | { kind: "prebuilt"; name: string };
+
+export interface Settings {
+  languages: LanguagePair | null;
+  voice: Voice;
+  outboundEnabled: boolean;
+  inboundEnabled: boolean;
+  microphone: string | null;
+  headphones: string | null;
+  callApp: string | null;
+  monthlyCapUsdMicros: number | null;
+  currency: string | null;
+  uiLanguage: string | null;
+  recentLanguages: string[];
+  pillVisible: boolean;
+  speakerMode: boolean;
+  translationVolume: number;
+  hearOwnTranslation: boolean;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  flow: "capture" | "render";
+  kind: "physical" | "virtual";
+  isDefault: boolean;
+}
+
+export interface App {
+  id: string;
+  displayName: string;
+}
+
+export type VirtualMic =
+  | { status: "missing" }
+  | { status: "ready"; renderDevice: string; isDefaultMicrophone: boolean };
+
+export interface Devices {
+  capture: Device[];
+  render: Device[];
+  apps: App[];
+  appCaptureSupported: boolean;
+  virtualMic: VirtualMic;
+}
+
+export interface UsageTotals {
+  inputTokens: number;
+  outputTokens: number;
+  sentAudioMs: number;
+  costUsdMicros: number;
+}
+
+export interface Usage {
+  session: UsageTotals;
+  today: UsageTotals;
+  month: UsageTotals;
+}
+
+/** Engine state. Holds whether a key is stored, never the key. */
+export interface Snapshot {
+  translationEnabled: boolean;
+  translationElapsedMs: number;
+  outbound: DirectionSnapshot;
+  inbound: DirectionSnapshot;
+  settings: Settings;
+  devices: Devices;
+  usage: Usage;
+  apiKeyPresent: boolean;
+  droppedEvents: number;
+}
+
+export type EngineEvent =
+  | { type: "translationEnabledChanged"; data: boolean }
+  | { type: "translationElapsed"; data: number }
+  | { type: "settingsChanged"; data: Settings }
+  | { type: "stateChanged"; data: { direction: Direction; state: SessionState } }
+  | { type: "outputRouteChanged"; data: { direction: Direction; output: OutputRoute } }
+  | { type: "error"; data: { direction: Direction | null; code: ErrorCode } }
+  | { type: "devicesChanged" }
+  | { type: "usageChanged"; data: Usage }
+  | { type: "apiKeyPresenceChanged"; data: boolean }
+  | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } };
+
+export interface DirectionLevels {
+  inputPeak: number;
+  outputPeak: number;
+}
+
+export interface Levels {
+  outbound: DirectionLevels;
+  inbound: DirectionLevels;
+}

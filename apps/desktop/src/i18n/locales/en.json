@@ -1,0 +1,51 @@
+{
+  "tray": {
+    "tooltip": "Anyvox",
+    "open": "Open Anyvox",
+    "quit": "Quit"
+  },
+  "bridge": {
+    "title": "Bridge check",
+    "loading": "Loading…",
+    "translation": "Translation",
+    "on": "On",
+    "off": "Off",
+    "toggle": "Switch translation",
+    "outboundState": "Outbound state",
+    "output": "Output",
+    "apiKey": "API key",
+    "present": "Stored",
+    "absent": "None",
+    "keyPlaceholder": "Paste a key",
+    "saveKey": "Save key",
+    "clearKey": "Delete key",
+    "levels": "Microphone level",
+    "events": "Events received",
+    "droppedEvents": "Events missed",
+    "lastError": "Last error",
+    "none": "None"
+  },
+  "errors": {
+    "api_key_missing": "No API key is stored.",
+    "api_key_rejected": "This API key was refused.",
+    "quota_exceeded": "The service quota is exhausted.",
+    "budget_reached": "Your monthly spending cap is reached.",
+    "configuration_rejected": "The service refused the session settings.",
+    "voice_unknown": "This voice is not available.",
+    "network": "The service cannot be reached.",
+    "protocol": "The service answered unexpectedly.",
+    "device_not_found": "This audio device does not exist.",
+    "device_lost": "An audio device was disconnected.",
+    "device_unavailable": "This audio device cannot be opened.",
+    "app_capture_unsupported": "Capturing an application's sound is not supported on this system.",
+    "app_not_found": "This application is not playing sound.",
+    "virtual_mic_missing": "The virtual cable is not installed.",
+    "virtual_mic_is_default": "The virtual cable is the default microphone.",
+    "secret_store_unavailable": "The Windows credential store cannot be used.",
+    "settings_unavailable": "Settings cannot be read or saved.",
+    "internal": "Something went wrong inside Anyvox.",
+    "invalid_argument": "This value is not valid.",
+    "engine_stopped": "Anyvox is shutting down.",
+    "unknown": "Unknown error."
+  }
+}

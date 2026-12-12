@@ -1,0 +1,42 @@
+[package]
+name = "anyvox-desktop"
+description = "Desktop shell: Tauri commands, event bridge, window, tray icon and logs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "anyvox_desktop"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+anyvox-audio-win = { path = "../../../crates/anyvox-audio-win" }
+anyvox-core = { path = "../../../crates/anyvox-core" }
+anyvox-gemini = { path = "../../../crates/anyvox-gemini" }
+anyvox-store = { path = "../../../crates/anyvox-store" }
+# `max_level_debug` compiles out every `trace!` in the binary (tungstenite
+# logs the key header and audio frames at trace); set here too so the shell
+# never depends on another crate's features for it.
+log = { version = "=0.4.35", features = ["max_level_debug"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# Windows display language, for the tray menu labels.
+sys-locale = "=0.3.2"
+tauri = { version = "=2.13.0", features = ["tray-icon"] }
+# A second launch reopens the window of the running instance: two engines
+# would fight over the microphone and the virtual cable.
+tauri-plugin-single-instance = "=2.5.5"
+# Runtime of the Gemini client's sessions, separate from Tauri's.
+tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+anyvox-fake-gemini = { path = "../../../crates/anyvox-fake-gemini" }
+anyvox-testkit = { path = "../../../crates/anyvox-testkit" }
+
+[lints]
+workspace = true

@@ -1,0 +1,33 @@
+//! What the bridge writes to the log: states, codes and flags only. Never
+//! audio, translated text, settings values or the API key.
+
+use anyvox_core::api::event::EngineEvent;
+
+use crate::dto::state::SessionStateDto;
+
+/// Logs `event` if it is worth keeping.
+pub fn record(event: &EngineEvent) {
+    match event {
+        EngineEvent::TranslationEnabledChanged(on) => log::info!("translation enabled: {on}"),
+        EngineEvent::StateChanged { direction, state } => {
+            let state = SessionStateDto::from(*state);
+            log::info!(
+                "{direction:?} state: {}{}",
+                state.name,
+                state
+                    .block_cause
+                    .map(|cause| format!(" ({cause})"))
+                    .unwrap_or_default()
+            );
+        }
+        EngineEvent::Error { direction, code } => {
+            log::warn!("error {code} (direction: {direction:?})");
+        }
+        EngineEvent::ApiKeyPresenceChanged(present) => log::info!("API key present: {present}"),
+        EngineEvent::DevicesChanged => log::info!("devices changed"),
+        EngineEvent::LatencyMeasured { direction, latency } => {
+            log::debug!("{direction:?} latency: {} ms", latency.as_millis())
+        }
+        _ => {}
+    }
+}

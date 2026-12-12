@@ -1,0 +1,16 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { LanguagePair, Voice } from "./types";
+
+export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
+export const setVoice = (voice: Voice) => invoke<void>("set_voice", { voice });
+export const setMonthlyCap = (capUsdMicros: number | null) =>
+  invoke<void>("set_monthly_cap", { capUsdMicros });
+export const setCurrency = (currency: string | null) => invoke<void>("set_currency", { currency });
+export const setUiLanguage = (language: string | null) =>
+  invoke<void>("set_ui_language", { language });
+export const setPillVisible = (visible: boolean) => invoke<void>("set_pill_visible", { visible });
+export const setSpeakerMode = (enabled: boolean) => invoke<void>("set_speaker_mode", { enabled });
+export const setTranslationVolume = (percent: number) =>
+  invoke<void>("set_translation_volume", { percent });
+export const setHearOwnTranslation = (enabled: boolean) =>
+  invoke<void>("set_hear_own_translation", { enabled });

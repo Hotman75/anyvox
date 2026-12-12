@@ -1,0 +1,105 @@
+//! Complete engine state: what a window reads when it opens.
+
+use anyvox_core::api::snapshot::{DirectionSnapshot, EngineSnapshot};
+use serde::Serialize;
+
+use crate::dto::devices::DevicesDto;
+use crate::dto::millis;
+use crate::dto::settings::SettingsDto;
+use crate::dto::state::{OutputRouteDto, SessionStateDto};
+use crate::dto::usage::UsageDto;
+
+/// State of one direction.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectionSnapshotDto {
+    /// Session state.
+    pub state: SessionStateDto,
+    /// What the direction plays out.
+    pub output: OutputRouteDto,
+    /// Last error code, cleared when the direction recovers.
+    pub last_error: Option<&'static str>,
+    /// Most recent latency, in milliseconds.
+    pub last_latency_ms: Option<u64>,
+    /// Median of recent latencies, in milliseconds.
+    pub median_latency_ms: Option<u64>,
+    /// Translated audio waiting to be played, in milliseconds.
+    pub playback_backlog_ms: u64,
+    /// Translated audio blocks lost before playback.
+    pub dropped_translation: u64,
+    /// Captured chunks dropped before reaching the service.
+    pub dropped_outgoing: u64,
+    /// Blocks in which the session refused audio.
+    pub send_errors: u64,
+}
+
+impl From<&DirectionSnapshot> for DirectionSnapshotDto {
+    fn from(direction: &DirectionSnapshot) -> Self {
+        Self {
+            state: direction.state.into(),
+            output: direction.output.into(),
+            last_error: direction.last_error.map(|code| code.as_str()),
+            last_latency_ms: direction.last_latency.map(millis),
+            median_latency_ms: direction.median_latency.map(millis),
+            playback_backlog_ms: millis(direction.playback_backlog),
+            dropped_translation: direction.dropped_translation,
+            dropped_outgoing: direction.dropped_outgoing,
+            send_errors: direction.send_errors,
+        }
+    }
+}
+
+/// Everything a window needs to render. Holds whether an API key is stored,
+/// never the key.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotDto {
+    /// Global translation switch.
+    pub translation_enabled: bool,
+    /// Time since translation was switched on, in milliseconds.
+    pub translation_elapsed_ms: u64,
+    /// Outbound direction.
+    pub outbound: DirectionSnapshotDto,
+    /// Inbound direction.
+    pub inbound: DirectionSnapshotDto,
+    /// Current settings.
+    pub settings: SettingsDto,
+    /// Available devices and applications.
+    pub devices: DevicesDto,
+    /// Usage and cost.
+    pub usage: UsageDto,
+    /// Whether an API key is stored.
+    pub api_key_present: bool,
+    /// Engine events the shell missed so far.
+    pub dropped_events: u64,
+}
+
+impl From<EngineSnapshot> for SnapshotDto {
+    fn from(snapshot: EngineSnapshot) -> Self {
+        Self {
+            translation_enabled: snapshot.translation_enabled,
+            translation_elapsed_ms: millis(snapshot.translation_elapsed),
+            outbound: (&snapshot.outbound).into(),
+            inbound: (&snapshot.inbound).into(),
+            settings: (&snapshot.settings).into(),
+            devices: snapshot.devices.into(),
+            usage: snapshot.usage.into(),
+            api_key_present: snapshot.api_key_present,
+            dropped_events: snapshot.dropped_events,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_snapshot_is_off_without_key() {
+        let json = serde_json::to_value(SnapshotDto::from(EngineSnapshot::default())).unwrap();
+        assert_eq!(json["translationEnabled"], false);
+        assert_eq!(json["apiKeyPresent"], false);
+        assert_eq!(json["outbound"]["state"]["name"], "off");
+        assert_eq!(json["devices"]["virtualMic"]["status"], "missing");
+    }
+}
