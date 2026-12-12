@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
+use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
 use crate::dto::usage::UsageDto;
@@ -54,6 +55,10 @@ impl From<&DirectionSnapshot> for DirectionSnapshotDto {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotDto {
+    /// Current mode.
+    pub mode: ModeDto,
+    /// State of the "try my voice" mode.
+    pub try_voice: TryVoiceDto,
     /// Global translation switch.
     pub translation_enabled: bool,
     /// Time since translation was switched on, in milliseconds.
@@ -77,6 +82,8 @@ pub struct SnapshotDto {
 impl From<EngineSnapshot> for SnapshotDto {
     fn from(snapshot: EngineSnapshot) -> Self {
         Self {
+            mode: snapshot.mode.into(),
+            try_voice: snapshot.try_voice.into(),
             translation_enabled: snapshot.translation_enabled,
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
@@ -98,6 +105,8 @@ mod tests {
     fn default_snapshot_is_off_without_key() {
         let json = serde_json::to_value(SnapshotDto::from(EngineSnapshot::default())).unwrap();
         assert_eq!(json["translationEnabled"], false);
+        assert_eq!(json["mode"], "call");
+        assert_eq!(json["tryVoice"]["phase"], "idle");
         assert_eq!(json["apiKeyPresent"], false);
         assert_eq!(json["outbound"]["state"]["name"], "off");
         assert_eq!(json["devices"]["virtualMic"]["status"], "missing");

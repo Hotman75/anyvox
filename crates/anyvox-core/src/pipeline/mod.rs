@@ -9,3 +9,4 @@ pub mod silence_gate;
 pub mod stage;
 pub mod stages;
 pub mod uplink;
+pub mod whole_sentence;

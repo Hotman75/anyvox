@@ -2,7 +2,8 @@
 //! snapshot (the counters alone, sending and dropped translation, at most
 //! once a second), usage (at most once a second while audio is sent), the
 //! elapsed translation time and the level meters (30 Hz at most, when
-//! subscribed). At shutdown, counters and usage go out without waiting.
+//! subscribed), and the "try my voice" state when it changes. At shutdown,
+//! counters and usage go out without waiting.
 
 use std::time::Duration;
 
@@ -51,7 +52,19 @@ impl Engine {
             self.events
                 .push_back(EngineEvent::UsageChanged(self.snapshot.usage));
         }
+        self.publish_try_voice();
         self.publish_levels(now);
+    }
+
+    fn publish_try_voice(&mut self) {
+        let try_voice = self.outbound.try_voice();
+        if try_voice == self.snapshot.try_voice {
+            return;
+        }
+        self.snapshot.try_voice = try_voice;
+        self.changed = true;
+        self.events
+            .push_back(EngineEvent::TryVoiceChanged(try_voice));
     }
 
     fn publish_elapsed(&mut self, now: Timestamp) {

@@ -13,9 +13,11 @@
 use crate::api::event::EngineEvent;
 use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
+use crate::audio::level::Level;
 use crate::config::direction::Direction;
 use crate::engine::direction::{Events, OutboundDirection, before, uplink_route};
 use crate::pipeline::outbound::OutboundReport;
+use crate::pipeline::whole_sentence::WholeSentence;
 use crate::ports::clock::Timestamp;
 use crate::session::action::SendRoute;
 use crate::session::supervisor::Supervisor;
@@ -71,12 +73,15 @@ impl OutboundDirection {
         let route = self.send_route();
         let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
         self.outbound.send(&mut report, uplink_route(route), tx);
-        self.outbound.play_gap(&mut report, &mut self.out);
+        if self.sentence.is_none() {
+            self.outbound.play_gap(&mut report, &mut self.out);
+        }
         self.after_send(route, &report, events);
         self.write_block(now, &report, events);
     }
 
-    /// Sends, mixes and writes a detected block.
+    /// Sends, mixes and writes a detected block. In the "try my voice" mode
+    /// nothing is mixed: the sentence sink gives the block.
     fn play_block(
         &mut self,
         now: Timestamp,
@@ -87,38 +92,87 @@ impl OutboundDirection {
         self.report_speech(start, &report);
         let route = self.send_route();
         let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
-        self.outbound
-            .finish(&mut report, uplink_route(route), tx, &mut self.out);
+        if self.sentence.is_some() {
+            self.outbound.send(&mut report, uplink_route(route), tx);
+        } else {
+            self.outbound
+                .finish(&mut report, uplink_route(route), tx, &mut self.out);
+        }
         self.after_send(route, &report, events);
         self.write_block(now, &report, events);
     }
 
     /// Passes a speech change of the block captured from `start` to the
-    /// supervisor and the latency measurement.
+    /// sentence sink, the supervisor and the latency measurement. While a
+    /// sentence plays, the supervisor is not told (see
+    /// [`OutboundDirection::resync_speech`]).
     fn report_speech(&mut self, start: Timestamp, report: &OutboundReport) {
-        let Some(supervisor) = self.supervisor.as_mut() else {
+        if let Some(sentence) = self.sentence.as_mut() {
+            match report.uplink.speech {
+                Some(SpeechChange::Started) => sentence.speech_started(start),
+                Some(SpeechChange::Ended) => sentence.speech_ended(start),
+                None => {}
+            }
+        }
+        if self.is_playing_sentence() {
             return;
-        };
+        }
         match report.uplink.speech {
             Some(SpeechChange::Started) => {
-                if self.active {
-                    // Speech began before the block that confirmed it.
-                    let onset_delay = self.outbound.uplink().onset_delay();
-                    self.latency.speech_started(before(start, onset_delay));
-                }
-                supervisor.speech_started();
+                // Speech began before the block that confirmed it.
+                let onset = before(start, self.outbound.uplink().onset_delay());
+                self.relay_speech(true, onset);
             }
-            Some(SpeechChange::Ended) => {
-                self.latency.speech_ended(start);
-                supervisor.speech_ended();
-            }
+            Some(SpeechChange::Ended) => self.relay_speech(false, start),
             None => {}
         }
     }
 
+    /// Tells the supervisor and the latency measurement that speech began
+    /// or ended at `at`.
+    fn relay_speech(&mut self, speaking: bool, at: Timestamp) {
+        let Some(supervisor) = self.supervisor.as_mut() else {
+            return;
+        };
+        self.relayed_speaking = speaking;
+        if speaking {
+            if self.active {
+                self.latency.speech_started(at);
+            }
+            supervisor.speech_started();
+        } else {
+            self.latency.speech_ended(at);
+            supervisor.speech_ended();
+        }
+    }
+
+    /// Once a sentence is over, brings the supervisor and the sentence sink
+    /// up to date with speech that began or ended during its playback.
+    pub(super) fn resync_speech(&mut self, now: Timestamp, events: &mut Events) {
+        let speaking = self.outbound.uplink().is_speaking();
+        if speaking && let Some(sentence) = self.sentence.as_mut() {
+            sentence.speech_started(now);
+        }
+        if speaking != self.relayed_speaking {
+            self.relay_speech(speaking, now);
+            self.settle(events);
+        }
+    }
+
+    /// Whether a whole sentence is being played.
+    fn is_playing_sentence(&self) -> bool {
+        self.sentence
+            .as_ref()
+            .is_some_and(WholeSentence::is_playing)
+    }
+
     /// Where the block's audio goes, read after its speech change, so the
     /// pre-roll queued on speech onset is held or sent, not discarded.
+    /// Nothing goes out while a sentence plays.
     fn send_route(&self) -> SendRoute {
+        if self.is_playing_sentence() {
+            return SendRoute::Discard;
+        }
         self.supervisor
             .as_ref()
             .map_or(SendRoute::Discard, Supervisor::route)
@@ -141,8 +195,18 @@ impl OutboundDirection {
         );
     }
 
-    /// Measures latency and levels, then writes the block to the cable.
+    /// Measures latency and levels, then writes the block to the output. In
+    /// the "try my voice" mode the block is the sentence sink's, never the
+    /// original voice.
     fn write_block(&mut self, now: Timestamp, report: &OutboundReport, events: &mut Events) {
+        let mut output_peak = report.output.peak;
+        let mut sentence_over = false;
+        if let Some(sentence) = self.sentence.as_mut() {
+            let was_playing = sentence.is_playing();
+            sentence.next_block(now, &mut self.out);
+            sentence_over = was_playing && !sentence.is_playing();
+            output_peak = Level::measure(self.out.samples()).peak;
+        }
         let translated =
             report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
         if let Some(latency) = self.latency.block_written(now, translated) {
@@ -153,8 +217,10 @@ impl OutboundDirection {
                 latency,
             });
         }
-        self.state
-            .record_levels(report.input.peak, report.output.peak);
+        self.state.record_levels(report.input.peak, output_peak);
         self.write_out();
+        if sentence_over {
+            self.resync_speech(now, events);
+        }
     }
 }

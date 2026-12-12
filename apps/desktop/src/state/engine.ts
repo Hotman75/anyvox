@@ -74,6 +74,10 @@ export const useEngine = create<EngineStore>((set, get) => {
           set({ lastError: null });
         }
         break;
+      case "modeChanged":
+        // An error of the previous mode no longer applies.
+        set({ lastError: null });
+        break;
       case "translationElapsed": {
         // Once a second while on: updated in place, no snapshot read.
         const elapsed = event.data;

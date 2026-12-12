@@ -15,6 +15,14 @@
 //! already releases session B's audio only after session A's, so the chain
 //! needs no second buffer and the cable hears A then B.
 //!
+//! In the "try my voice" mode a [`WholeSentence`] sink takes the translated
+//! audio instead of the chain, and the output (the headphones then) plays
+//! only what it gives: never the original voice, and each sentence only
+//! once it is over. While a sentence plays, nothing is sent to the service
+//! and speech changes are kept from the supervisor (the microphone may hear
+//! the playback); once it is over, the supervisor and the sink catch up with
+//! the speech state.
+//!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
 //! `direction_cadence.rs`, each block in `direction_block.rs`.
@@ -22,6 +30,7 @@
 use std::collections::VecDeque;
 
 use crate::api::event::EngineEvent;
+use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::block::AudioBlock;
 use crate::audio::drift::{DriftCompensator, DriftConfig, MAX_OUTPUT_SAMPLES};
 use crate::engine::outbound_state::OutboundState;
@@ -29,11 +38,13 @@ use crate::engine::stream_slot::StreamSlot;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
 use crate::pipeline::outbound::{Outbound, OutboundConfig};
 use crate::pipeline::uplink::UplinkRoute;
+use crate::pipeline::whole_sentence::{WholeSentence, WholeSentenceConfig};
 use crate::ports::clock::Timestamp;
 use crate::ports::sink::AudioSink;
 use crate::ports::source::AudioSource;
 use crate::session::action::SendRoute;
 use crate::session::policy::Policy;
+use crate::session::state::BlockCause;
 use crate::session::supervisor::Supervisor;
 use crate::vad::energy::EnergyVad;
 
@@ -66,6 +77,11 @@ pub struct OutboundDirection {
     pub(super) state: OutboundState,
     pub(super) out: AudioBlock,
     pub(super) stretched: [f32; MAX_OUTPUT_SAMPLES],
+    /// Whole-sentence sink, in the "try my voice" mode only.
+    pub(super) sentence: Option<WholeSentence>,
+    sentence_config: WholeSentenceConfig,
+    /// Whether the supervisor was last told that speech is going on.
+    pub(super) relayed_speaking: bool,
 }
 
 impl OutboundDirection {
@@ -85,7 +101,45 @@ impl OutboundDirection {
             state: OutboundState::new(),
             out: AudioBlock::silence(),
             stretched: [0.0; MAX_OUTPUT_SAMPLES],
+            sentence: None,
+            sentence_config: WholeSentenceConfig {
+                audible_floor: policy.audible_floor,
+                ..WholeSentenceConfig::default()
+            },
+            relayed_speaking: false,
         }
+    }
+
+    /// Plays whole sentences (the "try my voice" mode) or not, from `now`.
+    /// Switched on during speech, the sentence starts at once; switched off,
+    /// a sentence being played ends with a fade and the one in memory is
+    /// dropped.
+    pub fn set_whole_sentence(&mut self, on: bool, now: Timestamp, events: &mut Events) {
+        if on == self.sentence.is_some() {
+            return;
+        }
+        if on {
+            let mut sentence = WholeSentence::new(self.sentence_config);
+            if self.outbound.uplink().is_speaking() {
+                sentence.speech_started(now);
+            }
+            self.sentence = Some(sentence);
+            return;
+        }
+        if let Some(mut sentence) = self.sentence.take()
+            && sentence.is_playing()
+        {
+            sentence.fade_block(&mut self.out);
+            self.write_out();
+            self.resync_speech(now, events);
+        }
+    }
+
+    /// State of the "try my voice" mode (idle outside it).
+    pub fn try_voice(&self) -> TryVoiceSnapshot {
+        self.sentence
+            .as_ref()
+            .map_or_else(TryVoiceSnapshot::default, WholeSentence::snapshot)
     }
 
     /// The session supervisor, once languages are known.
@@ -102,7 +156,8 @@ impl OutboundDirection {
         now: Timestamp,
         events: &mut Events,
     ) {
-        if self.outbound.uplink().is_speaking() {
+        self.relayed_speaking = self.outbound.uplink().is_speaking();
+        if self.relayed_speaking {
             supervisor.speech_started();
             if self.active {
                 self.latency.speech_started(now);
@@ -155,7 +210,19 @@ impl OutboundDirection {
     pub fn shutdown(&mut self, now: Timestamp, events: &mut Events) {
         self.set_active(false, now, events);
         self.supervisor = None;
+        self.sentence = None;
         self.close_streams();
+    }
+
+    /// Drops the supervisor and its sessions (their adapters close them),
+    /// so a session opened in one mode never serves another: late
+    /// translation of a "try my voice" sentence must not reach the cable.
+    /// Returns the cause of a block, for the next supervisor to keep.
+    pub fn drop_supervisor(&mut self) -> Option<BlockCause> {
+        self.outbound.purge_translation();
+        self.latency.cancel();
+        self.relayed_speaking = false;
+        self.supervisor.take().and_then(|s| s.block_cause())
     }
 
     /// Published state of the direction.
@@ -174,8 +241,12 @@ impl OutboundDirection {
             return;
         };
         supervisor.poll();
-        self.state
-            .apply_outputs(supervisor, &mut self.outbound, events);
+        self.state.apply_outputs_to(
+            supervisor,
+            &mut self.outbound,
+            self.sentence.as_mut(),
+            events,
+        );
     }
 }
 

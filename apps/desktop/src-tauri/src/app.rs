@@ -8,7 +8,7 @@ use anyvox_store::DataDir;
 use tauri::{AppHandle, Manager, RunEvent};
 
 use crate::bridge;
-use crate::commands::{api_key, devices, engine, settings, window as window_cmd};
+use crate::commands::{api_key, devices, engine, mode, settings, window as window_cmd};
 use crate::labels;
 use crate::logging;
 use crate::settings_window::SettingsRequests;
@@ -45,6 +45,7 @@ pub fn run() {
             engine::ipc::set_translation_enabled,
             engine::ipc::toggle_translation,
             engine::ipc::set_direction_enabled,
+            mode::ipc::set_mode,
             settings::ipc::set_languages,
             settings::ipc::set_voice,
             settings::ipc::set_monthly_cap,

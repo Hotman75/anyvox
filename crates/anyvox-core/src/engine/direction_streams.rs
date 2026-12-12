@@ -18,15 +18,35 @@ impl OutboundDirection {
         cable: Option<&DeviceId>,
         events: &mut Events,
     ) {
+        self.sync_streams_to(
+            catalog,
+            microphone,
+            cable,
+            ErrorCode::VirtualMicMissing,
+            events,
+        );
+    }
+
+    /// Opens, keeps or closes the microphone stream and the output stream
+    /// on `output` (the cable, or the headphones); `missing` is reported
+    /// when there is no output.
+    pub fn sync_streams_to(
+        &mut self,
+        catalog: &dyn DeviceCatalog,
+        microphone: Option<&DeviceId>,
+        output: Option<&DeviceId>,
+        missing: ErrorCode,
+        events: &mut Events,
+    ) {
         let (_, error) = self
             .source
             .sync(microphone, ErrorCode::DeviceNotFound, |id| {
                 catalog.open_capture(id)
             });
         self.report(error, events);
-        let (opened, error) = self.sink.sync(cable, ErrorCode::VirtualMicMissing, |id| {
-            catalog.open_render(id)
-        });
+        let (opened, error) = self
+            .sink
+            .sync(output, missing, |id| catalog.open_render(id));
         self.report(error, events);
         if opened {
             self.prime_sink();
@@ -42,6 +62,12 @@ impl OutboundDirection {
                 )
             });
         }
+    }
+
+    /// Reports the output's missing-device error anew: the output endpoint
+    /// changes with the mode.
+    pub fn forget_output_error(&mut self) {
+        self.sink.forget_reported();
     }
 
     /// Whether both streams are open.
@@ -63,7 +89,7 @@ impl OutboundDirection {
         self.report(error, events);
     }
 
-    /// Corrects drift and writes the processed block to the cable.
+    /// Corrects drift and writes the processed block to the output.
     pub(super) fn write_out(&mut self) {
         let Some(sink) = self.sink.stream() else {
             return;

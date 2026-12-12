@@ -36,6 +36,19 @@ describe("CallWindow", () => {
     expect(calls("set_translation_enabled")).toEqual([{ enabled: true }, { enabled: false }]);
   });
 
+  it("does not announce a translation while trying the voice", () => {
+    render(<CallWindow />);
+    show(
+      snapshot((s) => {
+        s.mode = "tryVoice";
+        s.outbound.state = { name: "streaming", blockCause: null };
+      }),
+    );
+    expect(screen.getByRole("main").getAttribute("aria-label")).toBe(
+      "Trying your voice, in the settings",
+    );
+  });
+
   it("shows a weak connection and why it retries", () => {
     render(<CallWindow />);
     show(

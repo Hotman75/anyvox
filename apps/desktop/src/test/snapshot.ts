@@ -17,6 +17,8 @@ const totals = { inputTokens: 0, outputTokens: 0, sentAudioMs: 0, costUsdMicros:
 /** A ready engine: key stored, French to English, translation off. */
 export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
   const s: Snapshot = {
+    mode: "call",
+    tryVoice: { phase: "idle", tooLong: false, maxSentenceSecs: 0 },
     translationEnabled: false,
     translationElapsedMs: 0,
     outbound: direction(),

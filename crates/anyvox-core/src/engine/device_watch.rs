@@ -6,7 +6,10 @@
 //! - microphone: the selected one if present, otherwise the system default
 //!   if it is a physical device (a virtual cable is never taken for a
 //!   microphone), otherwise none;
-//! - outbound output: the playback end of the virtual microphone.
+//! - outbound output: the playback end of the virtual microphone in the
+//!   call mode; the headphones in the "try my voice" mode (the selected
+//!   ones if present, otherwise the default physical playback endpoint,
+//!   never the virtual cable).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -107,6 +110,25 @@ pub fn resolve_cable(status: &VirtualMicStatus) -> Option<DeviceId> {
     }
 }
 
+/// Headphones to play to: the selected endpoint if listed, otherwise the
+/// default physical playback endpoint; never the virtual cable.
+pub fn resolve_headphones(
+    render: &[DeviceInfo],
+    selected: Option<&DeviceId>,
+    cable: Option<&DeviceId>,
+) -> Option<DeviceId> {
+    if let Some(id) = selected
+        && Some(id) != cable
+        && render.iter().any(|d| &d.id == id)
+    {
+        return Some(id.clone());
+    }
+    render
+        .iter()
+        .find(|d| d.is_default && d.kind == DeviceKind::Physical && Some(&d.id) != cable)
+        .map(|d| d.id.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,6 +155,27 @@ mod tests {
         let list = [info("usb", DeviceKind::Physical, true)];
         assert_eq!(
             resolve_microphone(&list, Some(&DeviceId::new("gone"))),
+            Some(DeviceId::new("usb"))
+        );
+    }
+
+    #[test]
+    fn headphones_are_selected_or_physical_default_never_the_cable() {
+        let list = [
+            info("cable-in", DeviceKind::Virtual, true),
+            info("speakers", DeviceKind::Physical, false),
+        ];
+        let cable = DeviceId::new("cable-in");
+        let speakers = DeviceId::new("speakers");
+        assert_eq!(
+            resolve_headphones(&list, Some(&speakers), Some(&cable)),
+            Some(speakers)
+        );
+        assert_eq!(resolve_headphones(&list, Some(&cable), Some(&cable)), None);
+        assert_eq!(resolve_headphones(&list, None, Some(&cable)), None);
+        let list = [info("usb", DeviceKind::Physical, true)];
+        assert_eq!(
+            resolve_headphones(&list, Some(&DeviceId::new("gone")), None),
             Some(DeviceId::new("usb"))
         );
     }

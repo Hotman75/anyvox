@@ -20,20 +20,33 @@ export function languageBadge(code: string): string {
 
 const namers = new Map<string, Intl.DisplayNames>();
 
+/** Name of `code` in `uiLanguage`, as Intl gives it; the code itself if unknown. */
+function systemName(code: string, uiLanguage: string): string {
+  try {
+    let namer = namers.get(uiLanguage);
+    if (!namer) {
+      namer = new Intl.DisplayNames([uiLanguage], { type: "language", fallback: "code" });
+      namers.set(uiLanguage, namer);
+    }
+    return namer.of(code) ?? code;
+  } catch {
+    // An interface language or a code Intl refuses.
+    return code;
+  }
+}
+
 /** Name of `code` in `uiLanguage`, capitalised; the code itself if unknown. */
 export function languageName(code: string, uiLanguage: string): string {
-  let namer = namers.get(uiLanguage);
-  if (!namer) {
-    namer = new Intl.DisplayNames([uiLanguage], { type: "language", fallback: "code" });
-    namers.set(uiLanguage, namer);
-  }
-  let name: string;
-  try {
-    name = namer.of(code) ?? code;
-  } catch {
-    name = code;
-  }
+  const name = systemName(code, uiLanguage);
   return name.charAt(0).toLocaleUpperCase(uiLanguage) + name.slice(1);
+}
+
+/**
+ * Name of `code` inside a sentence of `uiLanguage`, cased as the system
+ * writes it there ("en anglais", "in English"); the code itself if unknown.
+ */
+export function languageNameInSentence(code: string, uiLanguage: string): string {
+  return systemName(code, uiLanguage);
 }
 
 export interface LanguageOption {

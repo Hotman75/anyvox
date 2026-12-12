@@ -103,8 +103,23 @@ export interface Usage {
   month: UsageTotals;
 }
 
+/** Use of the engine; one at a time. */
+export type Mode = "call" | "tryVoice";
+
+export type TryVoicePhase = "idle" | "listening" | "translating" | "playing";
+
+/** "Try my voice" state; `tooLong` stays set until the next sentence. */
+export interface TryVoice {
+  phase: TryVoicePhase;
+  tooLong: boolean;
+  /** Length limit of a sentence, in seconds; 0 outside the mode. */
+  maxSentenceSecs: number;
+}
+
 /** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
+  mode: Mode;
+  tryVoice: TryVoice;
   translationEnabled: boolean;
   translationElapsedMs: number;
   outbound: DirectionSnapshot;
@@ -126,7 +141,9 @@ export type EngineEvent =
   | { type: "devicesChanged" }
   | { type: "usageChanged"; data: Usage }
   | { type: "apiKeyPresenceChanged"; data: boolean }
-  | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } };
+  | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
+  | { type: "modeChanged"; data: Mode }
+  | { type: "tryVoiceChanged"; data: TryVoice };
 
 export interface DirectionLevels {
   inputPeak: number;

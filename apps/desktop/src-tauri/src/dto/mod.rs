@@ -9,6 +9,7 @@ pub mod devices;
 pub mod event;
 pub mod input;
 pub mod levels;
+pub mod mode;
 pub mod settings;
 pub mod snapshot;
 pub mod state;

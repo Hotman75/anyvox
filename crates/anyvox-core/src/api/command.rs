@@ -4,6 +4,7 @@ use crate::api::reply::Reply;
 use crate::config::currency::CurrencyCode;
 use crate::config::direction::Direction;
 use crate::config::languages::{LanguageCode, LanguagePair};
+use crate::config::mode::Mode;
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
@@ -70,6 +71,9 @@ pub enum EngineCommand {
     ClearApiKey,
     /// Starts or stops level events (only while a window listens).
     SetLevelsSubscribed(bool),
+    /// Switches to another mode, stopping the current one (leaving the
+    /// call mode switches translation off). Not saved.
+    SetMode(Mode),
     /// Stops every stream and session before the application exits.
     Shutdown,
 }

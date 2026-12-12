@@ -4,10 +4,15 @@
 //! Requests are serialized, so two at once never build two windows, and
 //! the last requested section is kept: a window still loading reads it
 //! once it listens, as the event sent meanwhile reached nobody.
+//!
+//! "Try my voice" is a section of this window: closing the window ends it.
 
 use std::sync::{Mutex, PoisonError};
 
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+
+use crate::commands::mode;
+use crate::shell::Shell;
 
 /// Label of the settings window.
 pub const SETTINGS: &str = "settings";
@@ -16,7 +21,7 @@ pub const SETTINGS: &str = "settings";
 pub const SECTION_EVENT: &str = "settings:section";
 
 /// Sections the interface knows.
-pub const SECTIONS: &[&str] = &["general", "audio", "voice", "key", "usage"];
+pub const SECTIONS: &[&str] = &["general", "tryVoice", "audio", "voice", "key", "usage"];
 
 const WIDTH: f64 = 780.0;
 const HEIGHT: f64 = 680.0;
@@ -67,7 +72,18 @@ pub fn open(app: &AppHandle, requests: &SettingsRequests, section: &str) {
         .decorations(false)
         .build();
     match built {
-        Ok(_) => log::info!("settings window opened"),
+        Ok(window) => {
+            log::info!("settings window opened");
+            let shell = app.try_state::<Shell>().map(|shell| shell.inner().clone());
+            window.on_window_event(move |event| {
+                if matches!(event, WindowEvent::Destroyed)
+                    && let Some(shell) = &shell
+                    && mode::settings_closed(shell).is_err()
+                {
+                    log::warn!("settings window closed: mode not reset");
+                }
+            });
+        }
         Err(error) => log::error!("settings window creation failed: {error}"),
     }
 }
@@ -84,6 +100,7 @@ mod tests {
     #[test]
     fn only_known_sections_pass() {
         assert!(is_section("key"));
+        assert!(is_section("tryVoice"));
         assert!(!is_section("../index"));
         assert!(!is_section(""));
     }

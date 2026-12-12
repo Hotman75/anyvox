@@ -6,6 +6,8 @@
 
 #![allow(dead_code, reason = "shared by several test files")]
 
+pub mod try_voice;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -34,6 +36,8 @@ use anyvox_testkit::signals;
 pub const MIC: &str = "mic";
 /// Playback end of the virtual cable.
 pub const CABLE: &str = "cable";
+/// Physical headphones, added by [`Harness::add_headphones`].
+pub const HEADPHONES: &str = "headphones";
 
 /// Engine and the fakes around it.
 pub struct Harness {
@@ -138,6 +142,9 @@ impl Harness {
         if let Some(cable) = self.cable() {
             cable.play(BLOCK_SAMPLES);
         }
+        if let Some(headphones) = self.headphones() {
+            headphones.play(BLOCK_SAMPLES);
+        }
         self.drain_events();
         self.steps += 1;
     }
@@ -172,6 +179,26 @@ impl Harness {
     /// Latest cable stream.
     pub fn cable(&self) -> Option<FakeSinkHandle> {
         self.devices.render(&DeviceId::new(CABLE))
+    }
+
+    /// Adds physical headphones, the default playback endpoint.
+    pub fn add_headphones(&mut self) {
+        self.devices.add_device(device(
+            HEADPHONES,
+            DeviceFlow::Render,
+            DeviceKind::Physical,
+            true,
+        ));
+    }
+
+    /// Latest headphones stream.
+    pub fn headphones(&self) -> Option<FakeSinkHandle> {
+        self.devices.render(&DeviceId::new(HEADPHONES))
+    }
+
+    /// Everything the headphones played so far.
+    pub fn heard(&self) -> Vec<f32> {
+        self.headphones().map(|c| c.played()).unwrap_or_default()
     }
 
     /// Everything the cable played so far.

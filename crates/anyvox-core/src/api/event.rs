@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use crate::api::levels::LevelsFrame;
 use crate::api::snapshot::OutputRoute;
+use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
+use crate::config::mode::Mode;
 use crate::config::settings::Settings;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
@@ -58,4 +60,8 @@ pub enum EngineEvent {
     },
     /// New audio levels (only while levels are subscribed).
     Levels(LevelsFrame),
+    /// The engine switched to another mode.
+    ModeChanged(Mode),
+    /// The "try my voice" state changed.
+    TryVoiceChanged(TryVoiceSnapshot),
 }

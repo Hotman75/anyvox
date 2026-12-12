@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
+use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
+use crate::config::mode::Mode;
 use crate::config::settings::Settings;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
@@ -82,6 +84,10 @@ impl Default for DevicesSnapshot {
 /// Everything a window needs to render, without the API key itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EngineSnapshot {
+    /// Current mode.
+    pub mode: Mode,
+    /// State of the "try my voice" mode (idle in any other mode).
+    pub try_voice: TryVoiceSnapshot,
     /// Global translation switch.
     pub translation_enabled: bool,
     /// Time since translation was last switched on (zero when off); drives

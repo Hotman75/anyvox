@@ -112,6 +112,7 @@
     "sections": "Sections des réglages",
     "nav": {
       "general": "Général",
+      "tryVoice": "Essayer ma voix",
       "audio": "Audio",
       "voice": "Voix",
       "key": "Clé Gemini",
@@ -127,6 +128,23 @@
       "themeLight": "Clair",
       "themeDark": "Sombre"
     }
+  },
+  "tryVoice": {
+    "intro": "Entends ta voix traduite, sans appel ni réglage. La traduction est jouée à la fin de ta phrase.",
+    "start": "Parler",
+    "ready": "Appuie, puis dis une phrase",
+    "readyHint": "Fais une pause à la fin : tu entendras ta phrase traduite.",
+    "listening": "Je t'écoute…",
+    "listeningHint": "Dis une phrase, puis fais une pause pour entendre la traduction.",
+    "translating": "Traduction en cours…",
+    "translatingHint": "Fais une pause pour entendre la traduction.",
+    "playing": "Voici ta phrase en {{language}}",
+    "playingHint": "C'est ce que l'autre entendra pendant un appel.",
+    "tooLong": "Ta phrase était trop longue : seules ses {{seconds}} premières secondes sont jouées.",
+    "noLanguages": "Choisis d'abord ta langue et celle vers laquelle traduire.",
+    "noKey": "Ajoute d'abord ta clé Gemini, dans la section Clé Gemini.",
+    "stop": "Arrêter",
+    "inProgress": "Essai de ta voix en cours, dans les réglages"
   },
   "audio": {
     "devices": "Appareils",

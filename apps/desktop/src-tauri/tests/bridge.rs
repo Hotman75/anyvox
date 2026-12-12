@@ -9,8 +9,9 @@ use std::time::Duration;
 
 use anyvox_core::error::ErrorCode;
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
-use anyvox_desktop::commands::{api_key, devices, engine, settings, window};
+use anyvox_desktop::commands::{api_key, devices, engine, mode, settings, window};
 use anyvox_desktop::dto::event::EventDto;
+use anyvox_desktop::dto::mode::ModeDto;
 use anyvox_desktop::dto::settings::LanguagePairDto;
 use anyvox_desktop::dto::state::DirectionDto;
 use anyvox_desktop::error::ShellError;
@@ -115,6 +116,49 @@ fn commands_reach_the_engine() {
         settings::set_languages(&rig.shell, bad_pair),
         Err(ShellError::InvalidArgument)
     );
+}
+
+/// The mode command reaches the engine; the window learns the mode and
+/// the "try my voice" state, as names, and switching back stops it.
+#[test]
+fn try_voice_mode_is_reported() {
+    let rig = Rig::start(Key::Stored);
+    mode::set_mode(&rig.shell, ModeDto::TryVoice).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::ModeChanged(ModeDto::TryVoice)
+    })));
+    assert!(wait_for(WAIT, || {
+        let snapshot = engine::get_snapshot(&rig.shell);
+        snapshot.mode == ModeDto::TryVoice && snapshot.try_voice.phase == "listening"
+    }));
+    mode::set_mode(&rig.shell, ModeDto::Call).expect("sent");
+    assert!(wait_for(WAIT, || {
+        engine::get_snapshot(&rig.shell).try_voice.phase == "idle"
+    }));
+    assert!(has_event(
+        &rig,
+        |e| matches!(e, EventDto::TryVoiceChanged(s) if s.phase == "listening")
+    ));
+}
+
+/// Closing the settings window leaves "try my voice", even when the
+/// switch was asked and not confirmed yet; in the call mode it changes
+/// nothing.
+#[test]
+fn closing_the_settings_leaves_try_voice() {
+    let rig = Rig::start(Key::Stored);
+    mode::settings_closed(&rig.shell).expect("sent");
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!has_event(&rig, |e| matches!(e, EventDto::ModeChanged(_))));
+
+    mode::set_mode(&rig.shell, ModeDto::TryVoice).expect("sent");
+    mode::settings_closed(&rig.shell).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::ModeChanged(ModeDto::Call)
+    })));
+    let snapshot = engine::get_snapshot(&rig.shell);
+    assert_eq!(snapshot.mode, ModeDto::Call);
+    assert_eq!(snapshot.try_voice.phase, "idle");
 }
 
 /// No level frame without a subscribed window; about 30 per second with

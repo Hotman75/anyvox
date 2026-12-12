@@ -9,5 +9,6 @@
 pub mod api_key;
 pub mod devices;
 pub mod engine;
+pub mod mode;
 pub mod settings;
 pub mod window;

@@ -27,6 +27,11 @@ const BLOCK_CAUSES: Record<BlockCause, ImpossibleCause> = {
   configuration: "settings",
 };
 
+/** Cause shown for a blocked session (`settings` when the engine gave none). */
+export function blockedCause(cause: BlockCause | null): ImpossibleCause {
+  return cause ? BLOCK_CAUSES[cause] : "settings";
+}
+
 /** Error codes each cause already tells, so they are not shown twice. */
 const CAUSE_CODES: Record<ImpossibleCause, ErrorCode[]> = {
   noKey: ["api_key_missing"],
@@ -61,8 +66,7 @@ export function callView(snapshot: Snapshot): CallView {
     return { kind: "live", connection: "connecting", retry: null };
   }
   if (state.name === "blocked") {
-    const cause = state.blockCause ? BLOCK_CAUSES[state.blockCause] : "settings";
-    return { kind: "impossible", cause, on: true };
+    return { kind: "impossible", cause: blockedCause(state.blockCause), on: true };
   }
   if (state.name === "connecting" || state.name === "backoff") {
     const retry = state.name === "backoff" ? retryCause(outbound.lastError) : null;

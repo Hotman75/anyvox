@@ -4,6 +4,7 @@
 pub mod currency;
 pub mod direction;
 pub mod languages;
+pub mod mode;
 pub mod pricing;
 pub mod settings;
 pub mod theme;

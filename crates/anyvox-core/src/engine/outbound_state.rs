@@ -12,6 +12,7 @@ use crate::engine::direction::Events;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageTotals;
 use crate::pipeline::outbound::Outbound;
+use crate::pipeline::whole_sentence::WholeSentence;
 use crate::session::state::SessionState;
 use crate::session::supervisor::{Supervisor, SupervisorOutput};
 
@@ -77,11 +78,26 @@ impl OutboundState {
         outbound: &mut Outbound,
         events: &mut Events,
     ) {
+        self.apply_outputs_to(supervisor, outbound, None, events);
+    }
+
+    /// Like [`OutboundState::apply_outputs`], translated audio going to
+    /// `sentence` instead of the chain when there is one ("try my voice").
+    pub fn apply_outputs_to(
+        &mut self,
+        supervisor: &mut Supervisor,
+        outbound: &mut Outbound,
+        mut sentence: Option<&mut WholeSentence>,
+        events: &mut Events,
+    ) {
         while let Some(output) = supervisor.next_output() {
             match output {
-                SupervisorOutput::Translated(pcm) => {
-                    outbound.push_translation(&pcm);
-                }
+                SupervisorOutput::Translated(pcm) => match sentence.as_deref_mut() {
+                    Some(sentence) => sentence.push(&pcm),
+                    None => {
+                        outbound.push_translation(&pcm);
+                    }
+                },
                 SupervisorOutput::OutputChanged(route) => {
                     outbound.set_output(route);
                     self.snapshot.output = route;

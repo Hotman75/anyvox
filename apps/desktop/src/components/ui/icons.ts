@@ -27,6 +27,7 @@ export const ICONS = {
   chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
   cable: '<path d="M7 3.5v4M11 3.5v4"/><rect x="5" y="7.5" width="8" height="5" rx="1.5"/><path d="M9 12.5v2.5a4.5 4.5 0 0 0 9 0V8"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
+  wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -12,6 +12,7 @@ export interface SectionInfo {
  */
 export const VISIBLE_SECTIONS: SectionInfo[] = [
   { id: "general", icon: "sliders" },
+  { id: "tryVoice", icon: "wave" },
   { id: "audio", icon: "head" },
   { id: "key", icon: "key" },
   { id: "usage", icon: "chart" },

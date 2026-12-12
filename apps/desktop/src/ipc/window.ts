@@ -7,7 +7,7 @@ export const setLevelsSubscribed = (subscribed: boolean) =>
   invoke<void>("set_levels_subscribed", { subscribed });
 
 /** Sections of the settings window (checked again in Rust). */
-export type SettingsSection = "general" | "audio" | "voice" | "key" | "usage";
+export type SettingsSection = "general" | "tryVoice" | "audio" | "voice" | "key" | "usage";
 
 /** Opens the settings window on `section`, or brings it forward. */
 export const openSettingsWindow = (section: SettingsSection = "general") =>

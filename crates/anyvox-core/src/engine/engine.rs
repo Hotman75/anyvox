@@ -13,8 +13,11 @@ use std::sync::Arc;
 
 use crate::api::event::EngineEvent;
 use crate::api::snapshot::EngineSnapshot;
+use crate::config::mode::Mode;
 use crate::config::settings::Settings;
-use crate::engine::device_watch::{DeviceWatch, resolve_cable, resolve_microphone, scan};
+use crate::engine::device_watch::{
+    DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan,
+};
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::toggle::TranslationToggle;
 use crate::error::ErrorCode;
@@ -195,15 +198,34 @@ impl Engine {
             .install_supervisor(supervisor, now, &mut self.events);
     }
 
-    /// Switches the outbound direction on or off following the global
-    /// switch and the direction's own setting.
+    /// Replaces the outbound supervisor by a fresh one, closing its
+    /// sessions; a block (missing key, quota...) is kept.
+    pub(super) fn renew_supervisor(&mut self) {
+        let cause = self.outbound.drop_supervisor();
+        self.configure_session();
+        if let Some(cause) = cause
+            && let Some(supervisor) = self.outbound.supervisor_mut()
+        {
+            supervisor.block(cause);
+            self.outbound.refresh(&mut self.events);
+        }
+    }
+
+    /// Switches the outbound direction on or off following the mode: in the
+    /// call mode, the global switch and the direction's own setting; the
+    /// "try my voice" mode translates as long as it lasts.
     pub(super) fn apply_activity(&mut self) {
-        let active = self.toggle.is_on() && self.snapshot.settings.outbound_enabled;
+        let active = match self.snapshot.mode {
+            Mode::Call => self.toggle.is_on() && self.snapshot.settings.outbound_enabled,
+            Mode::TryVoice => true,
+        };
         let now = self.deps.clock.now();
         self.outbound.set_active(active, now, &mut self.events);
     }
 
-    /// Re-reads devices and reopens streams on the chosen endpoints.
+    /// Re-reads devices and reopens streams on the chosen endpoints: the
+    /// output is the cable in the call mode, the headphones in the "try my
+    /// voice" mode.
     pub(super) fn refresh_devices(&mut self) {
         let mut devices = self.snapshot.devices.clone();
         let error = scan(
@@ -230,10 +252,22 @@ impl Engine {
             self.snapshot.settings.microphone.as_ref(),
         );
         let cable = resolve_cable(&self.snapshot.devices.virtual_mic);
-        self.outbound.sync_streams(
+        let (output, missing) = match self.snapshot.mode {
+            Mode::Call => (cable, ErrorCode::VirtualMicMissing),
+            Mode::TryVoice => (
+                resolve_headphones(
+                    &self.snapshot.devices.render,
+                    self.snapshot.settings.headphones.as_ref(),
+                    cable.as_ref(),
+                ),
+                ErrorCode::DeviceNotFound,
+            ),
+        };
+        self.outbound.sync_streams_to(
             self.deps.devices.as_ref(),
             microphone.as_ref(),
-            cable.as_ref(),
+            output.as_ref(),
+            missing,
             &mut self.events,
         );
     }

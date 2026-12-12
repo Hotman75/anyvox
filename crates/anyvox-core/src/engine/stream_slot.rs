@@ -91,6 +91,12 @@ impl<T: ?Sized> StreamSlot<T> {
         self.report(code)
     }
 
+    /// Forgets the error already reported, so the next one is reported even
+    /// if it is the same (the endpoint changed meaning, e.g. with the mode).
+    pub fn forget_reported(&mut self) {
+        self.reported = None;
+    }
+
     /// Closes the stream.
     pub fn close(&mut self) {
         self.stream = None;

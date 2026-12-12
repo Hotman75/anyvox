@@ -3,6 +3,7 @@
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
 use crate::config::direction::Direction;
+use crate::config::mode::Mode;
 use crate::engine::engine::Engine;
 use crate::error::ErrorCode;
 use crate::ports::secrets::ApiKey;
@@ -44,7 +45,10 @@ impl Engine {
                 }
             }
             EngineCommand::SelectHeadphones(id) => {
-                self.edit_settings(|s| s.headphones = id);
+                if self.edit_settings(|s| s.headphones = id) && self.snapshot.mode == Mode::TryVoice
+                {
+                    self.refresh_devices();
+                }
             }
             EngineCommand::SelectCallApp(app) => {
                 self.edit_settings(|s| s.call_app = app);
@@ -86,12 +90,18 @@ impl Engine {
             }
             EngineCommand::ClearApiKey => self.clear_key(),
             EngineCommand::SetLevelsSubscribed(on) => self.levels_subscribed = on,
+            EngineCommand::SetMode(mode) => self.set_mode(mode),
             EngineCommand::Shutdown => self.shutdown(),
         }
         self.publish(now);
     }
 
     fn set_translation(&mut self, on: bool) {
+        // Translation switched on means a call, and switched off it stops
+        // whatever runs: either way the "try my voice" mode stops first.
+        if self.snapshot.mode != Mode::Call {
+            self.set_mode(Mode::Call);
+        }
         let now = self.deps.clock.now();
         if !self.toggle.set(on, now) {
             return;
@@ -100,6 +110,38 @@ impl Engine {
         self.mark_changed();
         self.events
             .push_back(EngineEvent::TranslationEnabledChanged(on));
+        self.apply_activity();
+    }
+
+    /// Switches mode, stopping the current one first: leaving the call mode
+    /// switches translation off, leaving "try my voice" fades out and drops
+    /// the sentence in memory. The session is not handed over (a fresh
+    /// supervisor serves the new mode) and the output moves to the new
+    /// mode's endpoint, its missing-device error reported anew.
+    fn set_mode(&mut self, mode: Mode) {
+        let previous = self.snapshot.mode;
+        if mode == previous {
+            return;
+        }
+        let now = self.deps.clock.now();
+        match previous {
+            Mode::Call => self.set_translation(false),
+            Mode::TryVoice => {
+                self.outbound
+                    .set_whole_sentence(false, now, &mut self.events);
+            }
+        }
+        self.outbound.set_active(false, now, &mut self.events);
+        self.renew_supervisor();
+        self.snapshot.mode = mode;
+        self.mark_changed();
+        self.events.push_back(EngineEvent::ModeChanged(mode));
+        if mode == Mode::TryVoice {
+            self.outbound
+                .set_whole_sentence(true, now, &mut self.events);
+        }
+        self.outbound.forget_output_error();
+        self.refresh_devices();
         self.apply_activity();
     }
 

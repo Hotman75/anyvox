@@ -63,7 +63,14 @@ export function CallWindow() {
   return (
     <div className={classes}>
       <TitleBar variant="main" />
-      <main className="body" aria-label={t(`states.${snapshot.outbound.state.name}`)}>
+      <main
+        className="body"
+        aria-label={
+          snapshot.mode === "tryVoice"
+            ? t("tryVoice.inProgress")
+            : t(`states.${snapshot.outbound.state.name}`)
+        }
+      >
         <ModeTabs />
         <LanguagePicker
           pair={pair}

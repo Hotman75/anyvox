@@ -131,6 +131,9 @@ describe("engine store", () => {
     emit({ type: "error", data: { direction: null, code: "api_key_rejected" } });
     emit({ type: "apiKeyPresenceChanged", data: true });
     expect(useEngine.getState().lastError).toBeNull();
+    emit({ type: "error", data: { direction: "outbound", code: "device_not_found" } });
+    emit({ type: "modeChanged", data: "tryVoice" });
+    expect(useEngine.getState().lastError).toBeNull();
     stop();
   });
 
