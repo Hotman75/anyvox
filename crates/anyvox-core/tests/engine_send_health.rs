@@ -42,3 +42,30 @@ fn healthy_sending_reports_nothing() {
     assert_eq!(h.snapshot().outbound.send_errors, 0);
     assert_eq!(h.snapshot().outbound.dropped_outgoing, 0);
 }
+
+/// Refusals change the counters on every block while the session's queue
+/// is full: the snapshot is still published about once a second, not every
+/// 10 ms.
+#[test]
+fn refusals_do_not_publish_on_every_block() {
+    let mut h = Harness::new();
+    h.service.set_send_capacity(Some(0));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run(&signals::silence(RATE, Duration::from_millis(500)));
+    let speech = signals::speech_like(RATE, Duration::from_secs(5), 3);
+    // Let the session open and the refusals start.
+    let (start, rest) = speech.split_at(speech.len() / 5);
+    h.run(start);
+    h.engine.take_snapshot_changed();
+    let before = h.snapshot().outbound.send_errors;
+    let mut published = 0;
+    h.run_with(rest, |h| {
+        published += usize::from(h.engine.take_snapshot_changed());
+    });
+    let refused = h.snapshot().outbound.send_errors - before;
+    // Refusals kept coming during these 4 s (hundreds of blocks)...
+    assert!(refused >= 100, "{refused} refusals published meanwhile");
+    // ...but the counters and the elapsed time went out once a second each,
+    // at most.
+    assert!(published <= 10, "snapshot published {published} times");
+}

@@ -99,6 +99,9 @@ pub struct EngineSnapshot {
     pub usage: UsageSnapshot,
     /// Whether an API key is stored.
     pub api_key_present: bool,
+    /// Events the shell missed so far, not having read them in time (level
+    /// frames, then the oldest held events); filled in by the engine thread.
+    pub dropped_events: u64,
 }
 
 impl EngineSnapshot {

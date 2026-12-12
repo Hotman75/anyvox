@@ -39,11 +39,15 @@ pub struct Policy {
     pub switch_margin: Duration,
     /// The replaced session is closed once its translated output has had no
     /// sound for this long after the switch, provided the replacement has
-    /// already produced sound (otherwise see `drain_wait`).
+    /// already produced sound (and, after a switch in a pause, see
+    /// `drain_wait`).
     pub drain_quiet: Duration,
     /// Until the replacement has produced sound, the replaced session is
-    /// kept this long after its last sound: its last sentence may come well
-    /// after the switch, and nothing waits to be played meanwhile.
+    /// kept this long after its last sound. After a switch made in a pause,
+    /// it is also never closed on quiet before this long after the last
+    /// audio sent to it: its last sentence may come that late (latency
+    /// measured up to 2.1 s) while the replacement's sound waits, which may
+    /// then start up to this long late, once per renewal.
     pub drain_wait: Duration,
     /// The replaced session is closed at the latest this long after the switch.
     pub drain_max: Duration,
@@ -99,6 +103,13 @@ mod tests {
         let go_away_at = Duration::from_secs(57 * 60 + 10);
         assert!(policy.renew_at_age < go_away_at);
         assert!(policy.switch_margin < policy.assumed_lifetime - policy.renew_at_age);
+    }
+
+    #[test]
+    fn drain_wait_covers_the_measured_latency_within_the_limit() {
+        let policy = Policy::default();
+        assert!(policy.drain_wait > Duration::from_millis(2_100));
+        assert!(policy.drain_wait < policy.drain_max);
     }
 
     #[test]

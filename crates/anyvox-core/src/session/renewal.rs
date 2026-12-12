@@ -5,6 +5,19 @@
 //! change, or at the latest shortly before A's deadline); A's remaining
 //! translation is played to the end, then A is closed. These are the pure
 //! decisions; the state machine sequences them.
+//!
+//! When A is done is a guess: the service is not known to mark the end of
+//! its output for this model (`turnComplete` and `generationComplete` are
+//! unconfirmed). After a switch made in a pause, A is judged finished on
+//! quiet only once `drain_wait` has passed since its last audio was sent,
+//! which covers the latency measured on the service (1.6 to 2.1 s at
+//! worst): its last sentence may come after a quiet spell, while B already
+//! has sound waiting. The price: B's translation, kept until A is closed,
+//! may start up to that long late, in a pause, once per renewal. A switch
+//! made while the user speaks (language change, or the deadline forcing it)
+//! keeps the short quiet rule, so the output has no gap over 300 ms in the
+//! middle of speech (validated criterion); a late last sentence of A may
+//! still be cut there.
 
 use crate::ports::clock::Timestamp;
 use crate::session::id::SessionId;
@@ -88,17 +101,34 @@ impl Replacement {
 pub(crate) struct Drain {
     pub session: SessionId,
     pub switched_at: Timestamp,
+    /// A is not closed on quiet before this instant (see [`Drain::new`]).
+    pub wait_until: Timestamp,
     pub last_audible: Option<Timestamp>,
     /// The replacement B has produced sound, now waiting behind A's.
     pub successor_heard: bool,
 }
 
 impl Drain {
-    /// Starts draining `session` at `now`.
-    pub fn new(session: SessionId, now: Timestamp) -> Self {
+    /// Starts draining `session` at `now`. A switch made in a pause holds
+    /// A open on quiet until `drain_wait` after `last_sent`, the last audio
+    /// sent to A (the switch itself if A was still streaming, otherwise the
+    /// end of its last stream); a switch made during speech does not.
+    pub fn new(
+        session: SessionId,
+        now: Timestamp,
+        policy: &Policy,
+        in_pause: bool,
+        last_sent: Timestamp,
+    ) -> Self {
+        let wait_until = if in_pause {
+            last_sent.min(now) + policy.drain_wait
+        } else {
+            now
+        };
         Self {
             session,
             switched_at: now,
+            wait_until,
             last_audible: None,
             successor_heard: false,
         }
@@ -114,10 +144,12 @@ impl Drain {
         self.successor_heard = true;
     }
 
-    /// Whether A has finished: quiet for long enough since the switch, or
-    /// drained for the longest allowed time. Quiet means `drain_quiet` once
-    /// B has sound waiting, `drain_wait` before: A's last sentence may come
-    /// late, and holding A open then delays nothing.
+    /// Whether A has finished, or drained for the longest allowed time
+    /// (`drain_max`). Finished means quiet since the switch for
+    /// `drain_quiet` once B has sound waiting, `drain_wait` before (holding
+    /// A open then delays nothing); and in any case not before
+    /// `wait_until`, since A's last sentence may come that late even when
+    /// B answers at once.
     pub fn done(&self, policy: &Policy, now: Timestamp) -> bool {
         let quiet_since = self
             .last_audible
@@ -127,104 +159,11 @@ impl Drain {
         } else {
             policy.drain_wait.max(policy.drain_quiet)
         };
-        now >= quiet_since + quiet || now >= self.switched_at + policy.drain_max
+        let finished = now >= quiet_since + quiet && now >= self.wait_until;
+        finished || now >= self.switched_at + policy.drain_max
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    fn at(ms: u64) -> Timestamp {
-        Timestamp::from_origin(Duration::from_millis(ms))
-    }
-
-    fn ready(reason: RenewReason) -> Replacement {
-        Replacement {
-            session: crate::session::id::SessionIds::default().next_id(),
-            reason,
-            opened_at: at(0),
-            ready_at: Some(at(300)),
-        }
-    }
-
-    #[test]
-    fn wishes_keep_the_most_urgent_reason() {
-        let wish = Wish::merge(None, RenewReason::Age, at(5));
-        assert_eq!(wish.not_before, at(5));
-        let wish = Wish::merge(Some(wish), RenewReason::Config, at(9));
-        assert_eq!(wish.reason, RenewReason::Config);
-        assert_eq!(wish.not_before, at(5));
-        let wish = Wish::merge(Some(wish), RenewReason::GoAway, at(9));
-        assert_eq!(wish.reason, RenewReason::Config);
-    }
-
-    #[test]
-    fn configuration_switches_as_soon_as_ready() {
-        let policy = Policy::default();
-        let mut speech = Speech::default();
-        speech.start();
-        let far = at(3_600_000);
-        assert!(ready(RenewReason::Config).switch_due(&policy, &speech, at(400), far));
-        let mut opening = ready(RenewReason::Config);
-        opening.ready_at = None;
-        assert!(!opening.switch_due(&policy, &speech, at(400), far));
-    }
-
-    #[test]
-    fn age_switches_on_a_pause_or_before_the_deadline() {
-        let policy = Policy::default();
-        let mut speech = Speech::default();
-        speech.start();
-        let replacement = ready(RenewReason::Age);
-        let deadline = at(60_000);
-        assert!(!replacement.switch_due(&policy, &speech, at(1_000), deadline));
-        assert!(replacement.switch_due(&policy, &speech, at(50_000), deadline));
-        speech.end(at(1_000));
-        assert!(!replacement.switch_due(&policy, &speech, at(1_299), deadline));
-        assert!(replacement.switch_due(&policy, &speech, at(1_300), deadline));
-    }
-
-    #[test]
-    fn opening_replacement_times_out() {
-        let policy = Policy::default();
-        let mut opening = ready(RenewReason::Age);
-        opening.ready_at = None;
-        assert!(!opening.timed_out(&policy, at(9_999)));
-        assert!(opening.timed_out(&policy, at(10_000)));
-    }
-
-    #[test]
-    fn drain_ends_after_quiet_or_at_the_limit() {
-        let policy = Policy::default();
-        let id = crate::session::id::SessionIds::default().next_id();
-        let mut drain = Drain::new(id, at(1_000));
-        drain.successor_heard();
-        assert!(!drain.done(&policy, at(1_299)));
-        assert!(drain.done(&policy, at(1_300)));
-        drain.heard(at(1_200));
-        assert!(!drain.done(&policy, at(1_499)));
-        assert!(drain.done(&policy, at(1_500)));
-        for ms in (1_200..12_000).step_by(100) {
-            drain.heard(at(ms));
-        }
-        assert!(drain.done(&policy, at(11_000)));
-    }
-
-    #[test]
-    fn drain_waits_longer_until_the_successor_has_sound() {
-        let policy = Policy::default();
-        let id = crate::session::id::SessionIds::default().next_id();
-        let mut drain = Drain::new(id, at(1_000));
-        drain.heard(at(1_100));
-        assert!(!drain.done(&policy, at(1_400)));
-        assert!(!drain.done(&policy, at(4_099)));
-        assert!(drain.done(&policy, at(4_100)));
-        // A's last sentence, late; then B speaks: 300 ms of quiet suffice.
-        drain.heard(at(3_000));
-        drain.successor_heard();
-        assert!(!drain.done(&policy, at(3_299)));
-        assert!(drain.done(&policy, at(3_300)));
-    }
-}
+#[path = "renewal_tests.rs"]
+mod tests;

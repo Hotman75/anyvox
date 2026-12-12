@@ -572,20 +572,24 @@ fn renewal_by_age_switches_on_a_pause() {
         actions,
         [
             Action::EndAudioStream(s(1)),
-            Action::Route(SendRoute::Send(s(2))),
+            Action::Route(SendRoute::Discard),
             Action::Play(PlayRoute {
                 current: Some(s(1)),
                 next: Some(s(2))
             }),
         ]
     );
-    assert_eq!(rig.state(), SessionState::Streaming);
+    // The phrase ended with A's stream: B starts with the next speech.
+    assert_eq!(rig.state(), SessionState::Idle);
 
     rig.at(pause + 400, MachineEvent::AudibleOutput(s(1)));
-    // B has sound waiting: 300 ms of quiet from A end the drain.
+    // B has sound waiting: 300 ms of quiet from A end the drain, but, the
+    // switch being made in a pause, not before 3 s after A's stream ended
+    // (its last sentence may be late).
     rig.at(pause + 450, MachineEvent::AudibleOutput(s(2)));
-    assert!(rig.tick_to(pause + 600).is_empty());
-    let actions = rig.tick_to(pause + 700);
+    let actions = rig.tick_to(pause + 3_200);
+    assert!(!has(&actions, Action::Close(s(1))), "A's end may be late");
+    let actions = rig.tick_to(pause + 3_300);
     assert_eq!(
         actions,
         [
@@ -598,6 +602,33 @@ fn renewal_by_age_switches_on_a_pause() {
     );
     assert_eq!(rig.machine.sessions_in_use(), 2, "A closing");
     assert_eq!(rig.closed(s(1)), [Action::ReleaseRenewalSlot]);
+}
+
+/// B never produces sound: A is closed `drain_wait` after its last sound
+/// (or the switch), then B plays alone. Switched during speech here, so
+/// only the quiet since A's last sound counts.
+#[test]
+fn silent_successor_closes_a_after_the_drain_wait() {
+    let mut rig = Rig::streaming();
+    rig.now = 1_000;
+    rig.config_changed();
+    rig.send(MachineEvent::RenewalSlotGranted);
+    let switch = 2_000;
+    let actions = rig.at(switch, MachineEvent::SessionReady(s(2)));
+    assert!(has(&actions, Action::EndAudioStream(s(1))));
+    rig.at(switch + 500, MachineEvent::AudibleOutput(s(1)));
+    assert!(rig.tick_to(switch + 3_400).is_empty());
+    let actions = rig.tick_to(switch + 3_500);
+    assert_eq!(
+        actions,
+        [
+            Action::Close(s(1)),
+            Action::Play(PlayRoute {
+                current: Some(s(2)),
+                next: None
+            }),
+        ]
+    );
 }
 
 #[test]
@@ -886,3 +917,9 @@ fn never_sends_outside_streaming() {
     }
     assert_eq!(seen.len(), 9, "every state visited");
 }
+
+#[path = "machine_pause_tests.rs"]
+mod pause;
+
+#[path = "machine_limits_tests.rs"]
+mod limits;

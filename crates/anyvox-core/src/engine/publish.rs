@@ -1,6 +1,8 @@
 //! What the [`Engine`] publishes after each command and tick: the direction
-//! snapshot, usage (at most once a second while audio is sent), the elapsed
-//! translation time and the level meters (30 Hz at most, when subscribed).
+//! snapshot (the counters alone, sending and dropped translation, at most
+//! once a second), usage (at most once a second while audio is sent), the
+//! elapsed translation time and the level meters (30 Hz at most, when
+//! subscribed). At shutdown, counters and usage go out without waiting.
 
 use std::time::Duration;
 
@@ -15,14 +17,27 @@ const LEVELS_INTERVAL: Duration = Duration::from_millis(33);
 /// Shortest time between two usage events caused by audio sent.
 const USAGE_INTERVAL: Duration = Duration::from_secs(1);
 
+/// Shortest time between two snapshots published for the sending counters
+/// alone (refusals and dropped chunks may change on every block).
+const COUNTERS_INTERVAL: Duration = Duration::from_secs(1);
+
 impl Engine {
     /// Copies what changed into the snapshot and emits periodic events.
     pub(super) fn publish(&mut self, now: Timestamp) {
         self.publish_elapsed(now);
         let state = self.outbound.state_mut();
-        if state.take_changed() {
+        self.counters_pending |= state.take_counters_changed();
+        let counters_due = self
+            .last_counters
+            .is_none_or(|at| now.saturating_duration_since(at) >= COUNTERS_INTERVAL);
+        if state.take_changed() || (self.counters_pending && counters_due) {
+            // Any copy carries the counters too.
             self.snapshot.outbound = state.snapshot().clone();
             self.changed = true;
+            if self.counters_pending {
+                self.counters_pending = false;
+                self.last_counters = Some(now);
+            }
         }
         self.usage_pending |= state.take_usage_changed();
         let usage_due = self

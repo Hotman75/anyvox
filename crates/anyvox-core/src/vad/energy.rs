@@ -11,6 +11,9 @@
 //! 4. speech starts after 2 voiced blocks in a row (20 ms, ignores clicks)
 //!    and ends 200 ms after the last voiced block (bridges syllable gaps).
 //!
+//! Blocks of missing audio ([`VoiceDetector::detect_missing`]) count as
+//! unvoiced but leave the floor alone.
+//!
 //! The floor history is stored inline: nothing allocates.
 
 use std::time::Duration;
@@ -94,21 +97,10 @@ impl EnergyVad {
         self.next = (self.next + 1) % self.window;
         self.filled = (self.filled + 1).min(self.window);
     }
-}
 
-impl Default for EnergyVad {
-    fn default() -> Self {
-        Self::new(EnergyVadConfig::default())
-    }
-}
-
-impl VoiceDetector for EnergyVad {
-    fn detect(&mut self, block: &AudioBlock) -> bool {
-        let level = to_dbfs(Level::measure(block.samples()).rms).max(FLOOR_MIN_DBFS);
-        self.record(level);
-        let floor = self.noise_floor().unwrap_or(level);
-        let voiced = level >= self.config.gate_dbfs && level >= floor + self.config.margin_db;
-
+    /// Moves the attack and release counters on a block judged `voiced`;
+    /// returns whether speech is in progress.
+    fn update(&mut self, voiced: bool) -> bool {
         if voiced {
             self.voiced_run = self.voiced_run.saturating_add(1);
             if self.voiced_run >= self.config.attack_blocks.max(1) {
@@ -128,6 +120,27 @@ impl VoiceDetector for EnergyVad {
             }
         }
         self.active
+    }
+}
+
+impl Default for EnergyVad {
+    fn default() -> Self {
+        Self::new(EnergyVadConfig::default())
+    }
+}
+
+impl VoiceDetector for EnergyVad {
+    fn detect(&mut self, block: &AudioBlock) -> bool {
+        let level = to_dbfs(Level::measure(block.samples()).rms).max(FLOOR_MIN_DBFS);
+        self.record(level);
+        let floor = self.noise_floor().unwrap_or(level);
+        let voiced = level >= self.config.gate_dbfs && level >= floor + self.config.margin_db;
+        self.update(voiced)
+    }
+
+    /// An unvoiced block that leaves the noise floor as it is.
+    fn detect_missing(&mut self) -> bool {
+        self.update(false)
     }
 
     fn reset(&mut self) {
@@ -184,6 +197,23 @@ mod tests {
         }
         let decisions: Vec<bool> = (0..500).map(|_| vad.detect(&block(0.02))).collect();
         assert!(decisions[300..].iter().all(|d| !d));
+    }
+
+    /// Missing audio ends speech after the release, but the floor learnt
+    /// on steady noise stays: the noise coming back is not speech.
+    #[test]
+    fn missing_audio_ends_speech_without_lowering_the_floor() {
+        let mut vad = EnergyVad::default();
+        for _ in 0..200 {
+            vad.detect(&block(0.01));
+        }
+        let floor = vad.noise_floor();
+        assert!(!vad.detect(&block(0.3)), "attack");
+        assert!((0..10).all(|_| vad.detect(&block(0.3))));
+        assert!((0..20).all(|_| vad.detect_missing()));
+        assert!(!vad.detect_missing(), "speech ended");
+        assert_eq!(vad.noise_floor(), floor);
+        assert!((0..300).all(|_| !vad.detect(&block(0.01))));
     }
 
     #[test]

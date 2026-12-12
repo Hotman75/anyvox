@@ -10,7 +10,9 @@
 //!   has room again, in order. If even the backlog is full, its oldest event
 //!   is dropped: the published snapshot stays the reference.
 //!
-//! Once the receiver is gone, events are discarded.
+//! Once the receiver is gone, events are discarded. The count of dropped
+//! events is published in the snapshot by the engine thread; events still
+//! held when the thread ends count as dropped ([`EventOutbox::abandon`]).
 
 use std::collections::VecDeque;
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
@@ -29,6 +31,7 @@ pub struct EventOutbox {
     backlog: VecDeque<EngineEvent>,
     closed: bool,
     dropped: u64,
+    dropped_changed: bool,
 }
 
 impl EventOutbox {
@@ -41,6 +44,7 @@ impl EventOutbox {
             backlog: VecDeque::new(),
             closed: false,
             dropped: 0,
+            dropped_changed: false,
         };
         (outbox, receiver)
     }
@@ -85,21 +89,43 @@ impl EventOutbox {
         self.dropped
     }
 
+    /// Whether [`EventOutbox::dropped`] changed since the last call.
+    pub fn take_dropped_changed(&mut self) -> bool {
+        std::mem::take(&mut self.dropped_changed)
+    }
+
     /// Events waiting for room in the channel.
     pub fn backlog_len(&self) -> usize {
         self.backlog.len()
     }
 
+    /// Gives up on the events still held (the thread is ending): they count
+    /// as dropped.
+    pub fn abandon(&mut self) {
+        if self.backlog.is_empty() {
+            return;
+        }
+        let held = u64::try_from(self.backlog.len()).unwrap_or(u64::MAX);
+        self.dropped = self.dropped.saturating_add(held);
+        self.dropped_changed = true;
+        self.backlog.clear();
+    }
+
     fn hold(&mut self, event: EngineEvent) {
         if matches!(event, EngineEvent::Levels(_)) {
-            self.dropped += 1;
+            self.count_dropped();
             return;
         }
         if self.backlog.len() >= BACKLOG_CAPACITY {
             self.backlog.pop_front();
-            self.dropped += 1;
+            self.count_dropped();
         }
         self.backlog.push_back(event);
+    }
+
+    fn count_dropped(&mut self) {
+        self.dropped = self.dropped.saturating_add(1);
+        self.dropped_changed = true;
     }
 
     fn close(&mut self) {
@@ -128,6 +154,8 @@ mod tests {
             outbox.send(level());
         }
         assert_eq!(outbox.dropped(), 10);
+        assert!(outbox.take_dropped_changed());
+        assert!(!outbox.take_dropped_changed());
         assert_eq!(outbox.backlog_len(), 0);
         assert_eq!(receiver.try_iter().count(), CHANNEL_CAPACITY);
     }
@@ -161,5 +189,29 @@ mod tests {
         drop(receiver);
         outbox.send(state(true));
         assert_eq!(outbox.backlog_len(), 0, "nobody listens any more");
+    }
+
+    #[test]
+    fn abandoned_events_count_as_dropped() {
+        let (mut outbox, receiver) = EventOutbox::channel();
+        for _ in 0..CHANNEL_CAPACITY + 7 {
+            outbox.send(state(true));
+        }
+        outbox.take_dropped_changed();
+        outbox.abandon();
+        assert_eq!(outbox.dropped(), 7);
+        assert!(outbox.take_dropped_changed());
+        assert_eq!(outbox.backlog_len(), 0);
+        assert_eq!(receiver.try_iter().count(), CHANNEL_CAPACITY);
+        outbox.abandon();
+        assert_eq!(outbox.dropped(), 7, "nothing left to abandon");
+    }
+
+    #[test]
+    fn the_dropped_count_saturates() {
+        let (mut outbox, _receiver) = EventOutbox::channel();
+        outbox.dropped = u64::MAX;
+        outbox.count_dropped();
+        assert_eq!(outbox.dropped(), u64::MAX);
     }
 }

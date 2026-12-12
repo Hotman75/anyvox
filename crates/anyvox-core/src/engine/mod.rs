@@ -3,6 +3,7 @@
 mod commands;
 pub mod device_watch;
 pub mod direction;
+mod direction_block;
 mod direction_cadence;
 mod direction_streams;
 #[allow(clippy::module_inception)] // file name set by the plan's tree

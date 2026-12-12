@@ -54,9 +54,9 @@ impl OpenSession {
         delta
     }
 
-    /// Ends the audio stream; a full queue keeps the end for a later
-    /// [`OpenSession::retry_end`], any other refusal means the session is
-    /// already gone.
+    /// Ends the audio stream; a full queue keeps the end pending
+    /// ([`OpenSession::end_pending`]), retried by the supervisor on every
+    /// poll; any other refusal means the session is already gone.
     pub(crate) fn end_stream(&mut self) {
         self.end_pending = self.pair.tx.end_audio_stream() == Err(SendError::Full);
     }

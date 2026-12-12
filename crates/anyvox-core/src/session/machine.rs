@@ -64,6 +64,9 @@ struct Live {
     main: Main,
     sending: bool,
     idle_since: Timestamp,
+    /// When audio last went to the main session (the end of its last
+    /// stream); meaningful while not sending.
+    last_sent: Timestamp,
     wish: Option<Wish>,
     replacement: Option<Replacement>,
     drain: Option<Drain>,
@@ -91,6 +94,8 @@ enum Phase {
     Warm {
         main: Main,
         since: Timestamp,
+        /// When audio last went to `main`.
+        last_sent: Timestamp,
     },
     /// The cause is kept in the `block` field.
     Blocked,
@@ -214,7 +219,11 @@ impl Machine {
             }
             Phase::Backoff { until } => self.backoff(until, event, now, &mut out),
             Phase::Live(live) => self.live(live, event, now, &mut out),
-            Phase::Warm { main, since } => self.warm(main, since, event, now, &mut out),
+            Phase::Warm {
+                main,
+                since,
+                last_sent,
+            } => self.warm(main, since, last_sent, event, now, &mut out),
             Phase::Blocked => self.blocked(event, now, &mut out),
         };
         self.publish(now, &mut out);
@@ -292,6 +301,7 @@ impl Machine {
                     },
                     sending: true,
                     idle_since: now,
+                    last_sent: now,
                     wish: None,
                     replacement: None,
                     drain: None,
@@ -405,6 +415,7 @@ impl Machine {
         &mut self,
         mut main: Main,
         since: Timestamp,
+        last_sent: Timestamp,
         event: MachineEvent,
         now: Timestamp,
         out: &mut Vec<Action>,
@@ -415,6 +426,7 @@ impl Machine {
                     main,
                     sending: self.speech.is_active(),
                     idle_since: now,
+                    last_sent,
                     wish: None,
                     replacement: None,
                     drain: None,
@@ -426,7 +438,11 @@ impl Machine {
             MachineEvent::SessionClosed(id, _) if id == main.session => Phase::Off,
             MachineEvent::GoAway(id, time_left) if id == main.session => {
                 main.deadline = main.deadline.min(now + time_left);
-                Phase::Warm { main, since }
+                Phase::Warm {
+                    main,
+                    since,
+                    last_sent,
+                }
             }
             MachineEvent::ConfigChanged => {
                 self.close(main.session, now, out);
@@ -442,7 +458,11 @@ impl Machine {
                 self.close(main.session, now, out);
                 Phase::Off
             }
-            _ => Phase::Warm { main, since },
+            _ => Phase::Warm {
+                main,
+                since,
+                last_sent,
+            },
         }
     }
 
@@ -465,6 +485,7 @@ impl Machine {
             out.push(Action::EndAudioStream(live.main.session));
             live.sending = false;
             live.idle_since = now;
+            live.last_sent = now;
         }
         if let Some(drain) = live.drain
             && drain.done(&policy, now)
@@ -513,7 +534,7 @@ impl Machine {
             && !flushing
             && replacement.switch_due(&policy, &self.speech, now, live.main.deadline)
         {
-            Self::switch(&mut live, replacement, &policy, now, out);
+            Self::switch(&mut live, replacement, &policy, &self.speech, now, out);
         }
         let busy = live.replacement.is_some() || live.drain.is_some();
         if !busy && !live.sending && now >= live.idle_since + policy.idle_close {
@@ -524,16 +545,26 @@ impl Machine {
     }
 
     /// Outgoing audio moves from A to the ready replacement B; A drains.
+    /// Made in a pause, the switch ends the phrase with A's stream: the rest
+    /// of the speech tail goes to no one, and B starts with the next speech.
     fn switch(
         live: &mut Live,
         replacement: Replacement,
         policy: &Policy,
+        speech: &Speech,
         now: Timestamp,
         out: &mut Vec<Action>,
     ) {
         let replaced = live.main.session;
+        let last_sent = if live.sending { now } else { live.last_sent };
+        let in_pause = !speech.is_active();
         if live.sending {
             out.push(Action::EndAudioStream(replaced));
+            if in_pause {
+                live.sending = false;
+                live.idle_since = now;
+                live.last_sent = now;
+            }
         }
         let ready_at = replacement.ready_at.unwrap_or(now);
         live.main = Main {
@@ -542,7 +573,7 @@ impl Machine {
             deadline: ready_at + policy.assumed_lifetime,
         };
         live.replacement = None;
-        live.drain = Some(Drain::new(replaced, now));
+        live.drain = Some(Drain::new(replaced, now, policy, in_pause, last_sent));
     }
 
     /// The main session ended on its own.
@@ -610,6 +641,7 @@ impl Machine {
     }
 
     fn warm_from(&mut self, live: Live, now: Timestamp, out: &mut Vec<Action>) -> Phase {
+        let last_sent = if live.sending { now } else { live.last_sent };
         if live.sending {
             out.push(Action::EndAudioStream(live.main.session));
         }
@@ -622,6 +654,7 @@ impl Machine {
         Phase::Warm {
             main: live.main,
             since: now,
+            last_sent,
         }
     }
 
@@ -699,96 +732,10 @@ impl Machine {
     fn wants_session(&self, now: Timestamp) -> bool {
         self.speech.within_tail(now, self.policy.speech_tail)
     }
-
-    /// Emits route, playback, output and slot changes after a transition.
-    fn publish(&mut self, now: Timestamp, out: &mut Vec<Action>) {
-        if !self.waits_for_session() {
-            self.waiting_since = None;
-        }
-        self.settle_slot(now, out);
-
-        let route = match self.phase {
-            _ if self.waits_for_session() => SendRoute::Hold,
-            Phase::Live(live) if live.sending => SendRoute::Send(live.main.session),
-            _ => SendRoute::Discard,
-        };
-        self.set_route(route, out);
-
-        let play = match self.phase {
-            Phase::Live(live) => match live.drain {
-                Some(drain) => PlayRoute {
-                    current: Some(drain.session),
-                    next: Some(live.main.session),
-                },
-                None => PlayRoute {
-                    current: Some(live.main.session),
-                    next: None,
-                },
-            },
-            _ => PlayRoute::default(),
-        };
-        if play != self.play {
-            self.play = play;
-            out.push(Action::Play(play));
-        }
-
-        let output = match self.phase {
-            Phase::Off | Phase::Warm { .. } | Phase::Blocked => OutputRoute::Original,
-            Phase::Dormant => OutputRoute::Silence,
-            Phase::AwaitingRoom | Phase::Connecting { .. } | Phase::Backoff { .. } => {
-                let since = self.waiting_since.unwrap_or(now);
-                if now >= since + self.policy.connect_silence {
-                    OutputRoute::Original
-                } else {
-                    OutputRoute::Silence
-                }
-            }
-            Phase::Live(_) => OutputRoute::Translation,
-        };
-        if output != self.output {
-            self.output = output;
-            out.push(Action::Output(output));
-        }
-    }
-
-    /// Whether the direction waits for a session (audio is held).
-    fn waits_for_session(&self) -> bool {
-        matches!(
-            self.phase,
-            Phase::AwaitingRoom | Phase::Connecting { .. } | Phase::Backoff { .. }
-        )
-    }
-
-    /// Requests, keeps or gives back the shared renewal slot as needed: it
-    /// is held while the direction uses more than one session (closing
-    /// ones included), and wanted for a renewal or a session awaiting room.
-    fn settle_slot(&mut self, now: Timestamp, out: &mut Vec<Action>) {
-        let holding = self.sessions_in_use() > 1;
-        let wanting = match self.phase {
-            Phase::Live(live) => live.wish.is_some_and(|wish| now >= wish.not_before),
-            Phase::AwaitingRoom => true,
-            _ => false,
-        };
-        match self.slot {
-            Slot::Free if wanting || holding => {
-                self.slot = Slot::Requested;
-                out.push(Action::RequestRenewalSlot);
-            }
-            Slot::Requested | Slot::Held if !wanting && !holding => {
-                self.slot = Slot::Free;
-                out.push(Action::ReleaseRenewalSlot);
-            }
-            _ => {}
-        }
-    }
-
-    fn set_route(&mut self, route: SendRoute, out: &mut Vec<Action>) {
-        if route != self.route {
-            self.route = route;
-            out.push(Action::Route(route));
-        }
-    }
 }
+
+#[path = "machine_publish.rs"]
+mod publish;
 
 #[cfg(test)]
 #[path = "machine_tests.rs"]

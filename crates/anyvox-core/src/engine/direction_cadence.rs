@@ -3,7 +3,18 @@
 //!
 //! When the microphone is missing, failed or reattaching, or running but
 //! delivering nothing for 20 ms, blocks of silence keep the cadence on the
-//! clock so sessions, timers and the cable go on.
+//! clock so sessions, timers and the cable go on. A running microphone
+//! that is only late will deliver the missing blocks: its silence feeds the
+//! cable and the timers but is not analysed (held audio still goes out), and
+//! its late blocks, once they come, go to the uplink only, since silence
+//! already filled their time on the cable. The service so receives the
+//! microphone's audio exactly, with no hole nor added time, and the cable
+//! stays in real time. A microphone gone (missing, failed, reattaching), or
+//! silent for over [`GAP_LIMIT`] while running, is not counted on any more:
+//! its silence goes through the whole chain, so speech ends and the stream
+//! is ended, without the detector learning anything from it.
+
+use std::time::Duration;
 
 use crate::audio::block::AudioBlock;
 use crate::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE, duration_of};
@@ -19,11 +30,15 @@ const MAX_BLOCKS_PER_RUN: u32 = 20;
 /// for it (20 ms, under the 30 ms the cable is kept filled to).
 const STALL_BLOCKS: u32 = 2;
 
+/// How long a running microphone may stay silent while its silence is kept
+/// out of the uplink: beyond, it is a dropout, not jitter, and the silence
+/// is treated as heard.
+const GAP_LIMIT: Duration = Duration::from_millis(500);
+
 impl OutboundDirection {
     /// Processes the blocks due at `now`.
+    /// The streams must have been checked first ([`Self::check_streams`]).
     pub fn run(&mut self, now: Timestamp, events: &mut Events) {
-        self.check_streams(events);
-
         let live = self.source.stream().is_some_and(|source| {
             matches!(
                 source.health().state,
@@ -33,21 +48,35 @@ impl OutboundDirection {
         let mut processed = 0;
         if live {
             processed = self.read_source(now, events);
+        } else {
+            self.gap_since = None;
         }
         if processed > 0 {
             self.cursor = Some(now);
+            self.gap_since = None;
         } else {
             // No microphone, or one running without delivering: silence keeps
             // the cadence. A running microphone gets a little slack for its
-            // own jitter, well under what the cable holds.
-            let slack = if live { STALL_BLOCKS } else { 1 };
-            processed = self.fill_silence(now, slack, events);
+            // own jitter, well under what the cable holds, and its silence
+            // stays out of the uplink while its blocks may still come.
+            let late = live && self.within_gap_limit(now);
+            let slack = if late { STALL_BLOCKS } else { 1 };
+            processed = self.fill_silence(now, slack, !late, events);
         }
         if processed == 0 {
             self.settle(events);
         }
         self.state
             .set_backlog(self.outbound.downlink().playback().backlog());
+    }
+
+    /// Whether a running microphone delivering nothing at `now` has been
+    /// silent for less than [`GAP_LIMIT`] (counted on the clock, however
+    /// many blocks of silence a run could make up for).
+    fn within_gap_limit(&mut self, now: Timestamp) -> bool {
+        let covered = self.cursor.unwrap_or(now);
+        let since = *self.gap_since.get_or_insert(covered);
+        now.saturating_duration_since(since) < GAP_LIMIT
     }
 
     /// Processes the microphone blocks available; returns how many.
@@ -64,15 +93,34 @@ impl OutboundDirection {
             source.read(block.samples_mut());
             let behind = duration_of(INTERNAL_SAMPLE_RATE, source.available());
             let start = before(now, behind + BLOCK_DURATION);
-            self.process_block(now, start, &block, events);
+            if self.stood_in_for(start) {
+                self.process_caught_up(start, &block, events);
+            } else {
+                self.stood_in_until = None;
+                self.process_block(now, start, &block, events);
+            }
             processed += 1;
         }
         processed
     }
 
+    /// Whether silence already filled, on the cable, the time of the block
+    /// captured from `start` (most of it, so timing jitter does not count).
+    fn stood_in_for(&self, start: Timestamp) -> bool {
+        self.stood_in_until
+            .is_some_and(|until| start + BLOCK_DURATION / 2 < until)
+    }
+
     /// Processes blocks of silence for the time elapsed since the cursor,
-    /// once at least `slack` blocks are due; returns how many.
-    fn fill_silence(&mut self, now: Timestamp, slack: u32, events: &mut Events) -> u32 {
+    /// once at least `slack` blocks are due, through the uplink too if
+    /// `to_uplink`; returns how many.
+    fn fill_silence(
+        &mut self,
+        now: Timestamp,
+        slack: u32,
+        to_uplink: bool,
+        events: &mut Events,
+    ) -> u32 {
         let cursor = self.cursor.get_or_insert(now);
         let due = now.saturating_duration_since(*cursor).as_nanos() / BLOCK_DURATION.as_nanos();
         let count = u32::try_from(due).unwrap_or(u32::MAX);
@@ -84,11 +132,15 @@ impl OutboundDirection {
         } else {
             *cursor = *cursor + BLOCK_DURATION * count;
         }
-        let silence = AudioBlock::silence();
+        self.stood_in_until = Some(*cursor);
         let count = count.min(MAX_BLOCKS_PER_RUN);
         for index in 0..count {
-            let start = before(now, BLOCK_DURATION * (count - index));
-            self.process_block(now, start, &silence, events);
+            if to_uplink {
+                let start = before(now, BLOCK_DURATION * (count - index));
+                self.process_missing(now, start, events);
+            } else {
+                self.process_gap(now, events);
+            }
         }
         count
     }

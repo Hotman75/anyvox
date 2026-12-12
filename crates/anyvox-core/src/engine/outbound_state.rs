@@ -26,6 +26,8 @@ pub struct OutboundState {
     usage: UsageTotals,
     peaks: DirectionLevels,
     changed: bool,
+    /// Only the sending counters changed: published at a slower pace.
+    counters_changed: bool,
     usage_changed: bool,
 }
 
@@ -48,6 +50,14 @@ impl OutboundState {
     /// Whether the snapshot changed since the last call.
     pub fn take_changed(&mut self) -> bool {
         std::mem::take(&mut self.changed)
+    }
+
+    /// Whether only the sending counters (refusals, dropped chunks) changed
+    /// since the last call; they may change on every block while the
+    /// session's queue is full, so the engine publishes them at a slower
+    /// pace than [`OutboundState::take_changed`].
+    pub fn take_counters_changed(&mut self) -> bool {
+        std::mem::take(&mut self.counters_changed)
     }
 
     /// Whether usage changed since the last call.
@@ -105,10 +115,15 @@ impl OutboundState {
                 }
             }
         }
-        let dropped = supervisor.dropped_translation();
-        if dropped != self.snapshot.dropped_translation {
-            self.snapshot.dropped_translation = dropped;
-            self.changed = true;
+        self.record_dropped_translation(supervisor.dropped_translation());
+    }
+
+    /// Records the total of translated audio dropped so far: a counter,
+    /// which may change on every block, published like the sending ones.
+    pub fn record_dropped_translation(&mut self, dropped_total: u64) {
+        if dropped_total != self.snapshot.dropped_translation {
+            self.snapshot.dropped_translation = dropped_total;
+            self.counters_changed = true;
         }
     }
 
@@ -158,11 +173,11 @@ impl OutboundState {
     pub fn record_sending(&mut self, refused: bool, dropped_total: u64) {
         if refused {
             self.snapshot.send_errors = self.snapshot.send_errors.saturating_add(1);
-            self.changed = true;
+            self.counters_changed = true;
         }
         if dropped_total != self.snapshot.dropped_outgoing {
             self.snapshot.dropped_outgoing = dropped_total;
-            self.changed = true;
+            self.counters_changed = true;
         }
     }
 
@@ -204,13 +219,27 @@ mod tests {
     fn counts_refusals_and_follows_dropped_chunks() {
         let mut state = OutboundState::new();
         state.record_sending(false, 0);
-        assert!(!state.take_changed());
+        assert!(!state.take_counters_changed());
         state.record_sending(true, 0);
         state.record_sending(true, 4);
-        assert!(state.take_changed());
+        assert!(state.take_counters_changed());
+        assert!(!state.take_changed(), "counters only, published slower");
         assert_eq!(state.snapshot().send_errors, 2);
         assert_eq!(state.snapshot().dropped_outgoing, 4);
         state.record_sending(false, 4);
-        assert!(!state.take_changed());
+        assert!(!state.take_counters_changed());
+    }
+
+    #[test]
+    fn dropped_translation_is_a_counter() {
+        let mut state = OutboundState::new();
+        state.record_dropped_translation(0);
+        assert!(!state.take_counters_changed());
+        state.record_dropped_translation(3);
+        assert!(state.take_counters_changed());
+        assert!(!state.take_changed(), "counters only, published slower");
+        assert_eq!(state.snapshot().dropped_translation, 3);
+        state.record_dropped_translation(3);
+        assert!(!state.take_counters_changed());
     }
 }

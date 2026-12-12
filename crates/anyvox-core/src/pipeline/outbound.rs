@@ -125,6 +125,18 @@ impl Outbound {
         }
     }
 
+    /// Like [`Outbound::detect`] for a block of silence standing in for a
+    /// microphone gone or silent for too long: heard as silence, so speech
+    /// ends, without the detector learning anything from it.
+    pub fn detect_missing(&mut self) -> OutboundReport {
+        self.processed = AudioBlock::silence();
+        self.effects.process(&mut self.processed);
+        OutboundReport {
+            uplink: self.uplink.analyze_missing(),
+            ..OutboundReport::default()
+        }
+    }
+
     /// Second half of a block: sends on `route`, then mixes the
     /// translation and writes the block to play into `out`. Completes the
     /// report returned by [`Outbound::detect`].
@@ -135,7 +147,46 @@ impl Outbound {
         tx: Option<&mut dyn SessionTx>,
         out: &mut AudioBlock,
     ) {
+        self.send(report, route, tx);
+        self.play(report, out);
+    }
+
+    /// Sends held audio on `route` for 10 ms of real time (see
+    /// [`Uplink::send`]), without playing anything.
+    pub fn send(
+        &mut self,
+        report: &mut OutboundReport,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+    ) {
         self.uplink.send(route, tx, &mut report.uplink);
+    }
+
+    /// Second half of a microphone block that arrived late, once silence
+    /// already stood in for it on the output: sent only (see
+    /// [`Uplink::send_caught_up`]), neither mixed nor played, so the output
+    /// stays in real time and the translation is not pulled twice.
+    pub fn send_caught_up(
+        &mut self,
+        report: &mut OutboundReport,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+    ) {
+        self.uplink.send_caught_up(route, tx, &mut report.uplink);
+    }
+
+    /// A block with no microphone audio, standing in for a late microphone
+    /// so the output keeps its cadence: nothing is analysed (the late
+    /// blocks will be, once they arrive), the original voice is silence and
+    /// the translation keeps playing. Completes `report`, in which
+    /// [`Outbound::send`] may have recorded what went out meanwhile.
+    pub fn play_gap(&mut self, report: &mut OutboundReport, out: &mut AudioBlock) {
+        self.processed = AudioBlock::silence();
+        self.play(report, out);
+    }
+
+    /// Mixes the processed block with the translation into `out`.
+    fn play(&mut self, report: &mut OutboundReport, out: &mut AudioBlock) {
         report.translation_samples = self.downlink.pull(&mut self.translation);
         self.router.mix(&self.processed, &self.translation, out);
         self.post_effects.process(out);

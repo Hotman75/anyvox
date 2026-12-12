@@ -31,8 +31,10 @@ impl Timestamp {
 impl Add<Duration> for Timestamp {
     type Output = Self;
 
+    /// Saturates at the latest representable instant: a timer set "never"
+    /// (`Duration::MAX`) does not overflow.
     fn add(self, rhs: Duration) -> Self {
-        Self(self.0 + rhs)
+        Self(self.0.saturating_add(rhs))
     }
 }
 
@@ -87,6 +89,14 @@ mod tests {
             Duration::from_secs(90)
         );
         assert_eq!(Timestamp::ZERO.saturating_duration_since(t), Duration::ZERO);
+    }
+
+    #[test]
+    fn adding_forever_saturates() {
+        let t = Timestamp::ZERO + Duration::from_secs(90);
+        let never = t + Duration::MAX;
+        assert_eq!(never.since_origin(), Duration::MAX);
+        assert!(never > t);
     }
 
     #[test]

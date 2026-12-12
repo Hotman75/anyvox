@@ -35,6 +35,7 @@ struct State {
     written: Vec<f32>,
     played: Vec<f32>,
     written_count: u64,
+    rejected_count: u64,
     played_count: u64,
     gaps: Vec<Gap>,
     health: StreamHealth,
@@ -69,6 +70,7 @@ impl FakeSink {
             written: Vec::new(),
             played: Vec::new(),
             written_count: 0,
+            rejected_count: 0,
             played_count: 0,
             gaps: Vec::new(),
             health: StreamHealth::default(),
@@ -89,6 +91,7 @@ impl AudioSink for FakeSink {
         let accepted = &samples[..samples.len().min(room)];
         state.queue.extend(accepted.iter().copied());
         state.written_count += accepted.len() as u64;
+        state.rejected_count += (samples.len() - accepted.len()) as u64;
         if state.recording == Recording::All {
             state.written.extend_from_slice(accepted);
         }
@@ -161,6 +164,12 @@ impl FakeSinkHandle {
         self.shared.lock().written_count
     }
 
+    /// Number of samples refused by [`AudioSink::write`] so far, the queue
+    /// being full (an overflow: that audio is lost).
+    pub fn rejected_count(&self) -> u64 {
+        self.shared.lock().rejected_count
+    }
+
     /// Number of samples played so far, silence included.
     pub fn played_count(&self) -> u64 {
         self.shared.lock().played_count
@@ -205,6 +214,7 @@ mod tests {
         );
         assert_eq!(handle.written(), vec![0.1, 0.2, 0.3]);
         assert_eq!(handle.written_count(), 3);
+        assert_eq!(handle.rejected_count(), 1);
     }
 
     #[test]

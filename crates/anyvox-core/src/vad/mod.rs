@@ -21,6 +21,16 @@ pub trait VoiceDetector: Send {
     /// Feeds the next block and returns whether speech is in progress.
     fn detect(&mut self, block: &AudioBlock) -> bool;
 
+    /// Feeds a block of silence standing in for audio that never came (a
+    /// microphone gone or stalled) and returns whether speech is still in
+    /// progress. Nobody was heard: speech moves towards its end, but the
+    /// detector learns nothing from it (a noise floor would drop to digital
+    /// silence and take the noise coming back for speech). By default, a
+    /// block of digital silence.
+    fn detect_missing(&mut self) -> bool {
+        self.detect(&AudioBlock::silence())
+    }
+
     /// Forgets everything learnt (noise floor included), as if freshly built.
     fn reset(&mut self);
 

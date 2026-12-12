@@ -143,6 +143,10 @@ impl Engine {
         self.set_translation(false);
         let now = self.deps.clock.now();
         self.outbound.shutdown(now, &mut self.events);
+        // The last publication waits for no interval: counters and usage
+        // held back by their once-a-second limit go out now.
+        self.last_counters = None;
+        self.last_usage = None;
         self.shut_down = true;
     }
 }

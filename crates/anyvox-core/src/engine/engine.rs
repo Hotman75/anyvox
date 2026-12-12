@@ -69,6 +69,8 @@ pub struct Engine {
     pub(super) last_levels: Option<Timestamp>,
     pub(super) last_usage: Option<Timestamp>,
     pub(super) usage_pending: bool,
+    pub(super) last_counters: Option<Timestamp>,
+    pub(super) counters_pending: bool,
     scan_error: Option<ErrorCode>,
 }
 
@@ -115,6 +117,8 @@ impl Engine {
             last_levels: None,
             last_usage: None,
             usage_pending: false,
+            last_counters: None,
+            counters_pending: false,
             scan_error: None,
         };
         engine.configure_session();

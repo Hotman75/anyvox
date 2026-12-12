@@ -149,8 +149,22 @@ impl Uplink {
     /// the pre-roll queued on speech onset is then not discarded by a route
     /// computed before the onset.
     pub fn analyze(&mut self, block: &AudioBlock) -> UplinkReport {
-        let mut report = UplinkReport::default();
         let voiced = self.detector.detect(block);
+        self.gate(block, voiced)
+    }
+
+    /// Like [`Uplink::analyze`] for a block of silence standing in for
+    /// audio that never came: speech moves towards its end, but the
+    /// detector learns nothing from it ([`VoiceDetector::detect_missing`]).
+    pub fn analyze_missing(&mut self) -> UplinkReport {
+        let voiced = self.detector.detect_missing();
+        self.gate(&AudioBlock::silence(), voiced)
+    }
+
+    /// Resampling, speech gate, pre-roll and chunking of a block judged
+    /// `voiced`.
+    fn gate(&mut self, block: &AudioBlock, voiced: bool) -> UplinkReport {
+        let mut report = UplinkReport::default();
 
         let mut resampled = [0.0_f32; BLOCK_UPLINK_SAMPLES];
         let count = self.decimator.process(block.samples(), &mut resampled);
@@ -191,8 +205,11 @@ impl Uplink {
 
     /// Second half of a block: sends held chunks on `route`, within the
     /// burst allowance, or drops them on [`UplinkRoute::Discard`]. Adds
-    /// what was sent to `report`. Call once per block, after
-    /// [`Uplink::analyze`].
+    /// what was sent to `report`. Call once per 10 ms of real time, after
+    /// [`Uplink::analyze`] (or alone, while the audio is late).
+    ///
+    /// [`UplinkRoute::Discard`] after speech also ends the send tail: no
+    /// session takes it any more, and the pre-roll is fed again.
     pub fn send(
         &mut self,
         route: UplinkRoute,
@@ -200,10 +217,32 @@ impl Uplink {
         report: &mut UplinkReport,
     ) {
         self.credit = (self.credit + self.credit_per_block).min(self.credit_max);
+        self.send_held(route, tx, report);
+    }
+
+    /// Like [`Uplink::send`] for a block analysed late, whose 10 ms already
+    /// went by (its [`Uplink::send`] call was made while it was missing):
+    /// the burst allowance does not grow.
+    pub fn send_caught_up(
+        &mut self,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+        report: &mut UplinkReport,
+    ) {
+        self.send_held(route, tx, report);
+    }
+
+    fn send_held(
+        &mut self,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+        report: &mut UplinkReport,
+    ) {
         match (route, tx) {
             (UplinkRoute::Discard, _) => {
                 self.queue.clear();
-                if !self.is_sending() {
+                if !self.speaking {
+                    self.tail_left = 0;
                     self.chunker.clear();
                 }
             }
@@ -287,48 +326,5 @@ impl std::fmt::Debug for Uplink {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::vad::energy::EnergyVad;
-
-    fn loud() -> AudioBlock {
-        AudioBlock::from_array(std::array::from_fn(|i| 0.3 * (i as f32 * 0.13).sin()))
-    }
-
-    #[test]
-    fn block_maps_to_160_uplink_samples() {
-        assert_eq!(BLOCK_UPLINK_SAMPLES, 160);
-    }
-
-    #[test]
-    fn silence_queues_nothing_and_speech_queues_pre_roll() {
-        let mut uplink = Uplink::new(Box::new(EnergyVad::default()), UplinkConfig::default());
-        for _ in 0..100 {
-            let report = uplink.process(&AudioBlock::silence(), UplinkRoute::Hold, None);
-            assert_eq!(report, UplinkReport::default());
-        }
-        assert_eq!(uplink.queued_chunks(), 0);
-        let mut started = false;
-        for _ in 0..3 {
-            let report = uplink.process(&loud(), UplinkRoute::Hold, None);
-            started |= report.speech == Some(SpeechChange::Started);
-        }
-        assert!(started);
-        // 500 ms of pre-roll = 5 chunks, plus what followed.
-        assert!(uplink.queued_chunks() >= 5);
-    }
-
-    #[test]
-    fn discard_drops_held_audio() {
-        let mut uplink = Uplink::new(Box::new(EnergyVad::default()), UplinkConfig::default());
-        for _ in 0..60 {
-            uplink.process(&AudioBlock::silence(), UplinkRoute::Hold, None);
-        }
-        for _ in 0..20 {
-            uplink.process(&loud(), UplinkRoute::Hold, None);
-        }
-        assert!(uplink.queued_chunks() > 0);
-        uplink.process(&loud(), UplinkRoute::Discard, None);
-        assert_eq!(uplink.queued_chunks(), 0);
-    }
-}
+#[path = "uplink_tests.rs"]
+mod tests;

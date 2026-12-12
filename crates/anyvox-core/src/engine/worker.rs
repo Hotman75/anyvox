@@ -8,12 +8,15 @@
 //! tick the worker publishes the snapshot if it changed and forwards the
 //! events through a bounded channel ([`EventOutbox`]): a listener that stops
 //! reading loses level frames, never blocks the engine nor grows its memory.
+//! The count of events it missed is published in the snapshot. Before the
+//! thread ends, held events get a short while to go out; those still held
+//! then are counted as missed in the last snapshot.
 
 use std::io;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
@@ -26,6 +29,9 @@ use crate::session::policy::Policy;
 
 /// Commands applied in a row before the worker checks whether a tick is due.
 pub const COMMANDS_PER_WAKE: usize = 16;
+
+/// Longest wait for room in the event channel before the thread ends.
+const EXIT_FLUSH_WAIT: Duration = Duration::from_millis(100);
 
 /// Keeps the engine thread alive; dropping it shuts the engine down and
 /// waits for the thread.
@@ -55,6 +61,7 @@ pub fn spawn(
             // The caller may have given up waiting; the engine runs anyway.
             let _ = started_tx.send(());
             run(&mut engine, &command_rx, &shared, &mut outbox);
+            flush_on_exit(&mut outbox, &shared);
         })?;
     if started_rx.recv().is_err() {
         // The thread died while building the engine.
@@ -112,12 +119,38 @@ fn run(
 
 fn publish(engine: &mut Engine, snapshot: &Mutex<EngineSnapshot>, events: &mut EventOutbox) {
     if engine.take_snapshot_changed() {
-        *snapshot.lock().unwrap_or_else(PoisonError::into_inner) = engine.snapshot().clone();
+        let mut published = engine.snapshot().clone();
+        published.dropped_events = events.dropped();
+        *snapshot.lock().unwrap_or_else(PoisonError::into_inner) = published;
     }
     events.flush();
     while let Some(event) = engine.next_event() {
         // Nobody listening is not an error: the snapshot stays current.
         events.send(event);
+    }
+    if events.take_dropped_changed() {
+        snapshot
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .dropped_events = events.dropped();
+    }
+}
+
+/// Gives the events still held a short while to go out, then counts those
+/// left as missed in the snapshot.
+fn flush_on_exit(events: &mut EventOutbox, snapshot: &Mutex<EngineSnapshot>) {
+    let deadline = Instant::now() + EXIT_FLUSH_WAIT;
+    events.flush();
+    while events.backlog_len() > 0 && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(1));
+        events.flush();
+    }
+    events.abandon();
+    if events.take_dropped_changed() {
+        snapshot
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .dropped_events = events.dropped();
     }
 }
 

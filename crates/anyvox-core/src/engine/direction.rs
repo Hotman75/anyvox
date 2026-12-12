@@ -17,15 +17,13 @@
 //!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
-//! `direction_cadence.rs`.
+//! `direction_cadence.rs`, each block in `direction_block.rs`.
 
 use std::collections::VecDeque;
 
 use crate::api::event::EngineEvent;
-use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
 use crate::audio::drift::{DriftCompensator, DriftConfig, MAX_OUTPUT_SAMPLES};
-use crate::config::direction::Direction;
 use crate::engine::outbound_state::OutboundState;
 use crate::engine::stream_slot::StreamSlot;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
@@ -37,7 +35,6 @@ use crate::ports::source::AudioSource;
 use crate::session::action::SendRoute;
 use crate::session::policy::Policy;
 use crate::session::supervisor::Supervisor;
-use crate::vad::SpeechChange;
 use crate::vad::energy::EnergyVad;
 
 /// Outbound chain settings tied to the session policy.
@@ -51,15 +48,21 @@ pub fn outbound_config(policy: &Policy) -> OutboundConfig {
 /// The outbound direction, block by block.
 pub struct OutboundDirection {
     pub(super) outbound: Outbound,
-    supervisor: Option<Supervisor>,
+    pub(super) supervisor: Option<Supervisor>,
     pub(super) source: StreamSlot<dyn AudioSource>,
     pub(super) sink: StreamSlot<dyn AudioSink>,
-    latency: LatencyTracker,
+    pub(super) latency: LatencyTracker,
     pub(super) drift: DriftCompensator,
     /// Time already covered by processed blocks.
     pub(super) cursor: Option<Timestamp>,
+    /// Since when a running microphone has delivered nothing (the time
+    /// covered by its last block).
+    pub(super) gap_since: Option<Timestamp>,
+    /// Silence stood in for the microphone up to this instant: its blocks
+    /// captured before, arriving late, are sent but not played again.
+    pub(super) stood_in_until: Option<Timestamp>,
     /// Whether translation is on for this direction.
-    active: bool,
+    pub(super) active: bool,
     pub(super) state: OutboundState,
     pub(super) out: AudioBlock,
     pub(super) stretched: [f32; MAX_OUTPUT_SAMPLES],
@@ -76,6 +79,8 @@ impl OutboundDirection {
             latency: LatencyTracker::new(DEFAULT_WINDOW),
             drift: DriftCompensator::new(DriftConfig::default()),
             cursor: None,
+            gap_since: None,
+            stood_in_until: None,
             active: false,
             state: OutboundState::new(),
             out: AudioBlock::silence(),
@@ -163,69 +168,6 @@ impl OutboundDirection {
         &mut self.state
     }
 
-    /// Processes one block captured from `start`, at `now`.
-    pub(super) fn process_block(
-        &mut self,
-        now: Timestamp,
-        start: Timestamp,
-        block: &AudioBlock,
-        events: &mut Events,
-    ) {
-        let mut report = self.outbound.detect(block);
-        if let Some(supervisor) = self.supervisor.as_mut() {
-            match report.uplink.speech {
-                Some(SpeechChange::Started) => {
-                    if self.active {
-                        // Speech began before the block that confirmed it.
-                        let onset_delay = self.outbound.uplink().onset_delay();
-                        self.latency.speech_started(before(start, onset_delay));
-                    }
-                    supervisor.speech_started();
-                }
-                Some(SpeechChange::Ended) => {
-                    self.latency.speech_ended(start);
-                    supervisor.speech_ended();
-                }
-                None => {}
-            }
-        }
-        // The route is read after the speech change, so the pre-roll queued
-        // on speech onset is held or sent, not discarded.
-        let route = self
-            .supervisor
-            .as_ref()
-            .map_or(SendRoute::Discard, Supervisor::route);
-        let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
-        self.outbound
-            .finish(&mut report, uplink_route(route), tx, &mut self.out);
-        if let Some(supervisor) = self.supervisor.as_mut()
-            && matches!(route, SendRoute::Send(_))
-            && self.outbound.uplink().queued_chunks() == 0
-        {
-            supervisor.held_audio_sent();
-        }
-        self.settle(events);
-        self.state.add_sent_chunks(report.uplink.sent_chunks);
-        self.state.record_sending(
-            report.uplink.send_error.is_some(),
-            self.outbound.uplink().dropped_chunks(),
-        );
-
-        let translated =
-            report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
-        if let Some(latency) = self.latency.block_written(now, translated) {
-            self.state
-                .set_latency(latency, self.latency.median().unwrap_or(latency));
-            events.push_back(EngineEvent::LatencyMeasured {
-                direction: Direction::Outbound,
-                latency,
-            });
-        }
-        self.state
-            .record_levels(report.input.peak, report.output.peak);
-        self.write_out();
-    }
-
     /// Polls the supervisor and applies what it produced.
     pub(super) fn settle(&mut self, events: &mut Events) {
         let Some(supervisor) = self.supervisor.as_mut() else {
@@ -251,7 +193,7 @@ impl std::fmt::Debug for OutboundDirection {
 /// Events waiting to be handed out.
 pub type Events = VecDeque<EngineEvent>;
 
-fn uplink_route(route: SendRoute) -> UplinkRoute {
+pub(super) fn uplink_route(route: SendRoute) -> UplinkRoute {
     match route {
         SendRoute::Discard => UplinkRoute::Discard,
         SendRoute::Hold => UplinkRoute::Hold,

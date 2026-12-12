@@ -252,10 +252,14 @@ mod tests {
     #[test]
     fn sink_records_and_respects_capacity() {
         let recording = Recording::default();
-        let mut sink = FileSink::new(recording.clone(), 10);
-        assert_eq!(sink.write(&[0.1; 4]), 4);
-        assert!(sink.write(&[0.2; 20]) <= 6);
-        assert!(recording.samples().len() <= 10);
-        assert!(sink.fill().queued <= 10);
+        // One second of room: the wall clock drains it in real time, so the
+        // bounds leave half a second for a slow test machine.
+        let capacity = 48_000;
+        let mut sink = FileSink::new(recording.clone(), capacity);
+        assert_eq!(sink.write(&vec![0.1; capacity]), capacity);
+        let extra = sink.write(&vec![0.2; capacity]);
+        assert!(extra < capacity / 2, "{extra}");
+        assert_eq!(recording.samples().len(), capacity + extra);
+        assert!(sink.fill().queued <= capacity);
     }
 }
