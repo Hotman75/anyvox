@@ -1,0 +1,188 @@
+//! On-disk shape of the settings file, version 1.
+//!
+//! Kept apart from the core's [`Settings`] so the file format can evolve with
+//! explicit migrations. Reading is lenient field by field: a missing or
+//! invalid value falls back to its default instead of losing the whole file.
+
+use anyvox_core::config::currency::CurrencyCode;
+use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::settings::Settings;
+use anyvox_core::config::voices::{VoiceChoice, VoiceName};
+use anyvox_core::config::volume::Volume;
+use anyvox_core::metrics::cost::UsdMicros;
+use anyvox_core::ports::app_audio::AppId;
+use anyvox_core::ports::devices::DeviceId;
+use serde::{Deserialize, Serialize};
+
+/// Schema version written by this module.
+pub(crate) const SCHEMA_VERSION: u32 = 1;
+
+// Bumping the core's settings version requires a new schema and a migration here.
+const _: () = assert!(Settings::CURRENT_VERSION == SCHEMA_VERSION);
+
+/// Just enough of the file to decide how to read the rest.
+#[derive(Deserialize)]
+pub(crate) struct VersionHeader {
+    pub(crate) version: Option<u32>,
+}
+
+/// Settings file, version 1.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct SettingsV1 {
+    version: u32,
+    languages: Option<LanguagePairV1>,
+    voice: VoiceV1,
+    outbound_enabled: bool,
+    inbound_enabled: bool,
+    microphone: Option<String>,
+    headphones: Option<String>,
+    call_app: Option<String>,
+    monthly_cap_usd_micros: Option<u64>,
+    currency: Option<String>,
+    ui_language: Option<String>,
+    recent_languages: Vec<String>,
+    pill_visible: bool,
+    speaker_mode: bool,
+    translation_volume_percent: u8,
+    hear_own_translation: bool,
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+struct LanguagePairV1 {
+    mine: String,
+    theirs: String,
+}
+
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum VoiceV1 {
+    #[default]
+    Reproduced,
+    Prebuilt {
+        name: String,
+    },
+}
+
+impl Default for SettingsV1 {
+    fn default() -> Self {
+        Self::from(&Settings::default())
+    }
+}
+
+impl From<&Settings> for SettingsV1 {
+    fn from(s: &Settings) -> Self {
+        Self {
+            version: SCHEMA_VERSION,
+            languages: s.languages.as_ref().map(|pair| LanguagePairV1 {
+                mine: pair.mine.as_str().to_owned(),
+                theirs: pair.theirs.as_str().to_owned(),
+            }),
+            voice: match &s.voice {
+                VoiceChoice::Reproduced => VoiceV1::Reproduced,
+                VoiceChoice::Prebuilt(name) => VoiceV1::Prebuilt {
+                    name: name.as_str().to_owned(),
+                },
+            },
+            outbound_enabled: s.outbound_enabled,
+            inbound_enabled: s.inbound_enabled,
+            microphone: s.microphone.as_ref().map(|id| id.as_str().to_owned()),
+            headphones: s.headphones.as_ref().map(|id| id.as_str().to_owned()),
+            call_app: s.call_app.as_ref().map(|id| id.as_str().to_owned()),
+            monthly_cap_usd_micros: s.monthly_cap.map(|cap| cap.0),
+            currency: s.currency.as_ref().map(|code| code.as_str().to_owned()),
+            ui_language: s.ui_language.as_ref().map(|code| code.as_str().to_owned()),
+            recent_languages: s
+                .recent_languages
+                .iter()
+                .map(|code| code.as_str().to_owned())
+                .collect(),
+            pill_visible: s.pill_visible,
+            speaker_mode: s.speaker_mode,
+            translation_volume_percent: s.translation_volume.percent(),
+            hear_own_translation: s.hear_own_translation,
+        }
+    }
+}
+
+impl SettingsV1 {
+    /// Converts to the core's settings; invalid values become defaults.
+    pub(crate) fn into_settings(self) -> Settings {
+        let defaults = Settings::default();
+        let non_empty = |id: Option<String>| id.filter(|v| !v.trim().is_empty());
+        Settings {
+            version: Settings::CURRENT_VERSION,
+            languages: self.languages.and_then(|pair| {
+                Some(LanguagePair {
+                    mine: LanguageCode::new(pair.mine)?,
+                    theirs: LanguageCode::new(pair.theirs)?,
+                })
+            }),
+            voice: match self.voice {
+                VoiceV1::Reproduced => VoiceChoice::Reproduced,
+                VoiceV1::Prebuilt { name } => VoiceName::new(name)
+                    .map(VoiceChoice::Prebuilt)
+                    .unwrap_or(defaults.voice),
+            },
+            outbound_enabled: self.outbound_enabled,
+            inbound_enabled: self.inbound_enabled,
+            microphone: non_empty(self.microphone).map(DeviceId::new),
+            headphones: non_empty(self.headphones).map(DeviceId::new),
+            call_app: non_empty(self.call_app).map(AppId::new),
+            monthly_cap: self.monthly_cap_usd_micros.map(UsdMicros),
+            currency: self.currency.as_deref().and_then(CurrencyCode::new),
+            ui_language: self.ui_language.and_then(LanguageCode::new),
+            recent_languages: self
+                .recent_languages
+                .into_iter()
+                .filter_map(LanguageCode::new)
+                .collect(),
+            pill_visible: self.pill_visible,
+            speaker_mode: self.speaker_mode,
+            translation_volume: Volume::from_percent(self.translation_volume_percent),
+            hear_own_translation: self.hear_own_translation,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_values_fall_back_to_defaults() {
+        let json = r#"{
+            "version": 1,
+            "languages": { "mine": "fr", "theirs": "" },
+            "voice": { "kind": "prebuilt", "name": "  " },
+            "microphone": "",
+            "currency": "EURO",
+            "recent_languages": ["fr", "pt BR", "en"],
+            "translation_volume_percent": 250
+        }"#;
+        let settings = serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(settings.languages, None);
+        assert_eq!(settings.voice, VoiceChoice::Reproduced);
+        assert_eq!(settings.microphone, None);
+        assert_eq!(settings.currency, None);
+        assert_eq!(
+            settings.recent_languages,
+            vec![
+                LanguageCode::new("fr").unwrap(),
+                LanguageCode::new("en").unwrap()
+            ]
+        );
+        assert_eq!(settings.translation_volume, Volume::MAX);
+        assert!(settings.pill_visible, "missing fields keep their defaults");
+    }
+
+    #[test]
+    fn empty_object_is_the_default() {
+        let settings = serde_json::from_str::<SettingsV1>("{}")
+            .unwrap()
+            .into_settings();
+        assert_eq!(settings, Settings::default());
+    }
+}

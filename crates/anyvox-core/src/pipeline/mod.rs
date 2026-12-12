@@ -4,6 +4,8 @@ pub mod downlink;
 pub mod inbound;
 pub mod outbound;
 pub mod router;
+pub mod send_queue;
+pub mod silence_gate;
 pub mod stage;
 pub mod stages;
 pub mod uplink;

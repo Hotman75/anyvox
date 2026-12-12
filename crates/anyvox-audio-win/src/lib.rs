@@ -1,1 +1,27 @@
 //! Windows audio adapters: capture, playback, per-application capture, devices and virtual microphone (WASAPI).
+//!
+//! Every stream runs on its own system thread in the COM multithreaded
+//! apartment and converts at the edge to the internal format (mono `f32`,
+//! 48 kHz). Endpoints are always opened by their fixed identifier, never by
+//! following the system default, and reopened by identifier when they come
+//! back after a loss.
+
+mod client;
+mod com;
+mod detached;
+mod error;
+mod format;
+mod health;
+mod retry;
+mod stream_thread;
+mod supervisor;
+
+pub mod capture;
+pub mod devices;
+pub mod render;
+pub mod virtual_mic;
+
+pub use capture::EndpointCapture;
+pub use devices::WasapiDeviceCatalog;
+pub use render::EndpointRender;
+pub use virtual_mic::VbCableVirtualMic;

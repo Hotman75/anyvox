@@ -9,6 +9,25 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+anyvox-core = { path = "../anyvox-core" }
+base64 = "=0.23.1"
+futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }
+# `max_level_debug` compiles out every `trace!` in the binary: tungstenite
+# logs the upgrade request (with the key header) and frame payloads at trace.
+log = { version = "=0.4.35", features = ["max_level_debug"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "=1.0.157"
+tokio = { version = "=1.54.2", features = ["rt", "net", "time", "sync", "macros"] }
+# `__rustls-tls` is rustls support without bundled roots: the client always
+# passes its own `Connector` (see `tls.rs`), so `rustls-tls-webpki-roots`
+# would only add a second, older `webpki-roots`.
+tokio-tungstenite = { version = "=0.30.0", features = ["__rustls-tls"] }
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+webpki-roots = "=1.0.12"
+
+[dev-dependencies]
+anyvox-fake-gemini = { path = "../anyvox-fake-gemini" }
+tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 
 [lints]
 workspace = true

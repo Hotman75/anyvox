@@ -10,5 +10,8 @@ publish.workspace = true
 
 [dependencies]
 
+[dev-dependencies]
+anyvox-testkit = { path = "../anyvox-testkit" }
+
 [lints]
 workspace = true

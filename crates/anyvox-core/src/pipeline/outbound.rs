@@ -1,1 +1,158 @@
 //! Outbound chain: microphone to virtual microphone.
+//!
+//! ```text
+//! micro → effects → uplink (speech gate, 48→16 kHz, chunks) → session
+//!       └──────────────── original ─────────────┐
+//! session → downlink (24→48 kHz, playback buffer) → router (fades) → post-effects → cable
+//! ```
+//!
+//! One synchronous call per 10 ms block, on the processing thread's own
+//! cadence; tests call it directly in virtual time. The session state
+//! machine decides the [`UplinkRoute`] and the [`OutputRoute`]; the caller
+//! hands translated audio to [`Outbound::push_translation`]. Writing to the
+//! virtual microphone (and drift correction) belongs to the caller. Nothing
+//! allocates after construction, provided the stages do not.
+
+use std::time::Duration;
+
+use super::chain::Chain;
+use super::downlink::{Downlink, DownlinkConfig};
+use super::router::Router;
+use super::uplink::{Uplink, UplinkConfig, UplinkReport, UplinkRoute};
+use crate::api::snapshot::OutputRoute;
+use crate::audio::block::AudioBlock;
+use crate::audio::fade::DEFAULT_FADE;
+use crate::audio::level::Level;
+use crate::ports::translation::SessionTx;
+use crate::vad::VoiceDetector;
+
+/// Settings of the outbound chain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct OutboundConfig {
+    /// Uplink settings.
+    pub uplink: UplinkConfig,
+    /// Downlink settings.
+    pub downlink: DownlinkConfig,
+    /// Fade length when the output route changes.
+    pub route_fade: Duration,
+}
+
+impl Default for OutboundConfig {
+    fn default() -> Self {
+        Self {
+            uplink: UplinkConfig::default(),
+            downlink: DownlinkConfig::default(),
+            route_fade: DEFAULT_FADE,
+        }
+    }
+}
+
+/// What happened during one call to [`Outbound::process`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct OutboundReport {
+    /// Uplink outcome (speech changes, chunks sent).
+    pub uplink: UplinkReport,
+    /// Level of the microphone block, before effects.
+    pub input: Level,
+    /// Level of the block played out.
+    pub output: Level,
+    /// Samples of translation taken from the playback buffer.
+    pub translation_samples: usize,
+}
+
+/// The whole outbound direction, block by block.
+#[derive(Debug)]
+pub struct Outbound {
+    effects: Chain,
+    post_effects: Chain,
+    uplink: Uplink,
+    downlink: Downlink,
+    router: Router,
+    processed: AudioBlock,
+    translation: AudioBlock,
+}
+
+impl Outbound {
+    /// An outbound chain with no effect, using `detector` for speech.
+    pub fn new(detector: Box<dyn VoiceDetector>, config: OutboundConfig) -> Self {
+        Self::with_effects(detector, config, Chain::new(), Chain::new())
+    }
+
+    /// An outbound chain with `effects` before translation and
+    /// `post_effects` after the router (empty in v1, reserved).
+    pub fn with_effects(
+        detector: Box<dyn VoiceDetector>,
+        config: OutboundConfig,
+        effects: Chain,
+        post_effects: Chain,
+    ) -> Self {
+        Self {
+            effects,
+            post_effects,
+            uplink: Uplink::new(detector, config.uplink),
+            downlink: Downlink::new(config.downlink),
+            router: Router::new(OutputRoute::default(), config.route_fade),
+            processed: AudioBlock::silence(),
+            translation: AudioBlock::silence(),
+        }
+    }
+
+    /// Processes one microphone block and writes the block to play into `out`.
+    pub fn process(
+        &mut self,
+        mic: &AudioBlock,
+        route: UplinkRoute,
+        tx: Option<&mut dyn SessionTx>,
+        out: &mut AudioBlock,
+    ) -> OutboundReport {
+        let input = Level::measure(mic.samples());
+        self.processed = *mic;
+        self.effects.process(&mut self.processed);
+        let uplink = self.uplink.process(&self.processed, route, tx);
+        let translation_samples = self.downlink.pull(&mut self.translation);
+        self.router.mix(&self.processed, &self.translation, out);
+        self.post_effects.process(out);
+        OutboundReport {
+            uplink,
+            input,
+            output: Level::measure(out.samples()),
+            translation_samples,
+        }
+    }
+
+    /// Queues translated audio (PCM16 at 24 kHz); returns whether it
+    /// carried sound. Blocks of zeros are never activity.
+    pub fn push_translation(&mut self, pcm: &[i16]) -> bool {
+        self.downlink.push(pcm)
+    }
+
+    /// Switches what is played out, with a fade.
+    pub fn set_output(&mut self, route: OutputRoute) {
+        self.router.set_route(route);
+    }
+
+    /// Output route selected.
+    pub fn output(&self) -> OutputRoute {
+        self.router.route()
+    }
+
+    /// Drops queued translation with a short fade-out.
+    pub fn purge_translation(&mut self) {
+        self.downlink.purge();
+    }
+
+    /// The uplink (speech state, held chunks).
+    pub fn uplink(&self) -> &Uplink {
+        &self.uplink
+    }
+
+    /// The uplink, for resetting it.
+    pub fn uplink_mut(&mut self) -> &mut Uplink {
+        &mut self.uplink
+    }
+
+    /// The downlink (playback backlog).
+    pub fn downlink(&self) -> &Downlink {
+        &self.downlink
+    }
+}

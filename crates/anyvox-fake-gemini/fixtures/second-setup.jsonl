@@ -1,0 +1,52 @@
+{"frame":"binary","message":{"setupComplete":{}},"t_ms":115}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":1689}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":1723}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":1726}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":1920}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":2170}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":2421}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":2524}
+{"frame":"binary","message":{"serverContent":{"inputTranscription":{"languageCode":"fr","text":"<8 chars>"}}},"t_ms":2575}
+{"frame":"binary","message":{"serverContent":{"outputTranscription":{"languageCode":"en","text":"<6 chars>"}}},"t_ms":2710}
+{"frame":"binary","message":{"serverContent":{}},"t_ms":2710}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":2711}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":2711}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":2920}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":3170}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":3423}
+{"frame":"binary","message":{"serverContent":{"inputTranscription":{"languageCode":"fr","text":"<21 chars>"}}},"t_ms":3579}
+{"frame":"binary","message":{"serverContent":{"outputTranscription":{"languageCode":"en","text":"<12 chars>"}}},"t_ms":3726}
+{"frame":"binary","message":{"serverContent":{}},"t_ms":3726}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":3727}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":3727}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":3773}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":3920}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":4170}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":4420}
+{"frame":"binary","message":{"serverContent":{"inputTranscription":{"languageCode":"fr","text":"<16 chars>"}}},"t_ms":4570}
+{"frame":"binary","message":{"serverContent":{"outputTranscription":{"languageCode":"en","text":"<11 chars>"}}},"t_ms":4705}
+{"frame":"binary","message":{"serverContent":{}},"t_ms":4705}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":4705}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":4705}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":4766}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":4922}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":5170}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":5420}
+{"frame":"binary","message":{"serverContent":{"inputTranscription":{"languageCode":"fr","text":"<22 chars>"}}},"t_ms":5572}
+{"frame":"binary","message":{"serverContent":{"outputTranscription":{"languageCode":"en","text":"<20 chars>"}}},"t_ms":5705}
+{"frame":"binary","message":{"serverContent":{}},"t_ms":5706}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":5707}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":5707}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":5911}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":5921}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":6170}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":6423}
+{"frame":"binary","message":{"serverContent":{"inputTranscription":{"languageCode":"fr","text":"<7 chars>"}}},"t_ms":6571}
+{"frame":"binary","message":{"serverContent":{"outputTranscription":{"languageCode":"en","text":"<18 chars>"}}},"t_ms":6709}
+{"frame":"binary","message":{"serverContent":{}},"t_ms":6709}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":6709}
+{"frame":"binary","message":{"serverContent":{},"usageMetadata":{"promptTokenCount":25,"promptTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"responseTokenCount":25,"responseTokensDetails":[{"modality":"AUDIO","tokenCount":25}],"totalTokenCount":50}},"t_ms":6710}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":6831}
+{"frame":"binary","message":{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"<12000 bytes>","mimeType":"audio/pcm;rate=24000"}}]}}},"t_ms":6920}
+{"frame":"binary","message":{"sessionResumptionUpdate":{"newHandle":"<handle>","resumable":true}},"t_ms":7695}
+{"code":1007,"frame":"close","reason":"Setup message must only be sent once, as the first message.","t_ms":7704}

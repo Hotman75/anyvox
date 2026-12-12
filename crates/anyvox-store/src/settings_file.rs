@@ -1,0 +1,163 @@
+//! Settings saved as a versioned JSON file in the data folder.
+
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use anyvox_core::config::settings::Settings;
+use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::settings_store::SettingsStore;
+
+use crate::json_file;
+use crate::paths::DataDir;
+use crate::settings_schema::{SCHEMA_VERSION, SettingsV1, VersionHeader};
+
+/// [`SettingsStore`] backed by `settings.json`.
+///
+/// A file written by a newer Anyvox (higher version) is never overwritten by
+/// a load: [`load`](SettingsStore::load) fails with
+/// [`ErrorCode::SettingsUnavailable`] and leaves it untouched.
+#[derive(Debug)]
+pub struct JsonSettingsStore {
+    path: PathBuf,
+    /// Serialises saves from several threads.
+    write_lock: Mutex<()>,
+}
+
+impl JsonSettingsStore {
+    /// Store using the settings file of `dir`.
+    pub fn new(dir: &DataDir) -> Self {
+        Self {
+            path: dir.settings_path(),
+            write_lock: Mutex::new(()),
+        }
+    }
+}
+
+impl SettingsStore for JsonSettingsStore {
+    fn load(&self) -> Result<Option<Settings>, ErrorCode> {
+        let unavailable = |_| ErrorCode::SettingsUnavailable;
+        let Some(raw) = json_file::read::<serde_json::Value>(&self.path).map_err(unavailable)?
+        else {
+            return Ok(None);
+        };
+        let header: VersionHeader =
+            serde_json::from_value(raw.clone()).map_err(|_| ErrorCode::SettingsUnavailable)?;
+        match header.version {
+            Some(SCHEMA_VERSION) => {
+                let file: SettingsV1 =
+                    serde_json::from_value(raw).map_err(|_| ErrorCode::SettingsUnavailable)?;
+                Ok(Some(file.into_settings()))
+            }
+            // No earlier version exists yet; a later one is not understood.
+            _ => Err(ErrorCode::SettingsUnavailable),
+        }
+    }
+
+    fn save(&self, settings: &Settings) -> Result<(), ErrorCode> {
+        let _guard = self
+            .write_lock
+            .lock()
+            .map_err(|_| ErrorCode::SettingsUnavailable)?;
+        json_file::write_atomic(&self.path, &SettingsV1::from(settings))
+            .map_err(|_| ErrorCode::SettingsUnavailable)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyvox_core::config::currency::CurrencyCode;
+    use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+    use anyvox_core::config::voices::{VoiceChoice, VoiceName};
+    use anyvox_core::config::volume::Volume;
+    use anyvox_core::metrics::cost::UsdMicros;
+    use anyvox_core::ports::app_audio::AppId;
+    use anyvox_core::ports::devices::DeviceId;
+
+    fn scratch(name: &str) -> DataDir {
+        let root = std::env::temp_dir().join(format!(
+            "anyvox-store-settings-{}-{name}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        DataDir::at(root)
+    }
+
+    fn lang(code: &str) -> LanguageCode {
+        LanguageCode::new(code).unwrap()
+    }
+
+    fn customised() -> Settings {
+        Settings {
+            version: Settings::CURRENT_VERSION,
+            languages: Some(LanguagePair {
+                mine: lang("fr"),
+                theirs: lang("pt-BR"),
+            }),
+            voice: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
+            outbound_enabled: false,
+            inbound_enabled: true,
+            microphone: Some(DeviceId::new("{0.0.1.00000000}.{mic}")),
+            headphones: Some(DeviceId::new("{0.0.0.00000000}.{hp}")),
+            call_app: Some(AppId::new("C:\\Apps\\call.exe")),
+            monthly_cap: Some(UsdMicros(10_000_000)),
+            currency: CurrencyCode::new("EUR"),
+            ui_language: Some(lang("fr")),
+            recent_languages: vec![lang("pt-BR"), lang("en")],
+            pill_visible: false,
+            speaker_mode: true,
+            translation_volume: Volume::from_percent(70),
+            hear_own_translation: true,
+        }
+    }
+
+    #[test]
+    fn first_run_has_no_settings() {
+        let dir = scratch("first-run");
+        assert_eq!(JsonSettingsStore::new(&dir).load(), Ok(None));
+    }
+
+    #[test]
+    fn round_trips_every_field() {
+        let dir = scratch("round-trip");
+        let store = JsonSettingsStore::new(&dir);
+        for settings in [Settings::default(), customised()] {
+            store.save(&settings).unwrap();
+            assert_eq!(store.load().unwrap(), Some(settings));
+        }
+        // A new store instance (next launch) reads the same file.
+        assert_eq!(
+            JsonSettingsStore::new(&dir).load().unwrap(),
+            Some(customised())
+        );
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+
+    #[test]
+    fn newer_version_is_refused_and_kept() {
+        let dir = scratch("newer");
+        std::fs::create_dir_all(dir.root()).unwrap();
+        let newer = r#"{ "version": 99, "outbound_enabled": false }"#;
+        std::fs::write(dir.settings_path(), newer).unwrap();
+        let store = JsonSettingsStore::new(&dir);
+        assert_eq!(store.load(), Err(ErrorCode::SettingsUnavailable));
+        assert_eq!(std::fs::read_to_string(dir.settings_path()).unwrap(), newer);
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+
+    #[test]
+    fn corrupt_or_unversioned_file_is_an_error() {
+        let dir = scratch("corrupt");
+        std::fs::create_dir_all(dir.root()).unwrap();
+        let store = JsonSettingsStore::new(&dir);
+        for content in ["{ oops", "{}", "[1, 2]"] {
+            std::fs::write(dir.settings_path(), content).unwrap();
+            assert_eq!(
+                store.load(),
+                Err(ErrorCode::SettingsUnavailable),
+                "{content}"
+            );
+        }
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+}
