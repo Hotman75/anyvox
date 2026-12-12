@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from "vitest";
+import type { EngineEvent, Snapshot } from "../ipc/types";
+import { snapshot } from "../test/snapshot";
+import { invokeMock, listenMock } from "../test/tauri";
+import { useEngine } from "./engine";
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe("engine store", () => {
+  it("never lets an older snapshot overwrite a newer one", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    const pending: ((s: Snapshot) => void)[] = [];
+    invokeMock.mockImplementation(
+      () => new Promise((resolve) => pending.push(resolve as (s: Snapshot) => void)),
+    );
+
+    const stop = useEngine.getState().connect();
+    await flush();
+    emit({ type: "apiKeyPresenceChanged", data: false });
+    await flush();
+    expect(pending).toHaveLength(2);
+
+    // The second read answers first, then the first one, late.
+    pending[1]!(snapshot((s) => (s.apiKeyPresent = false)));
+    await flush();
+    pending[0]!(snapshot());
+    await flush();
+    expect(useEngine.getState().snapshot?.apiKeyPresent).toBe(false);
+    stop();
+  });
+
+  it("updates the timer in place, without reading the snapshot", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    invokeMock.mockImplementation(() => Promise.resolve(snapshot()));
+    const stop = useEngine.getState().connect();
+    await flush();
+    const reads = invokeMock.mock.calls.length;
+    emit({ type: "translationElapsed", data: 5000 });
+    await flush();
+    expect(invokeMock.mock.calls.length).toBe(reads);
+    expect(useEngine.getState().snapshot?.translationElapsedMs).toBe(5000);
+    stop();
+  });
+
+  it("applies only answers newer than the last one applied", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    const pending: ((s: Snapshot) => void)[] = [];
+    invokeMock.mockImplementation(
+      () => new Promise((resolve) => pending.push(resolve as (s: Snapshot) => void)),
+    );
+    const stop = useEngine.getState().connect();
+    await flush();
+    emit({ type: "devicesChanged" });
+    await flush();
+    emit({ type: "devicesChanged" });
+    await flush();
+    expect(pending).toHaveLength(3);
+
+    // Read 2 answers, then 1 (late, dropped), then 3 (newer, applied).
+    pending[1]!(snapshot((s) => (s.droppedEvents = 2)));
+    await flush();
+    pending[0]!(snapshot((s) => (s.droppedEvents = 1)));
+    await flush();
+    expect(useEngine.getState().snapshot?.droppedEvents).toBe(2);
+    pending[2]!(snapshot((s) => (s.droppedEvents = 3)));
+    await flush();
+    expect(useEngine.getState().snapshot?.droppedEvents).toBe(3);
+    stop();
+  });
+
+  it("never moves the timer back while translation stays on", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    let elapsed = 4000;
+    invokeMock.mockImplementation(() =>
+      Promise.resolve(
+        snapshot((s) => {
+          s.translationEnabled = true;
+          s.translationElapsedMs = elapsed;
+        }),
+      ),
+    );
+    const stop = useEngine.getState().connect();
+    await flush();
+    emit({ type: "translationElapsed", data: 6000 });
+    emit({ type: "translationElapsed", data: 5000 });
+    expect(useEngine.getState().snapshot?.translationElapsedMs).toBe(6000);
+    // An older snapshot read does not move it back either.
+    emit({ type: "devicesChanged" });
+    await flush();
+    expect(useEngine.getState().snapshot?.translationElapsedMs).toBe(6000);
+    // Switched off and on: it starts again from zero.
+    elapsed = 0;
+    emit({ type: "translationEnabledChanged", data: true });
+    await flush();
+    expect(useEngine.getState().snapshot?.translationElapsedMs).toBe(0);
+    stop();
+  });
+
+  it("forgets the last error once the engine recovers", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    invokeMock.mockImplementation(() => Promise.resolve(snapshot()));
+    const stop = useEngine.getState().connect();
+    await flush();
+    emit({ type: "error", data: { direction: "outbound", code: "network" } });
+    expect(useEngine.getState().lastError).toBe("network");
+    emit({
+      type: "stateChanged",
+      data: { direction: "outbound", state: { name: "streaming", blockCause: null } },
+    });
+    expect(useEngine.getState().lastError).toBeNull();
+    emit({ type: "error", data: { direction: null, code: "api_key_rejected" } });
+    emit({ type: "apiKeyPresenceChanged", data: true });
+    expect(useEngine.getState().lastError).toBeNull();
+    stop();
+  });
+
+  it("does not read the snapshot once stopped before listening", async () => {
+    let resolveListen: (stop: () => void) => void = () => {};
+    listenMock.mockImplementation(() => new Promise((r) => (resolveListen = r)));
+    invokeMock.mockImplementation(() => Promise.resolve(snapshot()));
+    const stop = useEngine.getState().connect();
+    stop();
+    const unlisten = vi.fn();
+    resolveListen(unlisten);
+    await flush();
+    expect(unlisten).toHaveBeenCalled();
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+});

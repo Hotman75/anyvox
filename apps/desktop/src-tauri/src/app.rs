@@ -11,7 +11,9 @@ use crate::bridge;
 use crate::commands::{api_key, devices, engine, settings, window as window_cmd};
 use crate::labels;
 use crate::logging;
+use crate::settings_window::SettingsRequests;
 use crate::shell::Shell;
+use crate::startup_dialog;
 use crate::tray;
 use crate::ui_sink::TauriSink;
 use crate::window;
@@ -26,7 +28,10 @@ struct EngineSlot(Mutex<Option<Wiring>>);
 /// Runs the application until "Quit".
 pub fn run() {
     let data_dir = DataDir::standard().ok();
-    logging::init(data_dir.as_ref().map(|dir| dir.root().join(LOG_FOLDER)));
+    let log_dir = data_dir
+        .as_ref()
+        .map_or_else(logging::fallback_dir, |dir| dir.root().join(LOG_FOLDER));
+    logging::init(Some(log_dir.clone()));
 
     let built = tauri::Builder::default()
         // First: a second launch reopens this instance's window and exits
@@ -34,6 +39,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::open(app);
         }))
+        .manage(SettingsRequests::default())
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
@@ -48,13 +54,17 @@ pub fn run() {
             settings::ipc::set_speaker_mode,
             settings::ipc::set_translation_volume,
             settings::ipc::set_hear_own_translation,
+            settings::ipc::set_theme,
             devices::ipc::select_microphone,
             devices::ipc::select_headphones,
             devices::ipc::select_call_app,
             api_key::ipc::set_api_key,
+            api_key::ipc::verify_and_store_api_key,
             api_key::ipc::clear_api_key,
             api_key::ipc::has_api_key,
             window_cmd::ipc::set_levels_subscribed,
+            window_cmd::ipc::open_settings_window,
+            window_cmd::ipc::settings_section,
         ])
         .setup(move |app| {
             log::info!("Anyvox {} starting", env!("CARGO_PKG_VERSION"));
@@ -82,6 +92,7 @@ pub fn run() {
             // Setup errors are codes (`ErrorCode`) or Tauri's own errors.
             log::error!("start failed: {error}");
             log::logger().flush();
+            startup_dialog::show(&log_dir);
             std::process::exit(1);
         }
     };

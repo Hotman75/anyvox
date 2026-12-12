@@ -1,0 +1,84 @@
+.go {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: var(--on-accent);
+  flex: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 88%, #fff) 0%,
+    var(--accent) 45%,
+    var(--accent-2) 100%
+  );
+  box-shadow:
+    0 0 0 10px var(--accent-soft),
+    0 14px 34px color-mix(in srgb, var(--accent) 35%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.15s;
+}
+.go:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.go:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.go:focus-visible {
+  outline-offset: 14px;
+  border-radius: 50%;
+}
+.go .i {
+  width: 46px;
+  height: 46px;
+  stroke-width: 2;
+}
+.go.stop {
+  color: var(--text);
+  background: radial-gradient(circle, rgba(96, 205, 255, 0.18), rgba(14, 22, 42, 0.55));
+  box-shadow:
+    0 0 0 10px var(--accent-soft),
+    0 14px 34px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 var(--hl);
+}
+.light .go.stop {
+  background: rgba(255, 255, 255, 0.72);
+}
+.go.stop .i {
+  width: 28px;
+  height: 28px;
+}
+/* 2.5 px ring from "I speak" to "I listen", with a soft glow. */
+.go.stop::before,
+.go.stop::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(from 180deg, var(--parle), var(--ecoute), var(--parle));
+}
+.go.stop::before {
+  filter: blur(10px);
+  opacity: 0.35;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 14px));
+}
+.go.stop::after {
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+}
+.go.go-small {
+  width: 96px;
+  height: 96px;
+}
+.go.go-small .i {
+  width: 34px;
+  height: 34px;
+}
+.go.go-small[aria-pressed="true"] {
+  opacity: 0.55;
+}

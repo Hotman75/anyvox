@@ -1,4 +1,4 @@
-//! Commands about the calling window.
+//! Commands about the calling window and the settings window.
 
 use crate::error::ShellError;
 use crate::shell::Shell;
@@ -16,12 +16,44 @@ pub fn set_levels_subscribed(
     }
 }
 
+/// Checks a settings section name sent by the interface.
+pub fn settings_section(section: Option<String>) -> Result<String, ShellError> {
+    let section = section.unwrap_or_else(|| crate::settings_window::SECTIONS[0].to_owned());
+    if crate::settings_window::is_section(&section) {
+        Ok(section)
+    } else {
+        Err(ShellError::InvalidArgument)
+    }
+}
+
 /// Tauri wrappers.
 pub mod ipc {
-    use tauri::{State, WebviewWindow};
+    use tauri::{AppHandle, State, WebviewWindow};
 
     use crate::error::ShellError;
+    use crate::settings_window;
     use crate::shell::Shell;
+
+    /// Opens the settings window on `section` (`general` when absent).
+    /// Async on purpose: creating a window from a synchronous command
+    /// deadlocks on Windows.
+    #[tauri::command]
+    pub async fn open_settings_window(
+        app: AppHandle,
+        requests: State<'_, settings_window::SettingsRequests>,
+        section: Option<String>,
+    ) -> Result<(), ShellError> {
+        let section = super::settings_section(section)?;
+        settings_window::open(&app, &requests, &section);
+        Ok(())
+    }
+
+    /// Last section requested, read by the settings window once it listens
+    /// for later requests (one sent while it loaded reached nobody).
+    #[tauri::command]
+    pub fn settings_section(requests: State<'_, settings_window::SettingsRequests>) -> String {
+        requests.current()
+    }
 
     #[tauri::command]
     pub fn set_levels_subscribed(

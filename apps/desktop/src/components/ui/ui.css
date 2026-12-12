@@ -1,0 +1,426 @@
+/* Shared controls, as in the validated mock-ups. */
+.i {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* Buttons */
+.btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, #fff 18%, transparent);
+  color: var(--on-accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  transition: filter 0.15s;
+}
+.btn:hover {
+  filter: brightness(1.07);
+}
+.btn:disabled {
+  background: var(--layer);
+  color: var(--text3);
+  opacity: 1;
+  filter: none;
+  box-shadow: none;
+  border-color: var(--stroke);
+}
+.btn.sec {
+  color: var(--text);
+  background: var(--layer-h);
+  border: 1px solid var(--stroke-hi);
+  box-shadow: inset 0 1px 0 var(--hl);
+  font-weight: 500;
+}
+.btn.sec:hover {
+  filter: none;
+  background: color-mix(in srgb, var(--layer-h) 70%, var(--text) 6%);
+}
+.btn.ghost {
+  color: var(--accent);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0 10px;
+}
+.btn.ghost:hover {
+  background: var(--accent-soft);
+  filter: none;
+}
+.btn.danger {
+  color: var(--err);
+  background: none;
+  border: 1px solid var(--err-stroke);
+  box-shadow: none;
+  font-weight: 500;
+}
+.btn .i {
+  width: 15px;
+  height: 15px;
+}
+
+/* Segmented control (mode tabs, radio groups) */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--layer-in);
+  border: 1px solid var(--stroke);
+}
+.seg button {
+  position: relative;
+  height: 34px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 0 4px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.seg button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--layer);
+}
+.seg button[aria-selected="true"],
+.seg button[aria-checked="true"] {
+  background: var(--layer-h);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 var(--hl),
+    0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.seg button[aria-selected="true"]::after,
+.seg button[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.seg button:disabled {
+  opacity: 0.55;
+}
+.seg .i {
+  width: 15px;
+  height: 15px;
+}
+.soon {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0 5px;
+  border-radius: 8px;
+  color: var(--text2);
+  border: 1px solid var(--stroke-hi);
+  line-height: 15px;
+}
+/* In a segmented control the tag sits on the corner, so labels keep their room. */
+.seg .soon {
+  position: absolute;
+  top: -7px;
+  right: 2px;
+  font-size: 9px;
+  line-height: 13px;
+  padding: 0 4px;
+  background: var(--win-base);
+  pointer-events: none;
+}
+
+/* Switch */
+.tg {
+  position: relative;
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  border: 1px solid var(--text2);
+  background: none;
+  flex: none;
+  padding: 0;
+}
+.tg::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text2);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.tg[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tg[aria-checked="true"]::after {
+  transform: translateX(20px);
+  background: var(--on-accent);
+}
+.tg:focus-visible {
+  border-radius: 10px;
+}
+.tg::before {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+
+/* Select button and menu */
+.sel {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 6px;
+  text-align: left;
+  background: var(--layer);
+  border: 1px solid var(--field);
+  box-shadow: inset 0 1px 0 var(--hl);
+  transition: background 0.15s;
+}
+.sel:hover:not(:disabled) {
+  background: var(--layer-h);
+}
+.sel.open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.sel.sm {
+  height: 36px;
+}
+.sel > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sel .i {
+  width: 14px;
+  height: 14px;
+  color: var(--text2);
+}
+.sel .placeholder {
+  color: var(--text3);
+}
+.code {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: var(--code);
+  background: var(--code-soft);
+}
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--menu-bg);
+  border: 1px solid var(--stroke-hi);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+}
+.menu .list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.menu h4 {
+  margin: 8px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.opt:hover,
+.opt.active {
+  background: var(--layer-h);
+}
+.opt > span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opt mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+}
+.opt .i {
+  color: var(--accent);
+  stroke-width: 2.2;
+}
+.opt[aria-disabled="true"] {
+  cursor: default;
+  color: var(--text3);
+}
+.menu .empty {
+  margin: 8px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  margin: 0 0 6px;
+  border-radius: 6px;
+  background: var(--layer);
+  border: 1px solid var(--field);
+  border-bottom: 2px solid var(--accent);
+  font-size: 13px;
+}
+.search .i {
+  width: 15px;
+  height: 15px;
+  color: var(--text2);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  height: 100%;
+}
+.search input::placeholder {
+  color: var(--text3);
+}
+
+/* Notes */
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.note > .i {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  margin-top: 1px;
+}
+.note.warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-stroke);
+}
+.note.warn > .i {
+  color: var(--warn);
+}
+.note.err {
+  background: var(--err-soft);
+  border-color: var(--err-stroke);
+}
+.note.err > .i {
+  color: var(--err);
+}
+.note.ok {
+  background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.note.ok > .i {
+  color: var(--ok);
+}
+.note p {
+  margin: 0;
+}
+.note p + p {
+  margin-top: 4px;
+  color: var(--text2);
+}
+.note .note-body {
+  flex: 1;
+  min-width: 0;
+}
+.note .dismiss {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--text2);
+  display: grid;
+  place-items: center;
+}
+
+/* Status dot and spinner */
+.pt {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.pt.err {
+  background: var(--live);
+}
+.pt.warn {
+  background: var(--warn);
+}
+.spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: tourne 0.8s linear infinite;
+  flex: none;
+}
+@keyframes tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}

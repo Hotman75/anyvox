@@ -1,0 +1,26 @@
+import { useTranslation } from "react-i18next";
+import { Icon } from "../../components/ui/Icon";
+import "./live-status.css";
+
+interface LiveChipsProps {
+  connection: "ok" | "connecting" | "weak";
+}
+
+/** Red "Live" chip, plus a warning chip while the connection is not there. */
+export function LiveChips({ connection }: LiveChipsProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="chips">
+      <span className="livechip" role="status">
+        <i className="dot" />
+        {t("call.live")}
+      </span>
+      {connection !== "ok" && (
+        <span className="warnchip" role="status">
+          <Icon name="warn" />
+          {t(connection === "weak" ? "call.weak" : "call.reconnecting")}
+        </span>
+      )}
+    </div>
+  );
+}

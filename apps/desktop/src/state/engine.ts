@@ -12,15 +12,84 @@ interface EngineStore {
   connect: () => () => void;
 }
 
-export const useEngine = create<EngineStore>((set) => {
-  const refresh = () => void getSnapshot().then((snapshot) => set({ snapshot }));
+export const useEngine = create<EngineStore>((set, get) => {
+  // Snapshot reads are numbered: an answer is applied only if it is newer
+  // than the last one applied, so a slow read can never overwrite a newer
+  // state. Events that arrive together are coalesced into one read.
+  let lastRequest = 0;
+  let lastApplied = 0;
+  let scheduled = false;
+  // The timer never goes back while translation stays on; it may restart
+  // from zero only after translation was switched (an event says so).
+  let switched = false;
+
+  const elapsedAfter = (previous: Snapshot | null, next: Snapshot): number => {
+    if (switched || !previous || !previous.translationEnabled || !next.translationEnabled) {
+      return next.translationElapsedMs;
+    }
+    return Math.max(previous.translationElapsedMs, next.translationElapsedMs);
+  };
+
+  const read = () => {
+    const request = ++lastRequest;
+    void getSnapshot().then(
+      (snapshot) => {
+        if (request <= lastApplied) return;
+        lastApplied = request;
+        const translationElapsedMs = elapsedAfter(get().snapshot, snapshot);
+        switched = false;
+        set({ snapshot: { ...snapshot, translationElapsedMs } });
+      },
+      () => {
+        // The engine is stopping: keep the last known state.
+      },
+    );
+  };
+
+  const refresh = () => {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      read();
+    });
+  };
 
   const apply = (event: EngineEvent) => {
     set((s) => ({ eventsReceived: s.eventsReceived + 1 }));
-    if (event.type === "error") set({ lastError: event.data.code });
+    switch (event.type) {
+      case "error":
+        set({ lastError: event.data.code });
+        break;
+      case "translationEnabledChanged":
+        switched = true;
+        break;
+      case "apiKeyPresenceChanged":
+        // A new key: whatever went wrong before is no longer current.
+        if (event.data) set({ lastError: null });
+        break;
+      case "stateChanged":
+        // Translating again: the engine has recovered.
+        if (event.data.direction === "outbound" && event.data.state.name === "streaming") {
+          set({ lastError: null });
+        }
+        break;
+      case "translationElapsed": {
+        // Once a second while on: updated in place, no snapshot read.
+        const elapsed = event.data;
+        set((s) => {
+          if (!s.snapshot) return {};
+          if (!switched && elapsed < s.snapshot.translationElapsedMs) return {};
+          return { snapshot: { ...s.snapshot, translationElapsedMs: elapsed } };
+        });
+        return;
+      }
+      default:
+        break;
+    }
     // The engine publishes its snapshot before its events: re-reading it is
-    // always consistent. J1-18 may apply events in place instead.
-    if (event.type !== "translationElapsed") refresh();
+    // always consistent.
+    refresh();
   };
 
   return {
@@ -32,11 +101,20 @@ export const useEngine = create<EngineStore>((set) => {
       let stopped = false;
       let unlisten: (() => void) | null = null;
       // Listen first, so nothing published after the snapshot is missed.
-      void onEngineEvent(apply).then((stop) => {
-        if (stopped) stop();
-        else unlisten = stop;
-        refresh();
-      });
+      onEngineEvent(apply).then(
+        (stop) => {
+          if (stopped) {
+            stop();
+            return;
+          }
+          unlisten = stop;
+          read();
+        },
+        () => {
+          // No event channel: still show the state once.
+          if (!stopped) read();
+        },
+      );
       return () => {
         stopped = true;
         unlisten?.();

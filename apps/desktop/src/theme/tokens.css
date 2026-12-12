@@ -1,0 +1,94 @@
+/* Design tokens. Dark by default; `.light` on <html> switches to light
+   (see useTheme.ts). Same values as the validated mock-ups. */
+:root {
+  --wall: #0a1330;
+  --petal-a: #2f7bff;
+  --petal-b: #9ad4ff;
+  --petal-c: #6b5cff;
+  /* Opaque window: the glass of the mock-ups over a fixed backdrop. */
+  --win-base: #0e1934;
+  --win-glow: rgba(47, 123, 255, 0.2);
+  --win-glow-2: rgba(107, 92, 255, 0.12);
+  --layer: rgba(255, 255, 255, 0.055);
+  --layer-h: rgba(255, 255, 255, 0.09);
+  --layer-in: rgba(0, 0, 0, 0.22);
+  --stroke: rgba(255, 255, 255, 0.085);
+  --stroke-hi: rgba(255, 255, 255, 0.17);
+  --hl: rgba(255, 255, 255, 0.1);
+  --text: #fff;
+  --text2: rgba(255, 255, 255, 0.82);
+  --text3: rgba(255, 255, 255, 0.62);
+  --accent: #60cdff;
+  --accent-2: #3aa9ef;
+  --on-accent: #00131f;
+  --accent-soft: rgba(96, 205, 255, 0.14);
+  --live: #ff4d5e;
+  --live-text: #ffd6da;
+  --live-soft: rgba(255, 77, 94, 0.22);
+  --live-stroke: rgba(255, 120, 130, 0.38);
+  --ok: #6ccb5f;
+  --ok-soft: rgba(108, 203, 95, 0.14);
+  --warn: #ffd45c;
+  --warn-soft: rgba(255, 180, 48, 0.16);
+  --warn-stroke: rgba(255, 212, 92, 0.34);
+  --err: #ff99a4;
+  --err-soft: rgba(255, 77, 94, 0.12);
+  --err-stroke: rgba(255, 120, 130, 0.36);
+  /* The two waves: "I speak" is the cyan accent, "I listen" lavender. */
+  --parle: #60cdff;
+  --ecoute: #d2c4ff;
+  --ecoute-soft: rgba(210, 196, 255, 0.16);
+  /* Field borders: at least 3:1 against the window (WCAG 1.4.11). */
+  --field: #7086ad;
+  --code: #9be0ff;
+  --code-soft: rgba(96, 205, 255, 0.18);
+  --menu-bg: rgba(38, 41, 51, 0.98);
+  --close-hover: #c42b1c;
+  --f-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f-disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+  accent-color: var(--accent);
+}
+
+.light {
+  --wall: #cfe0f7;
+  --petal-a: #3d8bff;
+  --petal-b: #bfe3ff;
+  --petal-c: #8f86ff;
+  --win-base: #eaf1fc;
+  --win-glow: rgba(61, 139, 255, 0.16);
+  --win-glow-2: rgba(143, 134, 255, 0.1);
+  --layer: rgba(255, 255, 255, 0.62);
+  --layer-h: rgba(255, 255, 255, 0.92);
+  --layer-in: rgba(0, 0, 0, 0.05);
+  --stroke: rgba(15, 40, 80, 0.16);
+  --stroke-hi: rgba(0, 0, 0, 0.13);
+  --hl: rgba(255, 255, 255, 0.8);
+  --text: #1a1a1a;
+  --text2: rgba(0, 0, 0, 0.68);
+  --text3: rgba(0, 0, 0, 0.6);
+  --accent: #00689c;
+  --accent-2: #00557f;
+  --on-accent: #fff;
+  --accent-soft: rgba(0, 104, 156, 0.1);
+  --live: #d42a3c;
+  --live-text: #9e1222;
+  --live-soft: rgba(212, 42, 60, 0.09);
+  --live-stroke: rgba(212, 42, 60, 0.3);
+  --ok: #0f7b0f;
+  --ok-soft: rgba(15, 123, 15, 0.09);
+  --warn: #8a5300;
+  --warn-soft: rgba(255, 185, 0, 0.14);
+  --warn-stroke: rgba(157, 93, 0, 0.3);
+  --err: #b4192b;
+  --err-soft: rgba(212, 42, 60, 0.08);
+  --err-stroke: rgba(212, 42, 60, 0.28);
+  --parle: #00689c;
+  --ecoute: #5a3ec8;
+  --ecoute-soft: rgba(90, 62, 200, 0.1);
+  --field: #7c91b0;
+  --code: var(--accent);
+  --code-soft: var(--accent-soft);
+  --menu-bg: rgba(250, 251, 253, 0.98);
+  color-scheme: light;
+}

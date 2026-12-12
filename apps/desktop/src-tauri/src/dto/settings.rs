@@ -2,6 +2,7 @@
 
 use anyvox_core::config::languages::LanguagePair;
 use anyvox_core::config::settings::Settings;
+use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::VoiceChoice;
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +49,38 @@ impl From<&VoiceChoice> for VoiceDto {
     }
 }
 
+/// Colour theme of the windows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeDto {
+    /// Follows Windows.
+    System,
+    /// Always light.
+    Light,
+    /// Always dark.
+    Dark,
+}
+
+impl From<Theme> for ThemeDto {
+    fn from(theme: Theme) -> Self {
+        match theme {
+            Theme::System => Self::System,
+            Theme::Light => Self::Light,
+            Theme::Dark => Self::Dark,
+        }
+    }
+}
+
+impl From<ThemeDto> for Theme {
+    fn from(theme: ThemeDto) -> Self {
+        match theme {
+            ThemeDto::System => Self::System,
+            ThemeDto::Light => Self::Light,
+            ThemeDto::Dark => Self::Dark,
+        }
+    }
+}
+
 /// User settings, as the interface sees them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +115,8 @@ pub struct SettingsDto {
     pub translation_volume: u8,
     /// Whether the user hears their own translation.
     pub hear_own_translation: bool,
+    /// Colour theme of the windows.
+    pub theme: ThemeDto,
 }
 
 impl From<&Settings> for SettingsDto {
@@ -112,6 +147,7 @@ impl From<&Settings> for SettingsDto {
             speaker_mode: settings.speaker_mode,
             translation_volume: settings.translation_volume.percent(),
             hear_own_translation: settings.hear_own_translation,
+            theme: settings.theme.into(),
         }
     }
 }
@@ -142,5 +178,13 @@ mod tests {
         let dto = SettingsDto::from(&Settings::default());
         assert_eq!(dto.languages, None);
         assert_eq!(dto.translation_volume, 100);
+        assert_eq!(dto.theme, ThemeDto::System);
+    }
+
+    #[test]
+    fn theme_uses_lower_case_names() {
+        assert_eq!(serde_json::to_value(ThemeDto::Dark).unwrap(), json!("dark"));
+        let light: ThemeDto = serde_json::from_value(json!("light")).unwrap();
+        assert_eq!(Theme::from(light), Theme::Light);
     }
 }

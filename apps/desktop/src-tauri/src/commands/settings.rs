@@ -5,7 +5,7 @@ use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::cost::UsdMicros;
 
 use crate::dto::input;
-use crate::dto::settings::{LanguagePairDto, VoiceDto};
+use crate::dto::settings::{LanguagePairDto, ThemeDto, VoiceDto};
 use crate::error::ShellError;
 use crate::shell::Shell;
 
@@ -61,11 +61,16 @@ pub fn set_hear_own_translation(shell: &Shell, enabled: bool) -> Result<(), Shel
     shell.send(EngineCommand::SetHearOwnTranslation(enabled))
 }
 
+/// Sets the colour theme of the windows.
+pub fn set_theme(shell: &Shell, theme: ThemeDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetTheme(theme.into()))
+}
+
 /// Tauri wrappers.
 pub mod ipc {
     use tauri::State;
 
-    use crate::dto::settings::{LanguagePairDto, VoiceDto};
+    use crate::dto::settings::{LanguagePairDto, ThemeDto, VoiceDto};
     use crate::error::ShellError;
     use crate::shell::Shell;
 
@@ -127,5 +132,10 @@ pub mod ipc {
         enabled: bool,
     ) -> Result<(), ShellError> {
         super::set_hear_own_translation(&shell, enabled)
+    }
+
+    #[tauri::command]
+    pub fn set_theme(shell: State<'_, Shell>, theme: ThemeDto) -> Result<(), ShellError> {
+        super::set_theme(&shell, theme)
     }
 }

@@ -1,4 +1,4 @@
-//! Texts the shell shows itself (tray menu), read from the interface's
+//! Texts the shell shows itself (tray menu, start-up failure), read from the interface's
 //! translation files so every text lives in one place.
 
 use serde_json::Value;
@@ -31,6 +31,26 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         tooltip: text(locale, "tray", "tooltip"),
         open: text(locale, "tray", "open"),
         quit: text(locale, "tray", "quit"),
+    }
+}
+
+/// Texts of the dialog shown when Anyvox cannot start.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StartupFailureLabels {
+    /// Dialog title.
+    pub title: String,
+    /// Message, with the log folder filled in.
+    pub message: String,
+}
+
+/// Start-up failure texts in the Windows display language (settings may not
+/// be readable at that point), pointing at `log_folder`.
+pub fn startup_failure_labels(log_folder: &str) -> StartupFailureLabels {
+    let system = sys_locale::get_locale();
+    let locale = pick_locale(system.as_deref());
+    StartupFailureLabels {
+        title: text(locale, "startup", "title"),
+        message: text(locale, "startup", "failed").replace("{{folder}}", log_folder),
     }
 }
 
@@ -78,6 +98,20 @@ mod tests {
             for key in ["tooltip", "open", "quit"] {
                 assert!(lookup(code, "tray", key).is_some(), "{code}: tray.{key}");
             }
+        }
+    }
+
+    #[test]
+    fn every_locale_has_the_startup_texts() {
+        for (code, _) in LOCALES {
+            for key in ["title", "failed"] {
+                assert!(
+                    lookup(code, "startup", key).is_some(),
+                    "{code}: startup.{key}"
+                );
+            }
+            let failed = lookup(code, "startup", "failed").unwrap();
+            assert!(failed.contains("{{folder}}"), "{code}: startup.failed");
         }
     }
 

@@ -44,6 +44,8 @@ export interface LanguagePair {
 
 export type Voice = { kind: "reproduced" } | { kind: "prebuilt"; name: string };
 
+export type Theme = "system" | "light" | "dark";
+
 export interface Settings {
   languages: LanguagePair | null;
   voice: Voice;
@@ -60,6 +62,7 @@ export interface Settings {
   speakerMode: boolean;
   translationVolume: number;
   hearOwnTranslation: boolean;
+  theme: Theme;
 }
 
 export interface Device {

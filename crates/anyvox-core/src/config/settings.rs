@@ -2,6 +2,7 @@
 
 use crate::config::currency::CurrencyCode;
 use crate::config::languages::{LanguageCode, LanguagePair};
+use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
 use crate::metrics::cost::UsdMicros;
@@ -44,6 +45,8 @@ pub struct Settings {
     pub translation_volume: Volume,
     /// Whether the user hears their own translation in the headphones.
     pub hear_own_translation: bool,
+    /// Colour theme of the windows.
+    pub theme: Theme,
 }
 
 impl Settings {
@@ -70,6 +73,7 @@ impl Default for Settings {
             speaker_mode: false,
             translation_volume: Volume::default(),
             hear_own_translation: false,
+            theme: Theme::System,
         }
     }
 }

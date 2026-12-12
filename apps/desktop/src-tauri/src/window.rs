@@ -8,6 +8,11 @@ use crate::shell::Shell;
 /// Label of the main window.
 pub const MAIN: &str = "main";
 
+/// Size of the main window, in logical pixels.
+const MAIN_WIDTH: f64 = 360.0;
+const MAIN_HEIGHT: f64 = 600.0;
+const MAIN_MIN_HEIGHT: f64 = 520.0;
+
 /// Shows the main window, creating it if it was destroyed.
 pub fn open(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN) {
@@ -22,8 +27,10 @@ pub fn open(app: &AppHandle) {
     };
     let built = WebviewWindowBuilder::new(app, MAIN, WebviewUrl::App("index.html".into()))
         .title("Anyvox")
-        .inner_size(420.0, 640.0)
-        .min_inner_size(360.0, 480.0)
+        .inner_size(MAIN_WIDTH, MAIN_HEIGHT)
+        .min_inner_size(MAIN_WIDTH, MAIN_MIN_HEIGHT)
+        // The interface draws its own title bar.
+        .decorations(false)
         .build();
     match built {
         Ok(window) => {

@@ -5,8 +5,11 @@ mod engine_support;
 use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
+use anyvox_core::api::event::EngineEvent;
+use anyvox_core::api::reply::Reply;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
-use anyvox_core::ports::secrets::ApiKey;
+use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::secrets::{ApiKey, SecretStore};
 use anyvox_core::session::close_reason::CloseReason;
 use anyvox_core::session::state::{BlockCause, SessionState};
 use anyvox_testkit::fake_session::OpenBehavior;
@@ -82,4 +85,42 @@ fn clearing_the_key_closes_the_session() {
     assert!(!h.snapshot().api_key_present);
     h.run(&speech(0.5));
     assert_eq!(h.service.opened(), 1, "no session without a key");
+}
+
+/// A confirmed store answers once the credential store took the key.
+#[test]
+fn a_confirmed_store_answers_ok() {
+    let mut h = blocked_by_rejected_key();
+    let (reply, answer) = Reply::channel();
+    h.command(EngineCommand::SetApiKeyConfirmed {
+        key: ApiKey::new("another-key").expect("valid key"),
+        reply,
+    });
+    assert_eq!(answer.recv(), Ok(Ok(())));
+    assert_eq!(h.snapshot().outbound.state, SessionState::Dormant);
+}
+
+/// When the credential store refuses the key, the answer carries the code,
+/// the previous key stays, and no error event doubles the answer.
+#[test]
+fn a_refused_confirmed_store_keeps_the_previous_key() {
+    let mut h = Harness::new();
+    h.secrets
+        .set_failure(Some(ErrorCode::SecretStoreUnavailable));
+    let (reply, answer) = Reply::channel();
+    h.command(EngineCommand::SetApiKeyConfirmed {
+        key: ApiKey::new("another-key").expect("valid key"),
+        reply,
+    });
+    assert_eq!(answer.recv(), Ok(Err(ErrorCode::SecretStoreUnavailable)));
+    assert!(h.snapshot().api_key_present);
+    assert!(
+        !h.events
+            .iter()
+            .any(|event| matches!(event, EngineEvent::Error { .. })),
+        "no error event"
+    );
+    h.secrets.set_failure(None);
+    let kept = h.secrets.load_api_key().expect("readable").expect("kept");
+    assert_eq!(kept.expose(), "test-key");
 }

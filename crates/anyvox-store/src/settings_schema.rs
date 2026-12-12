@@ -7,6 +7,7 @@
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
+use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::cost::UsdMicros;
@@ -46,6 +47,7 @@ pub(crate) struct SettingsV1 {
     speaker_mode: bool,
     translation_volume_percent: u8,
     hear_own_translation: bool,
+    theme: String,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -101,6 +103,7 @@ impl From<&Settings> for SettingsV1 {
             speaker_mode: s.speaker_mode,
             translation_volume_percent: s.translation_volume.percent(),
             hear_own_translation: s.hear_own_translation,
+            theme: theme_name(s.theme).to_owned(),
         }
     }
 }
@@ -141,7 +144,25 @@ impl SettingsV1 {
             speaker_mode: self.speaker_mode,
             translation_volume: Volume::from_percent(self.translation_volume_percent),
             hear_own_translation: self.hear_own_translation,
+            theme: parse_theme(&self.theme).unwrap_or(defaults.theme),
         }
+    }
+}
+
+fn theme_name(theme: Theme) -> &'static str {
+    match theme {
+        Theme::System => "system",
+        Theme::Light => "light",
+        Theme::Dark => "dark",
+    }
+}
+
+fn parse_theme(name: &str) -> Option<Theme> {
+    match name {
+        "system" => Some(Theme::System),
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
     }
 }
 
@@ -158,7 +179,8 @@ mod tests {
             "microphone": "",
             "currency": "EURO",
             "recent_languages": ["fr", "pt BR", "en"],
-            "translation_volume_percent": 250
+            "translation_volume_percent": 250,
+            "theme": "sepia"
         }"#;
         let settings = serde_json::from_str::<SettingsV1>(json)
             .unwrap()
@@ -175,6 +197,7 @@ mod tests {
             ]
         );
         assert_eq!(settings.translation_volume, Volume::MAX);
+        assert_eq!(settings.theme, Theme::System);
         assert!(settings.pill_visible, "missing fields keep their defaults");
     }
 

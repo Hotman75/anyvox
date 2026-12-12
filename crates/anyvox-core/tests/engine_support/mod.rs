@@ -42,6 +42,7 @@ pub struct Harness {
     pub service: FakeConnectorHandle,
     pub devices: FakeDevicesHandle,
     pub settings: MemorySettingsStore,
+    pub secrets: MemorySecretStore,
     pub events: Vec<EngineEvent>,
     /// Steps run so far.
     pub steps: u64,
@@ -97,7 +98,7 @@ impl Harness {
             connector: Arc::new(connector),
             devices: catalog.clone(),
             virtual_mic: catalog,
-            secrets: Arc::new(secrets),
+            secrets: Arc::new(secrets.clone()),
             settings: Arc::new(settings.clone()),
         };
         let engine = Engine::new(deps, policy);
@@ -107,6 +108,7 @@ impl Harness {
             service,
             devices,
             settings,
+            secrets,
             events: Vec::new(),
             steps: 0,
             late: Vec::new(),

@@ -6,5 +6,6 @@ pub mod direction;
 pub mod languages;
 pub mod pricing;
 pub mod settings;
+pub mod theme;
 pub mod voices;
 pub mod volume;

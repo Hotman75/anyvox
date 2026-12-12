@@ -33,6 +33,9 @@ tauri = { version = "=2.13.0", features = ["tray-icon"] }
 tauri-plugin-single-instance = "=2.5.5"
 # Runtime of the Gemini client's sessions, separate from Tauri's.
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
+# Native dialog when start-up fails. Same version as the audio crate's: no
+# second copy in the build.
+windows = { version = "=0.62.2", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 anyvox-fake-gemini = { path = "../../../crates/anyvox-fake-gemini" }

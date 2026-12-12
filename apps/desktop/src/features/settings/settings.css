@@ -1,0 +1,252 @@
+.reg .cadre {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.nav {
+  width: 212px;
+  flex: none;
+  padding: 6px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav button {
+  position: relative;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.nav button:hover {
+  background: var(--layer);
+}
+.nav button[aria-current="page"] {
+  background: var(--layer-h);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--hl);
+}
+.nav button[aria-current="page"] .i {
+  color: var(--accent);
+}
+.nav button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.nav .i {
+  width: 17px;
+  height: 17px;
+  color: var(--text2);
+}
+.contenu {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 4px 28px 24px 20px;
+}
+.contenu h1 {
+  margin: 4px 0 4px;
+  font:
+    600 22px/1.25 var(--f-disp);
+  letter-spacing: -0.01em;
+}
+.contenu .intro {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.contenu h2 {
+  margin: 22px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text2);
+}
+.contenu .note {
+  margin-top: 12px;
+}
+.group {
+  border-radius: 8px;
+  border: 1px solid var(--stroke);
+  background: var(--layer);
+  box-shadow: inset 0 1px 0 var(--hl);
+}
+.group.first {
+  margin-top: 16px;
+}
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 16px;
+}
+.ligne + .ligne {
+  border-top: 1px solid var(--stroke);
+}
+.ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ico .i {
+  width: 18px;
+  height: 18px;
+}
+.ligne .tx {
+  flex: 1;
+  min-width: 0;
+}
+.ligne .tx b {
+  display: block;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.ligne .tx small {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 1px;
+}
+.ligne .ligne-sel {
+  width: 220px;
+  flex: none;
+}
+.ligne .seg {
+  width: 300px;
+  flex: none;
+}
+.ligne .seg button {
+  height: 30px;
+}
+.etat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lien {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.trois {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.trois > div {
+  padding: 12px 16px;
+}
+.trois > div + div {
+  border-left: 1px solid var(--stroke);
+}
+.trois small {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+}
+.trois b {
+  display: block;
+  margin-top: 2px;
+  font:
+    600 22px/1.2 var(--f-disp);
+  font-variant-numeric: tabular-nums;
+}
+.pied {
+  margin: 10px 2px 0;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+.etapes {
+  list-style: none;
+  margin: 12px 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.etapes li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.etapes b {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.etapes span {
+  padding-top: 2px;
+}
+.guide {
+  margin-top: 12px;
+  padding: 2px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--stroke);
+  background: var(--layer);
+}
+.assistant {
+  max-width: 460px;
+  margin-top: 12px;
+}
+.champ {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--layer);
+  border: 1px solid var(--field);
+  border-bottom-color: var(--text3);
+  font-size: 13px;
+}
+.champ:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--accent);
+}
+.verif {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}

@@ -1,0 +1,33 @@
+.langs {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 20px;
+  position: relative;
+}
+.field {
+  flex: 1;
+  min-width: 0;
+}
+.lbl {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+.swap {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text2);
+  flex: none;
+}
+.swap:hover:not(:disabled) {
+  background: var(--layer-h);
+  color: var(--text);
+}

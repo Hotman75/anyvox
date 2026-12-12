@@ -1,10 +1,13 @@
 //! Commands sent to the engine.
 
+use crate::api::reply::Reply;
 use crate::config::currency::CurrencyCode;
 use crate::config::direction::Direction;
 use crate::config::languages::{LanguageCode, LanguagePair};
+use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
+use crate::error::ErrorCode;
 use crate::metrics::cost::UsdMicros;
 use crate::ports::app_audio::AppId;
 use crate::ports::devices::DeviceId;
@@ -50,8 +53,19 @@ pub enum EngineCommand {
     SetTranslationVolume(Volume),
     /// Lets the user hear their own translation in the headphones, or not.
     SetHearOwnTranslation(bool),
+    /// Sets the colour theme of the windows.
+    SetTheme(Theme),
     /// Stores the API key. It never comes back out of the engine.
     SetApiKey(ApiKey),
+    /// Stores the API key and answers on `reply` once the credential store
+    /// has taken it (or refused it, with its code). A refusal is reported
+    /// only there, not as an error event; a stored key stays as it was.
+    SetApiKeyConfirmed {
+        /// Key to store.
+        key: ApiKey,
+        /// Outcome of the write.
+        reply: Reply<Result<(), ErrorCode>>,
+    },
     /// Deletes the stored API key.
     ClearApiKey,
     /// Starts or stops level events (only while a window listens).

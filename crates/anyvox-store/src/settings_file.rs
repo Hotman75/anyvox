@@ -68,6 +68,7 @@ mod tests {
     use super::*;
     use anyvox_core::config::currency::CurrencyCode;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+    use anyvox_core::config::theme::Theme;
     use anyvox_core::config::voices::{VoiceChoice, VoiceName};
     use anyvox_core::config::volume::Volume;
     use anyvox_core::metrics::cost::UsdMicros;
@@ -108,6 +109,7 @@ mod tests {
             speaker_mode: true,
             translation_volume: Volume::from_percent(70),
             hear_own_translation: true,
+            theme: Theme::Dark,
         }
     }
 

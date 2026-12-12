@@ -12,4 +12,11 @@ use crate::error::ErrorCode;
 pub trait VoiceCatalog: Send + Sync {
     /// Every prebuilt voice the service offers.
     fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode>;
+
+    /// Checks the stored key with the lightest request the catalog allows
+    /// (the first page only, when paginated). Same errors as
+    /// [`VoiceCatalog::list_prebuilt`], which it defaults to.
+    fn check_key(&self) -> Result<(), ErrorCode> {
+        self.list_prebuilt().map(|_| ())
+    }
 }

@@ -60,6 +60,12 @@ impl Log for FileLogger {
     }
 }
 
+/// Log folder used when the data folder cannot be found: under the
+/// temporary folder, so a failed start still leaves a trace.
+pub fn fallback_dir() -> PathBuf {
+    std::env::temp_dir().join("Anyvox").join("logs")
+}
+
 /// Starts logging to `dir` (created if needed). Without a folder, or if a
 /// logger is already set, nothing is logged. Also logs panics.
 pub fn init(dir: Option<PathBuf>) {

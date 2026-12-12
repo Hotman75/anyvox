@@ -83,6 +83,8 @@ pub struct Rig {
     pub shell: Shell,
     pub sink: Arc<RecordingSink>,
     pub devices: FakeDevicesHandle,
+    /// The credential store the engine writes to (clones share it).
+    pub secrets: MemorySecretStore,
     worker: Option<EngineWorker>,
     bridge: Option<JoinHandle<()>>,
     fake: Option<FakeGemini>,
@@ -112,6 +114,7 @@ impl Rig {
             Key::Stored => MemorySecretStore::with_key(KEY).expect("valid key"),
             Key::Missing => MemorySecretStore::new(),
         });
+        let stored = MemorySecretStore::clone(&secrets);
         let connector =
             GeminiConnector::new(runtime.handle().clone(), secrets.clone()).with_endpoint(endpoint);
 
@@ -151,6 +154,7 @@ impl Rig {
             shell,
             sink,
             devices,
+            secrets: stored,
             worker: Some(worker),
             bridge: Some(bridge),
             fake: Some(fake),

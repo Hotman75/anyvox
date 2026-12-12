@@ -4,26 +4,195 @@
     "open": "Open Anyvox",
     "quit": "Quit"
   },
-  "bridge": {
-    "title": "Bridge check",
-    "loading": "Loading…",
-    "translation": "Translation",
-    "on": "On",
+  "common": {
+    "soon": "Soon",
+    "soonHint": "Coming in a later version",
+    "dismiss": "Dismiss",
+    "done": "Done",
+    "cancel": "Cancel"
+  },
+  "titleBar": {
+    "settings": "Settings",
+    "minimize": "Minimise",
+    "close": "Close"
+  },
+  "modes": {
+    "label": "Mode",
+    "call": "Call",
+    "listen": "Listen",
+    "record": "Record"
+  },
+  "languages": {
+    "mine": "My language",
+    "theirs": "Their language",
+    "swap": "Swap languages",
+    "choose": "Choose",
+    "search": "Search for a language",
+    "noMatch": "No language matches",
+    "recent": "Recent",
+    "all": "All languages"
+  },
+  "call": {
+    "live": "Live",
+    "weak": "Weak connection",
+    "reconnecting": "Reconnecting",
+    "elapsed": "Duration: {{hours}} h {{minutes}} min {{seconds}} s",
+    "startLabel": "Start translating",
+    "stopLabel": "Stop translating",
+    "start": "Start",
+    "stop": "Stop",
+    "pressToStop": "Press to stop",
+    "retry": {
+      "internet": "No Internet connection: trying again",
+      "google": "Google's service is not answering: trying again"
+    },
+    "mayLag": "The translation may fall behind",
+    "connecting": "Connecting…",
+    "delay": "Delay: {{seconds}} s",
+    "unavailable": "Unavailable",
+    "chooseLanguages": "Choose both languages to start",
+    "readySame": "Same language on both sides",
+    "readyHint": "Translates your voice for the other person",
+    "ready": "Ready",
+    "notReady": "Languages missing",
+    "outboundOff": "Your voice is not translated",
+    "outboundOffHint": "“Translate my voice” is off in the audio settings",
+    "outboundOffAction": "Open the audio settings",
+    "impossible": "Translation impossible",
+    "sameLanguage": "Same language on both sides: whether your voice is transformed is still to be confirmed",
+    "activity": "Translation activity",
+    "iSpeak": "I speak",
+    "direction": "Translation: {{from}} to {{to}}"
+  },
+  "causes": {
+    "noKey": {
+      "cause": "No key saved",
+      "hint": "Add your Gemini key in the settings: Google gives it for free.",
+      "action": "Add my key"
+    },
+    "key": {
+      "cause": "Your key was refused",
+      "hint": "Paste a new key in the settings.",
+      "action": "Change the key"
+    },
+    "quota": {
+      "cause": "Your usage limit is reached",
+      "hint": "Wait for your limit to renew, or switch to a paid key.",
+      "action": "See my usage"
+    },
+    "budget": {
+      "cause": "Your monthly spending cap is reached",
+      "hint": "Translation resumes next month, or when you raise your cap.",
+      "action": "See my usage"
+    },
+    "settings": {
+      "cause": "Google refused the session settings",
+      "hint": "Check both languages, then start again.",
+      "action": "Change languages"
+    }
+  },
+  "states": {
     "off": "Off",
-    "toggle": "Switch translation",
-    "outboundState": "Outbound state",
-    "output": "Output",
-    "apiKey": "API key",
-    "present": "Stored",
-    "absent": "None",
-    "keyPlaceholder": "Paste a key",
-    "saveKey": "Save key",
-    "clearKey": "Delete key",
-    "levels": "Microphone level",
-    "events": "Events received",
-    "droppedEvents": "Events missed",
-    "lastError": "Last error",
-    "none": "None"
+    "dormant": "Waiting for you to speak",
+    "connecting": "Connecting",
+    "streaming": "Translating",
+    "idle": "Listening",
+    "renewing": "Renewing the session",
+    "warm": "Ready to resume",
+    "backoff": "Trying again",
+    "blocked": "Stopped"
+  },
+  "outputs": {
+    "translation": "The other person hears your translated voice",
+    "silence": "The other person hears nothing for now",
+    "original": "The other person hears your own voice"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": "Settings sections",
+    "nav": {
+      "general": "General",
+      "audio": "Audio",
+      "voice": "Voice",
+      "key": "Gemini key",
+      "usage": "Usage"
+    },
+    "general": {
+      "mode": "Start-up mode",
+      "modeHint": "The one Anyvox shows when it opens",
+      "uiLanguage": "Interface language",
+      "uiSystem": "Like Windows ({{language}})",
+      "theme": "Theme",
+      "themeSystem": "Like Windows",
+      "themeLight": "Light",
+      "themeDark": "Dark"
+    }
+  },
+  "audio": {
+    "devices": "Devices",
+    "microphone": "Microphone",
+    "systemDefault": "Windows default",
+    "microphoneMissing": "Saved microphone not connected",
+    "cable": "Virtual cable",
+    "cableHint": "In your call app, choose it as the microphone.",
+    "howTo": "How?",
+    "cableReady": "Found, ready",
+    "cableMissing": "Not installed",
+    "cableIsDefault": "The virtual cable is your Windows default microphone: choose your real microphone as the default, and pick the cable only in your call app.",
+    "guide": {
+      "install": "Install VB-Cable from vb-audio.com (Windows asks for permission).",
+      "restart": "Restart your computer, then come back here.",
+      "select": "In your call app's audio settings, choose \"CABLE Output\" as the microphone.",
+      "check": "Start Anyvox and speak: the other person hears you translated."
+    },
+    "callMode": "Call mode",
+    "translateMine": "Translate my voice",
+    "translateMineHint": "The other person hears you in their language",
+    "translateTheirs": "Translate their voice",
+    "translateTheirsHint": "You hear them in your language"
+  },
+  "apiKey": {
+    "stored": "Key saved",
+    "storedHint": "Kept in the Windows credential vault",
+    "replace": "Replace the key",
+    "replaceHint": "Paste a new key; it is checked before replacing this one",
+    "replaceAction": "Replace",
+    "delete": "Delete the key",
+    "deleteHint": "Anyvox cannot translate until you add a new key",
+    "deleteAction": "Delete",
+    "deleteConfirm": "Click again to delete",
+    "privacy": "Your key is never shown or written to a file. It is only used to talk to Google.",
+    "accepted": "Key accepted.",
+    "acceptedHint": "It is kept in the Windows credential vault.",
+    "storeFailed": "Your key was accepted but could not be saved.",
+    "storeFailedKept": "Your previous key is kept.",
+    "intro": "Anyvox translates with Gemini, from Google. You need a key: Google gives it for free.",
+    "steps": {
+      "open": "Open aistudio.google.com/apikey and sign in.",
+      "create": "Create a key, then copy it.",
+      "paste": "Paste it here, then check it."
+    },
+    "field": "Gemini key",
+    "placeholder": "Paste your key",
+    "checking": "Checking with Google…",
+    "rejected": "Google refused this key.",
+    "rejectedHint": "It may be incomplete. Copy it again in full, then paste it here.",
+    "verify": "Check and save",
+    "freeTierNote": "With a free key, Google may use the exchanges to improve its products, depending on your country."
+  },
+  "usage": {
+    "translatedTime": "Translated time",
+    "session": "This session",
+    "today": "Today",
+    "month": "This month",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hoursMinutes": "{{hours}} h {{minutes}}",
+    "note": "Time of your voice sent for translation, counted by Anyvox."
+  },
+  "startup": {
+    "title": "Anyvox",
+    "failed": "Anyvox could not start. The logs are in {{folder}}."
   },
   "errors": {
     "api_key_missing": "No API key is stored.",

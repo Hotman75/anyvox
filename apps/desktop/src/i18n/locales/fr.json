@@ -4,26 +4,195 @@
     "open": "Ouvrir Anyvox",
     "quit": "Quitter"
   },
-  "bridge": {
-    "title": "Vérification du pont",
-    "loading": "Chargement…",
-    "translation": "Traduction",
-    "on": "Activée",
-    "off": "Coupée",
-    "toggle": "Activer ou couper",
-    "outboundState": "État du sens sortant",
-    "output": "Sortie",
-    "apiKey": "Clé API",
-    "present": "Enregistrée",
-    "absent": "Aucune",
-    "keyPlaceholder": "Colle une clé",
-    "saveKey": "Enregistrer la clé",
-    "clearKey": "Supprimer la clé",
-    "levels": "Niveau du micro",
-    "events": "Événements reçus",
-    "droppedEvents": "Événements manqués",
-    "lastError": "Dernière erreur",
-    "none": "Aucune"
+  "common": {
+    "soon": "Bientôt",
+    "soonHint": "Arrive dans une prochaine version",
+    "dismiss": "Masquer",
+    "done": "Terminé",
+    "cancel": "Annuler"
+  },
+  "titleBar": {
+    "settings": "Réglages",
+    "minimize": "Réduire",
+    "close": "Fermer"
+  },
+  "modes": {
+    "label": "Mode",
+    "call": "Appel",
+    "listen": "Écouter",
+    "record": "Enregistrer"
+  },
+  "languages": {
+    "mine": "Ma langue",
+    "theirs": "Langue de l'autre",
+    "swap": "Inverser les langues",
+    "choose": "Choisir",
+    "search": "Rechercher une langue",
+    "noMatch": "Aucune langue ne correspond",
+    "recent": "Récentes",
+    "all": "Toutes les langues"
+  },
+  "call": {
+    "live": "En direct",
+    "weak": "Connexion faible",
+    "reconnecting": "Reconnexion",
+    "elapsed": "Durée : {{hours}} h {{minutes}} min {{seconds}} s",
+    "startLabel": "Démarrer la traduction",
+    "stopLabel": "Arrêter la traduction",
+    "start": "Démarrer",
+    "stop": "Arrêter",
+    "pressToStop": "Appuie pour arrêter",
+    "retry": {
+      "internet": "Pas de connexion à Internet : nouvel essai en cours",
+      "google": "Le service de Google ne répond pas : nouvel essai en cours"
+    },
+    "mayLag": "La traduction peut prendre du retard",
+    "connecting": "Connexion…",
+    "delay": "Délai : {{seconds}} s",
+    "unavailable": "Indisponible",
+    "chooseLanguages": "Choisis les deux langues pour démarrer",
+    "readySame": "Même langue des deux côtés",
+    "readyHint": "Traduit ta voix pour l'autre",
+    "ready": "Prêt",
+    "notReady": "Langues à choisir",
+    "outboundOff": "Ta voix n'est pas traduite",
+    "outboundOffHint": "« Traduire ma voix » est coupé dans les réglages audio",
+    "outboundOffAction": "Ouvrir les réglages audio",
+    "impossible": "Traduction impossible",
+    "sameLanguage": "Même langue des deux côtés : transformation de la voix à confirmer",
+    "activity": "Activité de la traduction",
+    "iSpeak": "Je parle",
+    "direction": "Traduction : {{from}} vers {{to}}"
+  },
+  "causes": {
+    "noKey": {
+      "cause": "Aucune clé enregistrée",
+      "hint": "Ajoute ta clé Gemini dans les réglages : Google la donne gratuitement.",
+      "action": "Ajouter ma clé"
+    },
+    "key": {
+      "cause": "Ta clé a été refusée",
+      "hint": "Colle une nouvelle clé dans les réglages.",
+      "action": "Changer la clé"
+    },
+    "quota": {
+      "cause": "Ta limite d'utilisation est atteinte",
+      "hint": "Attends le renouvellement de ta limite, ou passe à une clé payante.",
+      "action": "Voir mon usage"
+    },
+    "budget": {
+      "cause": "Ton plafond de dépense du mois est atteint",
+      "hint": "La traduction reprend le mois prochain, ou quand tu relèves ton plafond.",
+      "action": "Voir mon usage"
+    },
+    "settings": {
+      "cause": "Google a refusé les réglages de la session",
+      "hint": "Vérifie les deux langues, puis relance.",
+      "action": "Changer de langues"
+    }
+  },
+  "states": {
+    "off": "Éteint",
+    "dormant": "En attente de ta voix",
+    "connecting": "Connexion",
+    "streaming": "Traduction en cours",
+    "idle": "À l'écoute",
+    "renewing": "Renouvellement de la session",
+    "warm": "Prêt à reprendre",
+    "backoff": "Nouvel essai",
+    "blocked": "Arrêté"
+  },
+  "outputs": {
+    "translation": "L'autre entend ta voix traduite",
+    "silence": "L'autre n'entend rien pour l'instant",
+    "original": "L'autre entend ta propre voix"
+  },
+  "settings": {
+    "title": "Réglages",
+    "sections": "Sections des réglages",
+    "nav": {
+      "general": "Général",
+      "audio": "Audio",
+      "voice": "Voix",
+      "key": "Clé Gemini",
+      "usage": "Usage"
+    },
+    "general": {
+      "mode": "Mode au lancement",
+      "modeHint": "Celui qu'Anyvox affiche à l'ouverture",
+      "uiLanguage": "Langue de l'interface",
+      "uiSystem": "Comme Windows ({{language}})",
+      "theme": "Thème",
+      "themeSystem": "Comme Windows",
+      "themeLight": "Clair",
+      "themeDark": "Sombre"
+    }
+  },
+  "audio": {
+    "devices": "Appareils",
+    "microphone": "Micro",
+    "systemDefault": "Celui de Windows",
+    "microphoneMissing": "Micro enregistré non branché",
+    "cable": "Câble virtuel",
+    "cableHint": "Dans ton application d'appel, choisis-le comme micro.",
+    "howTo": "Comment faire ?",
+    "cableReady": "Détecté, prêt",
+    "cableMissing": "Non installé",
+    "cableIsDefault": "Le câble virtuel est le micro par défaut de Windows : remets ton vrai micro par défaut, et choisis le câble seulement dans ton application d'appel.",
+    "guide": {
+      "install": "Installe VB-Cable depuis vb-audio.com (Windows te demande l'autorisation).",
+      "restart": "Redémarre ton ordinateur, puis reviens ici.",
+      "select": "Dans les réglages audio de ton application d'appel, choisis « CABLE Output » comme micro.",
+      "check": "Démarre Anyvox et parle : l'autre t'entend traduit."
+    },
+    "callMode": "Mode Appel",
+    "translateMine": "Traduire ma voix",
+    "translateMineHint": "L'autre t'entend dans sa langue",
+    "translateTheirs": "Traduire la voix de l'autre",
+    "translateTheirsHint": "Tu l'entends dans ta langue"
+  },
+  "apiKey": {
+    "stored": "Clé enregistrée",
+    "storedHint": "Rangée dans le coffre de Windows",
+    "replace": "Remplacer la clé",
+    "replaceHint": "Colle une nouvelle clé : elle est vérifiée avant de remplacer celle-ci",
+    "replaceAction": "Remplacer",
+    "delete": "Supprimer la clé",
+    "deleteHint": "Anyvox ne pourra plus traduire avant l'ajout d'une nouvelle clé",
+    "deleteAction": "Supprimer",
+    "deleteConfirm": "Clique encore pour supprimer",
+    "privacy": "Ta clé n'est jamais affichée, ni écrite dans un fichier. Elle ne sert qu'à parler à Google.",
+    "accepted": "Clé acceptée.",
+    "acceptedHint": "Elle est rangée dans le coffre de Windows.",
+    "storeFailed": "Ta clé est acceptée, mais elle n'a pas pu être enregistrée.",
+    "storeFailedKept": "Ta clé précédente est conservée.",
+    "intro": "Anyvox traduit avec Gemini, de Google. Il te faut une clé : Google la donne gratuitement.",
+    "steps": {
+      "open": "Ouvre aistudio.google.com/apikey et connecte-toi.",
+      "create": "Crée une clé, puis copie-la.",
+      "paste": "Colle-la ici, puis vérifie-la."
+    },
+    "field": "Clé Gemini",
+    "placeholder": "Colle ta clé",
+    "checking": "Vérification auprès de Google…",
+    "rejected": "Google a refusé cette clé.",
+    "rejectedHint": "Elle est peut-être incomplète. Copie-la de nouveau en entier, puis colle-la ici.",
+    "verify": "Vérifier et enregistrer",
+    "freeTierNote": "Avec une clé gratuite, Google peut se servir des échanges pour améliorer ses produits, selon ton pays."
+  },
+  "usage": {
+    "translatedTime": "Temps traduit",
+    "session": "Cette session",
+    "today": "Aujourd'hui",
+    "month": "Ce mois-ci",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hoursMinutes": "{{hours}} h {{minutes}}",
+    "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox."
+  },
+  "startup": {
+    "title": "Anyvox",
+    "failed": "Anyvox n'a pas pu démarrer. Les journaux sont dans {{folder}}."
   },
   "errors": {
     "api_key_missing": "Aucune clé API n'est enregistrée.",

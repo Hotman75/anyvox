@@ -6,7 +6,7 @@ import fr from "./locales/fr.json";
 export const resources = { en: { translation: en }, fr: { translation: fr } } as const;
 
 /** Primary subtag of the WebView's language (follows Windows), if translated. */
-function systemLanguage(): string {
+export function systemLanguage(): string {
   const primary = navigator.language.split("-")[0]?.toLowerCase() ?? "en";
   return primary in resources ? primary : "en";
 }

@@ -1,0 +1,67 @@
+.tb {
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.tb-ic {
+  width: 18px;
+  height: 18px;
+  display: block;
+  border-radius: 4px;
+}
+/* Crops the empty margin of the wordmark's drawing. */
+.tb-nom {
+  height: 23px;
+  width: auto;
+  display: block;
+  margin: -4px -15px -6px -16px;
+}
+.only-light {
+  display: none !important;
+}
+.light .only-light {
+  display: block !important;
+}
+.light .only-dark {
+  display: none !important;
+}
+.tb-titre {
+  font-size: 12px;
+  color: var(--text2);
+}
+.tb-sp {
+  flex: 1;
+  align-self: stretch;
+}
+.tb button {
+  width: 44px;
+  height: 40px;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  border-radius: 0;
+}
+.tb button:hover {
+  background: var(--layer-h);
+}
+.tb button.fermer:hover {
+  background: var(--close-hover);
+  color: #fff;
+}
+.tb button.gear {
+  width: 36px;
+  height: 32px;
+  border-radius: 4px;
+  margin-right: 4px;
+  color: var(--text2);
+}
+.tb button.gear:hover {
+  color: var(--text);
+}

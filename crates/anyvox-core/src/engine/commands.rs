@@ -70,7 +70,20 @@ impl Engine {
             EngineCommand::SetHearOwnTranslation(on) => {
                 self.edit_settings(|s| s.hear_own_translation = on);
             }
-            EngineCommand::SetApiKey(key) => self.store_key(&key),
+            EngineCommand::SetTheme(theme) => {
+                self.edit_settings(|s| s.theme = theme);
+            }
+            EngineCommand::SetApiKey(key) => {
+                if let Err(code) = self.store_key(&key) {
+                    self.events.push_back(EngineEvent::Error {
+                        direction: None,
+                        code,
+                    });
+                }
+            }
+            EngineCommand::SetApiKeyConfirmed { key, reply } => {
+                reply.send(self.store_key(&key));
+            }
             EngineCommand::ClearApiKey => self.clear_key(),
             EngineCommand::SetLevelsSubscribed(on) => self.levels_subscribed = on,
             EngineCommand::Shutdown => self.shutdown(),
@@ -90,14 +103,9 @@ impl Engine {
         self.apply_activity();
     }
 
-    fn store_key(&mut self, key: &ApiKey) {
-        if let Err(code) = self.deps.secrets.save_api_key(key) {
-            self.events.push_back(EngineEvent::Error {
-                direction: None,
-                code,
-            });
-            return;
-        }
+    /// Saves `key`; on failure nothing changes and the code is returned.
+    fn store_key(&mut self, key: &ApiKey) -> Result<(), ErrorCode> {
+        self.deps.secrets.save_api_key(key)?;
         self.set_key_present(true);
         // The block is lifted even while translation is off: the machine
         // keeps its cause then, and would fall back into it when switched on.
@@ -113,6 +121,7 @@ impl Engine {
         self.outbound.state_mut().clear_error_if(|code| {
             matches!(code, ErrorCode::ApiKeyMissing | ErrorCode::ApiKeyRejected)
         });
+        Ok(())
     }
 
     fn clear_key(&mut self) {

@@ -30,6 +30,22 @@ fn lists_every_page_of_prebuilt_voices() {
 }
 
 #[test]
+fn the_key_check_reads_one_page_only() {
+    let mut config = FakeConfig::new(KEY);
+    config.voices = (0..2_500).map(|i| format!("Voice{i}")).collect();
+    let harness = Harness::with_config(config);
+    assert_eq!(
+        catalog(&harness, MemorySecrets::with_key(KEY)).check_key(),
+        Ok(())
+    );
+    assert_eq!(harness.fake.recorder().voice_requests().len(), 1);
+    assert_eq!(
+        catalog(&harness, MemorySecrets::with_key("wrong")).check_key(),
+        Err(ErrorCode::ApiKeyRejected)
+    );
+}
+
+#[test]
 fn key_errors() {
     let harness = Harness::start(Scenario::normal(), TimeScale::REAL_TIME);
     assert_eq!(

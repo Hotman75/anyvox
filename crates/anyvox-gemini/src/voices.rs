@@ -94,8 +94,9 @@ impl GeminiVoiceCatalog {
     }
 }
 
-impl VoiceCatalog for GeminiVoiceCatalog {
-    fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode> {
+impl GeminiVoiceCatalog {
+    /// Reads at most `pages` pages; the flag tells whether the list ended.
+    fn read(&self, pages: usize) -> Result<(Vec<VoiceName>, bool), ErrorCode> {
         let key = self
             .secrets
             .load_api_key()?
@@ -104,7 +105,7 @@ impl VoiceCatalog for GeminiVoiceCatalog {
         let key = key_header(&key).map_err(error_code)?;
         let mut voices = Vec::new();
         let mut token: Option<String> = None;
-        for _ in 0..MAX_PAGES {
+        for _ in 0..pages {
             let (status, body) = self.page(&key, token.as_deref())?;
             if (300..400).contains(&status) {
                 log::warn!("gemini: voice list redirected with status {status}, not followed");
@@ -119,11 +120,27 @@ impl VoiceCatalog for GeminiVoiceCatalog {
             voices.extend(page.ids.into_iter().filter_map(VoiceName::new));
             match page.next_page_token {
                 Some(next) => token = Some(next),
-                None => return Ok(voices),
+                None => return Ok((voices, true)),
             }
         }
-        log::warn!("gemini: voice list has too many pages");
-        Err(ErrorCode::Protocol)
+        Ok((voices, false))
+    }
+}
+
+impl VoiceCatalog for GeminiVoiceCatalog {
+    fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode> {
+        match self.read(MAX_PAGES)? {
+            (voices, true) => Ok(voices),
+            (_, false) => {
+                log::warn!("gemini: voice list has too many pages");
+                Err(ErrorCode::Protocol)
+            }
+        }
+    }
+
+    /// One page is enough to know whether the service takes the key.
+    fn check_key(&self) -> Result<(), ErrorCode> {
+        self.read(1).map(|_| ())
     }
 }
 
