@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { setLanguages } from "../../ipc/settings";
 import type { LanguagePair } from "../../ipc/types";
+import { flagUrl } from "../../lib/flags";
 import { languageOptions, optionFor, supportedCode } from "../../lib/languages";
 import { useEngine } from "../../state/engine";
 import { useLanguageCatalog } from "../../state/languageCatalog";
@@ -111,10 +112,17 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
           {option ? (
             <>
               <LanguageFlag code={option.code} region={option.region} />
-              <b className="code" aria-hidden="true">
-                {option.badge}
-              </b>
-              <span id={valueId}>{option.name}</span>
+              {/* The flag already tells the language; the short code only
+                  stands in for it when there is none, to leave room for the
+                  whole name. */}
+              {!(option.region && flagUrl(option.region)) && (
+                <b className="code" aria-hidden="true">
+                  {option.badge}
+                </b>
+              )}
+              <span className="nom" id={valueId} title={option.name}>
+                {option.name}
+              </span>
             </>
           ) : (
             <span className="placeholder" id={valueId}>

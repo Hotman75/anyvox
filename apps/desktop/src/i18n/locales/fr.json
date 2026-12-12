@@ -9,7 +9,8 @@
     "soonHint": "Arrive dans une prochaine version",
     "dismiss": "Masquer",
     "done": "Terminé",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "close": "Fermer"
   },
   "titleBar": {
     "settings": "Réglages",
@@ -197,7 +198,41 @@
     "rejected": "Google a refusé cette clé.",
     "rejectedHint": "Elle est peut-être incomplète. Copie-la de nouveau en entier, puis colle-la ici.",
     "verify": "Vérifier et enregistrer",
-    "freeTierNote": "Avec une clé gratuite, Google peut se servir des échanges pour améliorer ses produits, selon ton pays."
+    "freeTierNote": "Avec une clé gratuite, Google peut se servir des échanges pour améliorer ses produits, selon ton pays.",
+    "howTo": {
+      "link": "Comment faire ?",
+      "title": "Obtenir ta clé Gemini gratuite",
+      "close": "J'ai compris",
+      "steps": {
+        "open": {
+          "title": "Ouvre Google AI Studio",
+          "text": "Ouvre <site>aistudio.google.com/apikey</site>. La page s'ouvre dans ton navigateur."
+        },
+        "signIn": {
+          "title": "Connecte-toi avec Google",
+          "text": "Utilise ton compte Google (une adresse Gmail suffit). Aucune carte bancaire n'est demandée."
+        },
+        "terms": {
+          "title": "Accepte les conditions de Google, la première fois",
+          "text": "À ta première visite, Google AI Studio te demande d'accepter ses conditions d'utilisation. Il crée ensuite tout seul un projet et une première clé pour toi."
+        },
+        "create": {
+          "title": "Trouve ou crée ta clé",
+          "text": "Sur la page des clés API, si une clé est déjà listée, prends-la. Sinon, clique sur <ui>Create API key</ui> (« Créer une clé API » si la page est en français) ; si on te demande un projet, garde celui proposé."
+        },
+        "copy": {
+          "title": "Copie la clé en entier",
+          "text": "Copie-la en entier : avec le bouton de copie à côté de la clé, ou en la sélectionnant toute puis en appuyant sur <kbd>Ctrl+C</kbd>."
+        },
+        "paste": {
+          "title": "Colle-la dans Anyvox",
+          "text": "Reviens ici, clique dans le champ <ui>{{field}}</ui>, appuie sur <kbd>Ctrl+V</kbd>, puis sur <ui>{{verify}}</ui>. Anyvox la vérifie auprès de Google avant de l'enregistrer."
+        }
+      },
+      "free": "La clé est gratuite : pas besoin d'activer la facturation. Le palier gratuit de Google a des limites d'usage ; Anyvox t'affiche ton usage dans les Réglages.",
+      "secret": "Ta clé est comme un mot de passe : ne la partage jamais. Anyvox la range dans le coffre d'identifiants de Windows.",
+      "existingCloud": "Tu utilises déjà Google Cloud ? AI Studio peut ne pas te créer de projet : crées-en un ou importe-le depuis sa page Projets, puis crée la clé dedans."
+    }
   },
   "usage": {
     "translatedTime": "Temps traduit",

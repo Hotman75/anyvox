@@ -4,6 +4,7 @@ import { Note } from "../../components/ui/Note";
 import { openApiKeyPage, verifyAndStoreApiKey } from "../../ipc/apiKey";
 import { errorCode } from "../../ipc/errors";
 import type { ErrorCode } from "../../ipc/types";
+import { KeyHowTo } from "./KeyHowTo";
 
 type Step = { kind: "idle" } | { kind: "checking" } | { kind: "failed"; code: ErrorCode } | { kind: "ok" };
 
@@ -91,7 +92,10 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
   const checking = step.kind === "checking";
   return (
     <form className="assistant" onSubmit={submit}>
-      <p className="intro">{t("apiKey.intro")}</p>
+      <p className="intro">
+        {t("apiKey.intro")}
+        <KeyHowTo onOpenKeyPage={openKeyPage} />
+      </p>
       <ol className="etapes">
         {STEPS.map((s, i) => (
           <li key={s}>

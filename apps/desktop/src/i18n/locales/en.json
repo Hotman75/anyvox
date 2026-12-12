@@ -9,7 +9,8 @@
     "soonHint": "Coming in a later version",
     "dismiss": "Dismiss",
     "done": "Done",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "titleBar": {
     "settings": "Settings",
@@ -197,7 +198,41 @@
     "rejected": "Google refused this key.",
     "rejectedHint": "It may be incomplete. Copy it again in full, then paste it here.",
     "verify": "Check and save",
-    "freeTierNote": "With a free key, Google may use the exchanges to improve its products, depending on your country."
+    "freeTierNote": "With a free key, Google may use the exchanges to improve its products, depending on your country.",
+    "howTo": {
+      "link": "How do I get one?",
+      "title": "Get your free Gemini key",
+      "close": "Got it",
+      "steps": {
+        "open": {
+          "title": "Open Google AI Studio",
+          "text": "Open <site>aistudio.google.com/apikey</site>. The page opens in your browser."
+        },
+        "signIn": {
+          "title": "Sign in with Google",
+          "text": "Use your Google account (a Gmail address is enough). No credit card is asked."
+        },
+        "terms": {
+          "title": "Accept Google's terms, the first time",
+          "text": "On your first visit, Google AI Studio asks you to accept its terms of service. It then creates a project and a first key for you, on its own."
+        },
+        "create": {
+          "title": "Find or create your key",
+          "text": "On the API keys page, if a key is already listed, use it. Otherwise click <ui>Create API key</ui>; if you are asked for a project, keep the one offered."
+        },
+        "copy": {
+          "title": "Copy the whole key",
+          "text": "Copy it in full: use the copy button next to the key, or select the whole key and press <kbd>Ctrl+C</kbd>."
+        },
+        "paste": {
+          "title": "Paste it in Anyvox",
+          "text": "Come back here, click the <ui>{{field}}</ui> field, press <kbd>Ctrl+V</kbd>, then <ui>{{verify}}</ui>. Anyvox checks it with Google before saving it."
+        }
+      },
+      "free": "The key is free: you don't need to turn on billing. Google's free tier has usage limits; Anyvox shows your usage in Settings.",
+      "secret": "Your key is like a password: never share it. Anyvox keeps it in the Windows credential vault.",
+      "existingCloud": "Already use Google Cloud? AI Studio may not create a project for you: create or import one from its Projects page, then create the key in it."
+    }
   },
   "usage": {
     "translatedTime": "Translated time",
