@@ -32,7 +32,7 @@ export function TryVoiceStep({
   const { t } = useTranslation();
   const requested = useRef(false);
   const [tried, setTried] = useState(false);
-  const playing = snapshot.mode === "tryVoice" && snapshot.tryVoice.phase === "playing";
+  const playing = snapshot.mode === "tryVoice" && snapshot.sentence.phase === "playing";
 
   useEffect(() => {
     if (playing) setTried(true);

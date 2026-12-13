@@ -20,8 +20,8 @@ pub enum EventDto {
     TranslationEnabledChanged(bool),
     /// Milliseconds since translation was switched on.
     TranslationElapsed(u64),
-    /// Settings changed.
-    SettingsChanged(SettingsDto),
+    /// Settings changed (boxed: by far the largest event).
+    SettingsChanged(Box<SettingsDto>),
     /// A direction's session state changed.
     StateChanged {
         /// Direction concerned.
@@ -81,7 +81,9 @@ impl EventDto {
         Some(match event {
             EngineEvent::TranslationEnabledChanged(on) => Self::TranslationEnabledChanged(*on),
             EngineEvent::TranslationElapsed(elapsed) => Self::TranslationElapsed(millis(*elapsed)),
-            EngineEvent::SettingsChanged(settings) => Self::SettingsChanged(settings.into()),
+            EngineEvent::SettingsChanged(settings) => {
+                Self::SettingsChanged(Box::new(settings.into()))
+            }
             EngineEvent::StateChanged { direction, state } => Self::StateChanged {
                 direction: (*direction).into(),
                 state: (*state).into(),

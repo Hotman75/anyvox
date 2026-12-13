@@ -18,6 +18,7 @@ tauri-build = { version = "=2.8.0", features = [] }
 anyvox-audio-win = { path = "../../../crates/anyvox-audio-win" }
 anyvox-core = { path = "../../../crates/anyvox-core" }
 anyvox-gemini = { path = "../../../crates/anyvox-gemini" }
+anyvox-recording = { path = "../../../crates/anyvox-recording" }
 anyvox-store = { path = "../../../crates/anyvox-store" }
 # `max_level_debug` compiles out every `trace!` in the binary (tungstenite
 # logs the key header and audio frames at trace); set here too so the shell
@@ -28,6 +29,9 @@ serde_json = "=1.0.157"
 # Windows display language, for the tray menu labels.
 sys-locale = "=0.3.2"
 tauri = { version = "=2.13.0", features = ["tray-icon"] }
+# Native "Save as" dialog for the "speak" recording, opened from a Rust
+# command only (no webview is granted the plugin's permissions).
+tauri-plugin-dialog = "=2.9.0"
 # Opens Google's API key page in the default browser, from a Rust command
 # with a constant address (no webview is granted the plugin).
 tauri-plugin-opener = "=2.7.3"
@@ -38,7 +42,11 @@ tauri-plugin-single-instance = "=2.5.5"
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 # Native dialog when start-up fails. Same version as the audio crate's: no
 # second copy in the build.
-windows = { version = "=0.62.2", features = ["Win32_UI_WindowsAndMessaging"] }
+# Also the local time that names a recording.
+windows = { version = "=0.62.2", features = [
+    "Win32_System_SystemInformation",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 anyvox-fake-gemini = { path = "../../../crates/anyvox-fake-gemini" }

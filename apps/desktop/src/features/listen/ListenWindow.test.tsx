@@ -96,7 +96,7 @@ describe("ListenWindow", () => {
 
   it("shows the volume of the original, 5 % at least", () => {
     render(<ListenWindow />);
-    show(listening((s) => (s.settings.listenVolume = 40)));
+    show(listening((s) => (s.settings.originalVolume = 40)));
     const slider = screen.getByRole("slider", { name: "Original volume during the translation" });
     expect(slider.getAttribute("min")).toBe("5");
     expect((slider as HTMLInputElement).value).toBe("40");

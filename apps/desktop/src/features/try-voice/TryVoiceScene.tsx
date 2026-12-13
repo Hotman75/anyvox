@@ -17,7 +17,7 @@ export function tryVoiceView(snapshot: Snapshot): TryVoiceView {
   if (snapshot.mode !== "tryVoice") return { kind: "ready" };
   const state = snapshot.outbound.state;
   if (state.name === "blocked") return { kind: "blocked", cause: blockedCause(state.blockCause) };
-  switch (snapshot.tryVoice.phase) {
+  switch (snapshot.sentence.phase) {
     case "playing":
       return { kind: "playing" };
     case "translating":

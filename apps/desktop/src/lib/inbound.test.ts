@@ -24,7 +24,7 @@ describe("inbound", () => {
   });
 
   it("says nothing when the other person's voice is not to be translated", () => {
-    const s = snapshot((s) => (s.settings.inboundEnabled = false));
+    const s = snapshot((s) => (s.settings.callScope = "mine"));
     expect(inboundIssue(s)).toBeNull();
     expect(inboundReady(s)).toBe(false);
   });

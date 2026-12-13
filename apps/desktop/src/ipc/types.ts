@@ -23,8 +23,11 @@ export interface SessionState {
 export type OutputRoute = "translation" | "silence" | "original";
 
 /**
- * Error code (core codes plus `invalid_argument`, `engine_stopped`,
- * `browser_unavailable` and `api_key_changed`).
+ * Error code (core codes plus the shell's: `invalid_argument`,
+ * `engine_stopped`, `browser_unavailable`, `api_key_changed`,
+ * `recording_busy`, `folder_unavailable`, and the recording file's
+ * `recording_exists`, `recording_access_denied`, `recording_folder_missing`,
+ * `recording_disk_full`, `recording_too_long`, `recording_write_failed`).
  */
 export type ErrorCode = string;
 
@@ -66,18 +69,30 @@ export interface ApiKeys {
   active: KeySlot;
 }
 
+/** Voices a call translates: both, the user's only, or the other side's only. */
+export type CallScope = "both" | "mine" | "other";
+
+/** Where the "speak" mode's translation goes; `deviceId: null` follows the Windows default. */
+export type SpeakOutput = { kind: "device"; deviceId: string | null } | { kind: "file" };
+
+/** How the "speak" mode plays on a device. */
+export type SpeakPlayback = "continuous" | "bySentence";
+
 export interface Settings {
   languages: LanguagePair | null;
   voice: Voice;
-  outboundEnabled: boolean;
-  inboundEnabled: boolean;
+  /** Voices a call translates. */
+  callScope: CallScope;
   microphone: string | null;
   headphones: string | null;
   callApp: string | null;
   /** Application translated in "listen" mode. */
   listenApp: string | null;
-  /** Volume of the listened application while its translation plays, in percent of its own (5 at least). */
-  listenVolume: number;
+  /**
+   * Volume of the original (listened application, other side of a call)
+   * while its translation plays, in percent of its own (5 at least).
+   */
+  originalVolume: number;
   monthlyCapUsdMicros: number | null;
   currency: string | null;
   uiLanguage: string | null;
@@ -93,6 +108,15 @@ export interface Settings {
   consentAccepted: boolean;
   /** The key used at the next connection. */
   activeKey: KeySlot;
+  speakOutput: SpeakOutput;
+  speakPlayback: SpeakPlayback;
+  /** The microphone closes while the "speak" translation plays continuously on a device. */
+  speakEchoGuard: boolean;
+  /**
+   * Name of the folder last used to save a recording (never its full path);
+   * `null` until one is saved.
+   */
+  recordingFolder: string | null;
 }
 
 export interface Device {
@@ -114,12 +138,28 @@ export type VirtualMic =
   | { status: "missing" }
   | { status: "ready"; renderDevice: string; isDefaultMicrophone: boolean };
 
+/** A device a chain actually uses, with its name (shows which one the Windows default is). */
+export interface UsedDevice {
+  id: string;
+  name: string;
+}
+
+/** Devices the chains of the current mode use; `null` when the chain is absent or its device missing. */
+export interface DevicesInUse {
+  microphone: UsedDevice | null;
+  /** The cable, or a playback device. */
+  voiceOutput: UsedDevice | null;
+  /** The headphones. */
+  listenOutput: UsedDevice | null;
+}
+
 export interface Devices {
   capture: Device[];
   render: Device[];
   apps: App[];
   appCaptureSupported: boolean;
   virtualMic: VirtualMic;
+  inUse: DevicesInUse;
 }
 
 export interface UsageTotals {
@@ -136,11 +176,59 @@ export interface Usage {
 }
 
 /** Use of the engine; one at a time. */
-export type Mode = "call" | "tryVoice" | "listen";
+export type Mode = "call" | "tryVoice" | "listen" | "speak";
+
+/** Where the voice chain plays the translation. */
+export type VoiceOutput =
+  | { kind: "cable" }
+  | { kind: "device"; deviceId: string | null }
+  | { kind: "memory" };
+
+export type VoicePlayback = "continuous" | "bySentence";
+
+/** When the microphone is closed to the session. */
+export type MicClosing = "never" | "whileListenPlays" | "whileOwnOutputPlays";
+
+/** The voice chain: the microphone to an output. */
+export interface VoiceSetup {
+  output: VoiceOutput;
+  playback: VoicePlayback;
+  /** `pass`: the original voice plays until the translation takes over; `mute`: never. */
+  original: "pass" | "mute";
+  micClosing: MicClosing;
+  /** Translates as long as the mode lasts, without the global switch. */
+  alwaysOn: boolean;
+}
+
+/** The listening chain: one application to the headphones. */
+export interface ListenSetup {
+  /** Chosen application; `null` listens to none. */
+  app: string | null;
+  voiceOver: boolean;
+}
+
+/** The chains the current mode runs; `null` where it runs none. */
+export interface Assembly {
+  voice: VoiceSetup | null;
+  listen: ListenSetup | null;
+}
+
+/** The "speak" recording kept in memory until saved or discarded. */
+export interface Recording {
+  state: "empty" | "recording" | "ready";
+  /** Whole seconds while recording. */
+  durationMs: number;
+}
+
+/** Outcome of `save_recording`; a failure rejects with an error code instead. */
+export type SaveRecordingResult = { outcome: "saved"; fileName: string } | { outcome: "cancelled" };
 
 export type TryVoicePhase = "idle" | "listening" | "translating" | "playing";
 
-/** "Try my voice" state; `tooLong` stays set until the next sentence. */
+/**
+ * Sentence-by-sentence playback ("try my voice", or "speak" played sentence
+ * by sentence); `tooLong` stays set until the next sentence.
+ */
 export interface TryVoice {
   phase: TryVoicePhase;
   tooLong: boolean;
@@ -148,10 +236,16 @@ export interface TryVoice {
   maxSentenceSecs: number;
 }
 
+/** Sentence-by-sentence playback state (the snapshot's `sentence`). */
+export type Sentence = TryVoice;
+
 /** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
   mode: Mode;
-  tryVoice: TryVoice;
+  /** Chains of the current mode. */
+  assembly: Assembly;
+  sentence: Sentence;
+  recording: Recording;
   translationEnabled: boolean;
   translationElapsedMs: number;
   outbound: DirectionSnapshot;

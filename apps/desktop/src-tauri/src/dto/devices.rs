@@ -1,6 +1,6 @@
 //! Devices, applications and virtual microphone status.
 
-use anyvox_core::api::snapshot::DevicesSnapshot;
+use anyvox_core::api::snapshot::{DevicesInUse, DevicesSnapshot, UsedDevice};
 use anyvox_core::ports::app_audio::AppAudioInfo;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceInfo, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
@@ -94,6 +94,49 @@ impl From<VirtualMicStatus> for VirtualMicDto {
     }
 }
 
+/// A device a chain actually uses, with its name (shows which device the
+/// Windows default is).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsedDeviceDto {
+    /// Stable identifier.
+    pub id: String,
+    /// Name shown to the user (given by Windows).
+    pub name: String,
+}
+
+impl From<UsedDevice> for UsedDeviceDto {
+    fn from(device: UsedDevice) -> Self {
+        Self {
+            id: device.id.as_str().to_owned(),
+            name: device.name,
+        }
+    }
+}
+
+/// Devices the chains of the current mode use; `null` where the chain is
+/// not part of the mode or its device is missing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DevicesInUseDto {
+    /// Microphone of the voice chain.
+    pub microphone: Option<UsedDeviceDto>,
+    /// Output of the voice chain (the cable, or a playback device).
+    pub voice_output: Option<UsedDeviceDto>,
+    /// Output of the listening chain (the headphones).
+    pub listen_output: Option<UsedDeviceDto>,
+}
+
+impl From<DevicesInUse> for DevicesInUseDto {
+    fn from(in_use: DevicesInUse) -> Self {
+        Self {
+            microphone: in_use.microphone.map(Into::into),
+            voice_output: in_use.voice_output.map(Into::into),
+            listen_output: in_use.listen_output.map(Into::into),
+        }
+    }
+}
+
 /// Available devices and applications.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -108,6 +151,8 @@ pub struct DevicesDto {
     pub app_capture_supported: bool,
     /// Virtual microphone status.
     pub virtual_mic: VirtualMicDto,
+    /// Devices the chains of the current mode actually use.
+    pub in_use: DevicesInUseDto,
 }
 
 impl From<DevicesSnapshot> for DevicesDto {
@@ -118,6 +163,7 @@ impl From<DevicesSnapshot> for DevicesDto {
             apps: devices.apps.into_iter().map(Into::into).collect(),
             app_capture_supported: devices.app_capture_supported,
             virtual_mic: devices.virtual_mic.into(),
+            in_use: devices.in_use.into(),
         }
     }
 }
@@ -137,6 +183,26 @@ mod tests {
         assert_eq!(
             serde_json::to_value(dto).unwrap(),
             json!({ "status": "ready", "renderDevice": "cable", "isDefaultMicrophone": false })
+        );
+    }
+
+    #[test]
+    fn devices_in_use_carry_their_names() {
+        let in_use = DevicesInUse {
+            microphone: Some(UsedDevice {
+                id: DeviceId::new("mic"),
+                name: "Headset".to_owned(),
+            }),
+            voice_output: None,
+            listen_output: None,
+        };
+        assert_eq!(
+            serde_json::to_value(DevicesInUseDto::from(in_use)).unwrap(),
+            json!({
+                "microphone": { "id": "mic", "name": "Headset" },
+                "voiceOutput": null,
+                "listenOutput": null
+            })
         );
     }
 }

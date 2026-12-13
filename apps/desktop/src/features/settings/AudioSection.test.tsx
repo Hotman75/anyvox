@@ -103,7 +103,7 @@ describe("AudioSection", () => {
     const theirs = screen.getByRole("switch", { name: "Translate their voice" });
     expect(theirs.getAttribute("aria-checked")).toBe("true");
     await userEvent.click(theirs);
-    expect(calls("set_direction_enabled")).toEqual([{ direction: "inbound", enabled: false }]);
+    expect(calls("set_call_scope")).toEqual([{ scope: "mine" }]);
   });
 
   it("sets the translation volume once the move ends", () => {

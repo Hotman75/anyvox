@@ -6,6 +6,7 @@
 //! milliseconds; costs are micro-dollars.
 
 pub mod api_keys;
+pub mod assembly;
 pub mod call_scope;
 pub mod connection;
 pub mod devices;
@@ -14,8 +15,10 @@ pub mod input;
 pub mod language_catalog;
 pub mod levels;
 pub mod mode;
+pub mod recording;
 pub mod settings;
 pub mod snapshot;
+pub mod speak;
 pub mod state;
 pub mod usage;
 

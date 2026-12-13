@@ -1,4 +1,5 @@
 import type { BlockCause, ErrorCode, Snapshot } from "../ipc/types";
+import { translates } from "./callScope";
 import { type ImpossibleCause, unavailableCause, worstConnection } from "./connection";
 
 export type { ImpossibleCause } from "./connection";
@@ -74,7 +75,7 @@ export function callView(snapshot: Snapshot): CallView {
   if (state.name === "off") {
     // Off while translation is on: the direction is excluded, or about to
     // start; never "live".
-    if (!snapshot.settings.outboundEnabled) return { kind: "outboundOff" };
+    if (!translates(snapshot.settings.callScope, "mine")) return { kind: "outboundOff" };
     return { kind: "live", connection: "connecting", retry: null };
   }
   if (state.name === "blocked") {

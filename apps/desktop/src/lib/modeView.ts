@@ -1,4 +1,4 @@
-import type { Assembly } from "../ipc/assemblyTypes";
+import type { Assembly } from "../ipc/types";
 import type { RetryCause } from "./callView";
 import type { ImpossibleCause } from "./connection";
 import { type LaneInput, type LaneView, laneView } from "./laneView";

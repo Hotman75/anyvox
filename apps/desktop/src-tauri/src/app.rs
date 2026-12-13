@@ -11,7 +11,8 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use crate::bridge;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
-    api_key, devices, engine, external, languages, listen, mode, settings, window as window_cmd,
+    api_key, devices, engine, external, languages, listen, mode, recording, settings, speak,
+    window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -48,6 +49,9 @@ pub fn run() {
         // Opens one constant page in the browser, from Rust only (see
         // `commands::external`): no webview is granted the plugin itself.
         .plugin(tauri_plugin_opener::init())
+        // "Save as" for the "speak" recording, opened from Rust only (see
+        // `commands::recording`): no webview is granted the plugin itself.
+        .plugin(tauri_plugin_dialog::init())
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
         .invoke_handler(tauri::generate_handler![
@@ -73,6 +77,12 @@ pub fn run() {
             devices::ipc::select_call_app,
             listen::ipc::select_listen_app,
             listen::ipc::set_original_volume,
+            speak::ipc::set_speak_output,
+            speak::ipc::set_speak_playback,
+            speak::ipc::set_speak_echo_guard,
+            recording::ipc::save_recording,
+            recording::ipc::discard_recording,
+            recording::ipc::open_recording_folder,
             api_key::ipc::verify_and_store_api_key,
             api_key::ipc::clear_api_key,
             api_key::ipc::select_api_key,

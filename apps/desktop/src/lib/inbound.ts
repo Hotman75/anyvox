@@ -1,4 +1,5 @@
 import type { Snapshot } from "../ipc/types";
+import { translates } from "./callScope";
 
 /** Why the other person's voice cannot be translated, when it should be. */
 export type InboundIssue =
@@ -8,11 +9,11 @@ export type InboundIssue =
   | "noApp";
 
 /**
- * What stops the inbound direction, or `null` when it is switched off in
- * the settings or ready to translate (an application is chosen).
+ * What stops the inbound direction, or `null` when the call scope leaves
+ * it out or it is ready to translate (an application is chosen).
  */
 export function inboundIssue(snapshot: Snapshot): InboundIssue | null {
-  if (!snapshot.settings.inboundEnabled) return null;
+  if (!translates(snapshot.settings.callScope, "theirs")) return null;
   if (!snapshot.devices.appCaptureSupported) return "unsupported";
   if (snapshot.settings.callApp === null) return "noApp";
   return null;
@@ -20,5 +21,5 @@ export function inboundIssue(snapshot: Snapshot): InboundIssue | null {
 
 /** Whether the inbound direction can play the other person, translated. */
 export function inboundReady(snapshot: Snapshot): boolean {
-  return snapshot.settings.inboundEnabled && inboundIssue(snapshot) === null;
+  return translates(snapshot.settings.callScope, "theirs") && inboundIssue(snapshot) === null;
 }

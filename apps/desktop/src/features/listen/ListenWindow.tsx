@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
-import { selectListenApp, setListenVolume } from "../../ipc/listen";
+import { selectListenApp, setOriginalVolume } from "../../ipc/listen";
 import { openSettingsWindow } from "../../ipc/window";
 import { causeShowsError } from "../../lib/callView";
 import { listenView } from "../../lib/listenView";
@@ -84,8 +84,8 @@ export function ListenWindow() {
         )}
         <LanguagePicker pair={pair} recent={settings.recentLanguages} openTheirs={openTheirs} />
         <OriginalVolume
-          percent={settings.listenVolume}
-          onChange={(percent) => setListenVolume(percent).catch(report)}
+          percent={settings.originalVolume}
+          onChange={(percent) => setOriginalVolume(percent).catch(report)}
         />
         {!on && chosen?.isBrowser && <BrowserWarning />}
         {view.kind === "impossible" && <CallErrorCard cause={view.cause} onAction={act} />}

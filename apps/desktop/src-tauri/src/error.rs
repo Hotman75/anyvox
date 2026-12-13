@@ -1,6 +1,7 @@
 //! Errors returned by the shell's commands: codes only, never text.
 
 use anyvox_core::error::ErrorCode;
+use anyvox_recording::{RecordingError, RecordingErrorCode};
 use serde::{Serialize, Serializer};
 
 /// Why a command failed. Serialized as its code (a snake_case string), which
@@ -18,6 +19,12 @@ pub enum ShellError {
     /// The slot's key was deleted or replaced while a new one was being
     /// checked: the checked key is not stored.
     KeyChanged,
+    /// The recording file could not be written (the recording is kept).
+    RecordingWrite(RecordingErrorCode),
+    /// A recording is already being saved.
+    RecordingBusy,
+    /// The folder of the last recording could not be opened.
+    FolderUnavailable,
 }
 
 impl ShellError {
@@ -29,6 +36,18 @@ impl ShellError {
             Self::EngineStopped => "engine_stopped",
             Self::BrowserUnavailable => "browser_unavailable",
             Self::KeyChanged => "api_key_changed",
+            Self::RecordingWrite(code) => match code {
+                RecordingErrorCode::Exists => "recording_exists",
+                RecordingErrorCode::IoDenied => "recording_access_denied",
+                RecordingErrorCode::NotFound => "recording_folder_missing",
+                RecordingErrorCode::DiskFull => "recording_disk_full",
+                RecordingErrorCode::TooLong => "recording_too_long",
+                RecordingErrorCode::InvalidSampleRate | RecordingErrorCode::Other => {
+                    "recording_write_failed"
+                }
+            },
+            Self::RecordingBusy => "recording_busy",
+            Self::FolderUnavailable => "folder_unavailable",
         }
     }
 }
@@ -36,6 +55,12 @@ impl ShellError {
 impl From<ErrorCode> for ShellError {
     fn from(code: ErrorCode) -> Self {
         Self::Engine(code)
+    }
+}
+
+impl From<RecordingError> for ShellError {
+    fn from(error: RecordingError) -> Self {
+        Self::RecordingWrite(error.code())
     }
 }
 
@@ -56,6 +81,14 @@ mod tests {
             ShellError::EngineStopped,
             ShellError::BrowserUnavailable,
             ShellError::KeyChanged,
+            ShellError::RecordingBusy,
+            ShellError::FolderUnavailable,
+            ShellError::RecordingWrite(RecordingErrorCode::Exists),
+            ShellError::RecordingWrite(RecordingErrorCode::IoDenied),
+            ShellError::RecordingWrite(RecordingErrorCode::NotFound),
+            ShellError::RecordingWrite(RecordingErrorCode::DiskFull),
+            ShellError::RecordingWrite(RecordingErrorCode::TooLong),
+            ShellError::RecordingWrite(RecordingErrorCode::Other),
         ] {
             assert!(
                 ErrorCode::ALL

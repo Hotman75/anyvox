@@ -13,5 +13,7 @@ pub mod external;
 pub mod languages;
 pub mod listen;
 pub mod mode;
+pub mod recording;
 pub mod settings;
+pub mod speak;
 pub mod window;

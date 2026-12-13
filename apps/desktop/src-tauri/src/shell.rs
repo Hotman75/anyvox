@@ -1,6 +1,7 @@
 //! State shared by the commands, the tray and the window: the engine handle,
-//! the level subscriptions and the window running "try my voice". Knows no Tauri type, so tests build it
-//! around an engine running on fakes.
+//! the level subscriptions, the window running "try my voice" and the
+//! recording files. Knows no Tauri type, so tests build it around an engine
+//! running on fakes.
 
 use std::sync::Arc;
 
@@ -10,6 +11,7 @@ use anyvox_core::engine::handle::EngineHandle;
 use crate::bridge::levels::LevelSubscriptions;
 use crate::error::ShellError;
 use crate::key_generations::KeyGenerations;
+use crate::recording::files::RecordingFiles;
 use crate::try_voice_owner::TryVoiceOwner;
 
 /// What every entry point (window, tray) needs to drive the engine.
@@ -19,6 +21,7 @@ pub struct Shell {
     levels: Arc<LevelSubscriptions>,
     try_voice: Arc<TryVoiceOwner>,
     key_generations: Arc<KeyGenerations>,
+    recordings: Arc<RecordingFiles>,
 }
 
 impl Shell {
@@ -30,6 +33,7 @@ impl Shell {
             levels,
             try_voice: Arc::new(TryVoiceOwner::new()),
             key_generations: Arc::new(KeyGenerations::default()),
+            recordings: Arc::new(RecordingFiles::new()),
         }
     }
 
@@ -52,6 +56,11 @@ impl Shell {
     /// overwrites a later change.
     pub fn key_generations(&self) -> &KeyGenerations {
         &self.key_generations
+    }
+
+    /// Whether a recording is being saved, and the file saved last.
+    pub fn recordings(&self) -> &RecordingFiles {
+        &self.recordings
     }
 
     /// Queues `command`; fails once the engine has stopped.

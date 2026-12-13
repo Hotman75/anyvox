@@ -88,9 +88,9 @@ export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
         </Note>
       )}
       <div role="status">
-        {active && snapshot.tryVoice.tooLong && (
+        {active && snapshot.sentence.tooLong && (
           <Note tone="warn">
-            {t("tryVoice.tooLong", { seconds: snapshot.tryVoice.maxSentenceSecs })}
+            {t("tryVoice.tooLong", { seconds: snapshot.sentence.maxSentenceSecs })}
           </Note>
         )}
       </div>

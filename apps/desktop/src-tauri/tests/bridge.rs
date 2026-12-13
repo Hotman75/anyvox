@@ -10,14 +10,19 @@ use std::time::Duration;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
-use anyvox_desktop::commands::{api_key, devices, engine, listen, mode, settings, window};
+use anyvox_desktop::commands::recording::{self as recording_cmd, FolderTarget};
+use anyvox_desktop::commands::{api_key, devices, engine, listen, mode, settings, speak, window};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::call_scope::CallScopeDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::mode::ModeDto;
+use anyvox_desktop::dto::recording::SaveRecordingDto;
 use anyvox_desktop::dto::settings::LanguagePairDto;
+use anyvox_desktop::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
 use anyvox_desktop::dto::state::DirectionDto;
 use anyvox_desktop::error::ShellError;
+use anyvox_desktop::recording::save;
+use anyvox_recording::RecordingStamp;
 use support::{KEY, Key, Rig, wait_for};
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -309,4 +314,142 @@ fn the_bridge_stops_with_the_engine() {
         window::set_levels_subscribed(&rig.shell, "main", true),
         Err(ShellError::EngineStopped)
     );
+}
+
+const STAMP: RecordingStamp = RecordingStamp {
+    day: 13,
+    month: 12,
+    hour: 14,
+    minute: 5,
+};
+
+/// Lot 3: the "speak" settings reach the engine and come back in the
+/// snapshot; an empty device identifier is refused.
+#[test]
+fn speak_commands_reach_the_engine() {
+    let rig = Rig::start(Key::Stored);
+    speak::set_speak_output(&rig.shell, SpeakOutputDto::File).expect("sent");
+    speak::set_speak_playback(&rig.shell, SpeakPlaybackDto::BySentence).expect("sent");
+    speak::set_speak_echo_guard(&rig.shell, false).expect("sent");
+    assert!(wait_for(WAIT, || {
+        let s = engine::get_snapshot(&rig.shell).settings;
+        s.speak_output == SpeakOutputDto::File
+            && s.speak_playback == SpeakPlaybackDto::BySentence
+            && !s.speak_echo_guard
+    }));
+    let device = SpeakOutputDto::Device {
+        device_id: Some("headphones".to_owned()),
+    };
+    speak::set_speak_output(&rig.shell, device.clone()).expect("sent");
+    assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
+        .settings
+        .speak_output
+        == device));
+    assert_eq!(
+        speak::set_speak_output(
+            &rig.shell,
+            SpeakOutputDto::Device {
+                device_id: Some(" ".to_owned())
+            }
+        ),
+        Err(ShellError::InvalidArgument)
+    );
+}
+
+/// Lot 3: with nothing recorded, saving fails with a code before any
+/// dialog, and there is no folder to open.
+#[test]
+fn saving_without_a_recording_opens_no_dialog() {
+    let rig = Rig::start(Key::Stored);
+    let mut asked = false;
+    let saved = save::save_recording(&rig.shell, None, STAMP, |_| {
+        asked = true;
+        None
+    });
+    assert_eq!(
+        saved.map_err(ShellError::code),
+        Err("recording_unavailable")
+    );
+    assert!(!asked);
+    assert_eq!(
+        recording_cmd::folder_target(&rig.shell),
+        Err(ShellError::FolderUnavailable)
+    );
+    // A second save while one runs is refused.
+    let _busy = rig.shell.recordings().begin().expect("free");
+    assert_eq!(
+        save::save_recording(&rig.shell, None, STAMP, |_| None),
+        Err(ShellError::RecordingBusy)
+    );
+}
+
+/// Lot 3: a "speak" recording to a file, stopped, then saved: cancelling
+/// keeps it, saving writes the WAV, remembers the folder (only its name
+/// reaches the window), releases the recording and points "open the
+/// folder" at the file. No path ever reaches the window.
+#[test]
+fn a_speak_recording_is_saved_then_released() {
+    let rig = Rig::start(Key::Stored);
+    let folder = std::env::temp_dir().join(format!("anyvox-bridge-rec-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).expect("temporary folder");
+
+    speak::set_speak_output(&rig.shell, SpeakOutputDto::File).expect("sent");
+    mode::set_mode(&rig.shell, ModeDto::Speak).expect("sent");
+    let _speech = rig.speak();
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(
+        wait_for(Duration::from_secs(15), || {
+            let s = engine::get_snapshot(&rig.shell);
+            s.recording.state == "recording" && s.recording.duration_ms >= 1_000
+        }),
+        "recording: {:?}",
+        engine::get_snapshot(&rig.shell).recording
+    );
+    engine::set_translation_enabled(&rig.shell, false).expect("sent");
+    assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
+        .recording
+        .state
+        == "ready"));
+
+    let cancelled = save::save_recording(&rig.shell, Some(folder.clone()), STAMP, |proposal| {
+        assert_eq!(proposal.folder.as_deref(), Some(folder.as_path()));
+        assert_eq!(proposal.file_name, "Anyvox 13-12 14h05.wav");
+        None
+    });
+    assert_eq!(cancelled, Ok(SaveRecordingDto::Cancelled));
+    assert_eq!(engine::get_snapshot(&rig.shell).recording.state, "ready");
+
+    let target = folder.join("talk");
+    let saved = save::save_recording(&rig.shell, None, STAMP, |_| Some(target.clone()));
+    assert_eq!(
+        saved,
+        Ok(SaveRecordingDto::Saved {
+            file_name: "talk.wav".to_owned()
+        })
+    );
+    let file = folder.join("talk.wav");
+    let bytes = std::fs::read(&file).expect("written");
+    assert!(bytes.starts_with(b"RIFF") && bytes.len() > 44);
+
+    let folder_name = folder.file_name().unwrap().to_string_lossy().into_owned();
+    assert!(wait_for(WAIT, || {
+        let s = engine::get_snapshot(&rig.shell);
+        s.recording.state == "empty"
+            && s.settings.recording_folder.as_deref() == Some(folder_name.as_str())
+    }));
+    assert_eq!(
+        recording_cmd::folder_target(&rig.shell),
+        Ok(FolderTarget::File(file.clone()))
+    );
+    let parent = folder.parent().unwrap().to_string_lossy().into_owned();
+    let seen = format!(
+        "{:?} {:?}",
+        rig.sink.events(),
+        serde_json::to_string(&engine::get_snapshot(&rig.shell)).unwrap()
+    );
+    assert!(!seen.contains(&parent), "a path reached the window");
+
+    recording_cmd::discard_recording(&rig.shell).expect("sent");
+    std::fs::remove_dir_all(&folder).expect("cleaned");
 }

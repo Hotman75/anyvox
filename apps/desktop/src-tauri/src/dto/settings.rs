@@ -1,5 +1,7 @@
 //! User settings (never the API key).
 
+use std::path::Path;
+
 use anyvox_core::config::languages::LanguagePair;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::theme::Theme;
@@ -8,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dto::api_keys::KeySlotDto;
 use crate::dto::call_scope::CallScopeDto;
+use crate::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
 
 /// "My language ⇄ the other person's language", as BCP-47 codes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -130,6 +133,26 @@ pub struct SettingsDto {
     pub consent_accepted: bool,
     /// API key the next connection uses.
     pub active_key: KeySlotDto,
+    /// Where the "speak" mode's translation goes.
+    pub speak_output: SpeakOutputDto,
+    /// How the "speak" mode plays on a device.
+    pub speak_playback: SpeakPlaybackDto,
+    /// Whether the microphone closes while the "speak" mode's translation
+    /// plays continuously on a device.
+    pub speak_echo_guard: bool,
+    /// Name of the folder last used to save a recording (its last part
+    /// only, never the full path, which holds the Windows user name);
+    /// `null` until a recording is saved.
+    pub recording_folder: Option<String>,
+}
+
+/// What the interface shows of a folder: its own name, or the whole path
+/// for a drive root (which has none, and names no user).
+fn folder_display_name(folder: &Path) -> String {
+    folder.file_name().map_or_else(
+        || folder.to_string_lossy().into_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
 }
 
 impl From<&Settings> for SettingsDto {
@@ -168,6 +191,13 @@ impl From<&Settings> for SettingsDto {
             onboarding_done: settings.onboarding_done,
             consent_accepted: settings.consent_accepted,
             active_key: settings.active_key.into(),
+            speak_output: (&settings.speak_output).into(),
+            speak_playback: settings.speak_playback.into(),
+            speak_echo_guard: settings.speak_echo_guard,
+            recording_folder: settings
+                .recording_folder
+                .as_deref()
+                .map(folder_display_name),
         }
     }
 }
@@ -213,6 +243,32 @@ mod tests {
         let json = serde_json::to_value(SettingsDto::from(&settings)).unwrap();
         assert_eq!(json["onboardingDone"], json!(true));
         assert_eq!(json["consentAccepted"], json!(false));
+    }
+
+    #[test]
+    fn speak_settings_are_sent_without_the_folder_path() {
+        let settings = Settings {
+            recording_folder: Some(["C:\\", "Users", "someone", "Recordings"].iter().collect()),
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsDto::from(&settings)).unwrap();
+        assert_eq!(json["recordingFolder"], json!("Recordings"));
+        assert!(!json.to_string().contains("someone"));
+        assert_eq!(
+            json["speakOutput"],
+            json!({ "kind": "device", "deviceId": null })
+        );
+        assert_eq!(json["speakPlayback"], json!("continuous"));
+        assert_eq!(json["speakEchoGuard"], json!(true));
+        assert_eq!(
+            SettingsDto::from(&Settings::default()).recording_folder,
+            None
+        );
+    }
+
+    #[test]
+    fn a_drive_root_is_shown_whole() {
+        assert_eq!(folder_display_name(Path::new("D:\\")), "D:\\");
     }
 
     #[test]

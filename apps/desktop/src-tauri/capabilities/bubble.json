@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "bubble",
-  "description": "Floating bubble: core events, moving and fitting itself, starting or stopping translation, level frames, the language catalog (flags) and going back to the main window. Nothing else.",
+  "description": "Floating bubble: core events, moving and fitting itself, starting or stopping translation, switching mode and call scope, level frames, the language catalog (flags) and going back to the main window. Nothing else.",
   "windows": ["bubble"],
   "permissions": [
     "core:event:allow-listen",
@@ -10,6 +10,8 @@
     "core:window:allow-set-size",
     "allow-get-snapshot",
     "allow-set-translation-enabled",
+    "allow-set-mode",
+    "allow-set-call-scope",
     "allow-set-levels-subscribed",
     "allow-show-main-window",
     "allow-language-catalog"

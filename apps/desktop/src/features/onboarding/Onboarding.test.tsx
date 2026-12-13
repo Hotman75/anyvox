@@ -295,7 +295,7 @@ describe("Onboarding", () => {
     show(
       ready((s) => {
         s.mode = "tryVoice";
-        s.tryVoice.phase = "playing";
+        s.sentence.phase = "playing";
       }),
     );
     await userEvent.click(button("Finish"));

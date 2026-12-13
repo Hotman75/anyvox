@@ -10,7 +10,7 @@ import { TryVoiceSection } from "./TryVoiceSection";
 const trying = (tryVoice: TryVoice) =>
   snapshot((s) => {
     s.mode = "tryVoice";
-    s.tryVoice = tryVoice;
+    s.sentence = tryVoice;
   });
 const phase = (p: TryVoice["phase"], tooLong = false): TryVoice => ({
   phase: p,
@@ -93,7 +93,7 @@ describe("Try my voice", () => {
       <TryVoiceSection
         snapshot={snapshot((s) => {
           s.mode = "tryVoice";
-          s.tryVoice = phase("listening");
+          s.sentence = phase("listening");
           s.outbound.state = { name: "blocked", blockCause: "quota" };
         })}
       />,

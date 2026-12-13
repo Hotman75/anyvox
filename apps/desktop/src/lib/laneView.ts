@@ -1,4 +1,4 @@
-import type { Assembly } from "../ipc/assemblyTypes";
+import type { Assembly } from "../ipc/types";
 import type { DirectionSnapshot } from "../ipc/types";
 import { blockedCause, type RetryCause } from "./callView";
 import { type ImpossibleCause, unavailableCause } from "./connection";

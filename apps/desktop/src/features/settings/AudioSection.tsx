@@ -4,10 +4,11 @@ import { Note } from "../../components/ui/Note";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
-import { setDirectionEnabled } from "../../ipc/engine";
-import { setListenVolume } from "../../ipc/listen";
+import { setCallScope } from "../../ipc/engine";
+import { setOriginalVolume } from "../../ipc/listen";
 import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
+import { type CallSide, scopeWith, translates } from "../../lib/callScope";
 import { CableGuide } from "./CableGuide";
 import { CallAppNotes } from "./CallAppNotes";
 import { CallAppRow } from "./CallAppRow";
@@ -32,6 +33,14 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
   const { devices, settings } = snapshot;
   const cable = devices.virtualMic;
   const appCapture = devices.appCaptureSupported;
+  const scope = settings.callScope;
+  const theirs = translates(scope, "theirs");
+  // A call translates at least one side: the last side on cannot be switched off.
+  const lastOn = (side: CallSide) => scopeWith(scope, side, false) === null;
+  const switchSide = (side: CallSide, on: boolean) => {
+    const next = scopeWith(scope, side, on);
+    if (next) run(setCallScope(next));
+  };
 
   // The cable is where Anyvox speaks: it is never offered as the microphone.
   const microphones = devices.capture.filter((d) => d.kind === "physical");
@@ -90,16 +99,17 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
         <Row id="a-out" title={t("audio.translateMine")} hint={t("audio.translateMineHint")}>
           <Switch
             labelledBy="a-out"
-            checked={settings.outboundEnabled}
-            onChange={(on) => run(setDirectionEnabled("outbound", on))}
+            checked={translates(scope, "mine")}
+            disabled={lastOn("mine")}
+            onChange={(on) => switchSide("mine", on)}
           />
         </Row>
         <Row id="a-in" title={t("audio.translateTheirs")} hint={t("audio.translateTheirsHint")}>
           <Switch
             labelledBy="a-in"
-            checked={appCapture && settings.inboundEnabled}
-            disabled={!appCapture}
-            onChange={(on) => run(setDirectionEnabled("inbound", on))}
+            checked={appCapture && theirs}
+            disabled={!appCapture || lastOn("theirs")}
+            onChange={(on) => switchSide("theirs", on)}
           />
         </Row>
         <CallAppRow
@@ -120,13 +130,13 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
           />
         </Row>
       </div>
-      <CallAppNotes supported={appCapture} inboundEnabled={settings.inboundEnabled} />
+      <CallAppNotes supported={appCapture} inboundEnabled={theirs} />
 
       <h2>{t("audio.listenMode")}</h2>
       <div className="group">
         <ListenVolumeRow
-          percent={settings.listenVolume}
-          onChange={(percent) => run(setListenVolume(percent))}
+          percent={settings.originalVolume}
+          onChange={(percent) => run(setOriginalVolume(percent))}
         />
       </div>
       <SectionError code={error} onDismiss={clear} />

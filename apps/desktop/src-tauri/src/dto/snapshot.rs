@@ -4,10 +4,12 @@ use anyvox_core::api::snapshot::{DirectionSnapshot, EngineSnapshot};
 use serde::Serialize;
 
 use crate::dto::api_keys::ApiKeysDto;
+use crate::dto::assembly::AssemblyDto;
 use crate::dto::connection::ConnectionDto;
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
+use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
 use crate::dto::usage::UsageDto;
@@ -62,9 +64,13 @@ impl From<&DirectionSnapshot> for DirectionSnapshotDto {
 pub struct SnapshotDto {
     /// Current mode.
     pub mode: ModeDto,
+    /// Chains of the current mode: where each listens and plays.
+    pub assembly: AssemblyDto,
     /// State of the sentence-by-sentence playback ("try my voice", or the
     /// "speak" mode played sentence by sentence).
     pub sentence: TryVoiceDto,
+    /// Recording kept in memory ("speak" mode with a file as output).
+    pub recording: RecordingDto,
     /// Global translation switch.
     pub translation_enabled: bool,
     /// Time since translation was switched on, in milliseconds.
@@ -91,7 +97,9 @@ impl From<EngineSnapshot> for SnapshotDto {
     fn from(snapshot: EngineSnapshot) -> Self {
         Self {
             mode: snapshot.mode.into(),
+            assembly: (&snapshot.assembly).into(),
             sentence: snapshot.sentence.into(),
+            recording: snapshot.recording.into(),
             translation_enabled: snapshot.translation_enabled,
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
@@ -123,5 +131,14 @@ mod tests {
         );
         assert_eq!(json["outbound"]["state"]["name"], "off");
         assert_eq!(json["devices"]["virtualMic"]["status"], "missing");
+        assert_eq!(
+            json["devices"]["inUse"]["microphone"],
+            serde_json::Value::Null
+        );
+        assert_eq!(
+            json["recording"],
+            serde_json::json!({ "state": "empty", "durationMs": 0 })
+        );
+        assert!(json["assembly"].is_object());
     }
 }

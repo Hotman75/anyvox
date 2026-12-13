@@ -50,7 +50,7 @@ describe("callView", () => {
     const view = callView(
       snapshot((s) => {
         s.translationEnabled = true;
-        s.settings.outboundEnabled = false;
+        s.settings.callScope = "other";
         s.outbound.state = { name: "off", blockCause: null };
       }),
     );

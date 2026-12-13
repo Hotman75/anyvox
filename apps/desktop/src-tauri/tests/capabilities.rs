@@ -63,3 +63,68 @@ fn declared_commands_are_unique() {
         );
     }
 }
+
+/// Every permission (plugins' included) of each capability file.
+fn all_permissions(file: &str) -> Vec<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("capabilities")
+        .join(file);
+    let text = fs::read_to_string(path).expect("readable capability");
+    let capability: Value = serde_json::from_str(&text).expect("valid JSON");
+    capability["permissions"]
+        .as_array()
+        .expect("a permissions list")
+        .iter()
+        .map(|p| {
+            p.as_str()
+                .or_else(|| p["identifier"].as_str())
+                .expect("a permission name")
+                .to_owned()
+        })
+        .collect()
+}
+
+const FILES: [&str; 3] = ["default.json", "settings.json", "bubble.json"];
+
+#[test]
+fn only_the_main_window_handles_the_speak_mode_and_its_recording() {
+    for command in [
+        "allow-set-speak-output",
+        "allow-set-speak-playback",
+        "allow-set-speak-echo-guard",
+        "allow-save-recording",
+        "allow-discard-recording",
+        "allow-open-recording-folder",
+    ] {
+        for file in FILES {
+            let granted = all_permissions(file).iter().any(|p| p == command);
+            assert_eq!(granted, file == "default.json", "{file}: {command}");
+        }
+    }
+}
+
+#[test]
+fn no_window_is_granted_the_dialog_or_file_plugins() {
+    for file in FILES {
+        for permission in all_permissions(file) {
+            assert!(
+                !permission.starts_with("dialog:") && !permission.starts_with("fs:"),
+                "{file}: {permission}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_bubble_switches_mode_and_call_scope() {
+    let bubble = all_permissions("bubble.json");
+    for command in ["allow-set-mode", "allow-set-call-scope"] {
+        assert!(bubble.iter().any(|p| p == command), "bubble: {command}");
+    }
+}
+
+#[test]
+fn the_direction_switch_is_gone() {
+    assert!(!COMMANDS.contains(&"set_direction_enabled"));
+    assert!(!COMMANDS.contains(&"set_listen_volume"));
+}

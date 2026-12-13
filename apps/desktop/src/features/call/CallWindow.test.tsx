@@ -187,7 +187,7 @@ describe("CallWindow", () => {
 
   it("says nothing about the other person when their voice is not to be translated", () => {
     render(<CallWindow />);
-    show(snapshot((s) => (s.settings.inboundEnabled = false)));
+    show(snapshot((s) => (s.settings.callScope = "mine")));
     expect(screen.queryByRole("button", { name: "Choose the call app" })).toBeNull();
   });
 
