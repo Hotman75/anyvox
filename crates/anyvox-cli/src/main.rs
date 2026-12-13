@@ -5,7 +5,9 @@
 //! write its measurements for `scripts/e2e-vm.ps1`; `anyvox-cli two-way`
 //! drives both directions from two WAV files (or a WAV file and a real
 //! application) into two files; `anyvox-cli listen` drives the "listen"
-//! mode on a real application and checks its volume is set back; see
+//! mode on a real application and checks its volume is set back;
+//! `anyvox-cli speak` drives the "speak" mode to the cable, a device or a
+//! WAV file; see
 //! [`args::USAGE`] for the commands. The real Gemini service is never
 //! contacted.
 
@@ -28,6 +30,8 @@ mod replay_gate;
 mod report;
 mod sentences;
 mod service;
+mod speak_save;
+mod speak_stop;
 mod timeline;
 mod two_way_catalog;
 mod two_way_measure;
@@ -57,6 +61,7 @@ fn main() -> ExitCode {
         Command::Run(run) => cmd::run::run(&run),
         Command::Speech(speech) => cmd::speech::run(&speech),
         Command::TwoWay(two_way) => cmd::two_way::run(&two_way),
+        Command::Speak(speak) => cmd::speak::run(&speak),
         Command::Listen(listen) => cmd::listen::run(&listen),
         Command::RestoreVolumes(dir) => cmd::restore_volumes::run(&dir),
     };

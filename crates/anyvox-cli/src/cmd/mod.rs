@@ -6,6 +6,7 @@ pub mod devices;
 pub mod listen;
 pub mod restore_volumes;
 pub mod run;
+pub mod speak;
 pub mod speech;
 pub mod two_way;
 

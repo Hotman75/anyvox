@@ -1,5 +1,6 @@
 //! Parsing of the values shared by several commands.
 
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 
 use super::ArgsError;
@@ -25,4 +26,16 @@ pub(super) fn parse_number(flag: &str, value: &str) -> Result<u64, ArgsError> {
     value
         .parse()
         .map_err(|_| error(format!("invalid number after {flag}: {value}")))
+}
+
+/// `both`, `mine` or `theirs` (the engine's "other" party).
+pub(super) fn parse_scope(value: &str) -> Result<CallScope, ArgsError> {
+    match value {
+        "both" => Ok(CallScope::Both),
+        "mine" => Ok(CallScope::Mine),
+        "theirs" => Ok(CallScope::Other),
+        _ => Err(error(format!(
+            "invalid --scope, expected both, mine or theirs: {value}"
+        ))),
+    }
 }

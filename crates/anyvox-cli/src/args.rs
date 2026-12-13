@@ -11,7 +11,7 @@ pub use usage::USAGE;
 #[path = "args_values.rs"]
 mod values;
 
-use values::{error, parse_languages, parse_number};
+use values::{error, parse_languages, parse_number, parse_scope};
 
 #[path = "args_run.rs"]
 mod run;
@@ -33,6 +33,11 @@ pub use capture_app::CaptureAppArgs;
 mod two_way;
 
 pub use two_way::{CallInput, TwoWayArgs};
+
+#[path = "args_speak.rs"]
+mod speak;
+
+pub use speak::{SpeakArgs, SpeakTarget};
 
 #[path = "args_listen.rs"]
 mod listen;
@@ -58,6 +63,8 @@ pub enum Command {
     TwoWay(TwoWayArgs),
     /// Translate a real application in the "listen" mode.
     Listen(ListenArgs),
+    /// Translate the voice in the "speak" mode.
+    Speak(SpeakArgs),
     /// Set back what a killed `listen` left lowered.
     RestoreVolumes(PathBuf),
 }
@@ -96,6 +103,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
         Some("run") => run::parse(args).map(Command::Run),
         Some("speech") => speech::parse(args).map(Command::Speech),
         Some("two-way") => two_way::parse(args).map(Command::TwoWay),
+        Some("speak") => speak::parse(args).map(Command::Speak),
         Some("listen") => listen::parse(args).map(Command::Listen),
         Some("restore-volumes") => parse_restore_volumes(args).map(Command::RestoreVolumes),
         Some(other) => Err(error(format!("unknown command: {other}"))),

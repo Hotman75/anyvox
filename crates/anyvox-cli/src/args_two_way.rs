@@ -5,9 +5,13 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::languages::LanguagePair;
 
-use super::{ArgsError, DEFAULT_TAIL, Target, error, parse_languages, parse_number, parse_target};
+use super::{
+    ArgsError, DEFAULT_TAIL, Target, error, parse_languages, parse_number, parse_scope,
+    parse_target,
+};
 
 /// Where the other party's voice comes from.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +44,8 @@ pub struct TwoWayArgs {
     pub target: Target,
     /// Where to write the measurements, if asked.
     pub metrics_json: Option<PathBuf>,
+    /// Which directions are translated (default both).
+    pub scope: CallScope,
 }
 
 pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<TwoWayArgs, ArgsError> {
@@ -53,6 +59,7 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<TwoWayArgs
     let mut languages = None;
     let mut tail = DEFAULT_TAIL;
     let mut latency = None;
+    let mut scope = CallScope::Both;
     while let Some(flag) = args.next() {
         let mut value = || {
             args.next()
@@ -62,6 +69,7 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<TwoWayArgs
             "--mic" => mic = Some(PathBuf::from(value()?)),
             "--call" => call = Some(PathBuf::from(value()?)),
             "--call-app" => call_app = Some(value()?),
+            "--scope" => scope = parse_scope(&value()?)?,
             "--to" => target = parse_target(&value()?)?,
             "--metrics-json" => metrics_json = Some(PathBuf::from(value()?)),
             "--sent" => sent = Some(PathBuf::from(value()?)),
@@ -90,6 +98,7 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<TwoWayArgs
         latency,
         target,
         metrics_json,
+        scope,
     })
 }
 
@@ -135,6 +144,21 @@ mod tests {
             parse_str("two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav --languages fr:en --to x")
                 .is_err()
         );
+    }
+
+    #[test]
+    fn parses_the_scope() {
+        let line = "two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav --languages fr:en";
+        let scope = |extra: &str| match parse_str(&format!("{line}{extra}")) {
+            Ok(Command::TwoWay(two_way)) => two_way.scope,
+            other => panic!("two-way expected: {other:?}"),
+        };
+        assert_eq!(scope(""), CallScope::Both);
+        assert_eq!(scope(" --scope both"), CallScope::Both);
+        assert_eq!(scope(" --scope mine"), CallScope::Mine);
+        assert_eq!(scope(" --scope theirs"), CallScope::Other);
+        assert!(parse_str(&format!("{line} --scope other")).is_err());
+        assert!(parse_str(&format!("{line} --scope")).is_err());
     }
 
     #[test]

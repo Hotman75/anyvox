@@ -14,6 +14,8 @@ anyvox-core = { path = "../anyvox-core" }
 # The CLI only ever talks to the local fake server.
 anyvox-fake-gemini = { path = "../anyvox-fake-gemini" }
 anyvox-gemini = { path = "../anyvox-gemini" }
+# Writes the "speak" recording as a WAV file.
+anyvox-recording = { path = "../anyvox-recording" }
 # The app's volume journal file only (`listen --journal`, `restore-volumes`).
 anyvox-store = { path = "../anyvox-store" }
 # WAV files and in-memory stores (the CLI never touches the system vault).
