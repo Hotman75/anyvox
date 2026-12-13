@@ -3,6 +3,8 @@
 pub mod apps;
 pub mod capture_app;
 pub mod devices;
+pub mod listen;
+pub mod restore_volumes;
 pub mod run;
 pub mod speech;
 pub mod two_way;

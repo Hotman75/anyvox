@@ -5,6 +5,8 @@
 .DESCRIPTION
   Renders the context, the checks of each target with their verdicts, and one line per
   passage. Counts, durations and error codes only: never audio, text or keys.
+  A section may bring its own passage table (a Table property with Header and Rows, used
+  by e2e-vm-call.ps1 and e2e-vm-listen.ps1); otherwise the run passages table is drawn.
 #>
 
 $script:Invariant = [System.Globalization.CultureInfo]::InvariantCulture
@@ -29,6 +31,7 @@ function Get-Decimals([string]$Unit) {
         'ratio' { 3 }
         's' { 2 }
         'MB' { 1 }
+        'dB' { 1 }
         '% of one core' { 1 }
         default { 0 }
     }
@@ -42,10 +45,11 @@ function New-E2eReport {
     param(
         [System.Collections.IDictionary]$Context,
         [object[]]$Sections,
-        [string[]]$Notes
+        [string[]]$Notes,
+        [string]$Title = 'Anyvox end-to-end report'
     )
     $lines = New-Object System.Collections.Generic.List[string]
-    $lines.Add("# Anyvox end-to-end report ($($Context.Date))")
+    $lines.Add("# $Title ($($Context.Date))")
     $lines.Add('')
     $all = @($Sections | ForEach-Object { $_.Checks })
     $ko = @($all | Where-Object { $_.Verdict -eq 'KO' })
@@ -69,6 +73,15 @@ function New-E2eReport {
             $lines.Add("| $(Format-Cell $c.Name) | $value | $(Format-Budget $c) | $($c.Verdict) | $(Format-Cell $source) |")
         }
         $lines.Add('')
+        if ($section.PSObject.Properties['Table'] -and $null -ne $section.Table) {
+            $lines.Add('| ' + ($section.Table.Header -join ' | ') + ' |')
+            $lines.Add('|' + ((@($section.Table.Header) | ForEach-Object { '---' }) -join '|') + '|')
+            foreach ($row in $section.Table.Rows) {
+                $lines.Add('| ' + ((@($row) | ForEach-Object { Format-Cell ([string]$_) }) -join ' | ') + ' |')
+            }
+            $lines.Add('')
+            continue
+        }
         $lines.Add('| Passage | Exit | Sessions | Sentences heard | Start to first (ms) | End to last (ms) | Completeness | CPU avg / peak (%) | Working set peak (MB) |')
         $lines.Add('|---|---|---|---|---|---|---|---|---|')
         foreach ($p in $section.Passages) {

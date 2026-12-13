@@ -1,8 +1,6 @@
 //! `speech`: writes a test file of synthetic speech-like sentences (never a
 //! real voice), for end-to-end runs.
 
-use std::time::Duration;
-
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_testkit::signals;
 use anyvox_testkit::wav::write_wav;
@@ -11,13 +9,10 @@ use crate::args::SpeechArgs;
 use crate::cmd::CommandError;
 use crate::console;
 
-/// Silence before the first sentence.
-const LEAD: Duration = Duration::from_secs(1);
-
-/// The samples of the test file: silence, then each sentence followed by
-/// the gap.
+/// The samples of the test file: the lead silence, then each sentence
+/// followed by the gap.
 pub fn samples(args: &SpeechArgs) -> Vec<f32> {
-    let mut out = signals::silence(INTERNAL_SAMPLE_RATE, LEAD);
+    let mut out = signals::silence(INTERNAL_SAMPLE_RATE, args.lead);
     for (index, &length) in args.sentences.iter().enumerate() {
         let seed = sentence_seed(args.seed, index);
         out.extend(signals::speech_like(INTERNAL_SAMPLE_RATE, length, seed));
@@ -57,6 +52,7 @@ pub fn run(args: &SpeechArgs) -> Result<(), CommandError> {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::time::Duration;
 
     use anyvox_testkit::segments::{SegmentRules, sound_segments};
 
@@ -82,6 +78,7 @@ mod tests {
             sentences: vec![Duration::from_millis(600), Duration::from_secs(2)],
             gap: Duration::from_secs(1),
             seed: 3,
+            lead: Duration::from_secs(1),
         };
         let samples = samples(&args);
         let rate = INTERNAL_SAMPLE_RATE as usize;

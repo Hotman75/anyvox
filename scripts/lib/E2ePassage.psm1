@@ -1,14 +1,16 @@
 <#
 .SYNOPSIS
-  One end-to-end passage: runs `anyvox-cli run` once and samples its footprint
-  (used by e2e-vm.ps1).
+  One end-to-end passage: runs one `anyvox-cli` command (`run`, `two-way`, `listen`)
+  once and samples its footprint (used by e2e-vm.ps1, e2e-vm-call.ps1 and
+  e2e-vm-listen.ps1).
 
 .DESCRIPTION
   Starts the console with the given arguments (its standard output and error go to
   files next to the metrics), samples the process every $IntervalMs while it runs (CPU
   time, working set, private bytes), then reads the metrics JSON the console wrote.
   Stops only the process it started (by its PID), if it outlives the timeout or if the
-  run is interrupted. A missing or unreadable metrics file makes the passage fail.
+  run is interrupted; a console stopped that way restores nothing itself (the caller
+  sets back what it may have left, see e2e-vm-listen.ps1). A missing or unreadable metrics file makes the passage fail.
 #>
 
 Import-Module (Join-Path $PSScriptRoot 'ProcessFootprint.psm1')

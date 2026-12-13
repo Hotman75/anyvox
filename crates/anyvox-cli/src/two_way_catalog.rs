@@ -1,10 +1,13 @@
-//! Devices and application seen by the engine during `two-way`: one file
-//! plays as the microphone, another as the call application; what goes to
-//! the call (the virtual cable) and what the user hears (the headphones) are
-//! recorded in memory. No device is involved.
+//! Devices and application seen by the engine during `two-way` (and
+//! `listen`): one file plays as the microphone, another as the call
+//! application; what the user hears (the headphones) is recorded in memory,
+//! and what goes to the call (the virtual cable) too, or else is played
+//! into the installed virtual cable. With the recordings only, no device is
+//! involved.
 
 use std::sync::Arc;
 
+use anyvox_audio_win::WasapiDeviceCatalog;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::{AppAudioCatalog, AppAudioInfo, AppId};
 use anyvox_core::ports::devices::{DeviceCatalog, DeviceFlow, DeviceId, DeviceInfo, DeviceKind};
@@ -21,14 +24,23 @@ pub const FILE_HEADPHONES: &str = "file-headphones";
 /// Identifier of the application that plays the call file.
 pub const FILE_CALL: &str = "file-call";
 
+/// Where what goes to the call is played.
+#[derive(Clone)]
+enum Sent {
+    /// Recorded in memory.
+    File(Recording),
+    /// Played on the system's playback endpoints (the virtual cable).
+    Devices(Arc<WasapiDeviceCatalog>),
+}
+
 /// The microphone file, the call file (both replayed once `gate` opens),
-/// and the two recordings.
+/// what goes to the call and the headphones' recording.
 #[derive(Clone)]
 pub struct TwoWayCatalog {
     mic: Arc<[f32]>,
     call: Arc<[f32]>,
     gate: ReplayGate,
-    sent: Recording,
+    sent: Sent,
     heard: Recording,
 }
 
@@ -58,7 +70,27 @@ impl TwoWayCatalog {
             mic,
             call,
             gate,
-            sent,
+            sent: Sent::File(sent),
+            heard,
+        }
+    }
+
+    /// As [`TwoWayCatalog::new`], but what goes to the call is played on the
+    /// system's playback endpoints (the engine picks the virtual cable),
+    /// listed next to the headphones' recording (the default physical
+    /// endpoint).
+    pub fn to_devices(
+        mic: Arc<[f32]>,
+        call: Arc<[f32]>,
+        gate: ReplayGate,
+        system: Arc<WasapiDeviceCatalog>,
+        heard: Recording,
+    ) -> Self {
+        Self {
+            mic,
+            call,
+            gate,
+            sent: Sent::Devices(system),
             heard,
         }
     }
@@ -76,12 +108,28 @@ impl TwoWayCatalog {
 
 impl DeviceCatalog for TwoWayCatalog {
     fn list(&self, flow: DeviceFlow) -> Result<Vec<DeviceInfo>, ErrorCode> {
-        Ok(match flow {
-            DeviceFlow::Capture => vec![Self::device(FILE_INPUT, flow, DeviceKind::Physical)],
-            DeviceFlow::Render => vec![
+        Ok(match (flow, &self.sent) {
+            (DeviceFlow::Capture, _) => {
+                vec![Self::device(FILE_INPUT, flow, DeviceKind::Physical)]
+            }
+            (DeviceFlow::Render, Sent::File(_)) => vec![
                 Self::device(FILE_OUTPUT, flow, DeviceKind::Virtual),
                 Self::device(FILE_HEADPHONES, flow, DeviceKind::Physical),
             ],
+            (DeviceFlow::Render, Sent::Devices(system)) => {
+                // The system's endpoints are never the default here: the
+                // headphones stay the recording.
+                let mut render: Vec<DeviceInfo> = system
+                    .list(flow)?
+                    .into_iter()
+                    .map(|device| DeviceInfo {
+                        is_default: false,
+                        ..device
+                    })
+                    .collect();
+                render.push(Self::device(FILE_HEADPHONES, flow, DeviceKind::Physical));
+                render
+            }
         })
     }
 
@@ -103,9 +151,10 @@ impl DeviceCatalog for TwoWayCatalog {
     }
 
     fn open_render(&self, id: &DeviceId) -> Result<Box<dyn AudioSink>, ErrorCode> {
-        let recording = match id.as_str() {
-            FILE_OUTPUT => &self.sent,
-            FILE_HEADPHONES => &self.heard,
+        let recording = match (id.as_str(), &self.sent) {
+            (FILE_HEADPHONES, _) => &self.heard,
+            (FILE_OUTPUT, Sent::File(sent)) => sent,
+            (_, Sent::Devices(system)) => return system.open_render(id),
             _ => return Err(ErrorCode::DeviceNotFound),
         };
         Ok(Box::new(FileSink::new(
@@ -114,8 +163,11 @@ impl DeviceCatalog for TwoWayCatalog {
         )))
     }
 
-    fn set_change_notify(&self, _notify: Notify) {
-        // The list never changes.
+    fn set_change_notify(&self, notify: Notify) {
+        // The recordings never change; the system's endpoints may.
+        if let Sent::Devices(system) = &self.sent {
+            system.set_change_notify(notify);
+        }
     }
 }
 

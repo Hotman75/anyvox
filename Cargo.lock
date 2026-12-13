@@ -66,6 +66,7 @@ dependencies = [
  "anyvox-core",
  "anyvox-fake-gemini",
  "anyvox-gemini",
+ "anyvox-store",
  "anyvox-testkit",
  "tokio",
 ]

@@ -17,6 +17,8 @@ const DEFAULT_SENTENCES: [Duration; 3] = [
 ];
 /// Silence between sentences written by `speech`, by default.
 const DEFAULT_GAP: Duration = Duration::from_secs(3);
+/// Silence before the first sentence written by `speech`, by default.
+const DEFAULT_LEAD: Duration = Duration::from_secs(1);
 /// Length of an application recording by `capture-app`, by default.
 const DEFAULT_CAPTURE_SECS: u64 = 10;
 
@@ -51,23 +53,63 @@ Usage:
                      completeness, sessions, errors) to this JSON file.
 
   anyvox-cli speech --output <speech.wav> [--sentences <s,s,...>]
-                    [--gap-ms <n>] [--seed <n>]
+                    [--gap-ms <n>] [--seed <n>] [--lead-ms <n>]
       Write synthetic speech-like sentences (no real voice) at 48 kHz, mono:
-      1 s of silence, then each sentence followed by the gap.
+      a lead silence, then each sentence followed by the gap.
         --sentences  sentence lengths in seconds (default 0.6,2,4).
         --gap-ms     silence after each sentence (default 3000).
         --seed       random seed of the syllables (default 1).
+        --lead-ms    silence before the first sentence (default 1000).
 
-  anyvox-cli two-way --mic <mine.wav> --call <theirs.wav> --sent <sent.wav>
-                     --heard <heard.wav> --languages <mine>:<theirs>
-                     [--tail-secs <n>] [--latency-ms <n>]
+  anyvox-cli two-way --mic <mine.wav> (--call <theirs.wav> | --call-app <id or name>)
+                     --sent <sent.wav> --heard <heard.wav> --languages <mine>:<theirs>
+                     [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
+                     [--metrics-json <metrics.json>]
       Play one mono or stereo 48 kHz WAV file as the microphone and another
-      as the call application, translate both directions through a local
-      fake Gemini server (never the real service), and save what the call
-      would hear into <sent.wav> and what the user would hear into
-      <heard.wav>. No device is used.
-        --tail-secs  keep running after the longer input ends (default 4).
+      as the call application (or capture a real application playing sound),
+      translate both directions through a local fake Gemini server (never
+      the real service), and save what the call would hear into <sent.wav>
+      and what the user would hear into <heard.wav>. With files only and
+      --to file, no device is used.
+        --call-app   application captured by process, as shown by `apps`
+                     (waited for up to 15 s).
+        --to file    (default) record what goes to the call directly.
+        --to cable   play it into the virtual cable and record its
+                     recording end.
+        --tail-secs  keep running after the longer input ends (default 4;
+                     with --call-app, after the microphone file ends).
         --latency-ms latency injected by the fake server (default none).
+        --metrics-json  write the measurements of both directions (latency,
+                     completeness, cross-talk, sessions, errors) to this file.
+
+  anyvox-cli listen --app <id or name> --heard <heard.wav> --languages <mine>:<theirs>
+                    [--secs <n>] [--listen-volume <percent>] [--latency-ms <n>]
+                    [--metrics-json <metrics.json>] [--reference <played.wav>]
+                    [--stop-while-lowered] [--journal <folder>]
+      Translate a real application playing sound in the \"listen\" mode
+      through a local fake Gemini server (never the real service): the
+      application is lowered while the translation plays and set back
+      afterwards. What the user would hear is saved into <heard.wav>.
+        --app        application captured by process, as shown by `apps`
+                     (waited for up to 15 s).
+        --secs       listening length once translation is on (default 20).
+        --listen-volume  level of the original while the translation plays
+                     (default the engine's).
+        --latency-ms latency injected by the fake server (default none).
+        --metrics-json  write the measurements (the application's level over
+                     time, its level after stopping and quitting, loudness
+                     of what was heard) to this file.
+        --reference  the WAV file the application plays, to compare
+                     loudness with.
+        --stop-while-lowered  stop as soon as the application is lowered
+                     (after 3 s at least), to check it is set back.
+        --journal    keep the volume journal in this folder (default in
+                     memory): a level a killed run left lowered is set back
+                     at the next start, or by `restore-volumes`.
+
+  anyvox-cli restore-volumes --journal <folder>
+      Set the applications a killed `listen` left lowered back to their own
+      level, from its journal folder. Fails while one has no audio session.
 
 Example with the virtual cable installed:
   anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
@@ -104,7 +146,12 @@ pub struct RunArgs {
 #[path = "args_two_way.rs"]
 mod two_way;
 
-pub use two_way::TwoWayArgs;
+pub use two_way::{CallInput, TwoWayArgs};
+
+#[path = "args_listen.rs"]
+mod listen;
+
+pub use listen::ListenArgs;
 
 /// Options of `speech`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,6 +164,8 @@ pub struct SpeechArgs {
     pub gap: Duration,
     /// Random seed of the syllables.
     pub seed: u64,
+    /// Silence before the first sentence.
+    pub lead: Duration,
 }
 
 /// Options of `capture-app`.
@@ -147,6 +196,10 @@ pub enum Command {
     Speech(SpeechArgs),
     /// Translate two files, one per direction.
     TwoWay(TwoWayArgs),
+    /// Translate a real application in the "listen" mode.
+    Listen(ListenArgs),
+    /// Set back what a killed `listen` left lowered.
+    RestoreVolumes(PathBuf),
 }
 
 /// Why the command line was refused.
@@ -181,7 +234,16 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
         Some("run") => parse_run(args).map(Command::Run),
         Some("speech") => parse_speech(args).map(Command::Speech),
         Some("two-way") => two_way::parse(args).map(Command::TwoWay),
+        Some("listen") => listen::parse(args).map(Command::Listen),
+        Some("restore-volumes") => parse_restore_volumes(args).map(Command::RestoreVolumes),
         Some(other) => Err(error(format!("unknown command: {other}"))),
+    }
+}
+
+fn parse_restore_volumes(mut args: impl Iterator<Item = String>) -> Result<PathBuf, ArgsError> {
+    match (args.next().as_deref(), args.next(), args.next()) {
+        (Some("--journal"), Some(dir), None) => Ok(PathBuf::from(dir)),
+        _ => Err(error("usage: restore-volumes --journal <folder>")),
     }
 }
 
@@ -227,6 +289,7 @@ fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, Ar
     let mut sentences = DEFAULT_SENTENCES.to_vec();
     let mut gap = DEFAULT_GAP;
     let mut seed = 1;
+    let mut lead = DEFAULT_LEAD;
     while let Some(flag) = args.next() {
         let mut value = || {
             args.next()
@@ -237,6 +300,7 @@ fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, Ar
             "--sentences" => sentences = parse_seconds_list(&value()?)?,
             "--gap-ms" => gap = Duration::from_millis(parse_number(&flag, &value()?)?),
             "--seed" => seed = parse_number(&flag, &value()?)?,
+            "--lead-ms" => lead = Duration::from_millis(parse_number(&flag, &value()?)?),
             _ => return Err(error(format!("unknown option: {flag}"))),
         }
     }
@@ -245,6 +309,7 @@ fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, Ar
         sentences,
         gap,
         seed,
+        lead,
     })
 }
 
@@ -372,10 +437,11 @@ mod tests {
         assert_eq!(speech.sentences, DEFAULT_SENTENCES.to_vec());
         assert_eq!(speech.gap, DEFAULT_GAP);
         assert_eq!(speech.seed, 1);
+        assert_eq!(speech.lead, DEFAULT_LEAD);
 
-        let Ok(Command::Speech(speech)) =
-            parse_str("speech --output s.wav --sentences 0.5,1.5 --gap-ms 2000 --seed 9")
-        else {
+        let Ok(Command::Speech(speech)) = parse_str(
+            "speech --output s.wav --sentences 0.5,1.5 --gap-ms 2000 --seed 9 --lead-ms 6000",
+        ) else {
             panic!("speech expected");
         };
         assert_eq!(
@@ -384,6 +450,7 @@ mod tests {
         );
         assert_eq!(speech.gap, Duration::from_secs(2));
         assert_eq!(speech.seed, 9);
+        assert_eq!(speech.lead, Duration::from_secs(6));
 
         assert!(parse_str("speech").is_err());
         assert!(parse_str("speech --output s.wav --sentences 0").is_err());

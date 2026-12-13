@@ -14,22 +14,33 @@ use crate::timeline::{Timeline, samples_to_seconds};
 
 /// Pairs the sentences of `input` with the segments of `heard`.
 pub fn measure(input: &[f32], heard: &[f32], timeline: &Timeline, origin: Instant) -> Pairing {
-    let rules = SegmentRules::speech(INTERNAL_SAMPLE_RATE);
-    let spoken: Vec<Span> = sound_segments(input, &rules)
-        .into_iter()
-        .map(|range| Span {
-            start: samples_to_seconds(range.start),
-            end: samples_to_seconds(range.end),
-        })
-        .collect();
-    let answered: Vec<Span> = sound_segments(heard, &rules)
-        .into_iter()
-        .map(|range| Span {
-            start: timeline.seconds_from(origin, range.start),
-            end: timeline.seconds_from(origin, range.end),
-        })
-        .collect();
+    let spoken = file_spans(input);
+    let answered = timed_spans(heard, timeline, origin);
     pair(&spoken, &answered)
+}
+
+/// Sound segments of `samples`, timed by `at` (seconds of a sample
+/// position).
+pub fn spans(samples: &[f32], at: impl Fn(usize) -> f64) -> Vec<Span> {
+    let rules = SegmentRules::speech(INTERNAL_SAMPLE_RATE);
+    sound_segments(samples, &rules)
+        .into_iter()
+        .map(|range| Span {
+            start: at(range.start),
+            end: at(range.end),
+        })
+        .collect()
+}
+
+/// Sound segments of a file replayed from the origin.
+pub fn file_spans(samples: &[f32]) -> Vec<Span> {
+    spans(samples, samples_to_seconds)
+}
+
+/// Sound segments of a recording placed on the wall clock by `timeline`,
+/// in seconds from `origin`.
+pub fn timed_spans(samples: &[f32], timeline: &Timeline, origin: Instant) -> Vec<Span> {
+    spans(samples, |index| timeline.seconds_from(origin, index))
 }
 
 #[cfg(test)]

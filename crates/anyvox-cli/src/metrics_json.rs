@@ -117,11 +117,11 @@ impl RunMetrics {
     }
 }
 
-fn field(out: &mut String, name: &str, value: &str) {
+pub(crate) fn field(out: &mut String, name: &str, value: &str) {
     let _ = writeln!(out, "  \"{name}\": {value},");
 }
 
-fn sentence(measure: &SentenceMeasure) -> String {
+pub(crate) fn sentence(measure: &SentenceMeasure) -> String {
     let ms = |seconds: Option<f64>| optional(seconds.map(|s| s * 1000.0));
     format!(
         "    {{ \"spoken_start_ms\": {}, \"spoken_end_ms\": {}, \
@@ -140,7 +140,7 @@ fn sentence(measure: &SentenceMeasure) -> String {
 }
 
 /// A finite number with three decimals; `null` otherwise.
-fn number(value: f64) -> String {
+pub(crate) fn number(value: f64) -> String {
     if value.is_finite() {
         format!("{value:.3}")
     } else {
@@ -148,7 +148,7 @@ fn number(value: f64) -> String {
     }
 }
 
-fn optional(value: Option<f64>) -> String {
+pub(crate) fn optional(value: Option<f64>) -> String {
     value.map_or_else(|| "null".to_owned(), number)
 }
 

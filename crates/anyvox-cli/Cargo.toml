@@ -14,6 +14,8 @@ anyvox-core = { path = "../anyvox-core" }
 # The CLI only ever talks to the local fake server.
 anyvox-fake-gemini = { path = "../anyvox-fake-gemini" }
 anyvox-gemini = { path = "../anyvox-gemini" }
+# The app's volume journal file only (`listen --journal`, `restore-volumes`).
+anyvox-store = { path = "../anyvox-store" }
 # WAV files and in-memory stores (the CLI never touches the system vault).
 anyvox-testkit = { path = "../anyvox-testkit" }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }

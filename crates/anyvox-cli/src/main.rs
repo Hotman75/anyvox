@@ -3,17 +3,26 @@
 //! `anyvox-cli run` drives the real outbound engine from a WAV file through
 //! a local fake Gemini server into a file or the virtual cable, and can
 //! write its measurements for `scripts/e2e-vm.ps1`; `anyvox-cli two-way`
-//! drives both directions from two WAV files into two files; see
+//! drives both directions from two WAV files (or a WAV file and a real
+//! application) into two files; `anyvox-cli listen` drives the "listen"
+//! mode on a real application and checks its volume is set back; see
 //! [`args::USAGE`] for the commands. The real Gemini service is never
 //! contacted.
 
 mod analysis;
+mod app_lookup;
+mod app_tee;
 mod args;
 mod cable_recorder;
 mod catalog;
 mod cmd;
 mod console;
+mod cross_talk;
 mod file_audio;
+mod level_probe;
+mod listen_levels;
+mod listen_loudness;
+mod listen_metrics;
 mod metrics_json;
 mod replay_gate;
 mod report;
@@ -21,6 +30,9 @@ mod sentences;
 mod service;
 mod timeline;
 mod two_way_catalog;
+mod two_way_measure;
+mod two_way_metrics;
+mod volume_journal;
 
 use std::process::ExitCode;
 
@@ -45,6 +57,8 @@ fn main() -> ExitCode {
         Command::Run(run) => cmd::run::run(&run),
         Command::Speech(speech) => cmd::speech::run(&speech),
         Command::TwoWay(two_way) => cmd::two_way::run(&two_way),
+        Command::Listen(listen) => cmd::listen::run(&listen),
+        Command::RestoreVolumes(dir) => cmd::restore_volumes::run(&dir),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

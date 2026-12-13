@@ -5,6 +5,7 @@ use std::time::Duration;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::DirectionSnapshot;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::direction::Direction;
 use anyvox_core::error::ErrorCode;
 use anyvox_fake_gemini::ConnectionRecord;
 
@@ -15,6 +16,8 @@ use crate::console;
 pub struct Report {
     errors: Vec<ErrorCode>,
     latencies: Vec<Duration>,
+    /// The same latencies, with their direction.
+    directed: Vec<(Direction, Duration)>,
 }
 
 impl Report {
@@ -24,7 +27,10 @@ impl Report {
             EngineEvent::Error { code, .. } if !self.errors.contains(code) => {
                 self.errors.push(*code);
             }
-            EngineEvent::LatencyMeasured { latency, .. } => self.latencies.push(*latency),
+            EngineEvent::LatencyMeasured { direction, latency } => {
+                self.latencies.push(*latency);
+                self.directed.push((*direction, *latency));
+            }
             _ => {}
         }
     }
@@ -42,6 +48,15 @@ impl Report {
     /// Latencies measured by the engine, in order.
     pub fn latencies(&self) -> &[Duration] {
         &self.latencies
+    }
+
+    /// Latencies measured by the engine for `direction`, in order.
+    pub fn latencies_of(&self, direction: Direction) -> Vec<Duration> {
+        self.directed
+            .iter()
+            .filter(|(d, _)| *d == direction)
+            .map(|(_, latency)| *latency)
+            .collect()
     }
 
     /// Prints the summary.
@@ -117,9 +132,20 @@ mod tests {
         assert_eq!(report.errors, vec![ErrorCode::Internal]);
         assert_eq!(report.error_codes(), vec![ErrorCode::Internal.as_str()]);
         report.record(&EngineEvent::LatencyMeasured {
-            direction: anyvox_core::config::direction::Direction::Outbound,
+            direction: Direction::Outbound,
             latency: Duration::from_millis(400),
         });
-        assert_eq!(report.latencies(), &[Duration::from_millis(400)]);
+        report.record(&EngineEvent::LatencyMeasured {
+            direction: Direction::Inbound,
+            latency: Duration::from_millis(500),
+        });
+        assert_eq!(
+            report.latencies(),
+            &[Duration::from_millis(400), Duration::from_millis(500)]
+        );
+        assert_eq!(
+            report.latencies_of(Direction::Inbound),
+            vec![Duration::from_millis(500)]
+        );
     }
 }
