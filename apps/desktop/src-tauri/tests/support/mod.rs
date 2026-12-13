@@ -16,9 +16,11 @@ use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker::{self, EngineWorker};
 use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
+use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
+use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_desktop::bridge::{self, UiSink};
 use anyvox_desktop::dto::event::EventDto;
@@ -151,6 +153,8 @@ impl Rig {
             keys: secrets,
             active_key,
             settings: Arc::new(MemorySettingsStore::with(settings)),
+            app_volume: Arc::new(NoAppVolume),
+            volume_restore: Arc::new(NoVolumeRestore),
         };
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");
         let shell = Shell::new(handle);

@@ -20,12 +20,12 @@ impl TryVoiceOwner {
     }
 
     /// `window` asked for `mode`: it owns "try my voice" from now on, or
-    /// nobody does once a window asks for the call mode.
+    /// nobody does once a window asks for another mode.
     pub fn asked(&self, window: &str, mode: ModeDto) {
         let mut owner = self.lock();
         *owner = match mode {
             ModeDto::TryVoice => Some(window.to_owned()),
-            ModeDto::Call => None,
+            ModeDto::Call | ModeDto::Listen => None,
         };
     }
 

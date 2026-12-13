@@ -128,6 +128,7 @@ impl AppAudioCatalog for TwoWayCatalog {
         Ok(vec![AppAudioInfo {
             id: AppId::new(FILE_CALL),
             display_name: FILE_CALL.to_owned(),
+            is_browser: false,
         }])
     }
 

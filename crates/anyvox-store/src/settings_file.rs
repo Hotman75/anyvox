@@ -114,6 +114,8 @@ mod tests {
             onboarding_done: true,
             consent_accepted: true,
             active_key: KeySlot::Paid,
+            listen_app: Some(AppId::new("C:\\Apps\\player.exe")),
+            listen_volume: Volume::from_percent(40),
         }
     }
 

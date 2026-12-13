@@ -357,6 +357,7 @@ mod tests {
         handle.set_apps(vec![AppAudioInfo {
             id: app.clone(),
             display_name: "App".to_owned(),
+            is_browser: false,
         }]);
         let source = AppAudioCatalog::open_capture(&devices, &app).unwrap();
         assert!(handle.app_capture(&app).is_some());

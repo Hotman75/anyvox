@@ -8,7 +8,7 @@ use std::sync::mpsc::Receiver;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiDeviceCatalog};
+use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiAppVolume, WasapiDeviceCatalog};
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::handle::EngineHandle;
@@ -16,11 +16,12 @@ use anyvox_core::engine::worker::{self, EngineWorker};
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
 use anyvox_core::ports::app_audio::{AppAudioCatalog, NoAppAudio};
+use anyvox_core::ports::app_volume::{AppVolume, NoAppVolume};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
 use anyvox_gemini::GeminiConnector;
-use anyvox_store::{CredentialSecretStore, DataDir, JsonSettingsStore};
+use anyvox_store::{CredentialSecretStore, DataDir, JsonSettingsStore, JsonVolumeRestore};
 use tokio::runtime::Runtime;
 
 /// Longest wait for the client's tasks when the application quits.
@@ -95,6 +96,11 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
         Ok(apps) => Arc::new(apps),
         Err(_) => Arc::new(NoAppAudio),
     };
+    // Without the applications' own volume, "listen" mode lowers nothing.
+    let app_volume: Arc<dyn AppVolume> = match WasapiAppVolume::new() {
+        Ok(volume) => Arc::new(volume),
+        Err(_) => Arc::new(NoAppVolume),
+    };
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
         connector: Arc::new(GeminiConnector::new(
@@ -107,6 +113,8 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
         keys: vault,
         active_key,
         settings: Arc::new(JsonSettingsStore::new(data_dir)),
+        app_volume,
+        volume_restore: Arc::new(JsonVolumeRestore::new(data_dir)),
     };
     let (handle, events, worker) =
         worker::spawn(deps, Policy::default()).map_err(|_| ErrorCode::Internal)?;

@@ -43,8 +43,13 @@ impl AppGroup {
 ///
 /// Left out: the system sounds (process 0), sessions whose executable is
 /// unknown, and the application `own` (Anyvox itself, which plays the
-/// translation). Applications playing now come first, then by name.
-pub(crate) fn group_sessions(sessions: &[SessionEntry], own: Option<&AppId>) -> Vec<AppGroup> {
+/// translation). Applications playing now come first, then by name. Those
+/// in `browsers` are marked as web browsers.
+pub(crate) fn group_sessions(
+    sessions: &[SessionEntry],
+    own: Option<&AppId>,
+    browsers: &[AppId],
+) -> Vec<AppGroup> {
     let mut groups: Vec<AppGroup> = Vec::new();
     for session in sessions {
         if session.pid == 0 {
@@ -62,6 +67,7 @@ pub(crate) fn group_sessions(sessions: &[SessionEntry], own: Option<&AppId>) -> 
             None => {
                 groups.push(AppGroup {
                     info: AppAudioInfo {
+                        is_browser: browsers.contains(&id),
                         id,
                         display_name: display_name_from_path(path),
                     },
@@ -128,7 +134,7 @@ mod tests {
             session(11, Some(r"c:\apps\chat\CHAT.exe"), "", true),
             session(20, Some(r"C:\Apps\Player\player.exe"), "", false),
         ];
-        let groups = group_sessions(&sessions, None);
+        let groups = group_sessions(&sessions, None, &[]);
         assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].info.display_name, "chat");
         assert_eq!(groups[0].pids, [10, 11]);
@@ -147,7 +153,7 @@ mod tests {
             session(6, Some(r"C:\Anyvox\Anyvox.exe"), "", true),
             session(7, Some(r"C:\Apps\a.exe"), "", false),
         ];
-        let groups = group_sessions(&sessions, Some(&own));
+        let groups = group_sessions(&sessions, Some(&own), &[]);
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].info.id, app_id_from_path(r"C:\Apps\a.exe"));
     }
@@ -159,7 +165,7 @@ mod tests {
             session(2, Some(r"C:\a.exe"), "", false),
             session(3, Some(r"C:\c.exe"), "", true),
         ];
-        let names: Vec<_> = group_sessions(&sessions, None)
+        let names: Vec<_> = group_sessions(&sessions, None, &[])
             .into_iter()
             .map(|g| g.info.display_name)
             .collect();
@@ -173,15 +179,45 @@ mod tests {
             session(2, Some(r"C:\Apps\x.exe"), "Nice Name", true),
             session(3, Some(r"C:\Apps\x.exe"), "Other Name", true),
         ];
-        let groups = group_sessions(&sessions, None);
+        let groups = group_sessions(&sessions, None, &[]);
         assert_eq!(groups[0].info.display_name, "Nice Name");
     }
 
     #[test]
     fn the_id_is_stable_across_restarts() {
-        let before = group_sessions(&[session(100, Some(r"C:\Apps\x.exe"), "", true)], None);
-        let after = group_sessions(&[session(4321, Some(r"C:\Apps\x.exe"), "", true)], None);
+        let before = group_sessions(&[session(100, Some(r"C:\Apps\x.exe"), "", true)], None, &[]);
+        let after = group_sessions(
+            &[session(4321, Some(r"C:\Apps\x.exe"), "", true)],
+            None,
+            &[],
+        );
         assert_eq!(before[0].info.id, after[0].info.id);
         assert_ne!(before[0].pids, after[0].pids);
+    }
+
+    #[test]
+    fn registered_browsers_are_marked() {
+        let browser = app_id_from_path(r"C:\Apps\Web\web.exe");
+        let sessions = [
+            session(1, Some(r"C:\Apps\Web\WEB.exe"), "", true),
+            session(2, Some(r"C:\Apps\Player\player.exe"), "", true),
+        ];
+        let groups = group_sessions(&sessions, None, &[browser]);
+        assert!(
+            groups
+                .iter()
+                .find(|g| g.info.display_name == "WEB")
+                .unwrap()
+                .info
+                .is_browser
+        );
+        assert!(
+            !groups
+                .iter()
+                .find(|g| g.info.display_name == "player")
+                .unwrap()
+                .info
+                .is_browser
+        );
     }
 }

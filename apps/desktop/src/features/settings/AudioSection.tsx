@@ -5,12 +5,14 @@ import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
 import { setDirectionEnabled } from "../../ipc/engine";
+import { setListenVolume } from "../../ipc/listen";
 import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { CableGuide } from "./CableGuide";
 import { CallAppNotes } from "./CallAppNotes";
 import { CallAppRow } from "./CallAppRow";
 import { HeadphonesRow } from "./HeadphonesRow";
+import { ListenVolumeRow } from "./ListenVolumeRow";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
 import { TranslationVolumeRow } from "./TranslationVolumeRow";
@@ -21,7 +23,7 @@ const DEFAULT = "default";
 /**
  * Microphone, headphones, virtual cable state, and the Call mode: both
  * directions, the call application, the translation volume and the
- * speaker mode.
+ * speaker mode; the "listen" mode's volume of the original.
  */
 export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
@@ -119,6 +121,14 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
         </Row>
       </div>
       <CallAppNotes supported={appCapture} inboundEnabled={settings.inboundEnabled} />
+
+      <h2>{t("audio.listenMode")}</h2>
+      <div className="group">
+        <ListenVolumeRow
+          percent={settings.listenVolume}
+          onChange={(percent) => run(setListenVolume(percent))}
+        />
+      </div>
       <SectionError code={error} onDismiss={clear} />
     </section>
   );

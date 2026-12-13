@@ -89,9 +89,14 @@ export function callView(snapshot: Snapshot): CallView {
   return { kind: "live", connection: link.quality === "weak" ? "weak" : "ok", retry: null };
 }
 
+/** Whether the card of `cause` already tells what `code` says. */
+export function causeShowsError(cause: ImpossibleCause, code: ErrorCode): boolean {
+  return CAUSE_CODES[cause].includes(code);
+}
+
 /** Whether `view` already tells what `code` says (card or retry line). */
 export function viewShowsError(view: CallView, code: ErrorCode): boolean {
-  if (view.kind === "impossible") return CAUSE_CODES[view.cause].includes(code);
+  if (view.kind === "impossible") return causeShowsError(view.cause, code);
   if (view.kind === "live" && view.retry) return RETRY_CODES[view.retry] === code;
   return false;
 }

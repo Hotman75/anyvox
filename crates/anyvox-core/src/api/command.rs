@@ -41,6 +41,11 @@ pub enum EngineCommand {
     SelectHeadphones(Option<DeviceId>),
     /// Selects the call application captured for the inbound direction.
     SelectCallApp(Option<AppId>),
+    /// Selects the application translated in the "listen" mode.
+    SelectListenApp(Option<AppId>),
+    /// Sets the level of the listened application while the translation
+    /// plays (raised to 5 %).
+    SetListenVolume(Volume),
     /// Sets or clears the monthly spending cap.
     SetMonthlyCap(Option<UsdMicros>),
     /// Sets the display currency; `None` follows the Windows region.

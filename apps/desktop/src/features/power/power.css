@@ -82,3 +82,26 @@
 .go.go-small[aria-pressed="true"] {
   opacity: 0.55;
 }
+.go.go-compact {
+  width: 56px;
+  height: 56px;
+  box-shadow:
+    0 0 0 6px var(--accent-soft),
+    0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.go.go-compact .i {
+  width: 24px;
+  height: 24px;
+}
+.go.go-compact:focus-visible {
+  outline-offset: 9px;
+}
+.go.go-compact.stop .i {
+  width: 18px;
+  height: 18px;
+}
+.go.go-compact.stop::before,
+.go.go-compact.stop::after {
+  inset: -7px;
+}

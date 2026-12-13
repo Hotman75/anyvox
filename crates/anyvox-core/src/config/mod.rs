@@ -7,6 +7,7 @@ pub mod direction;
 pub mod key_slot;
 pub mod language_catalog;
 pub mod languages;
+pub mod listen_volume;
 pub mod mode;
 pub mod pricing;
 pub mod settings;

@@ -51,6 +51,7 @@ use crate::echo::self_echo::SelfEchoGuard;
 use crate::engine::outbound_state::OutboundState;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
+use crate::listen::compensation::Compensation;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
 use crate::pipeline::inbound::inbound_chain;
 use crate::pipeline::outbound::{Outbound, OutboundConfig};
@@ -113,6 +114,9 @@ pub struct OutboundDirection {
     pub(super) mic_gate: MicGate,
     /// Blocks replaced with silence as echo so far.
     pub(super) echo_blocks: u64,
+    /// Gain undoing the lowering of the listened application on what is
+    /// heard ("listen" mode; unity otherwise).
+    pub(super) compensation: Compensation,
 }
 
 impl OutboundDirection {
@@ -165,6 +169,7 @@ impl OutboundDirection {
             echo_guard: SelfEchoGuard::new(ECHO_FLOOR),
             mic_gate: MicGate::default(),
             echo_blocks: 0,
+            compensation: Compensation::new(),
         }
     }
 
@@ -189,6 +194,18 @@ impl OutboundDirection {
     /// Volume of what this direction plays (the translation, inbound).
     pub fn set_volume(&mut self, volume: Volume) {
         self.outbound.set_output_gain(volume.gain());
+    }
+
+    /// The source is at `factor` of its own level from `from` (the
+    /// listened application lowered): what is heard from then on is
+    /// multiplied back by the inverse.
+    pub fn compensate(&mut self, from: Timestamp, factor: f32) {
+        self.compensation.record(from, factor);
+    }
+
+    /// The source is back at its own level: unity gain on what is heard.
+    pub fn clear_compensation(&mut self) {
+        self.compensation.clear();
     }
 
     /// Blocks heard that were replaced with silence as echo so far.

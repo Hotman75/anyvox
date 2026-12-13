@@ -1,6 +1,7 @@
 //! Applications that play audio: listing them grouped by executable,
 //! finding the process to capture, probing support, change notifications.
 
+mod browsers;
 mod catalog;
 mod grouping;
 mod identity;

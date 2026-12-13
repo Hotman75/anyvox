@@ -6,6 +6,7 @@
 
 #![allow(dead_code, reason = "shared by several test files")]
 
+pub mod listen;
 pub mod try_voice;
 pub mod two_way;
 
@@ -26,12 +27,14 @@ use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::session::policy::Policy;
+use anyvox_testkit::fake_app_volume::FakeAppVolume;
 use anyvox_testkit::fake_clock::FakeClock;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
 use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
 use anyvox_testkit::fake_sink::{FakeSinkHandle, Recording};
 use anyvox_testkit::memory_secrets::MemorySecretStore;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_volume_restore::MemoryVolumeRestore;
 use anyvox_testkit::signals;
 
 /// Microphone identifier.
@@ -49,6 +52,10 @@ pub struct Harness {
     pub devices: FakeDevicesHandle,
     pub settings: MemorySettingsStore,
     pub secrets: MemorySecretStore,
+    /// Volumes of the applications ("listen" mode).
+    pub app_volume: FakeAppVolume,
+    /// Journal of the listened application's own volume.
+    pub volume_restore: MemoryVolumeRestore,
     /// Slot in use, as the connector would read it.
     pub active_key: ActiveKeyCell,
     pub events: Vec<EngineEvent>,
@@ -122,6 +129,42 @@ impl Harness {
         secrets: MemorySecretStore,
         recording: Recording,
     ) -> Self {
+        Self::build_with_volumes(
+            policy,
+            settings,
+            secrets,
+            recording,
+            FakeAppVolume::new(),
+            MemoryVolumeRestore::new(),
+        )
+    }
+
+    /// Like [`Harness::with_settings`] on application volumes and a volume
+    /// journal prepared by the test (a crash left behind, for instance).
+    pub fn with_volumes(
+        policy: Policy,
+        saved: Settings,
+        app_volume: FakeAppVolume,
+        volume_restore: MemoryVolumeRestore,
+    ) -> Self {
+        Self::build_with_volumes(
+            policy,
+            MemorySettingsStore::with(saved),
+            MemorySecretStore::with_key("test-key").expect("valid key"),
+            Recording::All,
+            app_volume,
+            volume_restore,
+        )
+    }
+
+    fn build_with_volumes(
+        policy: Policy,
+        settings: MemorySettingsStore,
+        secrets: MemorySecretStore,
+        recording: Recording,
+        app_volume: FakeAppVolume,
+        volume_restore: MemoryVolumeRestore,
+    ) -> Self {
         let clock = FakeClock::new();
         let (connector, service) = FakeConnector::with_clock(clock.clone());
         service.set_open_behavior(OpenBehavior::Ready);
@@ -149,6 +192,8 @@ impl Harness {
             keys: Arc::new(secrets.clone()),
             active_key: active_key.clone(),
             settings: Arc::new(settings.clone()),
+            app_volume: Arc::new(app_volume.clone()),
+            volume_restore: Arc::new(volume_restore.clone()),
         };
         let engine = Engine::new(deps, policy);
         let mut harness = Self {
@@ -158,6 +203,8 @@ impl Harness {
             devices,
             settings,
             secrets,
+            app_volume,
+            volume_restore,
             active_key,
             events: Vec::new(),
             steps: 0,
@@ -429,6 +476,8 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         keys: Arc::new(MemorySecretStore::with_key("test-key").expect("valid")),
         active_key: ActiveKeyCell::default(),
         settings: Arc::new(MemorySettingsStore::with(settings_with_languages())),
+        app_volume: Arc::new(FakeAppVolume::new()),
+        volume_restore: Arc::new(MemoryVolumeRestore::new()),
     };
     (deps, devices, service)
 }

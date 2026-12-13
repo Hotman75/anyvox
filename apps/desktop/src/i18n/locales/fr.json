@@ -209,7 +209,8 @@
     "translationVolumeHint": "La voix de l'autre, traduite, dans ton casque",
     "percent": "{{value}} %",
     "speakerMode": "Mode haut-parleurs",
-    "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre"
+    "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre",
+    "listenMode": "Mode Écouter"
   },
   "inbound": {
     "noApp": {
@@ -220,6 +221,26 @@
       "text": "Ton Windows ne peut pas traduire la voix de l'autre (il faut Windows 11) : seule ta voix est traduite.",
       "action": "Ouvrir les réglages audio"
     }
+  },
+  "listen": {
+    "title": "Écouter",
+    "inProgress": "Écoute en cours",
+    "appsTitle": "Quelle application traduire ?",
+    "liveAppTitle": "Application traduite",
+    "translating": "Traduction en cours",
+    "chosenApp": "Application choisie",
+    "silent": "Silencieuse pour l'instant",
+    "empty": "Lance ta vidéo ou ton podcast : les applications qui jouent du son apparaissent ici",
+    "originalVolume": "Volume de l'original pendant la traduction",
+    "originalVolumeHint": "Les effets et la musique restent audibles",
+    "browserWarningTitle": "Tout le navigateur sera baissé.",
+    "browserWarning": "Garde un seul onglet qui joue du son.",
+    "start": "Démarrer l'écoute",
+    "stop": "Arrêter l'écoute",
+    "startHint": "La traduction passe dans ton casque",
+    "chooseApp": "Choisis d'abord une application",
+    "chooseLanguages": "Choisis d'abord les deux langues",
+    "unsupported": "Ton Windows ne sait pas capter le son d'une seule application : le mode Écouter demande Windows 11."
   },
   "apiKey": {
     "stored": "Clé enregistrée",
@@ -434,6 +455,8 @@
     "browser_unavailable": "Impossible d'ouvrir le navigateur.",
     "api_key_changed": "Cet emplacement de clé a changé pendant la vérification. Réessaie.",
     "key_switch_busy": "Arrête la traduction ou l'essai de ta voix avant de changer de clé.",
+    "app_volume_unavailable": "Le volume de l'application ne peut pas être réglé : son son n'est pas baissé.",
+    "volume_journal_unavailable": "Le volume d'origine de l'application ne peut pas être enregistré : son son n'est pas baissé.",
     "unknown": "Erreur inconnue."
   }
 }

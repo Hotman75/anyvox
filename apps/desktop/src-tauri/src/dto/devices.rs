@@ -48,6 +48,9 @@ pub struct AppDto {
     pub id: String,
     /// Name shown to the user.
     pub display_name: String,
+    /// Whether it is a web browser (its whole volume is lowered in
+    /// "listen" mode, every tab included).
+    pub is_browser: bool,
 }
 
 impl From<AppAudioInfo> for AppDto {
@@ -55,6 +58,7 @@ impl From<AppAudioInfo> for AppDto {
         Self {
             id: info.id.as_str().to_owned(),
             display_name: info.display_name,
+            is_browser: info.is_browser,
         }
     }
 }

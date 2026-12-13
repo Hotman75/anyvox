@@ -43,6 +43,7 @@ impl Harness {
         h.devices.set_apps(vec![AppAudioInfo {
             id: AppId::new(CALL_APP),
             display_name: "Call".to_owned(),
+            is_browser: false,
         }]);
         h.add_headphones();
         h.step(&[0.0; BLOCK_SAMPLES]);

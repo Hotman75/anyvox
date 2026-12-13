@@ -20,6 +20,9 @@ const USAGE_FILE: &str = "usage.json";
 /// Last language catalog downloaded and checked.
 const LANGUAGE_CATALOG_FILE: &str = "languages.json";
 
+/// Own volume of the application lowered by the "listen" mode.
+const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
+
 /// Folder holding Anyvox's data files. Created on first save.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataDir {
@@ -54,6 +57,11 @@ impl DataDir {
         self.root.join(USAGE_FILE)
     }
 
+    /// Path of the journal of the listened application's own volume.
+    pub fn volume_restore_path(&self) -> PathBuf {
+        self.root.join(VOLUME_RESTORE_FILE)
+    }
+
     /// Path of the cached language catalog.
     pub fn language_catalog_path(&self) -> PathBuf {
         self.root.join(LANGUAGE_CATALOG_FILE)
@@ -83,6 +91,10 @@ mod tests {
         assert_eq!(
             dir.language_catalog_path(),
             Path::new("C:\\data\\Anyvox\\languages.json")
+        );
+        assert_eq!(
+            dir.volume_restore_path(),
+            Path::new("C:\\data\\Anyvox\\volume-restore.json")
         );
     }
 

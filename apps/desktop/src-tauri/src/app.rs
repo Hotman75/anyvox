@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use crate::bridge;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
-    api_key, devices, engine, external, languages, mode, settings, window as window_cmd,
+    api_key, devices, engine, external, languages, listen, mode, settings, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -71,6 +71,8 @@ pub fn run() {
             devices::ipc::select_microphone,
             devices::ipc::select_headphones,
             devices::ipc::select_call_app,
+            listen::ipc::select_listen_app,
+            listen::ipc::set_listen_volume,
             api_key::ipc::verify_and_store_api_key,
             api_key::ipc::clear_api_key,
             api_key::ipc::select_api_key,

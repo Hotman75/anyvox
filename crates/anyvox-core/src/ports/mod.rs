@@ -5,6 +5,8 @@
 
 pub mod active_key;
 pub mod app_audio;
+pub mod app_levels;
+pub mod app_volume;
 pub mod calendar;
 pub mod clock;
 pub mod devices;
@@ -19,3 +21,4 @@ pub mod translation;
 pub mod usage_store;
 pub mod virtual_mic;
 pub mod voice_catalog;
+pub mod volume_restore;

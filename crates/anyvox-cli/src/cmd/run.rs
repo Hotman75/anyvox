@@ -33,9 +33,11 @@ use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::NoAppAudio;
+use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::DeviceCatalog;
 use anyvox_core::ports::virtual_mic::VirtualMic;
+use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_fake_gemini::ConnectionRecord;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
@@ -169,6 +171,8 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         keys: service.key_vault(),
         active_key: service.active_key(),
         settings: Arc::new(MemorySettingsStore::with(settings)),
+        app_volume: Arc::new(NoAppVolume),
+        volume_restore: Arc::new(NoVolumeRestore),
     };
 
     let (handle, events, worker) = worker::spawn(deps, Policy::default())?;

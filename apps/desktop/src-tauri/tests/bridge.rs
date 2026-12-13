@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
-use anyvox_desktop::commands::{api_key, devices, engine, mode, settings, window};
+use anyvox_desktop::commands::{api_key, devices, engine, listen, mode, settings, window};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::mode::ModeDto;
@@ -120,6 +120,30 @@ fn commands_reach_the_engine() {
     );
 }
 
+/// J2-10: the "listen" commands refuse an empty application identifier
+/// and a "volume of the original" outside 5 to 100 %, and accept the ends
+/// of that range.
+#[test]
+fn listen_commands_refuse_malformed_values() {
+    let rig = Rig::start(Key::Stored);
+    for empty in ["", " "] {
+        assert_eq!(
+            listen::select_listen_app(&rig.shell, Some(empty.to_owned())),
+            Err(ShellError::InvalidArgument)
+        );
+    }
+    for outside in [0, 4, 101, u8::MAX] {
+        assert_eq!(
+            listen::set_listen_volume(&rig.shell, outside),
+            Err(ShellError::InvalidArgument)
+        );
+    }
+    for inside in [5, 100] {
+        assert_eq!(listen::set_listen_volume(&rig.shell, inside), Ok(()));
+    }
+    assert_eq!(listen::select_listen_app(&rig.shell, None), Ok(()));
+}
+
 /// J2-6: the applications playing sound reach the window with a
 /// `devicesChanged` event, and the call audio commands (call application,
 /// headphones, translation volume, speaker mode) reach the engine.
@@ -129,6 +153,7 @@ fn call_audio_commands_reach_the_engine() {
     rig.devices.set_apps(vec![AppAudioInfo {
         id: AppId::new("app-1"),
         display_name: "Call".to_owned(),
+        is_browser: false,
     }]);
     assert!(wait_for(WAIT, || has_event(&rig, |e| matches!(
         e,

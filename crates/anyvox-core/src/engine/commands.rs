@@ -3,6 +3,7 @@
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
 use crate::config::direction::Direction;
+use crate::config::listen_volume::floored;
 use crate::config::mode::Mode;
 use crate::engine::engine::Engine;
 
@@ -51,6 +52,17 @@ impl Engine {
                 if self.edit_settings(|s| s.call_app = app) {
                     self.refresh_devices();
                     self.apply_activity();
+                }
+            }
+            EngineCommand::SelectListenApp(app) => {
+                if self.edit_settings(|s| s.listen_app = app) {
+                    self.refresh_devices();
+                    self.apply_activity();
+                }
+            }
+            EngineCommand::SetListenVolume(volume) => {
+                if self.edit_settings(|s| s.listen_volume = floored(volume)) {
+                    self.apply_listen_volume();
                 }
             }
             EngineCommand::SetMonthlyCap(cap) => {
@@ -109,9 +121,11 @@ impl Engine {
     }
 
     fn set_translation(&mut self, on: bool) {
-        // Translation switched on means a call, and switched off it stops
-        // whatever runs: either way the "try my voice" mode stops first.
-        if self.snapshot.mode != Mode::Call {
+        // The switch runs the call or the "listen" mode: from "try my
+        // voice", translation switched on means a call, and switched off it
+        // stops whatever runs: either way the "try my voice" mode stops
+        // first.
+        if self.snapshot.mode == Mode::TryVoice {
             self.set_mode(Mode::Call);
         }
         let now = self.deps.clock.now();
@@ -125,9 +139,10 @@ impl Engine {
         self.apply_activity();
     }
 
-    /// Switches mode, stopping the current one first: leaving the call mode
-    /// switches translation off, leaving "try my voice" fades out and drops
-    /// the sentence in memory. The session is not handed over (a fresh
+    /// Switches mode, stopping the current one first: leaving the call or
+    /// the "listen" mode switches translation off (the listened application
+    /// is set back to its own level), leaving "try my voice" fades out and
+    /// drops the sentence in memory. The session is not handed over (a fresh
     /// supervisor serves the new mode) and the output moves to the new
     /// mode's endpoint, its missing-device error reported anew.
     fn set_mode(&mut self, mode: Mode) {
@@ -137,7 +152,7 @@ impl Engine {
         }
         let now = self.deps.clock.now();
         match previous {
-            Mode::Call => self.set_translation(false),
+            Mode::Call | Mode::Listen => self.set_translation(false),
             Mode::TryVoice => {
                 self.outbound
                     .set_whole_sentence(false, now, &mut self.events);
@@ -161,6 +176,7 @@ impl Engine {
 
     fn shutdown(&mut self) {
         self.set_translation(false);
+        self.restore_listen_volume();
         let now = self.deps.clock.now();
         self.outbound.shutdown(now, &mut self.events);
         self.inbound.shutdown(now, &mut self.events);

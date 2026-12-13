@@ -9,6 +9,8 @@
 //! cable) and inbound (call application to headphones, `inbound.rs`); they
 //! share the renewal slot, so never more than three sessions are open, and
 //! each screens what it hears against what the other played (echo).
+//! In the "listen" mode only the inbound direction runs, on the listened
+//! application, which is lowered while its translation plays (`listen.rs`).
 
 use std::fmt;
 use std::sync::Arc;
@@ -17,6 +19,7 @@ use crate::api::event::EngineEvent;
 use crate::api::reply::Reply;
 use crate::api::snapshot::EngineSnapshot;
 use crate::config::direction::Direction;
+use crate::config::listen_volume::listen_depth;
 use crate::config::mode::Mode;
 use crate::config::settings::Settings;
 use crate::engine::device_watch::{
@@ -27,8 +30,11 @@ use crate::engine::key_startup;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
 use crate::error::ErrorCode;
+use crate::listen::app_lowering::AppLowering;
+use crate::listen::ducker::DuckerConfig;
 use crate::ports::active_key::ActiveKeyCell;
 use crate::ports::app_audio::AppAudioCatalog;
+use crate::ports::app_volume::AppVolume;
 use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::DeviceCatalog;
 use crate::ports::key_vault::KeyVault;
@@ -36,6 +42,7 @@ use crate::ports::notify::Notify;
 use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::virtual_mic::VirtualMic;
+use crate::ports::volume_restore::VolumeRestoreStore;
 use crate::session::gate::RenewalGate;
 use crate::session::policy::Policy;
 use crate::session::state::BlockCause;
@@ -65,6 +72,11 @@ pub struct EngineDeps {
     pub active_key: ActiveKeyCell,
     /// Settings storage.
     pub settings: Arc<dyn SettingsStore>,
+    /// Volume of the listened application ("listen" mode).
+    pub app_volume: Arc<dyn AppVolume>,
+    /// Journal of the listened application's own volume, so it is set
+    /// back even after a crash.
+    pub volume_restore: Arc<dyn VolumeRestoreStore>,
 }
 
 impl fmt::Debug for EngineDeps {
@@ -83,6 +95,8 @@ pub struct Engine {
     pub(super) outbound: OutboundDirection,
     pub(super) inbound: OutboundDirection,
     pub(super) watch: DeviceWatch,
+    /// Lowering of the listened application ("listen" mode).
+    pub(super) lowering: AppLowering,
     pub(super) snapshot: EngineSnapshot,
     pub(super) events: Events,
     pub(super) levels_subscribed: bool,
@@ -127,8 +141,13 @@ impl Engine {
         };
         let mut outbound = OutboundDirection::new(&policy);
         outbound.set_speaker_mode(snapshot.settings.speaker_mode);
+        let lowering = AppLowering::new(
+            DuckerConfig::default(),
+            listen_depth(snapshot.settings.listen_volume),
+        );
         let mut engine = Self {
             outbound,
+            lowering,
             inbound: OutboundDirection::inbound(&policy, snapshot.settings.translation_volume),
             deps,
             policy,
@@ -149,6 +168,7 @@ impl Engine {
             replies: Vec::new(),
         };
         engine.settle_startup_key(&startup, settings_read);
+        engine.recover_app_volume();
         engine.configure_session();
         let now = engine.deps.clock.now();
         if engine.watch.due(now, true) {
@@ -166,8 +186,9 @@ impl Engine {
         let now = self.deps.clock.now();
         self.outbound.check_streams(&mut self.events);
         self.inbound.check_streams(&mut self.events);
-        let retry = !self.outbound.streams_complete()
-            || (self.inbound_source().is_some() && !self.inbound.streams_complete());
+        let retry = (self.snapshot.mode != Mode::Listen && !self.outbound.streams_complete())
+            || (self.inbound_source().is_some() && !self.inbound.streams_complete())
+            || self.volumes_pending();
         if self.watch.due(now, retry) {
             self.refresh_devices();
         }
@@ -177,6 +198,7 @@ impl Engine {
         self.inbound
             .run(now, self.outbound.played(), &mut self.events);
         self.share_quota(Direction::Inbound);
+        self.update_listen_lowering(now);
         self.publish(now);
     }
 
@@ -297,9 +319,11 @@ impl Engine {
 
     /// Switches each direction on or off following the mode. Outbound: in
     /// the call mode, the global switch and the direction's own setting;
-    /// the "try my voice" mode translates as long as it lasts. Inbound:
-    /// only in the call mode, with the global switch, its own setting and a
-    /// call application chosen.
+    /// the "try my voice" mode translates as long as it lasts. Inbound: in
+    /// the call mode, with the global switch, its own setting and a call
+    /// application chosen; in the "listen" mode, with the global switch and
+    /// an application chosen. The listened application is set back to its
+    /// own level as soon as listening stops.
     pub(super) fn apply_activity(&mut self) {
         let settings = &self.snapshot.settings;
         let on = self.toggle.is_on();
@@ -309,14 +333,18 @@ impl Engine {
                 on && settings.inbound_enabled && settings.call_app.is_some(),
             ),
             Mode::TryVoice => (true, false),
+            Mode::Listen => (false, on && settings.listen_app.is_some()),
         };
         let now = self.deps.clock.now();
         self.outbound.set_active(outbound, now, &mut self.events);
         self.inbound.set_active(inbound, now, &mut self.events);
+        if !self.is_listening() {
+            self.restore_listen_volume();
+        }
     }
 
-    /// Where the inbound direction listens: the chosen call application, in
-    /// the call mode only.
+    /// Where the inbound direction listens: the chosen call application in
+    /// the call mode, the listened application in the "listen" mode.
     pub(super) fn inbound_source(&self) -> Option<SourceTarget> {
         match self.snapshot.mode {
             Mode::Call => self
@@ -326,12 +354,20 @@ impl Engine {
                 .clone()
                 .map(SourceTarget::App),
             Mode::TryVoice => None,
+            Mode::Listen => self
+                .snapshot
+                .settings
+                .listen_app
+                .clone()
+                .map(SourceTarget::App),
         }
     }
 
     /// Re-reads devices and reopens streams on the chosen endpoints: the
     /// output is the cable in the call mode, the headphones in the "try my
-    /// voice" mode.
+    /// voice" mode; the outbound streams stay closed in the "listen" mode.
+    /// A listened application's level left lowered (crash, application
+    /// gone) is set back once it plays again.
     pub(super) fn refresh_devices(&mut self) {
         let mut devices = self.snapshot.devices.clone();
         let error = scan(
@@ -365,19 +401,24 @@ impl Engine {
             resolve_cable(&self.snapshot.devices.virtual_mic).as_ref(),
         );
         let cable = resolve_cable(&self.snapshot.devices.virtual_mic);
-        let (output, missing) = match self.snapshot.mode {
-            Mode::Call => (cable, ErrorCode::VirtualMicMissing),
-            Mode::TryVoice => (headphones.clone(), ErrorCode::DeviceNotFound),
+        let output = match self.snapshot.mode {
+            Mode::Call => Some((cable, ErrorCode::VirtualMicMissing)),
+            Mode::TryVoice => Some((headphones.clone(), ErrorCode::DeviceNotFound)),
+            Mode::Listen => None,
         };
-        self.outbound.sync_streams_to(
-            self.deps.devices.as_ref(),
-            None,
-            microphone.as_ref(),
-            output.as_ref(),
-            missing,
-            &mut self.events,
-        );
+        match output {
+            Some((output, missing)) => self.outbound.sync_streams_to(
+                self.deps.devices.as_ref(),
+                None,
+                microphone.as_ref(),
+                output.as_ref(),
+                missing,
+                &mut self.events,
+            ),
+            None => self.outbound.close_streams(),
+        }
         self.sync_inbound_streams(headphones.as_ref());
+        self.restore_pending_volumes();
     }
 
     /// Updates the settings with `edit`, saves them and announces the

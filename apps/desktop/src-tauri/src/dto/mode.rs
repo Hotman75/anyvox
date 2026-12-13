@@ -12,6 +12,8 @@ pub enum ModeDto {
     Call,
     /// "Try my voice": each sentence played back in the headphones.
     TryVoice,
+    /// "Listen": an application translated into the headphones.
+    Listen,
 }
 
 impl From<Mode> for ModeDto {
@@ -19,6 +21,7 @@ impl From<Mode> for ModeDto {
         match mode {
             Mode::Call => Self::Call,
             Mode::TryVoice => Self::TryVoice,
+            Mode::Listen => Self::Listen,
         }
     }
 }
@@ -28,6 +31,7 @@ impl From<ModeDto> for Mode {
         match mode {
             ModeDto::Call => Self::Call,
             ModeDto::TryVoice => Self::TryVoice,
+            ModeDto::Listen => Self::Listen,
         }
     }
 }
@@ -73,6 +77,8 @@ mod tests {
         );
         let mode: ModeDto = serde_json::from_value(json!("call")).unwrap();
         assert_eq!(Mode::from(mode), Mode::Call);
+        let mode: ModeDto = serde_json::from_value(json!("listen")).unwrap();
+        assert_eq!(Mode::from(mode), Mode::Listen);
         let state = TryVoiceSnapshot {
             phase: TryVoicePhase::Playing,
             too_long: true,

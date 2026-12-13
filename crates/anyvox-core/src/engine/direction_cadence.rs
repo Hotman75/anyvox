@@ -14,7 +14,9 @@
 //! its silence goes through the whole chain, so speech ends and the stream
 //! is ended, without the detector learning anything from it.
 //!
-//! Each block read is screened for echo first (`direction_echo.rs`), and
+//! Each block read is first brought back to its own level if the listened
+//! application is lowered (compensated gain, "listen" mode), then screened
+//! for echo (`direction_echo.rs`), and
 //! after each run the connection quality is judged from the playback
 //! backlog and the send queue.
 
@@ -119,8 +121,9 @@ impl OutboundDirection {
             }
             source.read(block.samples_mut());
             let behind = duration_of(INTERNAL_SAMPLE_RATE, source.available());
-            self.screen_echo(&mut block, other_played);
             let start = before(now, behind + BLOCK_DURATION);
+            self.compensation.apply(start, block.samples_mut());
+            self.screen_echo(&mut block, other_played);
             if self.stood_in_for(start) {
                 self.process_caught_up(start, &block, events);
             } else {

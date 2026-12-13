@@ -8,19 +8,28 @@ interface PowerButtonProps {
   disabled?: boolean;
   /** Smaller button shown under an error card. */
   small?: boolean;
+  /** Button of a start row ("listen" mode): smaller, the stop ring kept. */
+  compact?: boolean;
+  /** Names read out instead of "Start/Stop translating". */
+  labels?: { start: string; stop: string };
 }
 
 /** The big round switch: power icon when off, stop square with a ring when on. */
-export function PowerButton({ on, onToggle, disabled, small }: PowerButtonProps) {
+export function PowerButton({ on, onToggle, disabled, small, compact, labels }: PowerButtonProps) {
   const { t } = useTranslation();
-  const classes = ["go", on && !small ? "stop" : "", small ? "go-small" : ""]
+  const classes = [
+    "go",
+    on && !small ? "stop" : "",
+    small ? "go-small" : "",
+    compact ? "go-compact" : "",
+  ]
     .filter(Boolean)
     .join(" ");
   return (
     <button
       type="button"
       className={classes}
-      aria-label={t(on ? "call.stopLabel" : "call.startLabel")}
+      aria-label={labels ? (on ? labels.stop : labels.start) : t(on ? "call.stopLabel" : "call.startLabel")}
       aria-pressed={on}
       disabled={disabled}
       onClick={onToggle}

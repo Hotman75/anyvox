@@ -18,8 +18,8 @@ const render_ = (id: string, name: string, kind: Device["kind"] = "physical"): D
 const withDevices = (s: Snapshot) => {
   s.devices.render = [render_("hp-1", "USB headset"), render_("cable", "CABLE Input", "virtual")];
   s.devices.apps = [
-    { id: "app-1", displayName: "Call app one" },
-    { id: "app-2", displayName: "Music player" },
+    { id: "app-1", displayName: "Call app one", isBrowser: false },
+    { id: "app-2", displayName: "Music player", isBrowser: false },
   ];
 };
 

@@ -7,6 +7,7 @@
 //! back after a loss.
 
 mod app_capture;
+mod app_volume;
 mod apps;
 mod client;
 mod com;
@@ -24,6 +25,7 @@ pub mod render;
 pub mod virtual_mic;
 
 pub use app_capture::{AppCapture, AppCaptureStatus};
+pub use app_volume::WasapiAppVolume;
 pub use apps::WasapiAppCatalog;
 pub use capture::EndpointCapture;
 pub use devices::WasapiDeviceCatalog;

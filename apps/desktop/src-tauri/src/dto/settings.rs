@@ -101,6 +101,11 @@ pub struct SettingsDto {
     pub headphones: Option<String>,
     /// Call application captured for the inbound direction.
     pub call_app: Option<String>,
+    /// Application translated in "listen" mode.
+    pub listen_app: Option<String>,
+    /// Volume of the listened application while its translation plays,
+    /// in percent of its own level (5 at least).
+    pub listen_volume: u8,
     /// Monthly spending cap in micro-dollars; `null` when disabled.
     pub monthly_cap_usd_micros: Option<u64>,
     /// Display currency; `null` follows the Windows region.
@@ -143,6 +148,11 @@ impl From<&Settings> for SettingsDto {
                 .as_ref()
                 .map(|id| id.as_str().to_owned()),
             call_app: settings.call_app.as_ref().map(|id| id.as_str().to_owned()),
+            listen_app: settings
+                .listen_app
+                .as_ref()
+                .map(|id| id.as_str().to_owned()),
+            listen_volume: settings.listen_volume.percent(),
             monthly_cap_usd_micros: settings.monthly_cap.map(|cap| cap.0),
             currency: settings.currency.as_ref().map(|c| c.as_str().to_owned()),
             ui_language: settings.ui_language.as_ref().map(|l| l.as_str().to_owned()),
@@ -190,6 +200,8 @@ mod tests {
         assert_eq!(dto.languages, None);
         assert_eq!(dto.translation_volume, 100);
         assert_eq!(dto.theme, ThemeDto::System);
+        assert_eq!(dto.listen_app, None);
+        assert_eq!(dto.listen_volume, 25);
     }
 
     #[test]

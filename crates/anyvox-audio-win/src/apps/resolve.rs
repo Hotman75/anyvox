@@ -4,16 +4,22 @@
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::AppId;
 
+use super::browsers::registered_browsers;
 use super::grouping::{AppGroup, group_sessions};
 use super::identity::{app_id_from_path, own_app_id};
 use super::process::{image_path, parent_map};
 use super::process_tree::capture_target;
 use super::sessions::render_sessions;
 
-/// Applications with an audio session, grouped and sorted.
+/// Applications with an audio session, grouped and sorted, browsers
+/// marked.
 pub(crate) fn list_groups() -> Result<Vec<AppGroup>, ErrorCode> {
     let sessions = render_sessions()?;
-    Ok(group_sessions(&sessions, own_app_id().as_ref()))
+    Ok(group_sessions(
+        &sessions,
+        own_app_id().as_ref(),
+        &registered_browsers(),
+    ))
 }
 
 /// Process to capture for `app` now: the topmost process of the same

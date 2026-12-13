@@ -7,6 +7,7 @@
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::listen_volume::floored;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
@@ -55,6 +56,10 @@ pub(crate) struct SettingsV1 {
     consent_accepted: bool,
     /// `"free"` or `"paid"`; absent in files written before it existed.
     active_key: String,
+    /// "Listen" mode; absent in files written before it existed (then the
+    /// defaults: no application, 25 %).
+    listen_app: Option<String>,
+    listen_volume_percent: u8,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -114,6 +119,8 @@ impl From<&Settings> for SettingsV1 {
             onboarding_done: s.onboarding_done,
             consent_accepted: s.consent_accepted,
             active_key: key_slot_name(s.active_key).to_owned(),
+            listen_app: s.listen_app.as_ref().map(|id| id.as_str().to_owned()),
+            listen_volume_percent: s.listen_volume.percent(),
         }
     }
 }
@@ -158,6 +165,8 @@ impl SettingsV1 {
             onboarding_done: self.onboarding_done,
             consent_accepted: self.consent_accepted,
             active_key: parse_key_slot(&self.active_key).unwrap_or(defaults.active_key),
+            listen_app: non_empty(self.listen_app).map(AppId::new),
+            listen_volume: floored(Volume::from_percent(self.listen_volume_percent)),
         }
     }
 }
@@ -304,6 +313,35 @@ mod tests {
                 .into_settings();
             assert_eq!(settings.active_key, KeySlot::Free, "{json}");
         }
+    }
+
+    #[test]
+    fn listen_settings_round_trip_default_and_floor() {
+        let settings = Settings {
+            listen_app: Some(AppId::new(r"c:\apps\player.exe")),
+            listen_volume: Volume::from_percent(40),
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["listen_volume_percent"], 40);
+        let back = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(back, settings);
+
+        let old = serde_json::from_str::<SettingsV1>(r#"{ "version": 1 }"#)
+            .unwrap()
+            .into_settings();
+        assert_eq!(old.listen_app, None);
+        assert_eq!(old.listen_volume.percent(), 25);
+
+        let low = serde_json::from_str::<SettingsV1>(
+            r#"{ "version": 1, "listen_volume_percent": 1, "listen_app": " " }"#,
+        )
+        .unwrap()
+        .into_settings();
+        assert_eq!(low.listen_volume.percent(), 5);
+        assert_eq!(low.listen_app, None);
     }
 
     #[test]

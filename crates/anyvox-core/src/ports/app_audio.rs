@@ -38,6 +38,10 @@ pub struct AppAudioInfo {
     pub id: AppId,
     /// Name shown to the user.
     pub display_name: String,
+    /// Whether the system registers it as a web browser (found from the
+    /// system's browser registrations, never from a list of names): all
+    /// its tabs share one volume.
+    pub is_browser: bool,
 }
 
 /// Lists applications producing audio and captures one of them.

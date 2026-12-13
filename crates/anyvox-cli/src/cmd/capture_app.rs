@@ -103,6 +103,7 @@ mod tests {
         AppAudioInfo {
             id: AppId::new(id),
             display_name: name.to_owned(),
+            is_browser: false,
         }
     }
 

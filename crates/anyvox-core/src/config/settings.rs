@@ -3,6 +3,7 @@
 use crate::config::currency::CurrencyCode;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
+use crate::config::listen_volume::DEFAULT_LISTEN_VOLUME;
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
@@ -56,6 +57,12 @@ pub struct Settings {
     pub consent_accepted: bool,
     /// API key the next connection uses.
     pub active_key: KeySlot,
+    /// Application translated in the "listen" mode.
+    pub listen_app: Option<AppId>,
+    /// Level the listened application's sound is lowered to while the
+    /// translation plays, relative to its own level (floored, see
+    /// [`listen_depth`](crate::config::listen_volume::listen_depth)).
+    pub listen_volume: Volume,
 }
 
 impl Settings {
@@ -86,6 +93,8 @@ impl Default for Settings {
             onboarding_done: false,
             consent_accepted: false,
             active_key: KeySlot::Free,
+            listen_app: None,
+            listen_volume: DEFAULT_LISTEN_VOLUME,
         }
     }
 }

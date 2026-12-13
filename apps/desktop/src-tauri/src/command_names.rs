@@ -29,6 +29,8 @@ pub const COMMANDS: &[&str] = &[
     "select_microphone",
     "select_headphones",
     "select_call_app",
+    "select_listen_app",
+    "set_listen_volume",
     "verify_and_store_api_key",
     "clear_api_key",
     "select_api_key",

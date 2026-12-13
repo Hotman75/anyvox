@@ -209,7 +209,8 @@
     "translationVolumeHint": "The other person's translated voice, in your headphones",
     "percent": "{{value}}%",
     "speakerMode": "Speaker mode",
-    "speakerModeHint": "Without headphones: your microphone pauses while the translation plays, so it does not go back to the other person"
+    "speakerModeHint": "Without headphones: your microphone pauses while the translation plays, so it does not go back to the other person",
+    "listenMode": "Listen mode"
   },
   "inbound": {
     "noApp": {
@@ -220,6 +221,26 @@
       "text": "Your Windows cannot translate the other person's voice (Windows 11 needed): only your voice is translated.",
       "action": "Open the audio settings"
     }
+  },
+  "listen": {
+    "title": "Listen",
+    "inProgress": "Listening",
+    "appsTitle": "Which app to translate?",
+    "liveAppTitle": "App being translated",
+    "translating": "Translating",
+    "chosenApp": "Chosen app",
+    "silent": "Silent for now",
+    "empty": "Play your video or podcast: apps playing sound show up here",
+    "originalVolume": "Original volume during the translation",
+    "originalVolumeHint": "Effects and music stay audible",
+    "browserWarningTitle": "The whole browser will be turned down.",
+    "browserWarning": "Keep only one tab playing sound.",
+    "start": "Start listening",
+    "stop": "Stop listening",
+    "startHint": "The translation plays in your headphones",
+    "chooseApp": "Choose an app first",
+    "chooseLanguages": "Choose both languages first",
+    "unsupported": "Your Windows cannot capture the sound of a single app: listen mode needs Windows 11."
   },
   "apiKey": {
     "stored": "Key saved",
@@ -434,6 +455,8 @@
     "browser_unavailable": "The browser could not be opened.",
     "api_key_changed": "This key slot changed while the key was being checked. Try again.",
     "key_switch_busy": "Stop translating or trying your voice before changing the key.",
+    "app_volume_unavailable": "The app's volume cannot be changed: its sound is not turned down.",
+    "volume_journal_unavailable": "The app's own volume cannot be saved: its sound is not turned down.",
     "unknown": "Unknown error."
   }
 }

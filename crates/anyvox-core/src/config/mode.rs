@@ -12,4 +12,9 @@ pub enum Mode {
     /// played back in the headphones once the sentence is over. No call,
     /// nothing on the virtual microphone, nothing written to disk.
     TryVoice,
+    /// "Listen": an application's sound (a video, a game) is translated
+    /// into the user's language and played in the headphones, under the
+    /// global switch. Nothing goes to the virtual microphone; the
+    /// application's own sound is lowered while the translation plays.
+    Listen,
 }

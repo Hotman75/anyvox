@@ -74,6 +74,10 @@ export interface Settings {
   microphone: string | null;
   headphones: string | null;
   callApp: string | null;
+  /** Application translated in "listen" mode. */
+  listenApp: string | null;
+  /** Volume of the listened application while its translation plays, in percent of its own (5 at least). */
+  listenVolume: number;
   monthlyCapUsdMicros: number | null;
   currency: string | null;
   uiLanguage: string | null;
@@ -102,6 +106,8 @@ export interface Device {
 export interface App {
   id: string;
   displayName: string;
+  /** A web browser: in "listen" mode its whole sound is lowered, every tab included. */
+  isBrowser: boolean;
 }
 
 export type VirtualMic =
@@ -130,7 +136,7 @@ export interface Usage {
 }
 
 /** Use of the engine; one at a time. */
-export type Mode = "call" | "tryVoice";
+export type Mode = "call" | "tryVoice" | "listen";
 
 export type TryVoicePhase = "idle" | "listening" | "translating" | "playing";
 

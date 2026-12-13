@@ -48,13 +48,19 @@ pub enum ErrorCode {
     /// The key in use cannot change while a translation or a "try my
     /// voice" trial is running.
     KeySwitchBusy,
+    /// The volume of the listened application cannot be read or changed
+    /// (the "listen" mode goes on, without lowering it).
+    AppVolumeUnavailable,
+    /// The journal of applications' own volume cannot be read or saved
+    /// (the "listen" mode goes on, without lowering the application).
+    VolumeJournalUnavailable,
     /// Invariant violation inside Anyvox.
     Internal,
 }
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 19] = [
+    pub const ALL: [ErrorCode; 21] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::QuotaExceeded,
@@ -73,6 +79,8 @@ impl ErrorCode {
         Self::SecretStoreUnavailable,
         Self::SettingsUnavailable,
         Self::KeySwitchBusy,
+        Self::AppVolumeUnavailable,
+        Self::VolumeJournalUnavailable,
         Self::Internal,
     ];
 
@@ -97,6 +105,8 @@ impl ErrorCode {
             Self::SecretStoreUnavailable => "secret_store_unavailable",
             Self::SettingsUnavailable => "settings_unavailable",
             Self::KeySwitchBusy => "key_switch_busy",
+            Self::AppVolumeUnavailable => "app_volume_unavailable",
+            Self::VolumeJournalUnavailable => "volume_journal_unavailable",
             Self::Internal => "internal",
         }
     }

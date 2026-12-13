@@ -35,6 +35,8 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       microphone: null,
       headphones: null,
       callApp: null,
+      listenApp: null,
+      listenVolume: 25,
       monthlyCapUsdMicros: null,
       currency: null,
       uiLanguage: null,
