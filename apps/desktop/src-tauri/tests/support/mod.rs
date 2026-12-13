@@ -146,6 +146,7 @@ impl Rig {
             clock: Arc::new(MonotonicClock::new()),
             connector: Arc::new(connector),
             devices: catalog.clone(),
+            apps: catalog.clone(),
             virtual_mic: catalog,
             keys: secrets,
             active_key,

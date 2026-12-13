@@ -50,6 +50,9 @@ struct SessionState {
     ready: bool,
     closed: bool,
     closed_by_client: bool,
+    /// A close asked by the client completes only when the test says so
+    /// ([`FakeSessionControl::finish_close`]).
+    slow_close: bool,
     sent: Vec<SentChunk>,
     /// Index in `sent` of the oldest chunk the test has not taken yet.
     pending_from: usize,
@@ -85,6 +88,7 @@ struct ConnectorState {
     behavior: OpenBehavior,
     queued_behaviors: VecDeque<OpenBehavior>,
     send_capacity: Option<usize>,
+    slow_close: bool,
     clock: FakeClock,
     sessions: Vec<FakeSessionControl>,
 }
@@ -150,6 +154,7 @@ impl TranslationConnector for FakeConnector {
             ready: false,
             closed: false,
             closed_by_client: false,
+            slow_close: connector.slow_close,
             sent: Vec::new(),
             pending_from: 0,
             capacity: connector.send_capacity,
@@ -198,6 +203,20 @@ impl FakeConnectorHandle {
     /// [`SendError::Full`]; `None` means no limit.
     pub fn set_send_capacity(&self, capacity: Option<usize>) {
         self.shared.lock().send_capacity = capacity;
+    }
+
+    /// Whether closes asked by the client on sessions opened from now on
+    /// take time, as a real connection's closing handshake does: such a
+    /// session stays open (and counted by [`FakeConnectorHandle::open_now`])
+    /// until [`FakeSessionControl::finish_close`].
+    pub fn set_slow_close(&self, slow: bool) {
+        self.shared.lock().slow_close = slow;
+    }
+
+    /// Completes every close the client asked for and still pending;
+    /// returns how many.
+    pub fn finish_closes(&self) -> usize {
+        self.sessions().iter().filter(|s| s.finish_close()).count()
     }
 
     /// Every session opened so far, oldest first.
@@ -296,6 +315,23 @@ impl FakeSessionControl {
         self.shared.lock().closed
     }
 
+    /// Completes a close the client asked for under
+    /// [`FakeConnectorHandle::set_slow_close`]; returns whether one was
+    /// pending.
+    pub fn finish_close(&self) -> bool {
+        let notify = {
+            let mut state = self.shared.lock();
+            if !state.closed_by_client || state.closed {
+                return false;
+            }
+            state.push_event(SessionEvent::Closed(CloseReason::Local)).1
+        };
+        if let Some(notify) = notify {
+            notify.notify();
+        }
+        true
+    }
+
     /// Whether the client closed the session.
     pub fn closed_by_client(&self) -> bool {
         self.shared.lock().closed_by_client
@@ -311,7 +347,7 @@ impl FakeSessionControl {
 impl SessionTx for FakeTx {
     fn send_audio(&mut self, pcm: &[i16]) -> Result<(), SendError> {
         let mut state = self.shared.lock();
-        if state.closed {
+        if state.closed || state.closed_by_client {
             return Err(SendError::Closed);
         }
         if !state.ready {
@@ -332,7 +368,7 @@ impl SessionTx for FakeTx {
     fn end_audio_stream(&mut self) -> Result<(), SendError> {
         let mut state = self.shared.lock();
         state.end_attempts += 1;
-        if state.closed {
+        if state.closed || state.closed_by_client {
             return Err(SendError::Closed);
         }
         if !state.ready {
@@ -351,10 +387,13 @@ impl SessionTx for FakeTx {
     fn close(&mut self) {
         let notify = {
             let mut state = self.shared.lock();
-            if state.closed {
+            if state.closed || (state.closed_by_client && state.slow_close) {
                 return;
             }
             state.closed_by_client = true;
+            if state.slow_close {
+                return;
+            }
             state.push_event(SessionEvent::Closed(CloseReason::Local)).1
         };
         if let Some(notify) = notify {
@@ -444,6 +483,26 @@ mod tests {
         );
         assert_eq!(pair.rx.try_recv(), None);
         assert!(!session.emit(SessionEvent::Ready));
+    }
+
+    #[test]
+    fn a_slow_close_counts_until_finished() {
+        let (connector, handle) = FakeConnector::new();
+        handle.set_open_behavior(OpenBehavior::Ready);
+        handle.set_slow_close(true);
+        let mut pair = connector.open(&config());
+        pair.tx.close();
+        assert_eq!(handle.open_now(), 1, "still closing");
+        assert_eq!(pair.tx.send_audio(&[0]), Err(SendError::Closed));
+        assert_eq!(pair.rx.try_recv(), Some(SessionEvent::Ready));
+        assert_eq!(pair.rx.try_recv(), None);
+        assert_eq!(handle.finish_closes(), 1);
+        assert_eq!(handle.finish_closes(), 0);
+        assert_eq!(handle.open_now(), 0);
+        assert_eq!(
+            pair.rx.try_recv(),
+            Some(SessionEvent::Closed(CloseReason::Local))
+        );
     }
 
     #[test]

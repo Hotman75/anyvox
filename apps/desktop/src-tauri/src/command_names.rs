@@ -7,8 +7,7 @@
 ///
 /// Some are granted to no window yet and wait for milestones 2 and 3:
 /// `toggle_translation`, `set_voice`, `set_monthly_cap`, `set_currency`,
-/// `set_pill_visible`, `set_speaker_mode`, `set_translation_volume`,
-/// `set_hear_own_translation`, `select_headphones`, `select_call_app`.
+/// `set_pill_visible`, `set_hear_own_translation`.
 pub const COMMANDS: &[&str] = &[
     "get_snapshot",
     "set_translation_enabled",

@@ -5,6 +5,7 @@ pub mod capture_app;
 pub mod devices;
 pub mod run;
 pub mod speech;
+pub mod two_way;
 
 /// Error of a command, shown to the user (never audio, text or keys).
 pub type CommandError = Box<dyn std::error::Error>;

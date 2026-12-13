@@ -5,18 +5,21 @@ import { setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { openSettingsWindow } from "../../ipc/window";
 import { callView, viewShowsError } from "../../lib/callView";
+import { inboundIssue, inboundReady } from "../../lib/inbound";
 import { useEngine } from "../../state/engine";
 import type { CauseAction } from "../call-error/causes";
 import { CallErrorCard } from "../call-error/CallErrorCard";
+import { InboundNotice } from "../inbound/InboundNotice";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { ModeTabs } from "../mode-tabs/ModeTabs";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
+import { ListenLane } from "../speak-wave/ListenLane";
 import { SpeakLane } from "../speak-wave/SpeakLane";
 import { TitleBar } from "../title-bar/TitleBar";
 import { CallHero } from "./CallHero";
 import "./call.css";
 
-/** Main window, Call mode, outbound direction. */
+/** Main window, Call mode: both directions. */
 export function CallWindow() {
   const { t } = useTranslation();
   const snapshot = useEngine((s) => s.snapshot);
@@ -46,8 +49,19 @@ export function CallWindow() {
 
   const act = (action: CauseAction) => {
     if (action.kind === "languages") setOpenTheirs((n) => n + 1);
-    else openSettingsWindow(action.section).catch((e: unknown) => setError(errorCode(e)));
+    else if (action.kind === "retry") {
+      // Off then on: a new connection at once, without waiting for the next try.
+      setTranslationEnabled(false)
+        .then(() => setTranslationEnabled(true))
+        .catch((e: unknown) => setError(errorCode(e)));
+    } else openSettingsWindow(action.section).catch((e: unknown) => setError(errorCode(e)));
   };
+  const openAudio = () => act({ kind: "settings", section: "audio" });
+  // The card already tells why nothing is translated; no languages, nothing to start.
+  const inbound =
+    view.kind === "impossible" || view.kind === "needsLanguages" || snapshot.mode !== "call"
+      ? null
+      : inboundIssue(snapshot);
 
   const classes = [
     "win",
@@ -79,6 +93,7 @@ export function CallWindow() {
         />
         {sameLanguage && !live && <SameLanguageNote />}
         {view.kind === "impossible" && <CallErrorCard cause={view.cause} onAction={act} />}
+        {inbound && <InboundNotice issue={inbound} onOpenAudio={openAudio} />}
         {lastError && !viewShowsError(view, lastError) && (
           <Note tone="err" role="alert" className="call-note" onDismiss={() => setError(null)}>
             <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
@@ -90,9 +105,13 @@ export function CallWindow() {
           elapsedMs={snapshot.translationElapsedMs}
           sameLanguage={sameLanguage}
           onToggle={toggle}
-          onOpenAudio={() => act({ kind: "settings", section: "audio" })}
+          onOpenAudio={openAudio}
         />
-        {live && <SpeakLane pair={pair} output={snapshot.outbound.output} />}
+        {live && (
+          <SpeakLane pair={pair} output={snapshot.outbound.output}>
+            {inboundReady(snapshot) && <ListenLane pair={pair} />}
+          </SpeakLane>
+        )}
       </main>
     </div>
   );

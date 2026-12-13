@@ -9,7 +9,9 @@
 //! - outbound output: the playback end of the virtual microphone in the
 //!   call mode; the headphones in the "try my voice" mode (the selected
 //!   ones if present, otherwise the default physical playback endpoint,
-//!   never the virtual cable).
+//!   never the virtual cable);
+//! - inbound source: the chosen call application (listed with
+//!   [`scan_apps`]); inbound output: the headphones, chosen as above.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,6 +19,7 @@ use std::time::Duration;
 
 use crate::api::snapshot::DevicesSnapshot;
 use crate::error::ErrorCode;
+use crate::ports::app_audio::AppAudioCatalog;
 use crate::ports::clock::Timestamp;
 use crate::ports::devices::{DeviceCatalog, DeviceFlow, DeviceId, DeviceInfo, DeviceKind};
 use crate::ports::notify::Notify;
@@ -42,6 +45,14 @@ impl DeviceWatch {
             changed,
             last_scan: None,
         }
+    }
+
+    /// Like [`DeviceWatch::new`], also registered on the application list.
+    pub fn with_apps(catalog: &dyn DeviceCatalog, apps: &dyn AppAudioCatalog) -> Self {
+        let watch = Self::new(catalog);
+        let flag = Arc::clone(&watch.changed);
+        apps.set_change_notify(Notify::new(move || flag.store(true, Ordering::Release)));
+        watch
     }
 
     /// Whether the lists should be read again: something changed, or a
@@ -86,6 +97,24 @@ pub fn scan(
         Err(code) => error = error.or(Some(code)),
     }
     error
+}
+
+/// Reads whether per-application capture works and, if so, the
+/// applications producing audio into `devices`, keeping the previous list
+/// if it failed; returns the error.
+pub fn scan_apps(apps: &dyn AppAudioCatalog, devices: &mut DevicesSnapshot) -> Option<ErrorCode> {
+    devices.app_capture_supported = apps.is_supported();
+    if !devices.app_capture_supported {
+        devices.apps.clear();
+        return None;
+    }
+    match apps.list() {
+        Ok(list) => {
+            devices.apps = list;
+            None
+        }
+        Err(code) => Some(code),
+    }
 }
 
 /// Microphone to capture: the selected one if listed, otherwise the default

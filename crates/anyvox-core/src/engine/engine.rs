@@ -5,8 +5,10 @@
 //! 10 ms, then reads [`Engine::snapshot`] and [`Engine::next_event`].
 //! Commands are applied in `commands.rs` (API keys in `keys.rs`), the
 //! snapshot and periodic events are published in `publish.rs`.
-//! Only the outbound direction exists for now; the inbound snapshot stays
-//! [`SessionState::Off`](crate::session::state::SessionState::Off).
+//! Both directions run on [`OutboundDirection`]: outbound (microphone to
+//! cable) and inbound (call application to headphones, `inbound.rs`); they
+//! share the renewal slot, so never more than three sessions are open, and
+//! each screens what it hears against what the other played (echo).
 
 use std::fmt;
 use std::sync::Arc;
@@ -14,16 +16,19 @@ use std::sync::Arc;
 use crate::api::event::EngineEvent;
 use crate::api::reply::Reply;
 use crate::api::snapshot::EngineSnapshot;
+use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::config::settings::Settings;
 use crate::engine::device_watch::{
-    DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan,
+    DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan, scan_apps,
 };
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
+use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
 use crate::error::ErrorCode;
 use crate::ports::active_key::ActiveKeyCell;
+use crate::ports::app_audio::AppAudioCatalog;
 use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::DeviceCatalog;
 use crate::ports::key_vault::KeyVault;
@@ -48,6 +53,8 @@ pub struct EngineDeps {
     pub connector: Arc<dyn TranslationConnector>,
     /// Audio endpoints.
     pub devices: Arc<dyn DeviceCatalog>,
+    /// Applications producing audio and their capture (inbound source).
+    pub apps: Arc<dyn AppAudioCatalog>,
     /// Virtual microphone detection.
     pub virtual_mic: Arc<dyn VirtualMic>,
     /// API key storage, one key per slot.
@@ -74,6 +81,7 @@ pub struct Engine {
     pub(super) gate: RenewalGate,
     pub(super) toggle: TranslationToggle,
     pub(super) outbound: OutboundDirection,
+    pub(super) inbound: OutboundDirection,
     pub(super) watch: DeviceWatch,
     pub(super) snapshot: EngineSnapshot,
     pub(super) events: Events,
@@ -110,15 +118,18 @@ impl Engine {
             key_startup::load_presence(deps.keys.as_ref(), settings.active_key, &mut events);
         let api_keys = startup.snapshot();
         deps.active_key.set(api_keys.active);
-        let watch = DeviceWatch::new(deps.devices.as_ref());
+        let watch = DeviceWatch::with_apps(deps.devices.as_ref(), deps.apps.as_ref());
         let snapshot = EngineSnapshot {
             settings,
             api_key_present: api_keys.active_present(),
             api_keys,
             ..EngineSnapshot::default()
         };
+        let mut outbound = OutboundDirection::new(&policy);
+        outbound.set_speaker_mode(snapshot.settings.speaker_mode);
         let mut engine = Self {
-            outbound: OutboundDirection::new(&policy),
+            outbound,
+            inbound: OutboundDirection::inbound(&policy, snapshot.settings.translation_volume),
             deps,
             policy,
             gate: RenewalGate::new(),
@@ -154,11 +165,18 @@ impl Engine {
         }
         let now = self.deps.clock.now();
         self.outbound.check_streams(&mut self.events);
-        let retry = !self.outbound.streams_complete();
+        self.inbound.check_streams(&mut self.events);
+        let retry = !self.outbound.streams_complete()
+            || (self.inbound_source().is_some() && !self.inbound.streams_complete());
         if self.watch.due(now, retry) {
             self.refresh_devices();
         }
-        self.outbound.run(now, &mut self.events);
+        self.outbound
+            .run(now, self.inbound.played(), &mut self.events);
+        self.share_quota(Direction::Outbound);
+        self.inbound
+            .run(now, self.outbound.played(), &mut self.events);
+        self.share_quota(Direction::Inbound);
         self.publish(now);
     }
 
@@ -192,29 +210,51 @@ impl Engine {
         self.shut_down
     }
 
-    /// Creates or reconfigures the outbound session from the settings.
-    /// Without languages there is no session: the direction passes the
-    /// original voice through.
-    pub(super) fn configure_session(&mut self) {
-        self.configure_session_keeping(None);
+    /// The direction `direction`.
+    pub(super) fn direction_mut(&mut self, direction: Direction) -> &mut OutboundDirection {
+        match direction {
+            Direction::Outbound => &mut self.outbound,
+            Direction::Inbound => &mut self.inbound,
+        }
     }
 
-    /// As [`Engine::configure_session`]; a new supervisor starts blocked by
-    /// `carried` (the replaced one's block), before it is switched on or
-    /// told of speech in progress, so it never connects past that block.
-    fn configure_session_keeping(&mut self, carried: Option<BlockCause>) {
+    /// Creates or reconfigures both directions' sessions from the settings.
+    /// Without languages there is no session: the outbound direction passes
+    /// the original voice through, the inbound one plays nothing.
+    pub(super) fn configure_session(&mut self) {
+        for direction in [Direction::Outbound, Direction::Inbound] {
+            self.configure_session_keeping(direction, None, None);
+        }
+    }
+
+    /// As [`Engine::configure_session`] for `direction`; a new supervisor
+    /// starts blocked by `carried` (the replaced one's block), before it is
+    /// switched on or told of speech in progress, so it never connects past
+    /// that block, and takes over the sessions of `previous` while they
+    /// close, so its own sessions wait for room. Outbound translates into the other
+    /// party's language, inbound into the user's.
+    fn configure_session_keeping(
+        &mut self,
+        direction: Direction,
+        carried: Option<BlockCause>,
+        previous: Option<Supervisor>,
+    ) {
         let Some(pair) = self.snapshot.settings.languages.as_ref() else {
             return;
         };
+        let target_language = match direction {
+            Direction::Outbound => pair.theirs.clone(),
+            Direction::Inbound => pair.mine.clone(),
+        };
         let config = SessionConfig {
-            target_language: pair.theirs.clone(),
+            target_language,
             voice: self.snapshot.settings.voice.clone(),
         };
-        if let Some(supervisor) = self.outbound.supervisor_mut() {
+        if let Some(supervisor) = self.direction_mut(direction).supervisor_mut() {
             supervisor.set_config(config);
             return;
         }
-        let supervisor = Supervisor::new(
+        let mut supervisor = Supervisor::new(
             Arc::clone(&self.deps.connector),
             Arc::clone(&self.deps.clock),
             self.gate.clone(),
@@ -223,35 +263,70 @@ impl Engine {
             // The engine polls every 10 ms; no wake-up needed.
             Notify::noop(),
         );
+        if let Some(previous) = previous {
+            supervisor.take_over_closing(previous);
+        }
         let now = self.deps.clock.now();
-        self.outbound
-            .install_supervisor(supervisor, carried, now, &mut self.events);
+        let mut events = std::mem::take(&mut self.events);
+        self.direction_mut(direction)
+            .install_supervisor(supervisor, carried, now, &mut events);
+        self.events = events;
     }
 
-    /// Replaces the outbound supervisor by a fresh one, closing its
-    /// sessions; a block (missing key, quota...) is kept.
+    /// Replaces both supervisors by fresh ones, closing their sessions; a
+    /// block (missing key, quota...) is kept.
     pub(super) fn renew_supervisor(&mut self) {
         self.renew_supervisor_keeping(|_| true);
     }
 
-    /// Replaces the outbound supervisor by a fresh one, closing its
-    /// sessions; its block is kept when `keep` says so, restored before the
-    /// new supervisor may connect.
-    pub(super) fn renew_supervisor_keeping(&mut self, keep: impl FnOnce(BlockCause) -> bool) {
-        let cause = self.outbound.drop_supervisor().filter(|cause| keep(*cause));
-        self.configure_session_keeping(cause);
+    /// Replaces both supervisors by fresh ones, closing their sessions; a
+    /// block is kept when `keep` says so, restored before the new
+    /// supervisor may connect. The closing sessions still count: the new
+    /// supervisors wait for them before opening their own, so never more
+    /// than three sessions are open, even during the swap.
+    pub(super) fn renew_supervisor_keeping(&mut self, keep: impl Fn(BlockCause) -> bool) {
+        for direction in [Direction::Outbound, Direction::Inbound] {
+            let previous = self.direction_mut(direction).take_supervisor();
+            let cause = previous
+                .as_ref()
+                .and_then(Supervisor::block_cause)
+                .filter(|cause| keep(*cause));
+            self.configure_session_keeping(direction, cause, previous);
+        }
     }
 
-    /// Switches the outbound direction on or off following the mode: in the
-    /// call mode, the global switch and the direction's own setting; the
-    /// "try my voice" mode translates as long as it lasts.
+    /// Switches each direction on or off following the mode. Outbound: in
+    /// the call mode, the global switch and the direction's own setting;
+    /// the "try my voice" mode translates as long as it lasts. Inbound:
+    /// only in the call mode, with the global switch, its own setting and a
+    /// call application chosen.
     pub(super) fn apply_activity(&mut self) {
-        let active = match self.snapshot.mode {
-            Mode::Call => self.toggle.is_on() && self.snapshot.settings.outbound_enabled,
-            Mode::TryVoice => true,
+        let settings = &self.snapshot.settings;
+        let on = self.toggle.is_on();
+        let (outbound, inbound) = match self.snapshot.mode {
+            Mode::Call => (
+                on && settings.outbound_enabled,
+                on && settings.inbound_enabled && settings.call_app.is_some(),
+            ),
+            Mode::TryVoice => (true, false),
         };
         let now = self.deps.clock.now();
-        self.outbound.set_active(active, now, &mut self.events);
+        self.outbound.set_active(outbound, now, &mut self.events);
+        self.inbound.set_active(inbound, now, &mut self.events);
+    }
+
+    /// Where the inbound direction listens: the chosen call application, in
+    /// the call mode only.
+    pub(super) fn inbound_source(&self) -> Option<SourceTarget> {
+        match self.snapshot.mode {
+            Mode::Call => self
+                .snapshot
+                .settings
+                .call_app
+                .clone()
+                .map(SourceTarget::App),
+            Mode::TryVoice => None,
+        }
     }
 
     /// Re-reads devices and reopens streams on the chosen endpoints: the
@@ -263,7 +338,8 @@ impl Engine {
             self.deps.devices.as_ref(),
             self.deps.virtual_mic.as_ref(),
             &mut devices,
-        );
+        )
+        .or(scan_apps(self.deps.apps.as_ref(), &mut devices));
         if error != self.scan_error {
             self.scan_error = error;
             if let Some(code) = error {
@@ -281,26 +357,27 @@ impl Engine {
         let microphone = resolve_microphone(
             &self.snapshot.devices.capture,
             self.snapshot.settings.microphone.as_ref(),
+        )
+        .map(SourceTarget::Device);
+        let headphones = resolve_headphones(
+            &self.snapshot.devices.render,
+            self.snapshot.settings.headphones.as_ref(),
+            resolve_cable(&self.snapshot.devices.virtual_mic).as_ref(),
         );
         let cable = resolve_cable(&self.snapshot.devices.virtual_mic);
         let (output, missing) = match self.snapshot.mode {
             Mode::Call => (cable, ErrorCode::VirtualMicMissing),
-            Mode::TryVoice => (
-                resolve_headphones(
-                    &self.snapshot.devices.render,
-                    self.snapshot.settings.headphones.as_ref(),
-                    cable.as_ref(),
-                ),
-                ErrorCode::DeviceNotFound,
-            ),
+            Mode::TryVoice => (headphones.clone(), ErrorCode::DeviceNotFound),
         };
         self.outbound.sync_streams_to(
             self.deps.devices.as_ref(),
+            None,
             microphone.as_ref(),
             output.as_ref(),
             missing,
             &mut self.events,
         );
+        self.sync_inbound_streams(headphones.as_ref());
     }
 
     /// Updates the settings with `edit`, saves them and announces the

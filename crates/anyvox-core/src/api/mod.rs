@@ -3,6 +3,7 @@
 
 pub mod api_keys;
 pub mod command;
+pub mod connection;
 pub mod event;
 pub mod levels;
 pub mod reply;

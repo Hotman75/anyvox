@@ -18,6 +18,8 @@ use std::time::Duration;
 use super::chain::Chain;
 use super::downlink::{Downlink, DownlinkConfig};
 use super::router::Router;
+use super::stage::Stage;
+use super::stages::gain::Gain;
 use super::uplink::{Uplink, UplinkConfig, UplinkReport, UplinkRoute};
 use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
@@ -70,6 +72,11 @@ pub struct Outbound {
     router: Router,
     processed: AudioBlock,
     translation: AudioBlock,
+    /// Whether the original is never played (the inbound chain: the call
+    /// application plays it itself).
+    original_muted: bool,
+    /// Gain applied last (unity by default, bit-exact).
+    output_gain: Gain,
 }
 
 impl Outbound {
@@ -94,7 +101,30 @@ impl Outbound {
             router: Router::new(OutputRoute::default(), config.route_fade),
             processed: AudioBlock::silence(),
             translation: AudioBlock::silence(),
+            original_muted: false,
+            output_gain: Gain::new(1.0),
         }
+    }
+
+    /// Never plays the original: the route "original" plays silence. Used
+    /// by the inbound chain (see [`super::inbound`]).
+    pub fn mute_original(&mut self) {
+        self.original_muted = true;
+    }
+
+    /// Whether the original is never played.
+    pub fn is_original_muted(&self) -> bool {
+        self.original_muted
+    }
+
+    /// Fades the gain applied to everything played to linear `gain`.
+    pub fn set_output_gain(&mut self, gain: f32) {
+        self.output_gain.set_gain(gain);
+    }
+
+    /// Gain applied to everything played.
+    pub fn output_gain(&self) -> f32 {
+        self.output_gain.gain()
     }
 
     /// Processes one microphone block and writes the block to play into `out`.
@@ -188,8 +218,12 @@ impl Outbound {
     /// Mixes the processed block with the translation into `out`.
     fn play(&mut self, report: &mut OutboundReport, out: &mut AudioBlock) {
         report.translation_samples = self.downlink.pull(&mut self.translation);
+        if self.original_muted {
+            self.processed = AudioBlock::silence();
+        }
         self.router.mix(&self.processed, &self.translation, out);
         self.post_effects.process(out);
+        self.output_gain.process(out);
         report.output = Level::measure(out.samples());
     }
 

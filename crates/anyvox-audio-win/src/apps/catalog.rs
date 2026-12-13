@@ -69,6 +69,10 @@ impl AppAudioCatalog for WasapiAppCatalog {
     fn open_capture(&self, app: &AppId) -> Result<Box<dyn AudioSource>, ErrorCode> {
         Ok(Box::new(self.open_app_capture(app)?))
     }
+
+    fn set_change_notify(&self, notify: Notify) {
+        WasapiAppCatalog::set_change_notify(self, notify);
+    }
 }
 
 impl fmt::Debug for WasapiAppCatalog {

@@ -61,15 +61,26 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
   if (view.kind === "blocked") {
     const impossible = view.reason === "impossible";
     const text = t(impossible ? "call.unavailable" : "call.notReady");
+    // The cause and what to do, in one sentence each: read out, and shown
+    // on hover (the bubble has no room for them).
+    const detail =
+      view.reason === "impossible"
+        ? t("bubble.impossibleDetail", {
+            cause: t(`causes.${view.cause}.cause`),
+            hint: t(`causes.${view.cause}.hint`),
+          })
+        : undefined;
     return (
       <span className="etat-b" data-tauri-drag-region>
         <span
           className={impossible ? "erreur-b" : "faible-b"}
           role={impossible ? "alert" : "status"}
+          title={detail}
           data-tauri-drag-region
         >
           <Icon name={impossible ? "err" : "warn"} />
           <span className="etat-t">{text}</span>
+          {detail && <span className="sr-only-text">{detail}</span>}
         </span>
       </span>
     );

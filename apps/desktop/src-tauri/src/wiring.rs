@@ -8,13 +8,14 @@ use std::sync::mpsc::Receiver;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog};
+use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiDeviceCatalog};
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::handle::EngineHandle;
 use anyvox_core::engine::worker::{self, EngineWorker};
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
+use anyvox_core::ports::app_audio::{AppAudioCatalog, NoAppAudio};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
@@ -89,6 +90,11 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
     let secrets: Arc<dyn SecretStore> =
         Arc::new(ActiveKeyStore::new(vault.clone(), active_key.clone()));
     let catalog = Arc::new(WasapiDeviceCatalog::new()?);
+    // Without per-application capture the app still translates outbound.
+    let apps: Arc<dyn AppAudioCatalog> = match WasapiAppCatalog::new() {
+        Ok(apps) => Arc::new(apps),
+        Err(_) => Arc::new(NoAppAudio),
+    };
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
         connector: Arc::new(GeminiConnector::new(
@@ -96,6 +102,7 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
             secrets.clone(),
         )),
         devices: catalog,
+        apps,
         virtual_mic: Arc::new(VbCableVirtualMic::new()),
         keys: vault,
         active_key,

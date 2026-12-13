@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use crate::metrics::connection_thresholds::ConnectionThresholds;
 use crate::session::backoff::Backoff;
 
 /// Every threshold of the session state machine and its supervisor.
@@ -83,6 +84,11 @@ pub struct Policy {
     /// Once a session becomes ready, the audio stream is not ended before
     /// the held audio has been sent, or for this long at most.
     pub flush_max: Duration,
+    /// A direction blocked by the service quota tries again at most this
+    /// often (no retry loop); any other block waits for the user.
+    pub quota_retry: Duration,
+    /// When the connection is shown as weak or unavailable.
+    pub connection: ConnectionThresholds,
 }
 
 impl Default for Policy {
@@ -123,6 +129,8 @@ impl Default for Policy {
             config_debounce: Duration::from_millis(400),
             close_timeout: Duration::from_secs(5),
             flush_max: Duration::from_secs(3),
+            quota_retry: Duration::from_secs(60),
+            connection: ConnectionThresholds::default(),
         }
     }
 }

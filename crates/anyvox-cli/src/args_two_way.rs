@@ -1,0 +1,108 @@
+//! Options of `two-way`: the microphone and the call played from files,
+//! what goes to the call and what the user hears saved to files.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use anyvox_core::config::languages::LanguagePair;
+
+use super::{ArgsError, DEFAULT_TAIL, error, parse_languages, parse_number};
+
+/// Options of `two-way`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TwoWayArgs {
+    /// WAV file played as the microphone.
+    pub mic: PathBuf,
+    /// WAV file played as the call application.
+    pub call: PathBuf,
+    /// Where to save what goes to the call.
+    pub sent: PathBuf,
+    /// Where to save what the user hears.
+    pub heard: PathBuf,
+    /// Languages of the user and of the other party.
+    pub languages: LanguagePair,
+    /// Time kept running after the longer input ends.
+    pub tail: Duration,
+    /// Latency injected by the fake server.
+    pub latency: Option<Duration>,
+}
+
+pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<TwoWayArgs, ArgsError> {
+    let mut mic = None;
+    let mut call = None;
+    let mut sent = None;
+    let mut heard = None;
+    let mut languages = None;
+    let mut tail = DEFAULT_TAIL;
+    let mut latency = None;
+    while let Some(flag) = args.next() {
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| error(format!("missing value after {flag}")))
+        };
+        match flag.as_str() {
+            "--mic" => mic = Some(PathBuf::from(value()?)),
+            "--call" => call = Some(PathBuf::from(value()?)),
+            "--sent" => sent = Some(PathBuf::from(value()?)),
+            "--heard" => heard = Some(PathBuf::from(value()?)),
+            "--languages" => languages = Some(parse_languages(&value()?)?),
+            "--tail-secs" => tail = Duration::from_secs(parse_number(&flag, &value()?)?),
+            "--latency-ms" => {
+                latency = Some(Duration::from_millis(parse_number(&flag, &value()?)?));
+            }
+            _ => return Err(error(format!("unknown option: {flag}"))),
+        }
+    }
+    Ok(TwoWayArgs {
+        mic: mic.ok_or_else(|| error("--mic is required"))?,
+        call: call.ok_or_else(|| error("--call is required"))?,
+        sent: sent.ok_or_else(|| error("--sent is required"))?,
+        heard: heard.ok_or_else(|| error("--heard is required"))?,
+        languages: languages.ok_or_else(|| error("--languages is required"))?,
+        tail,
+        latency,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::args::{Command, parse};
+
+    fn parse_str(line: &str) -> Result<Command, ArgsError> {
+        parse(line.split_whitespace().map(str::to_owned))
+    }
+
+    #[test]
+    fn parses_two_way() {
+        let Ok(Command::TwoWay(two_way)) = parse_str(
+            "two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav --languages fr:en",
+        ) else {
+            panic!("two-way expected");
+        };
+        assert_eq!(two_way.mic, PathBuf::from("m.wav"));
+        assert_eq!(two_way.call, PathBuf::from("c.wav"));
+        assert_eq!(two_way.sent, PathBuf::from("s.wav"));
+        assert_eq!(two_way.heard, PathBuf::from("h.wav"));
+        assert_eq!(two_way.languages.mine.as_str(), "fr");
+        assert_eq!(two_way.tail, DEFAULT_TAIL);
+        assert_eq!(two_way.latency, None);
+
+        let Ok(Command::TwoWay(two_way)) = parse_str(
+            "two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav --languages fr:en --tail-secs 1 --latency-ms 200",
+        ) else {
+            panic!("two-way expected");
+        };
+        assert_eq!(two_way.tail, Duration::from_secs(1));
+        assert_eq!(two_way.latency, Some(Duration::from_millis(200)));
+
+        assert!(
+            parse_str("two-way --mic m.wav --sent s.wav --heard h.wav --languages fr:en").is_err()
+        );
+        assert!(parse_str("two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav").is_err());
+        assert!(
+            parse_str("two-way --mic m.wav --call c.wav --sent s.wav --heard h.wav --languages fr:en --to cable")
+                .is_err()
+        );
+    }
+}

@@ -38,6 +38,13 @@ export interface DirectionSnapshot {
   droppedTranslation: number;
   droppedOutgoing: number;
   sendErrors: number;
+  connection: Connection;
+}
+
+/** Connection quality; `cause` is set only when unavailable. */
+export interface Connection {
+  quality: "normal" | "weak" | "unavailable";
+  cause: string | null;
 }
 
 export interface LanguagePair {
@@ -165,6 +172,7 @@ export type EngineEvent =
   | { type: "apiKeysChanged"; data: ApiKeys }
   | { type: "keyInUseChanged" }
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
+  | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice };
 

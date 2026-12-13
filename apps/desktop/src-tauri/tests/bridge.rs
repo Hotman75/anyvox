@@ -8,6 +8,7 @@ mod support;
 use std::time::Duration;
 
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
 use anyvox_desktop::commands::{api_key, devices, engine, mode, settings, window};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
@@ -115,6 +116,49 @@ fn commands_reach_the_engine() {
     };
     assert_eq!(
         settings::set_languages(&rig.shell, bad_pair),
+        Err(ShellError::InvalidArgument)
+    );
+}
+
+/// J2-6: the applications playing sound reach the window with a
+/// `devicesChanged` event, and the call audio commands (call application,
+/// headphones, translation volume, speaker mode) reach the engine.
+#[test]
+fn call_audio_commands_reach_the_engine() {
+    let rig = Rig::start(Key::Stored);
+    rig.devices.set_apps(vec![AppAudioInfo {
+        id: AppId::new("app-1"),
+        display_name: "Call".to_owned(),
+    }]);
+    assert!(wait_for(WAIT, || has_event(&rig, |e| matches!(
+        e,
+        EventDto::DevicesChanged
+    ))));
+    assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
+        .devices
+        .apps
+        .iter()
+        .any(|a| a.id == "app-1")));
+
+    devices::select_call_app(&rig.shell, Some("app-1".to_owned())).expect("sent");
+    devices::select_headphones(&rig.shell, Some("headphones".to_owned())).expect("sent");
+    settings::set_translation_volume(&rig.shell, 40).expect("sent");
+    settings::set_speaker_mode(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || {
+        let s = engine::get_snapshot(&rig.shell).settings;
+        s.call_app.as_deref() == Some("app-1")
+            && s.headphones.as_deref() == Some("headphones")
+            && s.translation_volume == 40
+            && s.speaker_mode
+    }));
+
+    devices::select_call_app(&rig.shell, None).expect("sent");
+    assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
+        .settings
+        .call_app
+        .is_none()));
+    assert_eq!(
+        devices::select_call_app(&rig.shell, Some(" ".to_owned())),
         Err(ShellError::InvalidArgument)
     );
 }

@@ -159,6 +159,14 @@ impl FakeSinkHandle {
         self.shared.lock().played.clone()
     }
 
+    /// The last `count` samples played (fewer if less was played; empty with
+    /// [`Recording::CountersOnly`]).
+    pub fn last_played(&self, count: usize) -> Vec<f32> {
+        let state = self.shared.lock();
+        let start = state.played.len().saturating_sub(count);
+        state.played[start..].to_vec()
+    }
+
     /// Number of samples accepted by [`AudioSink::write`] so far.
     pub fn written_count(&self) -> u64 {
         self.shared.lock().written_count
@@ -227,6 +235,15 @@ mod tests {
         assert_eq!(sink.health().state, StreamState::Running);
         assert_eq!(sink.fill().queued, 0);
         assert_eq!(handle.gaps(), vec![Gap { start: 2, len: 3 }]);
+    }
+
+    #[test]
+    fn last_played_is_the_tail() {
+        let (mut sink, handle) = FakeSink::new(10);
+        sink.write(&[0.1, 0.2, 0.3]);
+        handle.play(4);
+        assert_eq!(handle.last_played(2), vec![0.3, 0.0]);
+        assert_eq!(handle.last_played(9), vec![0.1, 0.2, 0.3, 0.0]);
     }
 
     #[test]

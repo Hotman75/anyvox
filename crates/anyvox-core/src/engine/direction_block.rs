@@ -14,7 +14,6 @@ use crate::api::event::EngineEvent;
 use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
 use crate::audio::level::Level;
-use crate::config::direction::Direction;
 use crate::engine::direction::{Events, OutboundDirection, before, uplink_route};
 use crate::pipeline::outbound::OutboundReport;
 use crate::pipeline::whole_sentence::WholeSentence;
@@ -229,8 +228,9 @@ impl OutboundDirection {
         if let Some(latency) = self.latency.block_written(now, translated) {
             self.state
                 .set_latency(latency, self.latency.median().unwrap_or(latency));
+            self.state.connection_mut().on_latency(latency, now);
             events.push_back(EngineEvent::LatencyMeasured {
-                direction: Direction::Outbound,
+                direction: self.direction,
                 latency,
             });
         }

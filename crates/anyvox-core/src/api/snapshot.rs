@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use crate::api::api_keys::ApiKeysSnapshot;
+use crate::api::connection::ConnectionQuality;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
@@ -53,6 +54,8 @@ pub struct DirectionSnapshot {
     /// it was not ready or it was closed); the refused chunks stay queued
     /// and are sent again.
     pub send_errors: u64,
+    /// Connection quality: normal, weak, or translation impossible and why.
+    pub connection: ConnectionQuality,
 }
 
 /// Available devices and applications. Selections are in [`Settings`].

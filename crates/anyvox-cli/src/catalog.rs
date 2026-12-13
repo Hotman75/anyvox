@@ -20,7 +20,7 @@ pub const FILE_INPUT: &str = "file-in";
 /// Identifier of the recording sink standing in for the cable.
 pub const FILE_OUTPUT: &str = "file-out";
 /// Room of the recording sink, like a device buffer (200 ms at 48 kHz).
-const FILE_SINK_CAPACITY: usize = 9_600;
+pub const FILE_SINK_CAPACITY: usize = 9_600;
 
 /// Where the translation goes.
 #[derive(Clone)]

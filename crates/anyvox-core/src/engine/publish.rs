@@ -1,4 +1,4 @@
-//! What the [`Engine`] publishes after each command and tick: the direction
+//! What the [`Engine`] publishes after each command and tick: each direction's
 //! snapshot (the counters alone, sending and dropped translation, at most
 //! once a second), usage (at most once a second while audio is sent), the
 //! elapsed translation time and the level meters (30 Hz at most, when
@@ -26,28 +26,37 @@ impl Engine {
     /// Copies what changed into the snapshot and emits periodic events.
     pub(super) fn publish(&mut self, now: Timestamp) {
         self.publish_elapsed(now);
-        let state = self.outbound.state_mut();
-        self.counters_pending |= state.take_counters_changed();
+        let mut changed = false;
+        for direction in [&mut self.outbound, &mut self.inbound] {
+            let state = direction.state_mut();
+            self.counters_pending |= state.take_counters_changed();
+            self.usage_pending |= state.take_usage_changed();
+            changed |= state.take_changed();
+        }
         let counters_due = self
             .last_counters
             .is_none_or(|at| now.saturating_duration_since(at) >= COUNTERS_INTERVAL);
-        if state.take_changed() || (self.counters_pending && counters_due) {
+        if changed || (self.counters_pending && counters_due) {
             // Any copy carries the counters too.
-            self.snapshot.outbound = state.snapshot().clone();
+            self.snapshot.outbound = self.outbound.state().snapshot().clone();
+            self.snapshot.inbound = self.inbound.state().snapshot().clone();
             self.changed = true;
             if self.counters_pending {
                 self.counters_pending = false;
                 self.last_counters = Some(now);
             }
         }
-        self.usage_pending |= state.take_usage_changed();
         let usage_due = self
             .last_usage
             .is_none_or(|at| now.saturating_duration_since(at) >= USAGE_INTERVAL);
         if self.usage_pending && usage_due {
             self.usage_pending = false;
             self.last_usage = Some(now);
-            self.snapshot.usage.session = self.outbound.state().usage();
+            self.snapshot.usage.session = self
+                .outbound
+                .state()
+                .usage()
+                .saturating_add(self.inbound.state().usage());
             self.changed = true;
             self.events
                 .push_back(EngineEvent::UsageChanged(self.snapshot.usage));
@@ -89,11 +98,10 @@ impl Engine {
         }
         self.last_levels = Some(now);
         let outbound = self.outbound.state_mut().take_peaks();
+        let inbound = self.inbound.state_mut().take_peaks();
         if self.levels_subscribed {
-            self.events.push_back(EngineEvent::Levels(LevelsFrame {
-                outbound,
-                ..LevelsFrame::default()
-            }));
+            self.events
+                .push_back(EngineEvent::Levels(LevelsFrame { outbound, inbound }));
         }
     }
 }

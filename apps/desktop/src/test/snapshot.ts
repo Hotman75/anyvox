@@ -10,6 +10,7 @@ const direction = (): DirectionSnapshot => ({
   droppedTranslation: 0,
   droppedOutgoing: 0,
   sendErrors: 0,
+  connection: { quality: "normal", cause: null },
 });
 
 const totals = { inputTokens: 0, outputTokens: 0, sentAudioMs: 0, costUsdMicros: 0 };

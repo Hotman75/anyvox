@@ -1,0 +1,90 @@
+//! Connection quality of a direction, as shown to the user: normal, weak
+//! (translation goes on, slower or with holes) or unavailable (nothing can
+//! be translated, for a cause given as a code, never as text).
+
+/// Why translation is impossible for now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum UnavailableCause {
+    /// No way to reach the service: no Internet access, name not resolved,
+    /// connections timing out.
+    NoInternet,
+    /// The service is reached but refuses or fails to serve.
+    ServiceUnreachable,
+    /// No API key is stored.
+    KeyMissing,
+    /// The service rejected the API key.
+    KeyRejected,
+    /// The service quota is exhausted.
+    Quota,
+    /// The local monthly spending cap is reached.
+    Budget,
+    /// The model or the region is not supported by the service.
+    RegionUnsupported,
+    /// The language (or the session configuration) is not supported.
+    LanguageUnsupported,
+}
+
+impl UnavailableCause {
+    /// Every cause, in declaration order.
+    pub const ALL: [Self; 8] = [
+        Self::NoInternet,
+        Self::ServiceUnreachable,
+        Self::KeyMissing,
+        Self::KeyRejected,
+        Self::Quota,
+        Self::Budget,
+        Self::RegionUnsupported,
+        Self::LanguageUnsupported,
+    ];
+
+    /// Stable code for the interface's translations.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NoInternet => "no_internet",
+            Self::ServiceUnreachable => "service_unreachable",
+            Self::KeyMissing => "key_missing",
+            Self::KeyRejected => "key_rejected",
+            Self::Quota => "quota",
+            Self::Budget => "budget",
+            Self::RegionUnsupported => "region_unsupported",
+            Self::LanguageUnsupported => "language_unsupported",
+        }
+    }
+}
+
+/// Connection quality of one direction.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ConnectionQuality {
+    /// Nothing wrong seen (or translation off).
+    #[default]
+    Normal,
+    /// Translation goes on but the connection struggles: latency drifting,
+    /// translation arriving late, repeated reconnections or audio piling up
+    /// before it is sent.
+    Weak,
+    /// Translation is impossible for now.
+    Unavailable(UnavailableCause),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codes_are_distinct_snake_case() {
+        let mut codes: Vec<&str> = UnavailableCause::ALL.iter().map(|c| c.as_str()).collect();
+        assert!(
+            codes
+                .iter()
+                .all(|c| c.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_'))
+        );
+        codes.sort_unstable();
+        codes.dedup();
+        assert_eq!(codes.len(), UnavailableCause::ALL.len());
+    }
+
+    #[test]
+    fn default_is_normal() {
+        assert_eq!(ConnectionQuality::default(), ConnectionQuality::Normal);
+    }
+}

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import type { LanguagePair, OutputRoute } from "../../ipc/types";
@@ -13,13 +13,15 @@ const SPEAK: readonly WaveVariant[] = ["speak"];
 interface SpeakLaneProps {
   pair: LanguagePair | null;
   output: OutputRoute;
+  /** Other lanes of the group ("I listen"). */
+  children?: ReactNode;
 }
 
 /**
  * "I speak" lane: a glass wave fed by the real microphone levels, drawn
  * outside React. Level frames are only sent while this lane is shown.
  */
-export function SpeakLane({ pair, output }: SpeakLaneProps) {
+export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
   const { t, i18n } = useTranslation();
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -51,6 +53,7 @@ export function SpeakLane({ pair, output }: SpeakLaneProps) {
           </span>
         )}
       </div>
+      {children}
     </div>
   );
 }

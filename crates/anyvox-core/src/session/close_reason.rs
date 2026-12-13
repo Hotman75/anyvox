@@ -21,8 +21,16 @@ pub enum CloseReason {
     Quota,
     /// Session configuration rejected (language, voice, parameters).
     Configuration,
-    /// Connection lost or service unreachable or failing.
+    /// Connection lost or service unreachable or failing, cause unknown.
     Network,
+    /// No route to the service: no Internet access, name not resolved or
+    /// connection timed out.
+    Offline,
+    /// The service was reached but refused or failed to serve (server
+    /// error, connection refused, setup never acknowledged).
+    ServiceUnavailable,
+    /// Model or region not supported by the service.
+    RegionUnsupported,
     /// Unexpected message or protocol violation.
     Protocol,
     /// Closed on purpose by Anyvox.
@@ -37,10 +45,18 @@ impl CloseReason {
             Self::KeyMissing => Some(ErrorCode::ApiKeyMissing),
             Self::KeyRejected => Some(ErrorCode::ApiKeyRejected),
             Self::Quota => Some(ErrorCode::QuotaExceeded),
-            Self::Configuration => Some(ErrorCode::ConfigurationRejected),
-            Self::Network => Some(ErrorCode::Network),
+            Self::Configuration | Self::RegionUnsupported => Some(ErrorCode::ConfigurationRejected),
+            Self::Network | Self::Offline | Self::ServiceUnavailable => Some(ErrorCode::Network),
             Self::Protocol => Some(ErrorCode::Protocol),
         }
+    }
+
+    /// Whether the closure is a connection problem, retried after a delay.
+    pub const fn is_network(self) -> bool {
+        matches!(
+            self,
+            Self::Network | Self::Offline | Self::ServiceUnavailable | Self::Protocol
+        )
     }
 
     /// Cause to block on, or `None` if the closure allows a later retry.
@@ -49,10 +65,14 @@ impl CloseReason {
             Self::KeyMissing => Some(BlockCause::KeyMissing),
             Self::KeyRejected => Some(BlockCause::KeyRejected),
             Self::Quota => Some(BlockCause::Quota),
-            Self::Configuration => Some(BlockCause::Configuration),
-            Self::Inactivity | Self::Deadline | Self::Network | Self::Protocol | Self::Local => {
-                None
-            }
+            Self::Configuration | Self::RegionUnsupported => Some(BlockCause::Configuration),
+            Self::Inactivity
+            | Self::Deadline
+            | Self::Network
+            | Self::Offline
+            | Self::ServiceUnavailable
+            | Self::Protocol
+            | Self::Local => None,
         }
     }
 }
@@ -61,7 +81,7 @@ impl CloseReason {
 mod tests {
     use super::*;
 
-    const ALL: [CloseReason; 9] = [
+    const ALL: [CloseReason; 12] = [
         CloseReason::Inactivity,
         CloseReason::Deadline,
         CloseReason::KeyMissing,
@@ -69,6 +89,9 @@ mod tests {
         CloseReason::Quota,
         CloseReason::Configuration,
         CloseReason::Network,
+        CloseReason::Offline,
+        CloseReason::ServiceUnavailable,
+        CloseReason::RegionUnsupported,
         CloseReason::Protocol,
         CloseReason::Local,
     ];
@@ -80,6 +103,23 @@ mod tests {
                 assert_eq!(reason.error_code(), Some(cause.error_code()), "{reason:?}");
             }
         }
+    }
+
+    #[test]
+    fn connection_problems_are_retried_as_network() {
+        for reason in [
+            CloseReason::Network,
+            CloseReason::Offline,
+            CloseReason::ServiceUnavailable,
+        ] {
+            assert!(reason.is_network(), "{reason:?}");
+            assert_eq!(reason.block_cause(), None);
+            assert_eq!(reason.error_code(), Some(ErrorCode::Network));
+        }
+        assert_eq!(
+            CloseReason::RegionUnsupported.block_cause(),
+            Some(BlockCause::Configuration)
+        );
     }
 
     #[test]

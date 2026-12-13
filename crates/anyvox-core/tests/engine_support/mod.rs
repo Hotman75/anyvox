@@ -7,6 +7,7 @@
 #![allow(dead_code, reason = "shared by several test files")]
 
 pub mod try_voice;
+pub mod two_way;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -28,7 +29,7 @@ use anyvox_core::session::policy::Policy;
 use anyvox_testkit::fake_clock::FakeClock;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
 use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
-use anyvox_testkit::fake_sink::FakeSinkHandle;
+use anyvox_testkit::fake_sink::{FakeSinkHandle, Recording};
 use anyvox_testkit::memory_secrets::MemorySecretStore;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
 use anyvox_testkit::signals;
@@ -101,10 +102,31 @@ impl Harness {
         settings: MemorySettingsStore,
         secrets: MemorySecretStore,
     ) -> Self {
+        Self::build(policy, settings, secrets, Recording::All)
+    }
+
+    /// Like [`Harness::with_settings`], the sinks keeping only `recording`
+    /// (counters only for long runs).
+    pub fn with_recording(policy: Policy, saved: Settings, recording: Recording) -> Self {
+        Self::build(
+            policy,
+            MemorySettingsStore::with(saved),
+            MemorySecretStore::with_key("test-key").expect("valid key"),
+            recording,
+        )
+    }
+
+    fn build(
+        policy: Policy,
+        settings: MemorySettingsStore,
+        secrets: MemorySecretStore,
+        recording: Recording,
+    ) -> Self {
         let clock = FakeClock::new();
         let (connector, service) = FakeConnector::with_clock(clock.clone());
         service.set_open_behavior(OpenBehavior::Ready);
         let (catalog, devices) = FakeDevices::new();
+        devices.set_sink_recording(recording);
         devices.add_device(device(MIC, DeviceFlow::Capture, DeviceKind::Physical, true));
         devices.add_device(device(
             CABLE,
@@ -122,6 +144,7 @@ impl Harness {
             clock: Arc::new(clock.clone()),
             connector: Arc::new(connector),
             devices: catalog.clone(),
+            apps: catalog.clone(),
             virtual_mic: catalog,
             keys: Arc::new(secrets.clone()),
             active_key: active_key.clone(),
@@ -242,8 +265,9 @@ impl Harness {
     }
 }
 
-/// Fake translation: answers every chunk a session received with a tone of
-/// the same length, `delay` later, at an amplitude chosen per session.
+/// Fake translation: answers every chunk a session received with a tone
+/// (or, with `speech`, a piece of a speech-like voice) of the same length,
+/// `delay` later, at an amplitude chosen per session.
 pub struct Echo {
     pub delay: Duration,
     /// Amplitude of the answers of session `n` (0-based), the last one
@@ -264,6 +288,11 @@ pub struct Echo {
     pub starved: usize,
     /// Answers refused because their session was already closed.
     pub lost: usize,
+    /// Answers with a speech-like voice (syllables, pauses, varying pitch)
+    /// instead of a steady tone, as a real translation sounds.
+    pub speech: bool,
+    voice: Vec<f32>,
+    voice_at: usize,
     queue: Vec<(Timestamp, usize, Vec<i16>)>,
     ends_seen: Vec<usize>,
 }
@@ -278,9 +307,28 @@ impl Echo {
             starve_on_end: false,
             starved: 0,
             lost: 0,
+            speech: false,
+            voice: Vec::new(),
+            voice_at: 0,
             queue: Vec::new(),
             ends_seen: Vec::new(),
         }
+    }
+
+    /// The next `duration` of the speech-like voice, peaking near
+    /// `amplitude` (PCM16 at 24 kHz).
+    fn voice_piece(&mut self, amplitude: f32, duration: Duration) -> Vec<i16> {
+        if self.voice.is_empty() {
+            self.voice = signals::speech_like(DOWNLINK_SAMPLE_RATE, Duration::from_secs(60), 21);
+        }
+        let len = signals::silence(DOWNLINK_SAMPLE_RATE, duration).len();
+        let piece: Vec<f32> = (0..len)
+            .map(|i| 2.0 * amplitude * self.voice[(self.voice_at + i) % self.voice.len()])
+            .collect();
+        self.voice_at = (self.voice_at + len) % self.voice.len();
+        let mut pcm = vec![0_i16; len];
+        f32_to_pcm16(&piece, &mut pcm);
+        pcm
     }
 
     /// Collects new chunks and sends the answers that are due, oldest first.
@@ -294,6 +342,8 @@ impl Echo {
                 let quiet = chunk.samples.iter().all(|s| s.unsigned_abs() < 300);
                 let answer = if quiet && !self.answer_silence {
                     vec![0; tone(amplitude, Duration::from_millis(100)).len()]
+                } else if self.speech {
+                    self.voice_piece(amplitude, Duration::from_millis(100))
                 } else {
                     tone(amplitude, Duration::from_millis(100))
                 };
@@ -374,6 +424,7 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         clock: Arc::new(MonotonicClock::new()),
         connector: Arc::new(connector),
         devices: catalog.clone(),
+        apps: catalog.clone(),
         virtual_mic: catalog,
         keys: Arc::new(MemorySecretStore::with_key("test-key").expect("valid")),
         active_key: ActiveKeyCell::default(),

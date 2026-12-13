@@ -34,6 +34,17 @@ pub struct UsageTotals {
     pub cost: UsdMicros,
 }
 
+impl UsageTotals {
+    /// Field-wise saturating sum (both directions, for instance).
+    pub fn saturating_add(self, other: Self) -> Self {
+        Self {
+            tokens: self.tokens.saturating_add(other.tokens),
+            sent_audio: self.sent_audio.saturating_add(other.sent_audio),
+            cost: self.cost.saturating_add(other.cost),
+        }
+    }
+}
+
 /// Usage over the current session, day and month.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UsageSnapshot {
@@ -48,6 +59,22 @@ pub struct UsageSnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adds_totals() {
+        let a = UsageTotals {
+            tokens: TokenUsage {
+                input_tokens: 1,
+                output_tokens: 2,
+            },
+            sent_audio: Duration::from_secs(3),
+            cost: UsdMicros(4),
+        };
+        let sum = a.saturating_add(a);
+        assert_eq!(sum.tokens.output_tokens, 4);
+        assert_eq!(sum.sent_audio, Duration::from_secs(6));
+        assert_eq!(sum.cost, UsdMicros(8));
+    }
 
     #[test]
     fn adds_tokens() {

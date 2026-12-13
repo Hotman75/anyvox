@@ -8,6 +8,7 @@ describe("bubbleView", () => {
     expect(bubbleView({ kind: "impossible", cause: "key", on: false })).toEqual({
       kind: "blocked",
       reason: "impossible",
+      cause: "key",
     });
     expect(bubbleView({ kind: "outboundOff" })).toEqual({ kind: "outboundOff" });
     expect(bubbleView({ kind: "live", connection: "ok", retry: null })).toEqual({ kind: "live" });
@@ -21,7 +22,9 @@ describe("bubbleView", () => {
     expect(bubbleTone({ kind: "off" })).toBe("");
     expect(bubbleTone({ kind: "live" })).toBe("actif");
     expect(bubbleTone({ kind: "weak" })).toBe("faible");
-    expect(bubbleTone({ kind: "blocked", reason: "impossible" })).toBe("erreur");
+    expect(bubbleTone({ kind: "blocked", reason: "impossible", cause: "internet" })).toBe(
+      "erreur",
+    );
     expect(bubbleTone({ kind: "blocked", reason: "languages" })).toBe("");
   });
 });

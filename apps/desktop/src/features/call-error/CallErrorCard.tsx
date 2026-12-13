@@ -9,10 +9,10 @@ interface CallErrorCardProps {
   onAction: (action: CauseAction) => void;
 }
 
-/** "Translation impossible": cause, the action that fixes it, and a hint. */
+/** "Translation impossible": cause, the action that fixes it (if any), and a hint. */
 export function CallErrorCard({ cause, onAction }: CallErrorCardProps) {
   const { t } = useTranslation();
-  const info = CAUSES[cause];
+  const { icon, action } = CAUSES[cause];
   return (
     <div className="carte-err" role="alert">
       <div className="tete">
@@ -22,10 +22,12 @@ export function CallErrorCard({ cause, onAction }: CallErrorCardProps) {
           <p className="cause">{t(`causes.${cause}.cause`)}</p>
         </div>
       </div>
-      <button type="button" className="btn" onClick={() => onAction(info.action)}>
-        <Icon name={info.icon} />
-        <span>{t(`causes.${cause}.action`)}</span>
-      </button>
+      {action && (
+        <button type="button" className="btn" onClick={() => onAction(action)}>
+          <Icon name={icon} />
+          <span>{t(`causes.${cause}.action`)}</span>
+        </button>
+      )}
       <p className="autres">{t(`causes.${cause}.hint`)}</p>
     </div>
   );

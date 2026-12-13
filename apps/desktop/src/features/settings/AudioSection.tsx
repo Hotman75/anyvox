@@ -3,23 +3,33 @@ import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
-import { selectMicrophone } from "../../ipc/devices";
+import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
 import { setDirectionEnabled } from "../../ipc/engine";
+import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { CableGuide } from "./CableGuide";
+import { CallAppNotes } from "./CallAppNotes";
+import { CallAppRow } from "./CallAppRow";
+import { HeadphonesRow } from "./HeadphonesRow";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
+import { TranslationVolumeRow } from "./TranslationVolumeRow";
 import { useReportError } from "./useReportError";
 
 const DEFAULT = "default";
 
-/** Microphone, virtual cable state and the directions of the Call mode. */
+/**
+ * Microphone, headphones, virtual cable state, and the Call mode: both
+ * directions, the call application, the translation volume and the
+ * speaker mode.
+ */
 export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
   const { error, clear, run } = useReportError();
   const [guide, setGuide] = useState(false);
   const { devices, settings } = snapshot;
   const cable = devices.virtualMic;
+  const appCapture = devices.appCaptureSupported;
 
   // The cable is where Anyvox speaks: it is never offered as the microphone.
   const microphones = devices.capture.filter((d) => d.kind === "physical");
@@ -44,6 +54,11 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
             onChange={(v) => run(selectMicrophone(v === DEFAULT ? null : v))}
           />
         </Row>
+        <HeadphonesRow
+          render={devices.render}
+          value={settings.headphones}
+          onChange={(id) => run(selectHeadphones(id))}
+        />
         <Row
           title={t("audio.cable")}
           hint={
@@ -77,18 +92,33 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
             onChange={(on) => run(setDirectionEnabled("outbound", on))}
           />
         </Row>
-        <Row
-          id="a-in"
-          title={
-            <>
-              {t("audio.translateTheirs")} <span className="soon">{t("common.soon")}</span>
-            </>
-          }
-          hint={t("audio.translateTheirsHint")}
-        >
-          <Switch labelledBy="a-in" checked={false} disabled onChange={() => {}} />
+        <Row id="a-in" title={t("audio.translateTheirs")} hint={t("audio.translateTheirsHint")}>
+          <Switch
+            labelledBy="a-in"
+            checked={appCapture && settings.inboundEnabled}
+            disabled={!appCapture}
+            onChange={(on) => run(setDirectionEnabled("inbound", on))}
+          />
+        </Row>
+        <CallAppRow
+          apps={devices.apps}
+          supported={appCapture}
+          value={settings.callApp}
+          onChange={(id) => run(selectCallApp(id))}
+        />
+        <TranslationVolumeRow
+          percent={settings.translationVolume}
+          onChange={(percent) => run(setTranslationVolume(percent))}
+        />
+        <Row id="a-hp" title={t("audio.speakerMode")} hint={t("audio.speakerModeHint")}>
+          <Switch
+            labelledBy="a-hp"
+            checked={settings.speakerMode}
+            onChange={(on) => run(setSpeakerMode(on))}
+          />
         </Row>
       </div>
+      <CallAppNotes supported={appCapture} inboundEnabled={settings.inboundEnabled} />
       <SectionError code={error} onDismiss={clear} />
     </section>
   );

@@ -6,6 +6,7 @@
 //! milliseconds; costs are micro-dollars.
 
 pub mod api_keys;
+pub mod connection;
 pub mod devices;
 pub mod event;
 pub mod input;

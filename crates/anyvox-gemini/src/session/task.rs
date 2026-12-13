@@ -173,7 +173,7 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
                     Some(Ok(Message::Binary(bytes))) => on_payload(&bytes, &shared, &mut usage),
                     Some(Ok(Message::Close(frame))) => {
                         let reason = frame.as_ref().map_or(CloseReason::Network, |frame| {
-                            classify_close(u16::from(frame.code), &frame.reason)
+                            classify_close(u16::from(frame.code), &frame.reason, ready)
                         });
                         log::info!(
                             "gemini: server closed with code {}",
@@ -200,7 +200,7 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
             () = sleep_until(setup_deadline), if !ready => {
                 log::warn!("gemini: setup not acknowledged in time");
                 close_locally(socket, close_timeout).await;
-                return CloseReason::Network;
+                return CloseReason::ServiceUnavailable;
             }
             () = sleep_until_some(silence_deadline), if ready && silence_deadline.is_some() => {
                 log::warn!("gemini: no answer from the server in time, connection considered lost");

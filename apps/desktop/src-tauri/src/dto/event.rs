@@ -4,6 +4,7 @@ use anyvox_core::api::event::EngineEvent;
 use serde::Serialize;
 
 use crate::dto::api_keys::ApiKeysDto;
+use crate::dto::connection::ConnectionDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::settings::SettingsDto;
@@ -60,6 +61,13 @@ pub enum EventDto {
         /// Latency in milliseconds.
         latency_ms: u64,
     },
+    /// A direction's connection quality changed.
+    ConnectionChanged {
+        /// Direction concerned.
+        direction: DirectionDto,
+        /// New quality.
+        connection: ConnectionDto,
+    },
     /// The engine switched mode.
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
@@ -94,6 +102,10 @@ impl EventDto {
             EngineEvent::LatencyMeasured { direction, latency } => Self::LatencyMeasured {
                 direction: (*direction).into(),
                 latency_ms: millis(*latency),
+            },
+            EngineEvent::ConnectionChanged { direction, quality } => Self::ConnectionChanged {
+                direction: (*direction).into(),
+                connection: (*quality).into(),
             },
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),

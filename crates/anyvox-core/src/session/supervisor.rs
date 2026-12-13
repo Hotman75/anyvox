@@ -29,6 +29,7 @@ use crate::ports::clock::Clock;
 use crate::ports::notify::Notify;
 use crate::ports::translation::{SessionConfig, SessionEvent, SessionTx, TranslationConnector};
 use crate::session::action::SendRoute;
+use crate::session::close_reason::CloseReason;
 use crate::session::event::MachineEvent;
 use crate::session::gate::{RenewalGate, RenewalSlot};
 use crate::session::id::SessionId;
@@ -145,6 +146,33 @@ impl Supervisor {
     /// The cause of the block was resolved.
     pub fn unblock(&mut self) {
         self.run(MachineEvent::Unblock);
+    }
+
+    /// Takes over the sessions of `previous`, the supervisor this one
+    /// replaces: they are closed and count as closing here until they
+    /// report their end (or the close timeout passes), so the sessions this
+    /// one opens wait for room. Call it before switching this one on.
+    pub fn take_over_closing(&mut self, mut previous: Supervisor) {
+        let now = self.clock.now();
+        for mut session in std::mem::take(&mut previous.sessions) {
+            if !session.closing {
+                session.close();
+            }
+            session.id = self.machine.adopt_closing(now);
+            session.pair.rx.set_notify(self.notify.clone());
+            self.sessions.push(session);
+        }
+    }
+
+    /// The other direction just tried a session past a quota block: this
+    /// one's next attempt waits a whole quota retry period from now.
+    pub fn quota_retried_elsewhere(&mut self) {
+        self.run(MachineEvent::QuotaRetriedElsewhere);
+    }
+
+    /// Whether a session is being opened past a quota block.
+    pub fn is_retrying_quota(&self) -> bool {
+        self.machine.is_retrying_quota()
     }
 
     /// Cause of the block kept until [`Supervisor::unblock`], even while
@@ -273,6 +301,9 @@ impl Supervisor {
             SessionEvent::Closed(reason) => {
                 if let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) {
                     self.dropped_received += session.take_dropped();
+                    if !session.closing && reason != CloseReason::Local {
+                        self.outputs.push_back(SupervisorOutput::Closed(reason));
+                    }
                 }
                 self.sessions.retain(|s| s.id != id);
                 self.run(MachineEvent::SessionClosed(id, reason));

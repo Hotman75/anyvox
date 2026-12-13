@@ -64,6 +64,7 @@
     "sameLanguage": "Same language on both sides: whether your voice is transformed is still to be confirmed",
     "activity": "Translation activity",
     "iSpeak": "I speak",
+    "iListen": "I listen",
     "direction": "Translation: {{from}} to {{to}}"
   },
   "causes": {
@@ -90,6 +91,25 @@
     "settings": {
       "cause": "Google refused the session settings",
       "hint": "Check both languages, then start again.",
+      "action": "Change languages"
+    },
+    "internet": {
+      "cause": "No Internet connection",
+      "hint": "Check your Wi-Fi or your cable, then try again.",
+      "action": "Try again"
+    },
+    "service": {
+      "cause": "Google's service is not answering",
+      "hint": "Anyvox keeps trying on its own; you can also try again in a moment.",
+      "action": "Try again"
+    },
+    "region": {
+      "cause": "The translation service is not offered in your region",
+      "hint": "Google does not offer this translation where you are. Nothing to change in Anyvox."
+    },
+    "language": {
+      "cause": "This language is not supported",
+      "hint": "Choose another language, then start again.",
       "action": "Change languages"
     }
   },
@@ -157,6 +177,9 @@
     "microphone": "Microphone",
     "systemDefault": "Windows default",
     "microphoneMissing": "Saved microphone not connected",
+    "headphones": "Headphones",
+    "headphonesHint": "Where you hear the other person, translated",
+    "headphonesMissing": "Saved headphones not connected",
     "cable": "Virtual cable",
     "cableHint": "In your call app, choose it as the microphone.",
     "howTo": "How?",
@@ -173,7 +196,30 @@
     "translateMine": "Translate my voice",
     "translateMineHint": "The other person hears you in their language",
     "translateTheirs": "Translate their voice",
-    "translateTheirsHint": "You hear them in your language"
+    "translateTheirsHint": "You hear them in your language",
+    "callApp": "Call app",
+    "callAppHint": "The one whose sound Anyvox translates",
+    "callAppEmpty": "Start your call: apps playing sound show up here",
+    "callAppNone": "None",
+    "callAppSilent": "Chosen app, silent for now",
+    "callAppUnsupported": "Not supported",
+    "appCaptureUnsupported": "Your Windows cannot capture the sound of a single app: translating the other person's voice needs Windows 11. Anyvox translates only your voice.",
+    "keepAppVolume": "Don't turn down your call app in the Windows volume mixer, and don't mute it there: Anyvox would no longer hear it. Set the translation volume here instead.",
+    "translationVolume": "Translation volume",
+    "translationVolumeHint": "The other person's translated voice, in your headphones",
+    "percent": "{{value}}%",
+    "speakerMode": "Speaker mode",
+    "speakerModeHint": "Without headphones: your microphone pauses while the translation plays, so it does not go back to the other person"
+  },
+  "inbound": {
+    "noApp": {
+      "text": "The other person's voice is not translated: choose your call app.",
+      "action": "Choose the call app"
+    },
+    "unsupported": {
+      "text": "Your Windows cannot translate the other person's voice (Windows 11 needed): only your voice is translated.",
+      "action": "Open the audio settings"
+    }
   },
   "apiKey": {
     "stored": "Key saved",
@@ -318,7 +364,8 @@
     "label": "Anyvox floating bubble",
     "backToMain": "Back to the main window",
     "openMain": "Open the main window to see why",
-    "activity": "Voice activity"
+    "activity": "Voice activity",
+    "impossibleDetail": "{{cause}}. {{hint}}"
   },
   "startup": {
     "title": "Anyvox",

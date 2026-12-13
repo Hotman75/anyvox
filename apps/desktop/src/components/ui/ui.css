@@ -477,3 +477,52 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* Slider: a pill track filled up to the value, a round thumb */
+.curseur {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.curseur input {
+  width: 170px;
+  height: 20px;
+  margin: 0;
+  background: none;
+  appearance: none;
+}
+.curseur input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0 var(--fill, 0%),
+    var(--layer-in) var(--fill, 0%) 100%
+  );
+  border: 1px solid var(--stroke);
+}
+.curseur input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--on-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.curseur input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+.curseur input:disabled {
+  opacity: 0.45;
+}
+.curseur output {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text2);
+}

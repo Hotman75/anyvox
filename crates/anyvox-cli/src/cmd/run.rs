@@ -32,6 +32,7 @@ use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker;
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::app_audio::NoAppAudio;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::DeviceCatalog;
 use anyvox_core::ports::virtual_mic::VirtualMic;
@@ -163,6 +164,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         clock: Arc::new(MonotonicClock::new()),
         connector: service.connector(),
         devices: catalog,
+        apps: Arc::new(NoAppAudio),
         virtual_mic,
         keys: service.key_vault(),
         active_key: service.active_key(),
@@ -262,7 +264,7 @@ impl Measured<'_> {
 }
 
 /// Records events until the engine reports translation on.
-fn wait_for_translation(
+pub(super) fn wait_for_translation(
     events: &Receiver<EngineEvent>,
     report: &mut Report,
 ) -> Result<(), CommandError> {

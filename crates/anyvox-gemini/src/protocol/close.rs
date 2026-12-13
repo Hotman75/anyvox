@@ -20,11 +20,20 @@
 //! failure (retried as network); a `1000` the client did not ask for is
 //! treated as a network loss so the session is reopened. Matching on reason
 //! text is case-insensitive.
+//!
+//! The documentation lists four causes for `1008`: inactivity, ignored
+//! `goAway`, invalid key, unsupported model or region. The first three
+//! have a recognisable reason. Any other `1008` before `setupComplete` is
+//! taken as an unsupported model or region (hypothesis: no reason text is
+//! documented for it, and a refused model or region cannot have let the
+//! session start); after `setupComplete` it is a protocol error. `1011` other than quota and `5xx` answers are server failures
+//! (`500`, `503`, `504` documented), classified as an unavailable service.
 
 use anyvox_core::session::close_reason::CloseReason;
 
-/// Close frame received from the server.
-pub(crate) fn classify_close(code: u16, reason: &str) -> CloseReason {
+/// Close frame received from the server; `ready` tells whether the session
+/// had received `setupComplete`.
+pub(crate) fn classify_close(code: u16, reason: &str, ready: bool) -> CloseReason {
     let reason = reason.to_ascii_lowercase();
     let mentions = |needle: &str| reason.contains(needle);
     match code {
@@ -34,9 +43,11 @@ pub(crate) fn classify_close(code: u16, reason: &str) -> CloseReason {
         1008 if mentions("inactivity") => CloseReason::Inactivity,
         1008 if mentions("goaway") => CloseReason::Deadline,
         1008 if mentions("api key") => CloseReason::KeyRejected,
+        1008 if !ready => CloseReason::RegionUnsupported,
         1008 => CloseReason::Protocol,
         1011 if mentions("resource_exhausted") || mentions("quota") => CloseReason::Quota,
-        1000 | 1001 | 1006 | 1011 | 1012 | 1013 | 1014 => CloseReason::Network,
+        1011 | 1013 => CloseReason::ServiceUnavailable,
+        1000 | 1001 | 1006 | 1012 | 1014 => CloseReason::Network,
         _ => CloseReason::Protocol,
     }
 }
@@ -48,7 +59,7 @@ pub(crate) fn classify_http(status: u16, body: &str) -> CloseReason {
         400 if body.to_ascii_lowercase().contains("api key") => CloseReason::KeyRejected,
         400 => CloseReason::Configuration,
         429 => CloseReason::Quota,
-        500..=599 => CloseReason::Network,
+        500..=599 => CloseReason::ServiceUnavailable,
         _ => CloseReason::Protocol,
     }
 }
@@ -60,51 +71,64 @@ mod tests {
     #[test]
     fn observed_closures() {
         assert_eq!(
-            classify_close(1007, "API key not valid. Please pass a valid API key."),
+            classify_close(
+                1007,
+                "API key not valid. Please pass a valid API key.",
+                false
+            ),
             CloseReason::KeyRejected
         );
         assert_eq!(
             classify_close(
                 1007,
-                "Setup message must only be sent once, as the first message."
+                "Setup message must only be sent once, as the first message.",
+                true
             ),
             CloseReason::Protocol
         );
         assert_eq!(
             classify_close(
                 1008,
-                "Connection aborted because the client failed to close the connection after receiving a GoAway signal once the session durat"
+                "Connection aborted because the client failed to close the connection after receiving a GoAway signal once the session durat",
+                true
             ),
             CloseReason::Deadline
         );
-        assert_eq!(classify_close(1000, ""), CloseReason::Network);
+        assert_eq!(classify_close(1000, "", true), CloseReason::Network);
     }
 
     #[test]
     fn documented_closures() {
         assert_eq!(
-            classify_close(1008, "Session closed due to client inactivity."),
+            classify_close(1008, "Session closed due to client inactivity.", true),
             CloseReason::Inactivity
         );
         assert_eq!(
-            classify_close(1008, "API key expired."),
+            classify_close(1008, "API key expired.", true),
             CloseReason::KeyRejected
         );
         assert_eq!(
-            classify_close(1008, "Model not supported"),
+            classify_close(1008, "Model not supported", false),
+            CloseReason::RegionUnsupported
+        );
+        assert_eq!(
+            classify_close(1008, "Model not supported", true),
             CloseReason::Protocol
         );
         assert_eq!(
-            classify_close(1011, "RESOURCE_EXHAUSTED: quota"),
+            classify_close(1011, "RESOURCE_EXHAUSTED: quota", true),
             CloseReason::Quota
         );
-        assert_eq!(classify_close(1011, "Internal error"), CloseReason::Network);
-        assert_eq!(classify_close(1006, ""), CloseReason::Network);
         assert_eq!(
-            classify_close(1007, "Invalid language"),
+            classify_close(1011, "Internal error", true),
+            CloseReason::ServiceUnavailable
+        );
+        assert_eq!(classify_close(1006, "", true), CloseReason::Network);
+        assert_eq!(
+            classify_close(1007, "Invalid language", true),
             CloseReason::Configuration
         );
-        assert_eq!(classify_close(4000, ""), CloseReason::Protocol);
+        assert_eq!(classify_close(4000, "", true), CloseReason::Protocol);
     }
 
     #[test]
@@ -116,7 +140,7 @@ mod tests {
         );
         assert_eq!(classify_http(400, "bad"), CloseReason::Configuration);
         assert_eq!(classify_http(429, ""), CloseReason::Quota);
-        assert_eq!(classify_http(503, ""), CloseReason::Network);
+        assert_eq!(classify_http(503, ""), CloseReason::ServiceUnavailable);
         assert_eq!(classify_http(404, ""), CloseReason::Protocol);
     }
 }

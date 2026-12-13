@@ -10,7 +10,8 @@
 //! slot), every session opened with the previous key is closed, the warm
 //! one kept after a stop included: no audio goes out on the old key. Blocks
 //! tied to the key (missing, rejected, quota: limits are per project) are
-//! lifted; the others (budget, configuration) stay.
+//! lifted; the others (budget, configuration) stay. Both directions use the
+//! same key: everything here applies to both.
 
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::event::EngineEvent;
@@ -101,10 +102,12 @@ impl Engine {
         } else {
             self.update_keys(|keys| keys.set(slot, false));
             // No session goes on with a deleted key.
-            if let Some(supervisor) = self.outbound.supervisor_mut() {
-                supervisor.block(BlockCause::KeyMissing);
+            for direction in [&mut self.outbound, &mut self.inbound] {
+                if let Some(supervisor) = direction.supervisor_mut() {
+                    supervisor.block(BlockCause::KeyMissing);
+                }
+                direction.refresh(&mut self.events);
             }
-            self.outbound.refresh(&mut self.events);
         }
     }
 
@@ -134,15 +137,17 @@ impl Engine {
     }
 
     /// Whether audio is being translated now: translation (or a "try my
-    /// voice" trial) is on and not blocked. Off, warm or blocked, the key
-    /// may change.
+    /// voice" trial) is on and a direction taking part is not blocked. Off,
+    /// warm or blocked, the key may change.
     fn key_switch_busy(&self) -> bool {
         let running = self.toggle.is_on() || self.snapshot.mode == Mode::TryVoice;
-        let blocked = matches!(
-            self.outbound.state().snapshot().state,
-            SessionState::Blocked(_)
-        );
-        running && !blocked
+        let translating = [&self.outbound, &self.inbound]
+            .into_iter()
+            .any(|direction| {
+                direction.is_active()
+                    && !matches!(direction.state().snapshot().state, SessionState::Blocked(_))
+            });
+        running && translating
     }
 
     /// Reports `code` as an error concerning both directions.
@@ -200,8 +205,10 @@ impl Engine {
         // The kept block is restored before the new supervisor may connect:
         // speech in progress must not open a session past a budget block.
         self.renew_supervisor_keeping(|cause| !is_key_block(cause));
-        self.outbound.refresh(&mut self.events);
-        self.outbound.state_mut().clear_error_if(is_key_error);
+        for direction in [&mut self.outbound, &mut self.inbound] {
+            direction.refresh(&mut self.events);
+            direction.state_mut().clear_error_if(is_key_error);
+        }
         self.events.push_back(EngineEvent::KeyInUseChanged);
     }
 }

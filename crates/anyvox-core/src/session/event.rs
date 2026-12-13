@@ -27,6 +27,12 @@ pub enum MachineEvent {
     Block(BlockCause),
     /// The cause of a block was resolved (key stored, cap raised).
     Unblock,
+    /// The other direction just tried a session past a quota block: the
+    /// quota belongs to the key's project, so this direction's next attempt
+    /// waits a whole [`Policy::quota_retry`] from now.
+    ///
+    /// [`Policy::quota_retry`]: crate::session::policy::Policy::quota_retry
+    QuotaRetriedElsewhere,
     /// The session's setup was acknowledged: audio may be sent.
     SessionReady(SessionId),
     /// The session ended, on its own or after the machine asked to close

@@ -313,11 +313,11 @@ fn backoff_ends_in_dormant_when_nobody_speaks() {
 }
 
 #[test]
-fn key_quota_and_configuration_block_without_retry() {
+fn key_and_configuration_block_without_retry() {
+    // The quota is tried again once a minute (`machine_quota_tests.rs`).
     for (reason, cause) in [
         (CloseReason::KeyMissing, BlockCause::KeyMissing),
         (CloseReason::KeyRejected, BlockCause::KeyRejected),
-        (CloseReason::Quota, BlockCause::Quota),
         (CloseReason::Configuration, BlockCause::Configuration),
     ] {
         let mut rig = Rig::new();
@@ -1006,3 +1006,6 @@ mod limits;
 
 #[path = "machine_tail_tests.rs"]
 mod tail;
+
+#[path = "machine_quota_tests.rs"]
+mod quota;

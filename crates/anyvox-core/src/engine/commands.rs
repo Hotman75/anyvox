@@ -42,13 +42,16 @@ impl Engine {
                 }
             }
             EngineCommand::SelectHeadphones(id) => {
-                if self.edit_settings(|s| s.headphones = id) && self.snapshot.mode == Mode::TryVoice
-                {
+                // The "try my voice" mode and the inbound direction play there.
+                if self.edit_settings(|s| s.headphones = id) {
                     self.refresh_devices();
                 }
             }
             EngineCommand::SelectCallApp(app) => {
-                self.edit_settings(|s| s.call_app = app);
+                if self.edit_settings(|s| s.call_app = app) {
+                    self.refresh_devices();
+                    self.apply_activity();
+                }
             }
             EngineCommand::SetMonthlyCap(cap) => {
                 self.edit_settings(|s| s.monthly_cap = cap);
@@ -63,10 +66,14 @@ impl Engine {
                 self.edit_settings(|s| s.pill_visible = visible);
             }
             EngineCommand::SetSpeakerMode(on) => {
-                self.edit_settings(|s| s.speaker_mode = on);
+                if self.edit_settings(|s| s.speaker_mode = on) {
+                    self.apply_playback_settings();
+                }
             }
             EngineCommand::SetTranslationVolume(volume) => {
-                self.edit_settings(|s| s.translation_volume = volume);
+                if self.edit_settings(|s| s.translation_volume = volume) {
+                    self.apply_playback_settings();
+                }
             }
             EngineCommand::SetHearOwnTranslation(on) => {
                 self.edit_settings(|s| s.hear_own_translation = on);
@@ -137,6 +144,7 @@ impl Engine {
             }
         }
         self.outbound.set_active(false, now, &mut self.events);
+        self.inbound.set_active(false, now, &mut self.events);
         self.renew_supervisor();
         self.snapshot.mode = mode;
         self.mark_changed();
@@ -146,6 +154,7 @@ impl Engine {
                 .set_whole_sentence(true, now, &mut self.events);
         }
         self.outbound.forget_output_error();
+        self.inbound.forget_output_error();
         self.refresh_devices();
         self.apply_activity();
     }
@@ -154,6 +163,7 @@ impl Engine {
         self.set_translation(false);
         let now = self.deps.clock.now();
         self.outbound.shutdown(now, &mut self.events);
+        self.inbound.shutdown(now, &mut self.events);
         // The last publication waits for no interval: counters and usage
         // held back by their once-a-second limit go out now.
         self.last_counters = None;

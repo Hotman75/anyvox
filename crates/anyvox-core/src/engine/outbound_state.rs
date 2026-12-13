@@ -1,8 +1,11 @@
-//! What the outbound direction publishes: its snapshot, session usage and
-//! meter peaks, and the supervisor outputs that change them.
+//! What a direction publishes: its snapshot, session usage and meter
+//! peaks, and the supervisor outputs that change them. Named after the
+//! outbound direction, which came first; the inbound one uses it too
+//! ([`OutboundState::for_direction`]).
 
 use std::time::Duration;
 
+use crate::api::connection::ConnectionQuality;
 use crate::api::event::EngineEvent;
 use crate::api::levels::DirectionLevels;
 use crate::api::snapshot::DirectionSnapshot;
@@ -10,9 +13,12 @@ use crate::audio::format::UPLINK_CHUNK_DURATION;
 use crate::config::direction::Direction;
 use crate::engine::direction::Events;
 use crate::error::ErrorCode;
+use crate::metrics::connection::ConnectionMonitor;
+use crate::metrics::connection_thresholds::ConnectionThresholds;
 use crate::metrics::usage::UsageTotals;
 use crate::pipeline::outbound::Outbound;
 use crate::pipeline::whole_sentence::WholeSentence;
+use crate::ports::clock::Timestamp;
 use crate::session::state::SessionState;
 use crate::session::supervisor::{Supervisor, SupervisorOutput};
 
@@ -20,9 +26,11 @@ use crate::session::supervisor::{Supervisor, SupervisorOutput};
 /// does not change on every block.
 const BACKLOG_STEP: Duration = Duration::from_millis(10);
 
-/// Published state of the outbound direction.
-#[derive(Clone, Debug, Default)]
+/// Published state of one direction (the outbound one by default).
+#[derive(Clone, Debug)]
 pub struct OutboundState {
+    direction: Direction,
+    connection: ConnectionMonitor,
     snapshot: DirectionSnapshot,
     usage: UsageTotals,
     peaks: DirectionLevels,
@@ -32,10 +40,58 @@ pub struct OutboundState {
     usage_changed: bool,
 }
 
+impl Default for OutboundState {
+    fn default() -> Self {
+        Self::for_direction(Direction::Outbound, ConnectionThresholds::default())
+    }
+}
+
 impl OutboundState {
-    /// Nothing measured yet.
+    /// Nothing measured yet, for the outbound direction.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Nothing measured yet, for `direction`, judging its connection with
+    /// `thresholds`.
+    pub fn for_direction(direction: Direction, thresholds: ConnectionThresholds) -> Self {
+        Self {
+            direction,
+            connection: ConnectionMonitor::new(thresholds),
+            snapshot: DirectionSnapshot::default(),
+            usage: UsageTotals::default(),
+            peaks: DirectionLevels::default(),
+            changed: false,
+            counters_changed: false,
+            usage_changed: false,
+        }
+    }
+
+    /// Direction whose state this is.
+    pub fn direction(&self) -> Direction {
+        self.direction
+    }
+
+    /// The connection quality monitor, fed by the direction.
+    pub fn connection_mut(&mut self) -> &mut ConnectionMonitor {
+        &mut self.connection
+    }
+
+    /// Judges the connection quality at `now` and publishes it if it
+    /// changed.
+    pub fn update_connection(&mut self, now: Timestamp, events: &mut Events) {
+        if let Some(quality) = self.connection.update(now) {
+            self.set_connection(quality, events);
+        }
+    }
+
+    fn set_connection(&mut self, quality: ConnectionQuality, events: &mut Events) {
+        self.snapshot.connection = quality;
+        self.changed = true;
+        events.push_back(EngineEvent::ConnectionChanged {
+            direction: self.direction,
+            quality,
+        });
     }
 
     /// The direction's snapshot.
@@ -103,7 +159,7 @@ impl OutboundState {
                     self.snapshot.output = route;
                     self.changed = true;
                     events.push_back(EngineEvent::OutputRouteChanged {
-                        direction: Direction::Outbound,
+                        direction: self.direction,
                         output: route,
                     });
                 }
@@ -113,15 +169,17 @@ impl OutboundState {
                         self.snapshot.last_error = None;
                     }
                     self.changed = true;
+                    self.connection.on_state(state);
                     events.push_back(EngineEvent::StateChanged {
-                        direction: Direction::Outbound,
+                        direction: self.direction,
                         state,
                     });
                 }
                 SupervisorOutput::Error(code) => {
                     self.set_error(code);
+                    self.connection.on_error(code);
                     events.push_back(EngineEvent::Error {
-                        direction: Some(Direction::Outbound),
+                        direction: Some(self.direction),
                         code,
                     });
                 }
@@ -129,6 +187,7 @@ impl OutboundState {
                     self.usage.tokens = self.usage.tokens.saturating_add(delta);
                     self.usage_changed = true;
                 }
+                SupervisorOutput::Closed(reason) => self.connection.on_closed(reason),
             }
         }
         self.record_dropped_translation(supervisor.dropped_translation());
@@ -142,8 +201,9 @@ impl OutboundState {
         }
         self.snapshot.state = state;
         self.changed = true;
+        self.connection.on_state(state);
         events.push_back(EngineEvent::StateChanged {
-            direction: Direction::Outbound,
+            direction: self.direction,
             state,
         });
     }
@@ -258,6 +318,32 @@ mod tests {
         assert_eq!(state.snapshot().dropped_outgoing, 4);
         state.record_sending(false, 4);
         assert!(!state.take_counters_changed());
+    }
+
+    #[test]
+    fn inbound_state_reports_for_the_inbound_direction() {
+        let mut state =
+            OutboundState::for_direction(Direction::Inbound, ConnectionThresholds::default());
+        let mut events = Events::new();
+        state.sync_state(
+            SessionState::Blocked(crate::session::state::BlockCause::Quota),
+            &mut events,
+        );
+        state.update_connection(Timestamp::from_origin(Duration::ZERO), &mut events);
+        assert!(events.iter().all(|e| matches!(
+            e,
+            EngineEvent::StateChanged {
+                direction: Direction::Inbound,
+                ..
+            } | EngineEvent::ConnectionChanged {
+                direction: Direction::Inbound,
+                ..
+            }
+        )));
+        assert_eq!(
+            state.snapshot().connection,
+            ConnectionQuality::Unavailable(crate::api::connection::UnavailableCause::Quota)
+        );
     }
 
     #[test]

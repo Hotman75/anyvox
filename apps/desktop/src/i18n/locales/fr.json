@@ -64,6 +64,7 @@
     "sameLanguage": "Même langue des deux côtés : transformation de la voix à confirmer",
     "activity": "Activité de la traduction",
     "iSpeak": "Je parle",
+    "iListen": "J'écoute",
     "direction": "Traduction : {{from}} vers {{to}}"
   },
   "causes": {
@@ -90,6 +91,25 @@
     "settings": {
       "cause": "Google a refusé les réglages de la session",
       "hint": "Vérifie les deux langues, puis relance.",
+      "action": "Changer de langues"
+    },
+    "internet": {
+      "cause": "Pas de connexion à Internet",
+      "hint": "Vérifie ton Wi-Fi ou ton câble, puis réessaie.",
+      "action": "Réessayer"
+    },
+    "service": {
+      "cause": "Le service de Google ne répond pas",
+      "hint": "Anyvox réessaie tout seul ; tu peux aussi réessayer dans un moment.",
+      "action": "Réessayer"
+    },
+    "region": {
+      "cause": "Le service de traduction n'est pas proposé dans ta région",
+      "hint": "Google ne propose pas cette traduction là où tu te trouves. Rien à changer dans Anyvox."
+    },
+    "language": {
+      "cause": "Cette langue n'est pas prise en charge",
+      "hint": "Choisis une autre langue, puis relance.",
       "action": "Changer de langues"
     }
   },
@@ -157,6 +177,9 @@
     "microphone": "Micro",
     "systemDefault": "Celui de Windows",
     "microphoneMissing": "Micro enregistré non branché",
+    "headphones": "Casque",
+    "headphonesHint": "Où tu entends l'autre, traduit",
+    "headphonesMissing": "Casque enregistré non branché",
     "cable": "Câble virtuel",
     "cableHint": "Dans ton application d'appel, choisis-le comme micro.",
     "howTo": "Comment faire ?",
@@ -173,7 +196,30 @@
     "translateMine": "Traduire ma voix",
     "translateMineHint": "L'autre t'entend dans sa langue",
     "translateTheirs": "Traduire la voix de l'autre",
-    "translateTheirsHint": "Tu l'entends dans ta langue"
+    "translateTheirsHint": "Tu l'entends dans ta langue",
+    "callApp": "Application d'appel",
+    "callAppHint": "Celle dont Anyvox traduit le son",
+    "callAppEmpty": "Lance ton appel : les applications qui jouent du son s'affichent ici",
+    "callAppNone": "Aucune",
+    "callAppSilent": "Application choisie, sans son pour l'instant",
+    "callAppUnsupported": "Non prise en charge",
+    "appCaptureUnsupported": "Ton Windows ne peut pas capter le son d'une seule application : traduire la voix de l'autre demande Windows 11. Anyvox traduit seulement ta voix.",
+    "keepAppVolume": "Ne baisse pas ton application d'appel dans le mélangeur de volume de Windows, et ne la coupe pas : Anyvox ne l'entendrait plus. Règle plutôt le volume de la traduction ici.",
+    "translationVolume": "Volume de la traduction",
+    "translationVolumeHint": "La voix de l'autre, traduite, dans ton casque",
+    "percent": "{{value}} %",
+    "speakerMode": "Mode haut-parleurs",
+    "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre"
+  },
+  "inbound": {
+    "noApp": {
+      "text": "La voix de l'autre n'est pas traduite : choisis ton application d'appel.",
+      "action": "Choisir l'application d'appel"
+    },
+    "unsupported": {
+      "text": "Ton Windows ne peut pas traduire la voix de l'autre (il faut Windows 11) : seule ta voix est traduite.",
+      "action": "Ouvrir les réglages audio"
+    }
   },
   "apiKey": {
     "stored": "Clé enregistrée",
@@ -318,7 +364,8 @@
     "label": "Bulle flottante Anyvox",
     "backToMain": "Revenir à la fenêtre principale",
     "openMain": "Ouvre la fenêtre principale pour voir pourquoi",
-    "activity": "Activité des voix"
+    "activity": "Activité des voix",
+    "impossibleDetail": "{{cause}}. {{hint}}"
   },
   "startup": {
     "title": "Anyvox",

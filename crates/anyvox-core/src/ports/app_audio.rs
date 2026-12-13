@@ -5,6 +5,7 @@
 use std::fmt;
 
 use crate::error::ErrorCode;
+use crate::ports::notify::Notify;
 use crate::ports::source::AudioSource;
 
 /// Stable, opaque identifier of an application, kept across its restarts
@@ -51,4 +52,44 @@ pub trait AppAudioCatalog: Send + Sync {
     /// Opens a capture of everything `app` plays. The adapter reattaches if
     /// the application restarts.
     fn open_capture(&self, app: &AppId) -> Result<Box<dyn AudioSource>, ErrorCode>;
+
+    /// Registers the callback invoked when the list may have changed; by
+    /// default the list is only read again with the devices.
+    fn set_change_notify(&self, notify: Notify) {
+        let _ = notify;
+    }
+}
+
+/// No per-application capture on this system (or none wired): the list is
+/// empty and every capture is refused with
+/// [`ErrorCode::AppCaptureUnsupported`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoAppAudio;
+
+impl AppAudioCatalog for NoAppAudio {
+    fn is_supported(&self) -> bool {
+        false
+    }
+
+    fn list(&self) -> Result<Vec<AppAudioInfo>, ErrorCode> {
+        Err(ErrorCode::AppCaptureUnsupported)
+    }
+
+    fn open_capture(&self, _app: &AppId) -> Result<Box<dyn AudioSource>, ErrorCode> {
+        Err(ErrorCode::AppCaptureUnsupported)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_app_audio_refuses_everything() {
+        let apps = NoAppAudio;
+        assert!(!apps.is_supported());
+        assert_eq!(apps.list(), Err(ErrorCode::AppCaptureUnsupported));
+        assert!(apps.open_capture(&AppId::new("x")).is_err());
+        apps.set_change_notify(Notify::noop());
+    }
 }

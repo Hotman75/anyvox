@@ -76,14 +76,17 @@ fn invalid_key_scenario_is_rejected() {
 }
 
 #[test]
-fn unanswered_setup_times_out_as_network() {
+fn unanswered_setup_times_out_as_unavailable_service() {
     let harness = Harness::start(Scenario::no_response(), TimeScale::REAL_TIME);
     let mut session = harness.open(MemorySecrets::with_key(KEY));
-    assert_eq!(session.next(), SessionEvent::Closed(CloseReason::Network));
+    assert_eq!(
+        session.next(),
+        SessionEvent::Closed(CloseReason::ServiceUnavailable)
+    );
 }
 
 #[test]
-fn unreachable_service_is_a_network_closure() {
+fn unreachable_service_is_an_unavailable_service() {
     let harness = Harness::start(Scenario::normal(), TimeScale::REAL_TIME);
     let addr = harness.fake.addr();
     drop(harness.fake);
@@ -102,7 +105,10 @@ fn unreachable_service_is_a_network_closure() {
         .with_config(fast_config()),
         &session_config(),
     ));
-    assert_eq!(session.next(), SessionEvent::Closed(CloseReason::Network));
+    assert_eq!(
+        session.next(),
+        SessionEvent::Closed(CloseReason::ServiceUnavailable)
+    );
 }
 
 #[test]

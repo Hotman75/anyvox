@@ -58,7 +58,7 @@ fn handshake_refusals() {
     for (status, reason) in [
         (403, CloseReason::KeyRejected),
         (429, CloseReason::Quota),
-        (503, CloseReason::Network),
+        (503, CloseReason::ServiceUnavailable),
         (404, CloseReason::Protocol),
     ] {
         assert_eq!(

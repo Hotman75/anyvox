@@ -58,6 +58,17 @@ Usage:
         --gap-ms     silence after each sentence (default 3000).
         --seed       random seed of the syllables (default 1).
 
+  anyvox-cli two-way --mic <mine.wav> --call <theirs.wav> --sent <sent.wav>
+                     --heard <heard.wav> --languages <mine>:<theirs>
+                     [--tail-secs <n>] [--latency-ms <n>]
+      Play one mono or stereo 48 kHz WAV file as the microphone and another
+      as the call application, translate both directions through a local
+      fake Gemini server (never the real service), and save what the call
+      would hear into <sent.wav> and what the user would hear into
+      <heard.wav>. No device is used.
+        --tail-secs  keep running after the longer input ends (default 4).
+        --latency-ms latency injected by the fake server (default none).
+
 Example with the virtual cable installed:
   anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
 ";
@@ -89,6 +100,11 @@ pub struct RunArgs {
     /// Where to write the measurements, if asked.
     pub metrics_json: Option<PathBuf>,
 }
+
+#[path = "args_two_way.rs"]
+mod two_way;
+
+pub use two_way::TwoWayArgs;
 
 /// Options of `speech`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -129,6 +145,8 @@ pub enum Command {
     Run(RunArgs),
     /// Write a test speech file.
     Speech(SpeechArgs),
+    /// Translate two files, one per direction.
+    TwoWay(TwoWayArgs),
 }
 
 /// Why the command line was refused.
@@ -162,6 +180,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
         Some("capture-app") => parse_capture_app(args).map(Command::CaptureApp),
         Some("run") => parse_run(args).map(Command::Run),
         Some("speech") => parse_speech(args).map(Command::Speech),
+        Some("two-way") => two_way::parse(args).map(Command::TwoWay),
         Some(other) => Err(error(format!("unknown command: {other}"))),
     }
 }

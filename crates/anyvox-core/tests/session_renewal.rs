@@ -129,3 +129,24 @@ fn two_directions_never_exceed_three_sessions() {
         assert_eq!(dir.translating_sessions().len(), 2, "renewed once");
     }
 }
+
+/// J2-3: two directions in conversation for two virtual hours: each renews
+/// twice, one renewal at a time, never more than three sessions open.
+#[test]
+fn two_directions_for_two_hours_never_exceed_three_sessions() {
+    let mut sim = Sim::new(2);
+    for dir in &mut sim.dirs {
+        dir.sup.enable();
+    }
+    sim.run_until(120 * MINUTE, &|i, now| {
+        conversation(now + i as u64 * 3_000, 8_000, 1_500)
+    });
+
+    sim.settle();
+    assert!(sim.max_open <= 3, "{} sessions open", sim.max_open);
+    for dir in &sim.dirs {
+        dir.assert_complete();
+        assert!(dir.longest_gap() <= 300, "gap of {} ms", dir.longest_gap());
+        assert_eq!(dir.translating_sessions().len(), 3, "renewed twice");
+    }
+}

@@ -7,6 +7,7 @@ use std::fmt;
 use crate::api::snapshot::OutputRoute;
 use crate::error::ErrorCode;
 use crate::metrics::usage::TokenUsage;
+use crate::session::close_reason::CloseReason;
 use crate::session::state::SessionState;
 
 /// Something the engine has to pass on (interface, playback, usage).
@@ -22,6 +23,9 @@ pub enum SupervisorOutput {
     Translated(Vec<i16>),
     /// Tokens reported since the previous usage output.
     Usage(TokenUsage),
+    /// A session ended (or failed to open) without Anyvox asking: feeds the
+    /// connection quality, never shown as such.
+    Closed(CloseReason),
 }
 
 impl fmt::Debug for SupervisorOutput {
@@ -35,6 +39,7 @@ impl fmt::Debug for SupervisorOutput {
                 .field("samples", &samples.len())
                 .finish(),
             Self::Usage(usage) => f.debug_tuple("Usage").field(usage).finish(),
+            Self::Closed(reason) => f.debug_tuple("Closed").field(reason).finish(),
         }
     }
 }

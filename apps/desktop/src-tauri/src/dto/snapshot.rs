@@ -4,6 +4,7 @@ use anyvox_core::api::snapshot::{DirectionSnapshot, EngineSnapshot};
 use serde::Serialize;
 
 use crate::dto::api_keys::ApiKeysDto;
+use crate::dto::connection::ConnectionDto;
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
@@ -33,6 +34,8 @@ pub struct DirectionSnapshotDto {
     pub dropped_outgoing: u64,
     /// Blocks in which the session refused audio.
     pub send_errors: u64,
+    /// Connection quality.
+    pub connection: ConnectionDto,
 }
 
 impl From<&DirectionSnapshot> for DirectionSnapshotDto {
@@ -47,6 +50,7 @@ impl From<&DirectionSnapshot> for DirectionSnapshotDto {
             dropped_translation: direction.dropped_translation,
             dropped_outgoing: direction.dropped_outgoing,
             send_errors: direction.send_errors,
+            connection: direction.connection.into(),
         }
     }
 }

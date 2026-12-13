@@ -13,14 +13,20 @@
 //! silent for over [`GAP_LIMIT`] while running, is not counted on any more:
 //! its silence goes through the whole chain, so speech ends and the stream
 //! is ended, without the detector learning anything from it.
+//!
+//! Each block read is screened for echo first (`direction_echo.rs`), and
+//! after each run the connection quality is judged from the playback
+//! backlog and the send queue.
 
 use std::time::Duration;
 
 use crate::audio::block::AudioBlock;
 use crate::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE, duration_of};
+use crate::echo::envelope::EchoEnvelope;
 use crate::engine::direction::{Events, OutboundDirection, before};
 use crate::ports::clock::Timestamp;
 use crate::ports::stream_health::StreamState;
+use crate::session::action::SendRoute;
 
 /// Most blocks processed in one run, so a stalled thread catches up without
 /// starving commands.
@@ -36,9 +42,10 @@ const STALL_BLOCKS: u32 = 2;
 const GAP_LIMIT: Duration = Duration::from_millis(500);
 
 impl OutboundDirection {
-    /// Processes the blocks due at `now`.
+    /// Processes the blocks due at `now`, screening what is heard against
+    /// what the other direction played (`other_played`).
     /// The streams must have been checked first ([`Self::check_streams`]).
-    pub fn run(&mut self, now: Timestamp, events: &mut Events) {
+    pub fn run(&mut self, now: Timestamp, other_played: &EchoEnvelope, events: &mut Events) {
         let live = self.source.stream().is_some_and(|source| {
             matches!(
                 source.health().state,
@@ -47,7 +54,7 @@ impl OutboundDirection {
         });
         let mut processed = 0;
         if live {
-            processed = self.read_source(now, events);
+            processed = self.read_source(now, other_played, events);
         } else {
             self.gap_since = None;
         }
@@ -66,8 +73,23 @@ impl OutboundDirection {
         if processed == 0 {
             self.settle(events);
         }
-        self.state
-            .set_backlog(self.outbound.downlink().playback().backlog());
+        let backlog = self.outbound.downlink().playback().backlog();
+        self.state.set_backlog(backlog);
+        // Audio held while a session opens, then flushed, piles up by
+        // design: only a queue growing while sending live counts.
+        let live = self.supervisor.as_ref().is_some_and(|supervisor| {
+            matches!(supervisor.route(), SendRoute::Send(_)) && !supervisor.awaits_held_audio()
+        });
+        let queued = if live {
+            self.outbound.uplink().queued_chunks()
+        } else {
+            0
+        };
+        let dropped = self.outbound.uplink().dropped_chunks();
+        let connection = self.state.connection_mut();
+        connection.on_backlog(backlog, now);
+        connection.on_sending(queued, dropped, now);
+        self.state.update_connection(now, events);
     }
 
     /// Whether a running microphone delivering nothing at `now` has been
@@ -80,7 +102,12 @@ impl OutboundDirection {
     }
 
     /// Processes the microphone blocks available; returns how many.
-    fn read_source(&mut self, now: Timestamp, events: &mut Events) -> u32 {
+    fn read_source(
+        &mut self,
+        now: Timestamp,
+        other_played: &EchoEnvelope,
+        events: &mut Events,
+    ) -> u32 {
         let mut block = AudioBlock::silence();
         let mut processed = 0;
         while processed < MAX_BLOCKS_PER_RUN {
@@ -92,6 +119,7 @@ impl OutboundDirection {
             }
             source.read(block.samples_mut());
             let behind = duration_of(INTERNAL_SAMPLE_RATE, source.available());
+            self.screen_echo(&mut block, other_played);
             let start = before(now, behind + BLOCK_DURATION);
             if self.stood_in_for(start) {
                 self.process_caught_up(start, &block, events);

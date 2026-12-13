@@ -1,12 +1,15 @@
 import type { BlockCause, ErrorCode, Snapshot } from "../ipc/types";
+import { type ImpossibleCause, unavailableCause, worstConnection } from "./connection";
 
-/** Why translation cannot run; each has its own text and action. */
-export type ImpossibleCause = "noKey" | "key" | "quota" | "budget" | "settings";
+export type { ImpossibleCause } from "./connection";
 
 /** Why the connection is being retried, when the engine said so. */
 export type RetryCause = "internet" | "google";
 
-/** What the main window shows, derived from the outbound direction only. */
+/**
+ * What the main window shows, derived from the outbound direction, plus the
+ * connection quality of both directions.
+ */
 export type CallView =
   | { kind: "needsLanguages" }
   | { kind: "off" }
@@ -39,6 +42,10 @@ const CAUSE_CODES: Record<ImpossibleCause, ErrorCode[]> = {
   quota: ["quota_exceeded"],
   budget: ["budget_reached"],
   settings: ["configuration_rejected"],
+  internet: ["network"],
+  service: ["network", "protocol"],
+  region: ["configuration_rejected"],
+  language: ["configuration_rejected"],
 };
 
 const RETRY_CODES: Record<RetryCause, ErrorCode> = {
@@ -47,9 +54,10 @@ const RETRY_CODES: Record<RetryCause, ErrorCode> = {
 };
 
 /**
- * Maps the engine's state to a view. No quality is measured here: "weak"
- * only means the engine is waiting for a session and already plays the
- * original voice (see the core's output route).
+ * Maps the engine's state to a view. The quality comes from the engine
+ * (`connection` of each direction): "unavailable" shows the cause, "weak"
+ * keeps translating with a warning. "Weak" also covers the wait for a
+ * session while the original voice is played (see the core's output route).
  */
 export function callView(snapshot: Snapshot): CallView {
   const outbound = snapshot.outbound;
@@ -57,6 +65,10 @@ export function callView(snapshot: Snapshot): CallView {
     if (!snapshot.apiKeyPresent) return { kind: "impossible", cause: "noKey", on: false };
     if (!snapshot.settings.languages) return { kind: "needsLanguages" };
     return { kind: "off" };
+  }
+  const link = worstConnection(snapshot);
+  if (link.quality === "unavailable") {
+    return { kind: "impossible", cause: unavailableCause(link.cause), on: true };
   }
   const state = outbound.state;
   if (state.name === "off") {
@@ -70,10 +82,11 @@ export function callView(snapshot: Snapshot): CallView {
   }
   if (state.name === "connecting" || state.name === "backoff") {
     const retry = state.name === "backoff" ? retryCause(outbound.lastError) : null;
-    const connection = outbound.output === "original" ? "weak" : "connecting";
+    const connection =
+      outbound.output === "original" || link.quality === "weak" ? "weak" : "connecting";
     return { kind: "live", connection, retry };
   }
-  return { kind: "live", connection: "ok", retry: null };
+  return { kind: "live", connection: link.quality === "weak" ? "weak" : "ok", retry: null };
 }
 
 /** Whether `view` already tells what `code` says (card or retry line). */

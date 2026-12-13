@@ -1,5 +1,15 @@
 //! Outbound direction as run by the engine: microphone stream, outbound
 //! chain, session supervisor, latency and drift, virtual microphone stream.
+//! The inbound direction runs on the same type ([`OutboundDirection::inbound`]):
+//! the call application's audio instead of the microphone, the inbound
+//! chain (no original, translation volume) and the headphones instead of
+//! the cable.
+//!
+//! Echo: each direction records the envelope of what it plays
+//! ([`EchoEnvelope`]); what it hears is compared with the other direction's
+//! ([`SelfEchoGuard`]) and, outbound in speaker mode, the microphone is
+//! closed while the inbound translation plays ([`MicGate`]). A block judged
+//! to be echo is replaced with silence before speech detection.
 //!
 //! Per 10 ms block, in this order (see [`Supervisor`]):
 //!
@@ -33,9 +43,16 @@ use crate::api::event::EngineEvent;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::block::AudioBlock;
 use crate::audio::drift::{DriftCompensator, DriftConfig, MAX_OUTPUT_SAMPLES};
+use crate::config::direction::Direction;
+use crate::config::volume::Volume;
+use crate::echo::envelope::EchoEnvelope;
+use crate::echo::mic_gate::MicGate;
+use crate::echo::self_echo::SelfEchoGuard;
 use crate::engine::outbound_state::OutboundState;
+use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
+use crate::pipeline::inbound::inbound_chain;
 use crate::pipeline::outbound::{Outbound, OutboundConfig};
 use crate::pipeline::uplink::UplinkRoute;
 use crate::pipeline::whole_sentence::{WholeSentence, WholeSentenceConfig};
@@ -48,6 +65,10 @@ use crate::session::state::BlockCause;
 use crate::session::supervisor::Supervisor;
 use crate::vad::energy::EnergyVad;
 
+/// Level (linear RMS) from which a block played or heard counts for echo
+/// (about -50 dBFS).
+pub const ECHO_FLOOR: f32 = 0.003;
+
 /// Outbound chain settings tied to the session policy.
 pub fn outbound_config(policy: &Policy) -> OutboundConfig {
     let mut config = OutboundConfig::default();
@@ -56,11 +77,12 @@ pub fn outbound_config(policy: &Policy) -> OutboundConfig {
     config
 }
 
-/// The outbound direction, block by block.
+/// The outbound direction (or the inbound one), block by block.
 pub struct OutboundDirection {
+    pub(super) direction: Direction,
     pub(super) outbound: Outbound,
     pub(super) supervisor: Option<Supervisor>,
-    pub(super) source: StreamSlot<dyn AudioSource>,
+    pub(super) source: StreamSlot<dyn AudioSource, SourceTarget>,
     pub(super) sink: StreamSlot<dyn AudioSink>,
     pub(super) latency: LatencyTracker,
     pub(super) drift: DriftCompensator,
@@ -82,13 +104,45 @@ pub struct OutboundDirection {
     sentence_config: WholeSentenceConfig,
     /// Whether the supervisor was last told that speech is going on.
     pub(super) relayed_speaking: bool,
+    /// Envelope of what this direction played.
+    pub(super) played: EchoEnvelope,
+    /// Compares what this direction hears with what the other played.
+    pub(super) echo_guard: SelfEchoGuard,
+    /// Closes the microphone during inbound playback in speaker mode
+    /// (never closes for the inbound direction).
+    pub(super) mic_gate: MicGate,
+    /// Blocks replaced with silence as echo so far.
+    pub(super) echo_blocks: u64,
 }
 
 impl OutboundDirection {
     /// A direction without session (no languages yet) nor streams.
     pub fn new(policy: &Policy) -> Self {
+        Self::build(
+            Direction::Outbound,
+            Outbound::new(Box::new(EnergyVad::default()), outbound_config(policy)),
+            policy,
+        )
+    }
+
+    /// The inbound direction (call application to headphones), playing the
+    /// translation at `volume`; without session nor streams.
+    pub fn inbound(policy: &Policy, volume: Volume) -> Self {
+        Self::build(
+            Direction::Inbound,
+            inbound_chain(
+                Box::new(EnergyVad::default()),
+                outbound_config(policy),
+                volume,
+            ),
+            policy,
+        )
+    }
+
+    fn build(direction: Direction, outbound: Outbound, policy: &Policy) -> Self {
         Self {
-            outbound: Outbound::new(Box::new(EnergyVad::default()), outbound_config(policy)),
+            direction,
+            outbound,
             supervisor: None,
             source: StreamSlot::new(),
             sink: StreamSlot::new(),
@@ -98,7 +152,7 @@ impl OutboundDirection {
             gap_since: None,
             stood_in_until: None,
             active: false,
-            state: OutboundState::new(),
+            state: OutboundState::for_direction(direction, policy.connection),
             out: AudioBlock::silence(),
             stretched: [0.0; MAX_OUTPUT_SAMPLES],
             sentence: None,
@@ -107,7 +161,39 @@ impl OutboundDirection {
                 ..WholeSentenceConfig::default()
             },
             relayed_speaking: false,
+            played: EchoEnvelope::new(ECHO_FLOOR),
+            echo_guard: SelfEchoGuard::new(ECHO_FLOOR),
+            mic_gate: MicGate::default(),
+            echo_blocks: 0,
         }
+    }
+
+    /// Which direction this is.
+    pub fn direction(&self) -> Direction {
+        self.direction
+    }
+
+    /// Envelope of what this direction played, for the other one's echo
+    /// guard.
+    pub fn played(&self) -> &EchoEnvelope {
+        &self.played
+    }
+
+    /// Speaker mode: closes the microphone while the inbound translation
+    /// plays. Only the outbound direction hears the loudspeakers.
+    pub fn set_speaker_mode(&mut self, on: bool) {
+        self.mic_gate
+            .set_speaker_mode(on && self.direction == Direction::Outbound);
+    }
+
+    /// Volume of what this direction plays (the translation, inbound).
+    pub fn set_volume(&mut self, volume: Volume) {
+        self.outbound.set_output_gain(volume.gain());
+    }
+
+    /// Blocks heard that were replaced with silence as echo so far.
+    pub fn echo_blocks(&self) -> u64 {
+        self.echo_blocks
     }
 
     /// Plays whole sentences (the "try my voice" mode) or not, from `now`.
@@ -229,10 +315,17 @@ impl OutboundDirection {
     /// translation of a "try my voice" sentence must not reach the cable.
     /// Returns the cause of a block, for the next supervisor to keep.
     pub fn drop_supervisor(&mut self) -> Option<BlockCause> {
+        self.take_supervisor().and_then(|s| s.block_cause())
+    }
+
+    /// Like [`OutboundDirection::drop_supervisor`], but hands the
+    /// supervisor back, for its replacement to take over its sessions while
+    /// they close ([`Supervisor::take_over_closing`]).
+    pub fn take_supervisor(&mut self) -> Option<Supervisor> {
         self.outbound.purge_translation();
         self.latency.cancel();
         self.relayed_speaking = false;
-        self.supervisor.take().and_then(|s| s.block_cause())
+        self.supervisor.take()
     }
 
     /// Published state of the direction.

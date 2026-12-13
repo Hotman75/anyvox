@@ -26,13 +26,22 @@
   white-space: nowrap;
 }
 .lane.parle .lane-l .i,
-.lane.parle .lane-d-badges {
+.lane.parle .lane-d-badges,
+.lane.ecoute .lane-l .i,
+.lane.ecoute .lane-d-badges {
   display: flex;
   align-items: center;
   gap: 3px;
 }
 .lane-d .i {
   color: var(--parle);
+}
+.lane.ecoute .lane-l .i,
+.lane.ecoute .lane-d .i {
+  color: var(--ecoute);
+}
+.lane-d .i.retour {
+  transform: scaleX(-1);
 }
 .lane canvas {
   flex: 1;

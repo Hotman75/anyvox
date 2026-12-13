@@ -43,8 +43,11 @@ pub(crate) async fn connect(
         connect_async_tls_with_config(request, None, true, Some(Connector::Rustls(tls)));
     match tokio::time::timeout(timeout, connecting).await {
         Err(_) => {
+            // Hypothesis, not checked against the service: a connection
+            // that does not even complete within `timeout` most likely
+            // means no network, hence `Offline` rather than `Network`.
             log::warn!("gemini: connection timed out");
-            Err(CloseReason::Network)
+            Err(CloseReason::Offline)
         }
         Ok(Ok((socket, _))) => Ok(socket),
         Ok(Err(error)) => {
@@ -84,7 +87,21 @@ fn classify_error(error: &Error) -> CloseReason {
             classify_http(response.status().as_u16(), &body)
         }
         Error::Url(_) => CloseReason::Protocol,
+        Error::Io(error) => classify_io(error.kind()),
         _ => CloseReason::Network,
+    }
+}
+
+/// A connection that could not be made: refused or reset by the far end
+/// means the service host answered; anything else (name not resolved, no
+/// route, timeout) means no way to reach it.
+fn classify_io(kind: std::io::ErrorKind) -> CloseReason {
+    use std::io::ErrorKind;
+    match kind {
+        ErrorKind::ConnectionRefused
+        | ErrorKind::ConnectionReset
+        | ErrorKind::ConnectionAborted => CloseReason::ServiceUnavailable,
+        _ => CloseReason::Offline,
     }
 }
 
@@ -98,6 +115,18 @@ mod tests {
         let value = key_header(&key).unwrap();
         assert!(value.is_sensitive());
         assert!(!format!("{value:?}").contains("secret"));
+    }
+
+    #[test]
+    fn refused_connection_is_an_unavailable_service() {
+        use std::io::ErrorKind;
+        assert_eq!(
+            classify_io(ErrorKind::ConnectionRefused),
+            CloseReason::ServiceUnavailable
+        );
+        assert_eq!(classify_io(ErrorKind::NotFound), CloseReason::Offline);
+        assert_eq!(classify_io(ErrorKind::TimedOut), CloseReason::Offline);
+        assert_eq!(classify_io(ErrorKind::Other), CloseReason::Offline);
     }
 
     #[test]

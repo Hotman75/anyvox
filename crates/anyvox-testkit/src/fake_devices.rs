@@ -10,7 +10,7 @@ use anyvox_core::ports::source::AudioSource;
 use anyvox_core::ports::stream_health::StreamState;
 use anyvox_core::ports::virtual_mic::{VirtualMic, VirtualMicStatus};
 
-use crate::fake_sink::{FakeSink, FakeSinkHandle};
+use crate::fake_sink::{FakeSink, FakeSinkHandle, Recording};
 use crate::fake_source::{FakeSource, FakeSourceHandle};
 use crate::shared::Shared;
 
@@ -26,6 +26,7 @@ struct State {
     captures: Vec<(DeviceId, FakeSourceHandle)>,
     renders: Vec<(DeviceId, FakeSinkHandle)>,
     app_captures: Vec<(AppId, FakeSourceHandle)>,
+    sink_recording: Recording,
     notify: Option<Notify>,
 }
 
@@ -65,6 +66,7 @@ impl FakeDevices {
             captures: Vec::new(),
             renders: Vec::new(),
             app_captures: Vec::new(),
+            sink_recording: Recording::All,
             notify: None,
         });
         (
@@ -117,7 +119,7 @@ impl DeviceCatalog for FakeDevices {
     fn open_render(&self, id: &DeviceId) -> Result<Box<dyn AudioSink>, ErrorCode> {
         let mut state = self.shared.lock();
         state.find(id, DeviceFlow::Render)?;
-        let (sink, handle) = FakeSink::new(FAKE_SINK_CAPACITY);
+        let (sink, handle) = FakeSink::with_recording(FAKE_SINK_CAPACITY, state.sink_recording);
         state.renders.push((id.clone(), handle));
         Ok(Box::new(sink))
     }
@@ -211,6 +213,12 @@ impl FakeDevicesHandle {
     /// Sets whether per-application capture is supported and signals a change.
     pub fn set_app_capture_supported(&self, supported: bool) {
         self.change(|state| state.app_capture_supported = supported);
+    }
+
+    /// What the sinks opened from now on keep of their audio
+    /// ([`Recording::CountersOnly`] for long runs).
+    pub fn set_sink_recording(&self, recording: Recording) {
+        self.shared.lock().sink_recording = recording;
     }
 
     /// Sets the virtual microphone status and signals a change.
@@ -326,9 +334,12 @@ mod tests {
         let (devices, handle) = FakeDevices::new();
         let count = Arc::new(AtomicUsize::new(0));
         let seen = Arc::clone(&count);
-        devices.set_change_notify(Notify::new(move || {
-            seen.fetch_add(1, Ordering::Relaxed);
-        }));
+        DeviceCatalog::set_change_notify(
+            &devices,
+            Notify::new(move || {
+                seen.fetch_add(1, Ordering::Relaxed);
+            }),
+        );
         handle.add_device(mic());
         handle.remove_device(&DeviceId::new("mic"));
         handle.set_app_capture_supported(false);

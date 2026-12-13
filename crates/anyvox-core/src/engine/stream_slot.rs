@@ -12,14 +12,16 @@ use crate::error::ErrorCode;
 use crate::ports::devices::DeviceId;
 use crate::ports::stream_health::{StreamHealth, StreamState};
 
-/// A stream (`dyn AudioSource` or `dyn AudioSink`) and its endpoint.
-pub struct StreamSlot<T: ?Sized> {
-    target: Option<DeviceId>,
+/// A stream (`dyn AudioSource` or `dyn AudioSink`) and its endpoint
+/// (a device by default; any identifier, such as a source that is either a
+/// device or an application).
+pub struct StreamSlot<T: ?Sized, Id = DeviceId> {
+    target: Option<Id>,
     stream: Option<Box<T>>,
     reported: Option<ErrorCode>,
 }
 
-impl<T: ?Sized> StreamSlot<T> {
+impl<T: ?Sized, Id: Clone + PartialEq> StreamSlot<T, Id> {
     /// An empty slot targeting nothing.
     pub fn new() -> Self {
         Self {
@@ -40,7 +42,7 @@ impl<T: ?Sized> StreamSlot<T> {
     }
 
     /// Endpoint the open stream runs on.
-    pub fn target(&self) -> Option<&DeviceId> {
+    pub fn target(&self) -> Option<&Id> {
         self.target.as_ref()
     }
 
@@ -50,9 +52,9 @@ impl<T: ?Sized> StreamSlot<T> {
     /// to report, if it is new.
     pub fn sync(
         &mut self,
-        target: Option<&DeviceId>,
+        target: Option<&Id>,
         missing: ErrorCode,
-        open: impl FnOnce(&DeviceId) -> Result<Box<T>, ErrorCode>,
+        open: impl FnOnce(&Id) -> Result<Box<T>, ErrorCode>,
     ) -> (bool, Option<ErrorCode>) {
         if self.stream.is_some() && self.target.as_ref() == target {
             return (false, None);
@@ -112,13 +114,13 @@ impl<T: ?Sized> StreamSlot<T> {
     }
 }
 
-impl<T: ?Sized> Default for StreamSlot<T> {
+impl<T: ?Sized, Id: Clone + PartialEq> Default for StreamSlot<T, Id> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<T: ?Sized> fmt::Debug for StreamSlot<T> {
+impl<T: ?Sized, Id: fmt::Debug> fmt::Debug for StreamSlot<T, Id> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("StreamSlot")
             .field("target", &self.target)

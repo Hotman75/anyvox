@@ -41,6 +41,11 @@ pub struct Machine {
     closing: Closing,
     /// Configuration change waiting for a burst of changes to settle.
     config: ConfigDebounce,
+    /// Since when the phase is [`Phase::Blocked`].
+    blocked_since: Option<Timestamp>,
+    /// A session is being opened past a quota block (see
+    /// [`Policy::quota_retry`]): a new quota refusal blocks again silently.
+    quota_retrying: bool,
 }
 
 /// Use of the renewal slot shared by both directions.
@@ -121,6 +126,8 @@ impl Machine {
             block: None,
             closing: Closing::default(),
             config: ConfigDebounce::default(),
+            blocked_since: None,
+            quota_retrying: false,
         }
     }
 
@@ -171,6 +178,16 @@ impl Machine {
     /// Whether `session` was asked to close and its end is still awaited.
     pub fn is_closing(&self, session: SessionId) -> bool {
         self.closing.contains(session)
+    }
+
+    /// Counts a session of a replaced machine, asked to close at `now`, as
+    /// closing here until its end is confirmed (or the close timeout
+    /// passes): new sessions wait for room. Returns the identifier it goes
+    /// by from now on.
+    pub fn adopt_closing(&mut self, now: Timestamp) -> SessionId {
+        let session = self.ids.next_id();
+        self.closing.add(session, now);
+        session
     }
 
     /// Where outgoing audio goes.
@@ -235,6 +252,11 @@ impl Machine {
             } => self.warm(main, since, last_sent, event, now, &mut out),
             Phase::Blocked => self.blocked(event, now, &mut out),
         };
+        if self.phase == Phase::Blocked {
+            self.blocked_since.get_or_insert(now);
+        } else {
+            self.blocked_since = None;
+        }
         self.publish(now, &mut out);
         out
     }
@@ -299,6 +321,7 @@ impl Machine {
             }
             MachineEvent::SessionReady(id) if id == session => {
                 self.failures = 0;
+                self.quota_retrying = false;
                 // Held audio goes out before the stream can be ended: the
                 // stream stays open until it is all sent (`flush_until`).
                 self.set_route(SendRoute::Send(session), out);
@@ -487,17 +510,6 @@ impl Machine {
         }
     }
 
-    fn blocked(&mut self, event: MachineEvent, now: Timestamp, out: &mut Vec<Action>) -> Phase {
-        match event {
-            // The cause is kept: switching back on returns here.
-            MachineEvent::Disable => Phase::Off,
-            MachineEvent::Unblock if self.speech.is_active() => self.connect(now, out),
-            MachineEvent::Unblock => Phase::Dormant,
-            MachineEvent::Block(cause) if self.block != Some(cause) => self.blocked_by(cause, out),
-            _ => Phase::Blocked,
-        }
-    }
-
     /// Timers and renewal steps of a live session, after any event.
     fn progress(&mut self, mut live: Live, now: Timestamp, out: &mut Vec<Action>) -> Phase {
         let policy = self.policy;
@@ -654,7 +666,7 @@ impl Machine {
             };
         }
         match reason {
-            CloseReason::Network | CloseReason::Protocol => {
+            reason if reason.is_network() => {
                 Self::report(reason, out);
                 self.enter_backoff(now)
             }
@@ -751,18 +763,6 @@ impl Machine {
         }
     }
 
-    fn blocked_by(&mut self, cause: BlockCause, out: &mut Vec<Action>) -> Phase {
-        self.failures = 0;
-        self.latch(cause, out);
-        Phase::Blocked
-    }
-
-    /// Records the cause of a block, until [`MachineEvent::Unblock`].
-    fn latch(&mut self, cause: BlockCause, out: &mut Vec<Action>) {
-        self.block = Some(cause);
-        out.push(Action::ReportError(cause.error_code()));
-    }
-
     fn report(reason: CloseReason, out: &mut Vec<Action>) {
         if let Some(code) = reason.error_code() {
             out.push(Action::ReportError(code));
@@ -774,6 +774,9 @@ impl Machine {
         self.speech.within_tail(now, self.policy.speech_tail)
     }
 }
+
+#[path = "machine_block.rs"]
+mod block;
 
 #[path = "machine_publish.rs"]
 mod publish;
