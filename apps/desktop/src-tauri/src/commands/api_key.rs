@@ -14,16 +14,19 @@ use crate::error::ShellError;
 use crate::key_check;
 use crate::shell::Shell;
 
-/// Stores `key` in `slot` of the credential store (through the engine). A
-/// blank key fails with `api_key_missing`, one that is not printable ASCII
-/// with `api_key_rejected`; the text is wiped either way. Whether the store
+/// Stores `key` in `slot` of the credential store (through the engine),
+/// without checking it with the service. A blank key fails with
+/// `api_key_missing`, one that is not printable ASCII with
+/// `api_key_rejected`; the text is wiped either way. Whether the store
 /// succeeded arrives as an event (`apiKeyPresenceChanged` or `error`).
+/// Not exposed to the interface (which goes through
+/// [`verify_and_store_api_key`]); kept for the shell's tests.
 pub fn set_api_key(shell: &Shell, slot: KeySlotDto, key: String) -> Result<(), ShellError> {
     let key = ApiKey::parse(key)?;
-    shell.send(EngineCommand::SetApiKey {
-        slot: slot.into(),
-        key,
-    })
+    let slot = slot.into();
+    shell
+        .key_generations()
+        .change(slot, || shell.send(EngineCommand::SetApiKey { slot, key }))
 }
 
 /// Checks `key` with the service (through the catalog `catalog_for` builds
@@ -33,7 +36,8 @@ pub fn set_api_key(shell: &Shell, slot: KeySlotDto, key: String) -> Result<(), S
 /// `quota_exceeded`…); a refused key is wiped and never stored. Returns
 /// only once the credential store has taken the key: if it refuses
 /// (`secret_store_unavailable`…), its code comes back and a key stored
-/// before stays in place.
+/// before stays in place. If the slot was emptied or given another key
+/// while this one was checked, it is not stored: `api_key_changed`.
 pub fn verify_and_store_api_key<C, F>(
     shell: &Shell,
     slot: KeySlotDto,
@@ -45,13 +49,19 @@ where
     F: FnOnce(Arc<dyn SecretStore>) -> C,
 {
     let key = ApiKey::parse(key)?;
+    let slot = slot.into();
+    let seen = shell.key_generations().current(slot);
     let accepted = key_check::verify(key, catalog_for)?;
     let (reply, answer) = Reply::channel();
-    shell.send(EngineCommand::SetApiKeyConfirmed {
-        slot: slot.into(),
-        key: accepted,
-        reply,
-    })?;
+    shell
+        .key_generations()
+        .change_if_unchanged(slot, seen, || {
+            shell.send(EngineCommand::SetApiKeyConfirmed {
+                slot,
+                key: accepted,
+                reply,
+            })
+        })??;
     // The reply is dropped unanswered only when the engine stopped.
     answer.recv().map_err(|_| ShellError::EngineStopped)??;
     Ok(())
@@ -60,7 +70,10 @@ where
 /// Deletes the key of `slot`. Deleting the key in use switches to the other
 /// one when it is stored.
 pub fn clear_api_key(shell: &Shell, slot: KeySlotDto) -> Result<(), ShellError> {
-    shell.send(EngineCommand::ClearApiKey(slot.into()))
+    let slot = slot.into();
+    shell
+        .key_generations()
+        .change(slot, || shell.send(EngineCommand::ClearApiKey(slot)))
 }
 
 /// Uses the key of `slot` from now on (sessions on the previous key are
@@ -79,7 +92,8 @@ pub fn select_api_key(shell: &Shell, slot: KeySlotDto) -> Result<(), ShellError>
     Ok(())
 }
 
-/// Whether the key in use is stored.
+/// Whether the key in use is stored. Not exposed to the interface (the
+/// snapshot says it); kept for the shell's tests.
 pub fn has_api_key(shell: &Shell) -> bool {
     shell.engine().snapshot().api_key_present
 }
@@ -93,15 +107,6 @@ pub mod ipc {
     use crate::dto::api_keys::KeySlotDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
-
-    #[tauri::command]
-    pub fn set_api_key(
-        shell: State<'_, Shell>,
-        slot: KeySlotDto,
-        key: String,
-    ) -> Result<(), ShellError> {
-        super::set_api_key(&shell, slot, key)
-    }
 
     /// Runs on a blocking thread: the check waits for the service.
     #[tauri::command]
@@ -135,10 +140,5 @@ pub mod ipc {
             .await
             // The thread panicked: nothing the user can act on.
             .map_err(|_| ShellError::Engine(ErrorCode::Internal))?
-    }
-
-    #[tauri::command]
-    pub fn has_api_key(shell: State<'_, Shell>) -> bool {
-        super::has_api_key(&shell)
     }
 }

@@ -33,6 +33,7 @@ use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::virtual_mic::VirtualMic;
 use crate::session::gate::RenewalGate;
 use crate::session::policy::Policy;
+use crate::session::state::BlockCause;
 use crate::session::supervisor::Supervisor;
 
 /// A command's reply and its answer, sent once the snapshot is published.
@@ -195,6 +196,13 @@ impl Engine {
     /// Without languages there is no session: the direction passes the
     /// original voice through.
     pub(super) fn configure_session(&mut self) {
+        self.configure_session_keeping(None);
+    }
+
+    /// As [`Engine::configure_session`]; a new supervisor starts blocked by
+    /// `carried` (the replaced one's block), before it is switched on or
+    /// told of speech in progress, so it never connects past that block.
+    fn configure_session_keeping(&mut self, carried: Option<BlockCause>) {
         let Some(pair) = self.snapshot.settings.languages.as_ref() else {
             return;
         };
@@ -217,20 +225,21 @@ impl Engine {
         );
         let now = self.deps.clock.now();
         self.outbound
-            .install_supervisor(supervisor, now, &mut self.events);
+            .install_supervisor(supervisor, carried, now, &mut self.events);
     }
 
     /// Replaces the outbound supervisor by a fresh one, closing its
     /// sessions; a block (missing key, quota...) is kept.
     pub(super) fn renew_supervisor(&mut self) {
-        let cause = self.outbound.drop_supervisor();
-        self.configure_session();
-        if let Some(cause) = cause
-            && let Some(supervisor) = self.outbound.supervisor_mut()
-        {
-            supervisor.restore_block(cause);
-            self.outbound.refresh(&mut self.events);
-        }
+        self.renew_supervisor_keeping(|_| true);
+    }
+
+    /// Replaces the outbound supervisor by a fresh one, closing its
+    /// sessions; its block is kept when `keep` says so, restored before the
+    /// new supervisor may connect.
+    pub(super) fn renew_supervisor_keeping(&mut self, keep: impl FnOnce(BlockCause) -> bool) {
+        let cause = self.outbound.drop_supervisor().filter(|cause| keep(*cause));
+        self.configure_session_keeping(cause);
     }
 
     /// Switches the outbound direction on or off following the mode: in the

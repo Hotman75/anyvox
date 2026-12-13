@@ -9,6 +9,7 @@ use anyvox_core::engine::handle::EngineHandle;
 
 use crate::bridge::levels::LevelSubscriptions;
 use crate::error::ShellError;
+use crate::key_generations::KeyGenerations;
 use crate::try_voice_owner::TryVoiceOwner;
 
 /// What every entry point (window, tray) needs to drive the engine.
@@ -17,6 +18,7 @@ pub struct Shell {
     engine: EngineHandle,
     levels: Arc<LevelSubscriptions>,
     try_voice: Arc<TryVoiceOwner>,
+    key_generations: Arc<KeyGenerations>,
 }
 
 impl Shell {
@@ -27,6 +29,7 @@ impl Shell {
             engine,
             levels,
             try_voice: Arc::new(TryVoiceOwner::new()),
+            key_generations: Arc::new(KeyGenerations::default()),
         }
     }
 
@@ -43,6 +46,12 @@ impl Shell {
     /// The window whose "try my voice" is running.
     pub fn try_voice(&self) -> &TryVoiceOwner {
         &self.try_voice
+    }
+
+    /// Generation of each key slot, so a key checked meanwhile never
+    /// overwrites a later change.
+    pub fn key_generations(&self) -> &KeyGenerations {
+        &self.key_generations
     }
 
     /// Queues `command`; fails once the engine has stopped.

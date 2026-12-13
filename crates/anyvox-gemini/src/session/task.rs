@@ -71,7 +71,7 @@ async fn session(mut context: TaskContext) -> CloseReason {
     };
     let connecting = transport::connect(
         context.endpoint.live_url(),
-        &key,
+        key,
         context.config.connect_timeout,
     );
     let socket = tokio::select! {
@@ -79,7 +79,6 @@ async fn session(mut context: TaskContext) -> CloseReason {
         () = shared.close_wanted() => return CloseReason::Local,
         socket = connecting => socket,
     };
-    drop(key);
     let mut socket = match socket {
         Ok(socket) => socket,
         Err(reason) => return reason,

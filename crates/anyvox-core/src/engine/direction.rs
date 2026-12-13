@@ -149,13 +149,18 @@ impl OutboundDirection {
 
     /// Installs the supervisor, switched on if translation is. Speech
     /// already in progress is reported to it, so it connects at once, and
-    /// its latency is measured from `now`.
+    /// its latency is measured from `now`. A block `carried` over from the
+    /// replaced supervisor is restored first: it never connects past it.
     pub fn install_supervisor(
         &mut self,
         mut supervisor: Supervisor,
+        carried: Option<BlockCause>,
         now: Timestamp,
         events: &mut Events,
     ) {
+        if let Some(cause) = carried {
+            supervisor.restore_block(cause);
+        }
         self.relayed_speaking = self.outbound.uplink().is_speaking();
         if self.relayed_speaking {
             supervisor.speech_started();

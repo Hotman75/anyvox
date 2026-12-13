@@ -68,19 +68,31 @@ fn is_printable_ascii(text: &str) -> bool {
 }
 
 /// Overwrites the whole allocation of `text` (spare capacity included) with
-/// zeros before freeing it.
-///
-/// Safe code only: `black_box` and a compiler fence keep the writes from
-/// being optimised away in practice, without the guarantee a volatile write
-/// would give. Copies made elsewhere (OS, credential store, transport) are
-/// out of reach.
+/// zeros before freeing it. Copies made elsewhere (OS, credential store,
+/// transport) are out of reach.
 fn wipe(text: String) {
     let mut bytes = text.into_bytes();
+    zero_allocation(&mut bytes);
+}
+
+/// Overwrites the whole allocation of `bytes` (spare capacity included)
+/// with zeros, then empties it. Volatile writes followed by a compiler
+/// fence, so the zeroing is not optimised away (as the store's own wipe).
+#[allow(
+    unsafe_code,
+    reason = "volatile writes: the only zeroing the compiler keeps"
+)]
+fn zero_allocation(bytes: &mut Vec<u8>) {
     let capacity = bytes.capacity();
-    bytes.resize(capacity, 0);
-    bytes.fill(0);
-    std::hint::black_box(&mut bytes);
+    let start = bytes.as_mut_ptr();
+    for index in 0..capacity {
+        // SAFETY: `index < capacity`, so the write stays inside the
+        // allocation owned by `bytes`; `u8` has no destructor, and writing
+        // to spare capacity through the raw pointer is allowed.
+        unsafe { start.add(index).write_volatile(0) };
+    }
     std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    bytes.clear();
 }
 
 impl fmt::Debug for ApiKey {
@@ -109,6 +121,19 @@ pub trait SecretStore: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[allow(unsafe_code, reason = "reads back the zeroed spare capacity")]
+    fn zeroing_covers_the_whole_allocation() {
+        let mut bytes = Vec::with_capacity(32);
+        bytes.extend_from_slice(b"secret-value");
+        zero_allocation(&mut bytes);
+        assert!(bytes.is_empty());
+        assert!(bytes.capacity() >= 32);
+        // SAFETY: the whole capacity was just initialised to zeros.
+        let all = unsafe { std::slice::from_raw_parts(bytes.as_ptr(), bytes.capacity()) };
+        assert!(all.iter().all(|byte| *byte == 0));
+    }
 
     #[test]
     fn debug_is_redacted() {

@@ -566,3 +566,82 @@ fn the_answer_waits_for_the_snapshot() {
     h.engine.send_replies();
     assert_eq!(answer.try_recv(), Ok(Ok(())));
 }
+
+/// Blocked for a cause another key does not resolve, speech going on: the
+/// key changes (selected, replaced, or the one in use deleted) and no
+/// session opens past the block.
+#[test]
+fn a_key_change_during_speech_does_not_connect_past_a_kept_block() {
+    let changes: [fn(&mut Harness); 3] = [
+        |h| assert_eq!(select(h, KeySlot::Paid), Ok(())),
+        |h| assert_eq!(store_confirmed(h, KeySlot::Free), Ok(())),
+        |h| h.command(EngineCommand::ClearApiKey(KeySlot::Free)),
+    ];
+    for change in changes {
+        let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
+        blocked_by(
+            &mut h,
+            CloseReason::Configuration,
+            BlockCause::Configuration,
+        );
+        h.run(&speech(0.3));
+        let opened = h.service.opened();
+
+        change(&mut h);
+        h.run(&speech(0.2));
+        assert_eq!(h.service.opened(), opened, "no connection past the block");
+        assert_eq!(
+            h.snapshot().outbound.state,
+            SessionState::Blocked(BlockCause::Configuration)
+        );
+    }
+}
+
+/// Deleting the key in use while the other slot holds one: connections are
+/// pointed at the other slot before the key is deleted, so one opening at
+/// that moment never finds the slot in use empty.
+#[test]
+fn deleting_the_key_in_use_points_to_the_other_first() {
+    let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
+    h.secrets.watch_active_at_deletes(h.active_key.clone());
+    h.command(EngineCommand::ClearApiKey(KeySlot::Free));
+    assert_eq!(h.secrets.active_at_deletes(), vec![KeySlot::Paid]);
+    assert_active(&h, KeySlot::Paid);
+}
+
+/// The deletion fails: the key in use stays where it was, cell included.
+#[test]
+fn a_failed_deletion_of_the_key_in_use_changes_nothing() {
+    let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
+    h.secrets
+        .set_slot_failure(KeySlot::Free, Some(ErrorCode::SecretStoreUnavailable));
+    h.command(EngineCommand::ClearApiKey(KeySlot::Free));
+    assert_eq!(errors(&h, ErrorCode::SecretStoreUnavailable), 1);
+    assert_active(&h, KeySlot::Free);
+    assert!(keys(&h).free);
+    assert_eq!(saved_slot(&h), KeySlot::Free);
+}
+
+/// The choice cannot be saved: the selection is refused with the store's
+/// code and the key in use stays, so a restart does not bring another one
+/// back.
+#[test]
+fn selecting_is_refused_when_the_choice_cannot_be_saved() {
+    let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
+    warm(&mut h);
+    let session = h.service.last().expect("opened");
+    h.settings.set_failure(Some(ErrorCode::SettingsUnavailable));
+
+    assert_eq!(
+        select(&mut h, KeySlot::Paid),
+        Err(ErrorCode::SettingsUnavailable)
+    );
+    assert_active(&h, KeySlot::Free);
+    assert_eq!(key_in_use_events(&h), 0);
+    assert!(!session.closed_by_client(), "nothing changed");
+
+    h.settings.set_failure(None);
+    assert_eq!(select(&mut h, KeySlot::Paid), Ok(()));
+    assert_active(&h, KeySlot::Paid);
+    assert_eq!(saved_slot(&h), KeySlot::Paid);
+}

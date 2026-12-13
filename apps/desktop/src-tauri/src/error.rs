@@ -15,6 +15,9 @@ pub enum ShellError {
     EngineStopped,
     /// The default browser could not be opened.
     BrowserUnavailable,
+    /// The slot's key was deleted or replaced while a new one was being
+    /// checked: the checked key is not stored.
+    KeyChanged,
 }
 
 impl ShellError {
@@ -25,6 +28,7 @@ impl ShellError {
             Self::InvalidArgument => "invalid_argument",
             Self::EngineStopped => "engine_stopped",
             Self::BrowserUnavailable => "browser_unavailable",
+            Self::KeyChanged => "api_key_changed",
         }
     }
 }
@@ -51,6 +55,7 @@ mod tests {
             ShellError::InvalidArgument,
             ShellError::EngineStopped,
             ShellError::BrowserUnavailable,
+            ShellError::KeyChanged,
         ] {
             assert!(
                 ErrorCode::ALL

@@ -89,8 +89,11 @@ impl GeminiVoiceCatalog {
             .secrets
             .load_api_key()?
             .ok_or(ErrorCode::ApiKeyMissing)?;
-        // A key that cannot be a header value cannot be valid either.
-        let key = key_header(&key).map_err(error_code)?;
+        // A key that cannot be a header value cannot be valid either. The
+        // key itself is wiped as soon as the header holds its copy.
+        let header = key_header(&key).map_err(error_code);
+        drop(key);
+        let key = header?;
         let mut voices = Vec::new();
         let mut token: Option<String> = None;
         for _ in 0..pages {

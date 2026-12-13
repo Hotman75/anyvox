@@ -130,3 +130,75 @@ fn a_paid_key_is_stored_apart_and_selected_on_demand() {
     );
     assert_eq!(keys().active, KeySlot::Paid);
 }
+
+/// Accepts any key, after running `during` as if the user acted while the
+/// service was being asked.
+struct CheckingWhile {
+    during: Box<dyn Fn() + Send + Sync>,
+}
+
+impl VoiceCatalog for CheckingWhile {
+    fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode> {
+        (self.during)();
+        Ok(Vec::new())
+    }
+}
+
+/// The slot is emptied while its new key is checked: the checked key does
+/// not bring it back.
+#[test]
+fn a_key_deleted_during_its_check_is_not_stored() {
+    let rig = Rig::start(Key::Stored);
+    let shell = rig.shell.clone();
+    let checked = api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Free,
+        "late-key".to_owned(),
+        move |_| CheckingWhile {
+            during: Box::new(move || {
+                api_key::clear_api_key(&shell, KeySlotDto::Free).expect("sent");
+            }),
+        },
+    );
+    assert_eq!(checked, Err(ShellError::KeyChanged));
+    assert!(wait_for(WAIT, || !rig
+        .shell
+        .engine()
+        .snapshot()
+        .api_keys
+        .free));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        rig.secrets
+            .load_key(KeySlot::Free)
+            .expect("readable")
+            .is_none()
+    );
+}
+
+/// Another key is stored in the slot while a first one is checked: the
+/// first does not overwrite it.
+#[test]
+fn a_key_replaced_during_its_check_is_not_stored() {
+    let rig = Rig::start(Key::Missing);
+    let shell = rig.shell.clone();
+    let checked = api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Paid,
+        "older-key".to_owned(),
+        move |_| CheckingWhile {
+            during: Box::new(move || {
+                api_key::verify_and_store_api_key(
+                    &shell,
+                    KeySlotDto::Paid,
+                    KEY.to_owned(),
+                    FakeCatalog,
+                )
+                .expect("newer key stored");
+            }),
+        },
+    );
+    assert_eq!(checked, Err(ShellError::KeyChanged));
+    let stored = rig.secrets.load_key(KeySlot::Paid).expect("readable");
+    assert_eq!(stored.expect("stored").expose(), KEY);
+}

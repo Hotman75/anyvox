@@ -22,16 +22,19 @@ pub(crate) const KEY_HEADER: &str = "x-goog-api-key";
 /// An open WebSocket to the service.
 pub(crate) type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
-/// Connects to `url` with `key`, within `timeout`.
+/// Connects to `url` with `key`, within `timeout`. The key is wiped as
+/// soon as the request's header holds its copy, before connecting.
 pub(crate) async fn connect(
     url: &str,
-    key: &ApiKey,
+    key: ApiKey,
     timeout: Duration,
 ) -> Result<Socket, CloseReason> {
+    let header = key_header(&key);
+    drop(key);
     let mut request = url
         .into_client_request()
         .map_err(|_| CloseReason::Protocol)?;
-    request.headers_mut().insert(KEY_HEADER, key_header(key)?);
+    request.headers_mut().insert(KEY_HEADER, header?);
     let Some(tls) = tls::client_config() else {
         log::warn!("gemini: TLS settings unavailable");
         return Err(CloseReason::Network);

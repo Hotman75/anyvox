@@ -9,11 +9,13 @@
 pub mod app;
 pub mod bridge;
 pub mod bubble_window;
+pub mod command_names;
 pub mod commands;
 pub mod dto;
 pub mod error;
 pub mod floating;
 pub mod key_check;
+pub mod key_generations;
 pub mod labels;
 pub mod language_catalog;
 pub mod logging;

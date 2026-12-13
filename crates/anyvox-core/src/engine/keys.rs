@@ -72,7 +72,17 @@ impl Engine {
             self.report(ErrorCode::KeySwitchBusy);
             return;
         }
+        let other = slot.other();
+        let falls_back = slot == keys.active && keys.has(other);
+        if falls_back {
+            // Connections opening meanwhile read the other key, never an
+            // emptied slot.
+            self.deps.active_key.set(other);
+        }
         if let Err(code) = self.deps.keys.delete_key(slot) {
+            if falls_back {
+                self.deps.active_key.set(slot);
+            }
             self.report(code);
             return;
         }
@@ -80,8 +90,7 @@ impl Engine {
             self.update_keys(|keys| keys.set(slot, false));
             return;
         }
-        let other = slot.other();
-        if keys.has(other) {
+        if falls_back {
             // One change: the key in use stays present throughout.
             self.point_to(other, true);
             self.update_keys(|keys| {
@@ -101,8 +110,10 @@ impl Engine {
 
     /// Uses the key of `slot` from now on; sessions opened with the previous
     /// key are closed. Refused with [`ErrorCode::ApiKeyMissing`] when the
-    /// slot is empty, and with [`ErrorCode::KeySwitchBusy`] while a
-    /// translation or a "try my voice" trial runs.
+    /// slot is empty, with [`ErrorCode::KeySwitchBusy`] while a translation
+    /// or a "try my voice" trial runs, and with the settings store's code
+    /// when the choice cannot be saved (the key in use stays: a restart
+    /// would bring it back).
     pub(super) fn select_key(&mut self, slot: KeySlot) -> Result<(), ErrorCode> {
         if !self.snapshot.api_keys.has(slot) {
             return Err(ErrorCode::ApiKeyMissing);
@@ -113,7 +124,11 @@ impl Engine {
         if self.key_switch_busy() {
             return Err(ErrorCode::KeySwitchBusy);
         }
-        self.set_active_slot(slot, true);
+        let mut settings = self.snapshot.settings.clone();
+        settings.active_key = slot;
+        self.deps.settings.save(&settings)?;
+        // Saved above: only the cell and the snapshot follow.
+        self.set_active_slot(slot, false);
         self.renew_key_session();
         Ok(())
     }
@@ -182,13 +197,9 @@ impl Engine {
     /// and lifts the blocks another key may resolve; budget and
     /// configuration blocks stay.
     fn renew_key_session(&mut self) {
-        let cause = self.outbound.drop_supervisor();
-        self.configure_session();
-        if let Some(cause) = cause.filter(|cause| !is_key_block(*cause))
-            && let Some(supervisor) = self.outbound.supervisor_mut()
-        {
-            supervisor.restore_block(cause);
-        }
+        // The kept block is restored before the new supervisor may connect:
+        // speech in progress must not open a session past a budget block.
+        self.renew_supervisor_keeping(|cause| !is_key_block(cause));
         self.outbound.refresh(&mut self.events);
         self.outbound.state_mut().clear_error_if(is_key_error);
         self.events.push_back(EngineEvent::KeyInUseChanged);

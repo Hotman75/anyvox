@@ -385,6 +385,7 @@
     "invalid_argument": "This value is not valid.",
     "engine_stopped": "Anyvox is shutting down.",
     "browser_unavailable": "The browser could not be opened.",
+    "api_key_changed": "This key slot changed while the key was being checked. Try again.",
     "key_switch_busy": "Stop translating or trying your voice before changing the key.",
     "unknown": "Unknown error."
   }

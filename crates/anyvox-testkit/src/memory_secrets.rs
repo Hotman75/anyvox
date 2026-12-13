@@ -2,6 +2,7 @@
 
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::active_key::ActiveKeyCell;
 use anyvox_core::ports::key_vault::KeyVault;
 use anyvox_core::ports::secrets::{ApiKey, SecretStore};
 
@@ -19,6 +20,10 @@ struct State {
     free_failure: Option<ErrorCode>,
     /// Error the calls on the paid slot fail with, when set.
     paid_failure: Option<ErrorCode>,
+    /// Cell read at each deletion, when watched.
+    watched_cell: Option<ActiveKeyCell>,
+    /// Slot the watched cell held at each deletion, oldest first.
+    active_at_deletes: Vec<KeySlot>,
 }
 
 impl State {
@@ -89,6 +94,17 @@ impl MemorySecretStore {
             KeySlot::Paid => state.paid_failure = code,
         }
     }
+
+    /// Records, at each deletion from now on, the slot `cell` holds: tells
+    /// whether connections still pointed at a slot being emptied.
+    pub fn watch_active_at_deletes(&self, cell: ActiveKeyCell) {
+        self.shared.lock().watched_cell = Some(cell);
+    }
+
+    /// Slot the watched cell held at each deletion, oldest first.
+    pub fn active_at_deletes(&self) -> Vec<KeySlot> {
+        self.shared.lock().active_at_deletes.clone()
+    }
 }
 
 impl KeyVault for MemorySecretStore {
@@ -110,6 +126,9 @@ impl KeyVault for MemorySecretStore {
 
     fn delete_key(&self, slot: KeySlot) -> Result<(), ErrorCode> {
         let mut state = self.shared.lock();
+        if let Some(active) = state.watched_cell.as_ref().map(ActiveKeyCell::get) {
+            state.active_at_deletes.push(active);
+        }
         state.check(slot)?;
         *state.slot(slot) = None;
         Ok(())
