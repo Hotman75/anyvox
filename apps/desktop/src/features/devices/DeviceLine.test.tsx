@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import type { Device } from "../../ipc/types";
 import { DeviceLine } from "./DeviceLine";
-import { deviceOptions, WINDOWS_DEFAULT } from "./deviceOptions";
+import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "./deviceOptions";
 
 const dev = (id: string, name: string, extra: Partial<Device> = {}): Device => ({
   id,
@@ -41,7 +41,31 @@ describe("deviceOptions", () => {
   });
 });
 
+describe("inUseNames", () => {
+  it("names the default when following Windows, another device when used instead", () => {
+    const used = { id: "built", name: "Laptop mic" };
+    expect(inUseNames(null, used)).toEqual({ inUseName: "Laptop mic", usedName: null });
+    expect(inUseNames("built", used)).toEqual({ inUseName: null, usedName: null });
+    expect(inUseNames("usb", used)).toEqual({ inUseName: null, usedName: "Laptop mic" });
+    expect(inUseNames("usb", null)).toEqual({ inUseName: null, usedName: null });
+  });
+});
+
 describe("DeviceLine", () => {
+  it("says which device is used instead of the chosen one", () => {
+    render(
+      <DeviceLine
+        kind="input"
+        label="Microphone"
+        devices={MICS}
+        value="usb"
+        usedName="Laptop mic"
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText("In use: Laptop mic")).toBeTruthy();
+  });
+
   beforeEach(() => void i18n.changeLanguage("en"));
 
   it("shows the real name behind the Windows default", () => {

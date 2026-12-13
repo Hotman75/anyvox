@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CALL_MINE, CALL_OTHER, LISTEN_ONLY, laneInput } from "../test/assembly";
-import { laneView } from "./laneView";
+import { snapshot } from "../test/snapshot";
+import { laneInputOf, laneView } from "./laneView";
 
 describe("laneView", () => {
   it("is absent when the assembly does not run the lane", () => {
@@ -79,6 +80,21 @@ describe("laneView", () => {
       kind: "impossible",
       cause: "quota",
       on: true,
+    });
+  });
+
+  it("reads its input from the snapshot", () => {
+    const input = laneInputOf(
+      snapshot((s) => {
+        s.settings.languages = null;
+        s.devices.appCaptureSupported = false;
+      }),
+    );
+    expect(input).toMatchObject({
+      translationEnabled: false,
+      apiKeyPresent: true,
+      hasLanguages: false,
+      appCaptureSupported: false,
     });
   });
 });

@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import type { IconName } from "../../components/ui/icons";
 import type { Snapshot } from "../../ipc/types";
-import { blockedCause, type ImpossibleCause } from "../../lib/callView";
+import type { ImpossibleCause } from "../../lib/connection";
+import { blockedCause } from "../../lib/viewCauses";
 
 /** What the "try my voice" scene shows. */
 export type TryVoiceView =

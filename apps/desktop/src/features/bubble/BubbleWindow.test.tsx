@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
@@ -59,12 +59,64 @@ describe("BubbleWindow", () => {
     expect(calls("show_main_window")).toEqual([undefined]);
   });
 
-  it("keeps only the Call mode usable", () => {
+  it("changes mode and, in a call, who is translated", async () => {
     render(<BubbleWindow />);
     show(snapshot());
-    const call = screen.getByRole("button", { name: "Call" });
-    expect(call.getAttribute("aria-pressed")).toBe("true");
-    expect((screen.getByRole("button", { name: "Listen" }) as HTMLButtonElement).disabled).toBe(true);
+    const modes = screen.getByRole("group", { name: "Mode" });
+    expect(within(modes).getByRole("button", { name: "Call" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await userEvent.click(within(modes).getByRole("button", { name: "Speak" }));
+    expect(calls("set_mode")).toEqual([{ mode: "speak" }]);
+    const scope = screen.getByRole("group", { name: "Who is translated?" });
+    expect(within(scope).getByRole("button", { name: "Both" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await userEvent.click(within(scope).getByRole("button", { name: "My voice" }));
+    expect(calls("set_call_scope")).toEqual([{ scope: "mine" }]);
+  });
+
+  it("shows the scope only in a call, and only my voice without app capture", () => {
+    render(<BubbleWindow />);
+    show(snapshot((s) => void (s.devices.appCaptureSupported = false)));
+    const scope = screen.getByRole("group", { name: "Who is translated?" });
+    expect((within(scope).getByRole("button", { name: "Both" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (within(scope).getByRole("button", { name: "My voice" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    show(
+      snapshot((s) => {
+        s.mode = "listen";
+        s.assembly = { voice: null, listen: { app: null, voiceOver: true } };
+      }),
+    );
+    expect(screen.queryByRole("group", { name: "Who is translated?" })).toBeNull();
+  });
+
+  it("sends to the main window when an app or a saved recording is missing", async () => {
+    render(<BubbleWindow />);
+    show(
+      snapshot((s) => {
+        s.mode = "listen";
+        s.assembly = { voice: null, listen: { app: null, voiceOver: true } };
+      }),
+    );
+    expect(screen.getByRole("status").textContent).toBe("Choose an app");
+    show(
+      snapshot((s) => {
+        s.mode = "speak";
+        s.assembly.listen = null;
+        s.recording = { state: "ready", durationMs: 4000 };
+      }),
+    );
+    expect(screen.getByRole("status").getAttribute("title")).toBe(
+      "A recording waits in the main window",
+    );
+    expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
+    expect(calls("show_main_window")).toEqual([undefined]);
   });
 
   it("stays live on a weak connection", () => {

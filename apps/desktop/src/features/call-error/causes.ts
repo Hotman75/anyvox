@@ -1,6 +1,6 @@
 import type { IconName } from "../../components/ui/icons";
 import type { SettingsSection } from "../../ipc/window";
-import type { ImpossibleCause } from "../../lib/callView";
+import type { ImpossibleCause } from "../../lib/connection";
 
 /** What the button of a "Translation impossible" card does. */
 export type CauseAction =

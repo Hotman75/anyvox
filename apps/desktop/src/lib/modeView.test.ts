@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CALL_BOTH, CALL_MINE, CALL_OTHER, LISTEN_ONLY, laneInput } from "../test/assembly";
-import { modeView } from "./modeView";
+import { modeShowsError, modeView } from "./modeView";
 
 describe("modeView", () => {
   it("waits for the app when the listen lane runs alone", () => {
@@ -73,6 +73,34 @@ describe("modeView", () => {
       connection: "ok",
       retry: null,
       notes: ["listenUnsupported"],
+    });
+  });
+
+  it("knows which errors the view already tells", () => {
+    expect(modeShowsError({ kind: "impossible", cause: "key", on: true }, "api_key_rejected")).toBe(
+      true,
+    );
+    expect(
+      modeShowsError({ kind: "live", connection: "weak", retry: "internet", notes: [] }, "network"),
+    ).toBe(true);
+    expect(modeShowsError({ kind: "off", notes: [] }, "device_lost")).toBe(false);
+  });
+  it("waits for the app of a running call, and keeps a way to stop alone", () => {
+    const on = laneInput((i) => {
+      i.translationEnabled = true;
+      i.outbound = { ...i.outbound, state: { name: "streaming", blockCause: null }, output: "translation" };
+    });
+    expect(modeView(CALL_BOTH, on)).toEqual({
+      kind: "live",
+      connection: "ok",
+      retry: null,
+      notes: ["listenWaitsForApp"],
+    });
+    expect(modeView(LISTEN_ONLY, on)).toEqual({
+      kind: "live",
+      connection: "connecting",
+      retry: null,
+      notes: [],
     });
   });
 });

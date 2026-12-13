@@ -1,14 +1,13 @@
-import { CallWindow } from "./features/call/CallWindow";
-import { ListenWindow } from "./features/listen/ListenWindow";
+import { ModeWindow } from "./features/mode-window/ModeWindow";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { TitleBar } from "./features/title-bar/TitleBar";
 import { useEngine } from "./state/engine";
-import "./features/call/call.css";
+import "./features/mode-window/mode-window.css";
 
 /**
  * Main window: the first-use walkthrough until it is finished or skipped,
- * then the call, or the "listen" mode when chosen. Until the engine answers, only the title bar on the window
- * background: neither screen flashes in for the other.
+ * then the current mode. Until the engine answers, only the title bar on the
+ * window background: neither screen flashes in for the other.
  */
 export function MainWindow() {
   const snapshot = useEngine((s) => s.snapshot);
@@ -21,6 +20,5 @@ export function MainWindow() {
     );
   }
   if (!snapshot.settings.onboardingDone) return <Onboarding snapshot={snapshot} />;
-  if (snapshot.mode === "listen") return <ListenWindow />;
-  return <CallWindow />;
+  return <ModeWindow snapshot={snapshot} />;
 }

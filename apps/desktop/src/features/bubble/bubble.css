@@ -201,6 +201,12 @@ html.view-bubble body {
   width: 15px;
   height: 15px;
 }
+.bulle .mini .i.back {
+  transform: scaleX(-1);
+}
+.bulle .mini button:disabled {
+  opacity: 0.4;
+}
 .bulle .pb {
   width: 32px;
   height: 32px;

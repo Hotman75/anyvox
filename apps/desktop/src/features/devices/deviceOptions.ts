@@ -32,3 +32,21 @@ export function deviceOptions(
     ...physical.map((d) => ({ value: d.id, label: d.name })),
   ];
 }
+
+/** What a device line says about the device a chain really uses. */
+export interface InUseNames {
+  /** Name behind "Windows default", when following Windows. */
+  inUseName: string | null;
+  /** Another device used instead of the chosen one (gone, or the engine fell back). */
+  usedName: string | null;
+}
+
+/** Reads `inUse` (`devices.inUse.*`) for a line whose saved choice is `value`. */
+export function inUseNames(
+  value: string | null,
+  inUse: { id: string; name: string } | null,
+): InUseNames {
+  if (!inUse) return { inUseName: null, usedName: null };
+  if (value === null) return { inUseName: inUse.name, usedName: null };
+  return { inUseName: null, usedName: inUse.id === value ? null : inUse.name };
+}

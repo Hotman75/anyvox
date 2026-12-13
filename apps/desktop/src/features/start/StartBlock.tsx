@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import type { ModeView } from "../../lib/modeView";
 import { formatSeconds } from "../../lib/duration";
+import type { ModeView } from "../../lib/modeView";
 import { LiveChips } from "../live-status/LiveChips";
 import { LiveTimer } from "../live-status/LiveTimer";
 import { PowerButton } from "../power/PowerButton";
 import "./start.css";
 
-/** Which hint a mode shows under "Start". */
-export type StartMode = "call" | "listen" | "speak";
+/** Which hint a mode shows next to "Start". */
+export type StartMode = "call" | "listen" | "speak" | "speakFile";
 
 interface StartBlockProps {
   mode: StartMode;
@@ -16,15 +16,16 @@ interface StartBlockProps {
   elapsedMs: number;
   /** Delay of the translation, once measured. */
   delayMs?: number | null;
-  /** The two languages are the same (a note under "Start"). */
+  /** The two languages are the same (said instead of the hint). */
   sameLanguage?: boolean;
   onToggle: () => void;
 }
 
 /**
- * The action block shared by the modes: the big round button centred, the
- * state, the timer while on, and the cause when starting is impossible.
- * Merges what `CallHero` and `ListenStartRow` show.
+ * The start bar shared by the modes, at the bottom of the window: the round
+ * button, what pressing it does, and whether it can. While translating: the
+ * timer, the state of the connection and the delay. The settings of the
+ * mode stay above it, in view.
  */
 export function StartBlock({
   mode,
@@ -64,10 +65,7 @@ export function StartBlock({
       };
     return (
       <div className="start-block live">
-        <LiveChips connection={view.connection} />
-        <PowerButton on onToggle={onToggle} />
-        <LiveTimer elapsedMs={elapsedMs} />
-        <div className="start-s">{t("call.pressToStop")}</div>
+        {notes}
         {line && (
           <div
             className={line.warn ? "start-line warn" : "start-line"}
@@ -77,7 +75,14 @@ export function StartBlock({
             {line.text}
           </div>
         )}
-        {notes}
+        <div className="start-row">
+          <PowerButton compact on onToggle={onToggle} />
+          <div className="start-tx">
+            <LiveTimer elapsedMs={elapsedMs} />
+            <div className="start-s">{t("call.pressToStop")}</div>
+          </div>
+          <LiveChips connection={view.connection} />
+        </div>
       </div>
     );
   }
@@ -85,11 +90,15 @@ export function StartBlock({
   if (view.kind === "impossible") {
     return (
       <div className="start-block off">
-        <PowerButton small on={view.on} onToggle={onToggle} disabled={!view.on} />
-        <div className="start-l muted">{t(view.on ? "start.stop" : "start.start")}</div>
-        <div className="start-status" role="status">
-          <i className="pt err" />
-          {t("start.unavailable")}
+        <div className="start-row">
+          <PowerButton compact on={view.on} onToggle={onToggle} disabled={!view.on} />
+          <div className="start-tx">
+            <div className="start-l muted">{t(view.on ? "start.stop" : "start.start")}</div>
+          </div>
+          <div className="start-status" role="status">
+            <i className="pt err" />
+            {t("start.unavailable")}
+          </div>
         </div>
       </div>
     );
@@ -106,16 +115,20 @@ export function StartBlock({
           : null;
   return (
     <div className="start-block off">
-      <PowerButton on={false} onToggle={onToggle} disabled={!ready} />
-      <div className="start-l">{t("start.start")}</div>
-      <div className="start-s">
-        {t(waiting ?? (sameLanguage ? "start.sameLanguage" : `start.hint.${mode}`))}
-      </div>
-      <div className="start-status">
-        <i className={ready ? "pt" : "pt warn"} />
-        {t(ready ? "start.ready" : "start.notReady")}
-      </div>
       {notes}
+      <div className="start-row">
+        <PowerButton compact on={false} onToggle={onToggle} disabled={!ready} />
+        <div className="start-tx">
+          <div className="start-l">{t("start.start")}</div>
+          <div className="start-s">
+            {t(waiting ?? (sameLanguage ? "start.sameLanguage" : `start.hint.${mode}`))}
+          </div>
+        </div>
+        <div className="start-status">
+          <i className={ready ? "pt" : "pt warn"} />
+          {t(ready ? "start.ready" : "start.notReady")}
+        </div>
+      </div>
     </div>
   );
 }

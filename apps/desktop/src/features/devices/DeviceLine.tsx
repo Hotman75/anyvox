@@ -16,6 +16,8 @@ interface DeviceLineProps {
   value: string | null;
   /** Name of the device the engine really uses (`devices.inUse`). */
   inUseName?: string | null;
+  /** Another device the engine uses instead of the chosen one. */
+  usedName?: string | null;
   onChange: (id: string | null) => void;
   disabled?: boolean;
   /** Why it is off, shown under the line. */
@@ -33,6 +35,7 @@ export function DeviceLine({
   devices,
   value,
   inUseName,
+  usedName,
   onChange,
   disabled = false,
   disabledReason,
@@ -40,6 +43,7 @@ export function DeviceLine({
   const { t } = useTranslation();
   const labelId = useId();
   const noteId = useId();
+  const usedId = useId();
   const options = deviceOptions(devices, inUseName, {
     windowsDefault: t("devices.windowsDefault"),
     windowsDefaultNamed: (name) => t("devices.windowsDefaultNamed", { name }),
@@ -56,9 +60,18 @@ export function DeviceLine({
         options={options}
         fallbackLabel={t(kind === "input" ? "devices.inputMissing" : "devices.outputMissing")}
         disabled={disabled}
-        describedBy={disabled && disabledReason ? noteId : undefined}
+        describedBy={
+          [disabled && disabledReason ? noteId : "", usedName ? usedId : ""]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         onChange={(v) => onChange(v === WINDOWS_DEFAULT ? null : v)}
       />
+      {usedName && (
+        <small id={usedId} className="devline-n">
+          {t("devices.usedInstead", { name: usedName })}
+        </small>
+      )}
       {disabled && disabledReason && (
         <small id={noteId} className="devline-n">
           {disabledReason}

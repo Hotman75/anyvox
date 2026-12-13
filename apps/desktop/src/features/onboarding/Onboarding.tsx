@@ -9,7 +9,7 @@ import { StepIndicator } from "./StepIndicator";
 import { TryVoiceStep } from "./TryVoiceStep";
 import { WelcomeStep } from "./WelcomeStep";
 import { useStepAction } from "./useStepAction";
-import "../call/call.css";
+import "../mode-window/mode-window.css";
 import "./onboarding.css";
 
 /** 0: welcome, then the three steps of `STEPS`. */

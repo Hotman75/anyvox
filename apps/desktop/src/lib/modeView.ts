@@ -1,7 +1,7 @@
-import type { Assembly } from "../ipc/types";
-import type { RetryCause } from "./callView";
+import type { Assembly, ErrorCode } from "../ipc/types";
 import type { ImpossibleCause } from "./connection";
 import { type LaneInput, type LaneView, laneView } from "./laneView";
+import { causeShowsError, type RetryCause, retryShowsError } from "./viewCauses";
 
 /** Remarks shown next to the start button, when one lane waits. */
 export type ModeNote = "listenWaitsForApp" | "listenUnsupported";
@@ -40,7 +40,11 @@ export function modeView(assembly: Assembly, input: LaneInput): ModeView {
 
   const listen = lanes[1]!;
   if (listen.kind === "needsApp" || listen.kind === "unsupported") {
-    if (!both) return listen.kind === "needsApp" ? { kind: "needsApp" } : { kind: "unsupported" };
+    if (!both) {
+      // Switched on all the same: keep a way to stop.
+      if (input.translationEnabled) return { kind: "live", connection: "connecting", retry: null, notes };
+      return listen.kind === "needsApp" ? { kind: "needsApp" } : { kind: "unsupported" };
+    }
     notes.push(listen.kind === "needsApp" ? "listenWaitsForApp" : "listenUnsupported");
   }
 
@@ -54,4 +58,11 @@ export function modeView(assembly: Assembly, input: LaneInput): ModeView {
     retry ??= l.retry;
   }
   return { kind: "live", connection, retry, notes };
+}
+
+/** Whether `view` already tells what `code` says (cause card or retry line). */
+export function modeShowsError(view: ModeView, code: ErrorCode): boolean {
+  if (view.kind === "impossible") return causeShowsError(view.cause, code);
+  if (view.kind === "live" && view.retry) return retryShowsError(view.retry, code);
+  return false;
 }

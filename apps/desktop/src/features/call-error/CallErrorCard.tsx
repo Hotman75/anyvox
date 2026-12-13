@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import type { ImpossibleCause } from "../../lib/callView";
+import type { ImpossibleCause } from "../../lib/connection";
 import { type CauseAction, CAUSES } from "./causes";
 import "./call-error.css";
 

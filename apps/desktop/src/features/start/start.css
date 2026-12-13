@@ -1,44 +1,62 @@
-/* Shared start block (StartBlock.tsx): round button centred, state under it. */
+/* Shared start bar (StartBlock.tsx): at the bottom, button, text, state. */
 .start-block {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--stroke);
+}
+.start-row {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  padding: 4px 2px 0 6px;
+}
+.start-row .go {
+  margin: 6px 0;
+}
+.start-tx {
+  flex: 1;
+  min-width: 0;
 }
 .start-l {
-  margin-top: 26px;
   font:
-    600 17px/1.2 var(--f-disp);
+    600 15px/1.2 var(--f-disp);
 }
 .start-l.muted {
-  margin-top: 16px;
   color: var(--text3);
 }
 .start-s {
-  margin-top: 6px;
+  margin-top: 2px;
   font-size: 12px;
   color: var(--text2);
-  text-align: center;
+}
+.start-row .time {
+  margin: 0;
+  font-size: 22px;
+}
+.start-row .chips {
+  margin: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 .start-status {
-  margin-top: 14px;
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 12px;
   color: var(--text2);
+  white-space: nowrap;
 }
 .start-line {
-  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   color: var(--text3);
-  text-align: center;
 }
 .start-line.warn {
   color: var(--warn);
@@ -46,9 +64,10 @@
 .start-line .i {
   width: 14px;
   height: 14px;
+  flex: none;
 }
 .start-notes {
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -56,16 +75,16 @@
   gap: 4px;
   font-size: 12px;
   color: var(--text2);
-  text-align: center;
 }
 .start-notes li {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
   gap: 6px;
 }
 .start-notes .i {
   width: 14px;
   height: 14px;
+  flex: none;
+  margin-top: 1px;
   color: var(--accent);
 }

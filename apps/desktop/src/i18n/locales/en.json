@@ -22,7 +22,6 @@
     "label": "Mode",
     "call": "Call",
     "listen": "Listen",
-    "record": "Record",
     "speak": "Speak",
     "speakHint": "Speak and get your translation to hear or save"
   },
@@ -43,8 +42,6 @@
     "elapsed": "Duration: {{hours}} h {{minutes}} min {{seconds}} s",
     "startLabel": "Start translating",
     "stopLabel": "Stop translating",
-    "start": "Start",
-    "stop": "Stop",
     "pressToStop": "Press to stop",
     "retry": {
       "internet": "No Internet connection: trying again",
@@ -54,14 +51,8 @@
     "connecting": "Connecting…",
     "delay": "Delay: {{seconds}} s",
     "unavailable": "Unavailable",
-    "chooseLanguages": "Choose both languages to start",
-    "readySame": "Same language on both sides",
-    "readyHint": "Translates your voice for the other person",
     "ready": "Ready",
     "notReady": "Languages missing",
-    "outboundOff": "Your voice is not translated",
-    "outboundOffHint": "“Translate my voice” is off in the audio settings",
-    "outboundOffAction": "Open the audio settings",
     "impossible": "Translation impossible",
     "sameLanguage": "Same language on both sides: whether your voice is transformed is still to be confirmed",
     "activity": "Translation activity",
@@ -177,7 +168,6 @@
   "audio": {
     "devices": "Devices",
     "microphone": "Microphone",
-    "systemDefault": "Windows default",
     "microphoneMissing": "Saved microphone not connected",
     "headphones": "Headphones",
     "headphonesHint": "Where you hear the other person, translated",
@@ -195,10 +185,6 @@
       "check": "Start Anyvox and speak: the other person hears you translated."
     },
     "callMode": "Call mode",
-    "translateMine": "Translate my voice",
-    "translateMineHint": "The other person hears you in their language",
-    "translateTheirs": "Translate their voice",
-    "translateTheirsHint": "You hear them in your language",
     "callApp": "Call app",
     "callAppHint": "The one whose sound Anyvox translates",
     "callAppEmpty": "Start your call: apps playing sound show up here",
@@ -212,36 +198,14 @@
     "percent": "{{value}}%",
     "speakerMode": "Speaker mode",
     "speakerModeHint": "Without headphones: your microphone pauses while the translation plays, so it does not go back to the other person",
-    "listenMode": "Listen mode"
-  },
-  "inbound": {
-    "noApp": {
-      "text": "The other person's voice is not translated: choose your call app.",
-      "action": "Choose the call app"
-    },
-    "unsupported": {
-      "text": "Your Windows cannot translate the other person's voice (Windows 11 needed): only your voice is translated.",
-      "action": "Open the audio settings"
-    }
+    "volumes": "Volumes"
   },
   "listen": {
-    "title": "Listen",
-    "inProgress": "Listening",
-    "appsTitle": "Which app to translate?",
-    "liveAppTitle": "App being translated",
-    "translating": "Translating",
-    "chosenApp": "Chosen app",
-    "silent": "Silent for now",
     "empty": "Play your video or podcast: apps playing sound show up here",
     "originalVolume": "Original volume during the translation",
     "originalVolumeHint": "Effects and music stay audible",
     "browserWarningTitle": "The whole browser will be turned down.",
     "browserWarning": "Keep only one tab playing sound.",
-    "start": "Start listening",
-    "stop": "Stop listening",
-    "startHint": "The translation plays in your headphones",
-    "chooseApp": "Choose an app first",
-    "chooseLanguages": "Choose both languages first",
     "unsupported": "Your Windows cannot capture the sound of a single app: listen mode needs Windows 11."
   },
   "apiKey": {
@@ -388,7 +352,9 @@
     "backToMain": "Back to the main window",
     "openMain": "Open the main window to see why",
     "activity": "Voice activity",
-    "impossibleDetail": "{{cause}}. {{hint}}"
+    "impossibleDetail": "{{cause}}. {{hint}}",
+    "needsApp": "Choose an app",
+    "recordingWaits": "A recording waits in the main window"
   },
   "startup": {
     "title": "Anyvox",
@@ -462,10 +428,15 @@
     "locked_while_live": "Stop translating to change this.",
     "recording_full": "The recording reached its 60-minute limit: translation stopped.",
     "recording_unavailable": "The recording cannot be saved. Try again, or delete it.",
+    "recording_exists": "A file with this name already exists. Choose another name.",
+    "recording_access_denied": "Anyvox may not write in this folder. Choose another one.",
+    "recording_folder_missing": "This folder no longer exists. Choose another one.",
+    "recording_disk_full": "The disk is full. Free some space or choose another place.",
+    "recording_too_long": "The recording is too long for one file.",
+    "recording_write_failed": "The file could not be written.",
+    "recording_busy": "The recording is already being saved.",
+    "folder_unavailable": "The folder cannot be opened.",
     "unknown": "Unknown error."
-  },
-  "choice": {
-    "disabledLive": "Stop translating to change this."
   },
   "scope": {
     "label": "Who is translated?",
@@ -491,7 +462,6 @@
     "unavailableWhileLive": "Stop translating to change the app."
   },
   "devices": {
-    "input": "Microphone",
     "output": "Sound output",
     "windowsDefault": "Windows default",
     "windowsDefaultNamed": "Windows default · {{name}}",
@@ -499,7 +469,8 @@
     "outputMissing": "Chosen output not connected",
     "microphone": "Microphone",
     "headphones": "Headphones",
-    "speakers": "Headphones or speakers"
+    "speakers": "Headphones or speakers",
+    "usedInstead": "In use: {{name}}"
   },
   "start": {
     "start": "Start",
@@ -514,7 +485,8 @@
     "hint": {
       "call": "Translates your voice and the other person's",
       "listen": "The translation plays in your headphones",
-      "speak": "Press, then speak: the translation follows"
+      "speak": "Press, then speak: the translation follows",
+      "speakFile": "Press, then speak: the translation is kept for the file"
     },
     "notes": {
       "listenWaitsForApp": "Your voice is translated; the other person's will be once you choose the call app.",
@@ -535,9 +507,12 @@
     "intro": "Speak in your language: the translation plays where you choose, or is saved.",
     "output": {
       "label": "Output",
-      "device": "Sound",
+      "device": "Speakers",
       "file": "File",
-      "fileHint": "The translated voice is kept, and you choose where to save it when you stop."
+      "fileHint": "The translated voice is kept, and you choose where to save it when you stop.",
+      "cable": "Cable",
+      "cableHint": "For a call or video app: choose “CABLE Output” as its microphone.",
+      "deviceHint": "The translation plays out loud, on the device below."
     },
     "outputDevice": "Play on",
     "playback": {
@@ -551,23 +526,39 @@
     },
     "echoGuard": {
       "label": "I'm listening with headphones",
-      "hint": "While the translation plays, what you say is not translated, so the microphone does not pick the translation up again."
+      "hint": "While the translation plays, what you say is not translated, so the microphone does not pick the translation up again.",
+      "onHint": "Your microphone stays open while the translation plays: without headphones, it would pick the translation up again."
     },
     "notTranslatedWhilePlaying": "What you say while the translation plays is not translated.",
     "lockedHint": "The output and the playback cannot change while translating.",
-    "limit": "Up to 60 minutes of translated voice are kept for the file; if Anyvox closes abruptly, the recording is lost."
+    "limit": "Up to 60 minutes of translated voice are kept for the file; if Anyvox closes abruptly, the recording is lost.",
+    "recordingLive": "Recording: {{duration}}"
   },
   "recording": {
-    "title": "Recording finished",
+    "title": "Recording ready",
     "duration": "Duration: {{duration}}",
     "save": "Save",
-    "saveAs": "Save as…",
+    "saveAs": "Save…",
     "discard": "Delete",
     "discardConfirm": "Delete this recording? This cannot be undone.",
     "discardAction": "Delete the recording",
     "keep": "Keep it",
     "saved": "Recording saved",
     "openFolder": "Open the folder",
-    "startOver": "Starting again deletes this recording. Continue?"
+    "startOver": "Starting again deletes this recording. Continue?",
+    "savedAs": "Saved as {{name}}",
+    "kept": "The recording is kept: try again.",
+    "startOverAction": "Delete and start"
+  },
+  "panels": {
+    "voice": "My voice",
+    "theirs": "The other person",
+    "listen": "What you listen to"
+  },
+  "voice": {
+    "cable": "{{name}} (virtual cable)",
+    "cableUnnamed": "Virtual cable",
+    "cableMissing": "The virtual cable is not installed: the other person cannot hear your translation.",
+    "cableSetUp": "Set it up"
   }
 }

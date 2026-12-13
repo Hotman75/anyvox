@@ -1,0 +1,58 @@
+/* Main window frame, shared with the first-use walkthrough. */
+.win {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 20px 20px;
+}
+
+/* One mode (ModeWindow.tsx): tabs and languages, the settings of the
+   mode in a scrolling area, the start bar at the bottom. */
+.mode-body {
+  padding-bottom: 14px;
+  gap: 12px;
+}
+.mode-body > .seg {
+  flex: none;
+}
+.mode-cfg {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Room for the focus rings and the scroll bar. */
+  margin: 0 -8px;
+  padding: 2px 8px 4px;
+}
+.mode-act {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mode-body > .langs {
+  margin-top: 4px;
+  flex: none;
+}
+.mode-start-over {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mode-start-over p {
+  margin: 0;
+}
+.mode-start-over .actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -4,8 +4,9 @@ import { Icon } from "../../components/ui/Icon";
 import { setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
-import { callView } from "../../lib/callView";
+import { laneInputOf } from "../../lib/laneView";
 import { languageBadge, languageName } from "../../lib/languages";
+import { modeView } from "../../lib/modeView";
 import { LanguageFlag } from "../languages/LanguageFlag";
 import { useEngine } from "../../state/engine";
 import { BubbleModes } from "./BubbleModes";
@@ -46,7 +47,10 @@ export function BubbleWindow() {
     );
   }
 
-  const view = bubbleView(callView(snapshot));
+  const view = bubbleView(
+    modeView(snapshot.assembly, laneInputOf(snapshot)),
+    snapshot.mode === "speak" && snapshot.recording.state === "ready",
+  );
   const pair = snapshot.settings.languages;
   const on = snapshot.translationEnabled;
   const toggle = () =>
@@ -82,7 +86,11 @@ export function BubbleWindow() {
           </span>
         )}
         <BubbleStatus view={view} elapsedMs={snapshot.translationElapsedMs} />
-        <BubbleModes />
+        <BubbleModes
+          mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}
+          scope={snapshot.settings.callScope}
+          appCapture={snapshot.devices.appCaptureSupported}
+        />
         {opensMain ? (
           <button
             type="button"

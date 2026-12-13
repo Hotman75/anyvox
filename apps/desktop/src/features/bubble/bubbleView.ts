@@ -1,4 +1,8 @@
-import type { CallView, ImpossibleCause } from "../../lib/callView";
+import type { ImpossibleCause } from "../../lib/connection";
+import type { ModeView } from "../../lib/modeView";
+
+/** Why the bubble cannot start from here: the main window shows what to do. */
+export type BlockedReason = "languages" | "app" | "unsupported" | "recording";
 
 /**
  * What the bubble shows, derived from the main window's view. The bubble
@@ -9,8 +13,8 @@ import type { CallView, ImpossibleCause } from "../../lib/callView";
 export type BubbleView =
   /** Ready to start. */
   | { kind: "off" }
-  /** Cannot start from here: languages missing. */
-  | { kind: "blocked"; reason: "languages" }
+  /** Cannot start from here: languages or app missing, Windows too old, recording to save. */
+  | { kind: "blocked"; reason: BlockedReason }
   /** Translation impossible (Internet, key, limit…), for `cause`. */
   | { kind: "blocked"; reason: "impossible"; cause: ImpossibleCause }
   /** Translating: red dot and timer. */
@@ -18,20 +22,24 @@ export type BubbleView =
   /** Translation on, waiting for a session. */
   | { kind: "connecting" }
   /** Translation on, original voice played while waiting. */
-  | { kind: "weak" }
-  /** Translation on but the outbound direction is switched off. */
-  | { kind: "outboundOff" };
+  | { kind: "weak" };
 
-export function bubbleView(view: CallView): BubbleView {
+/**
+ * `recordingReady`: a "speak" recording waits to be saved; starting again
+ * would ask to delete it, which the main window does.
+ */
+export function bubbleView(view: ModeView, recordingReady = false): BubbleView {
   switch (view.kind) {
     case "off":
-      return { kind: "off" };
+      return recordingReady ? { kind: "blocked", reason: "recording" } : { kind: "off" };
     case "needsLanguages":
       return { kind: "blocked", reason: "languages" };
+    case "needsApp":
+      return { kind: "blocked", reason: "app" };
+    case "unsupported":
+      return { kind: "blocked", reason: "unsupported" };
     case "impossible":
       return { kind: "blocked", reason: "impossible", cause: view.cause };
-    case "outboundOff":
-      return { kind: "outboundOff" };
     case "live":
       if (view.connection === "ok") return { kind: "live" };
       return view.connection === "weak" ? { kind: "weak" } : { kind: "connecting" };
@@ -41,7 +49,7 @@ export function bubbleView(view: CallView): BubbleView {
 /** Tint of the bubble for `view` (class names of bubble.css). */
 export function bubbleTone(view: BubbleView): "" | "actif" | "faible" | "erreur" {
   if (view.kind === "live" || view.kind === "connecting") return "actif";
-  if (view.kind === "weak" || view.kind === "outboundOff") return "faible";
+  if (view.kind === "weak") return "faible";
   if (view.kind === "blocked" && view.reason === "impossible") return "erreur";
   return "";
 }

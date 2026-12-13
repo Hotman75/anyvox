@@ -4,19 +4,20 @@ import { setMode } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { useEngine } from "../../state/engine";
 
-export type Mode = "call" | "listen" | "record";
+/** The modes a user picks ("try my voice" is started from the settings). */
+export type Mode = "call" | "listen" | "speak";
 
 /**
- * Call / Listen / Record. Record is not there yet. Changing mode stops the
- * translation of the current one (the engine does it).
+ * Call / Listen / Speak. Changing mode stops the translation of the current
+ * one (the engine does it).
  */
 export function ModeTabs() {
   const { t } = useTranslation();
   const engineMode = useEngine((s) => s.snapshot?.mode);
   const setError = useEngine((s) => s.setError);
-  const value: Mode = engineMode === "listen" ? "listen" : "call";
+  const value: Mode = engineMode === "listen" || engineMode === "speak" ? engineMode : "call";
   const change = (mode: Mode) => {
-    if (mode === value || mode === "record") return;
+    if (mode === value) return;
     setMode(mode).catch((e: unknown) => setError(errorCode(e)));
   };
   return (
@@ -28,7 +29,7 @@ export function ModeTabs() {
       options={[
         { value: "call", label: t("modes.call"), icon: "phone" },
         { value: "listen", label: t("modes.listen"), icon: "head" },
-        { value: "record", label: t("modes.record"), icon: "mic", soon: true },
+        { value: "speak", label: t("modes.speak"), icon: "mic" },
       ]}
     />
   );

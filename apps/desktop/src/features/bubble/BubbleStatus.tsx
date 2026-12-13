@@ -3,7 +3,16 @@ import { Icon } from "../../components/ui/Icon";
 import { formatTimer, splitDuration } from "../../lib/duration";
 import "../live-status/live-status.css";
 import { BubbleWave } from "./BubbleWave";
-import type { BubbleView } from "./bubbleView";
+import type { BlockedReason, BubbleView } from "./bubbleView";
+
+/** Short state of a bubble that cannot start from here. */
+const BLOCKED_TEXT: Record<BlockedReason | "impossible", string> = {
+  languages: "call.notReady",
+  app: "bubble.needsApp",
+  unsupported: "call.unavailable",
+  recording: "recording.title",
+  impossible: "call.unavailable",
+};
 
 interface BubbleStatusProps {
   view: BubbleView;
@@ -45,8 +54,8 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
     );
   }
 
-  if (view.kind === "weak" || view.kind === "outboundOff") {
-    const text = t(view.kind === "weak" ? "call.weak" : "call.outboundOff");
+  if (view.kind === "weak") {
+    const text = t("call.weak");
     return (
       <span className="etat-b" data-tauri-drag-region>
         <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />
@@ -60,7 +69,7 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
 
   if (view.kind === "blocked") {
     const impossible = view.reason === "impossible";
-    const text = t(impossible ? "call.unavailable" : "call.notReady");
+    const text = t(BLOCKED_TEXT[view.reason]);
     // The cause and what to do, in one sentence each: read out, and shown
     // on hover (the bubble has no room for them).
     const detail =
@@ -69,7 +78,11 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
             cause: t(`causes.${view.cause}.cause`),
             hint: t(`causes.${view.cause}.hint`),
           })
-        : undefined;
+        : view.reason === "unsupported"
+          ? t("start.unsupported")
+          : view.reason === "recording"
+            ? t("bubble.recordingWaits")
+            : undefined;
     return (
       <span className="etat-b" data-tauri-drag-region>
         <span

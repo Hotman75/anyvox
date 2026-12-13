@@ -92,18 +92,40 @@ describe("AudioSection", () => {
     expect(screen.getByText(/translating the other person's voice needs Windows 11/)).toBeTruthy();
     expect(screen.getByText("Not supported")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Call app/ })).toBeNull();
-    const theirs = screen.getByRole("switch", { name: "Translate their voice" });
-    expect((theirs as HTMLButtonElement).disabled).toBe(true);
-    expect(theirs.getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByText(/Don't turn down your call app/)).toBeNull();
   });
 
-  it("switches the translation of the other person's voice", async () => {
+  it("has no switch for the sides of a call: the main window chooses them", () => {
     render(<AudioSection snapshot={snapshot()} />);
-    const theirs = screen.getByRole("switch", { name: "Translate their voice" });
-    expect(theirs.getAttribute("aria-checked")).toBe("true");
-    await userEvent.click(theirs);
-    expect(calls("set_call_scope")).toEqual([{ scope: "mine" }]);
+    expect(screen.getAllByRole("switch").map((e) => e.getAttribute("aria-labelledby"))).toEqual([
+      "a-hp",
+    ]);
+  });
+
+  it("names the devices behind the Windows default", () => {
+    render(
+      <AudioSection
+        snapshot={snapshot((s) => {
+          withDevices(s);
+          s.devices.inUse.microphone = { id: "mic-1", name: "Realtek mic" };
+          s.devices.render[0]!.isDefault = true;
+        })}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^Microphone/ }).textContent).toContain(
+      "Windows default · Realtek mic",
+    );
+    expect(screen.getByRole("button", { name: /^Headphones/ }).textContent).toContain(
+      "Windows default · USB headset",
+    );
+  });
+
+  it("sets the volume of the original once the move ends", () => {
+    render(<AudioSection snapshot={snapshot()} />);
+    const volume = screen.getByRole("slider", { name: "Original volume during the translation" });
+    fireEvent.change(volume, { target: { value: "40" } });
+    fireEvent.pointerUp(volume);
+    expect(calls("set_original_volume")).toEqual([{ percent: 40 }]);
   });
 
   it("sets the translation volume once the move ends", () => {

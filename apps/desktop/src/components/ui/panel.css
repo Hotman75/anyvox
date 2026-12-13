@@ -1,0 +1,28 @@
+/* Titled section of the main window (Panel.tsx). */
+.panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.panel-t {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text2);
+}
+.panel-t .i {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.panel-b {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

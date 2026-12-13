@@ -49,7 +49,7 @@ export function GeneralSection({ settings, replayBlocked = false }: GeneralSecti
             options={[
               { value: "call", label: t("modes.call"), icon: "phone" },
               { value: "listen", label: t("modes.listen"), icon: "head", soon: true },
-              { value: "record", label: t("modes.record"), icon: "mic", soon: true },
+              { value: "speak", label: t("modes.speak"), icon: "mic", soon: true },
             ]}
           />
         </Row>

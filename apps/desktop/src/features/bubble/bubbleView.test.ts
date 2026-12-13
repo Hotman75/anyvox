@@ -3,18 +3,33 @@ import { bubbleTone, bubbleView } from "./bubbleView";
 
 describe("bubbleView", () => {
   it("follows the main window's view", () => {
-    expect(bubbleView({ kind: "off" })).toEqual({ kind: "off" });
+    expect(bubbleView({ kind: "off", notes: [] })).toEqual({ kind: "off" });
     expect(bubbleView({ kind: "needsLanguages" })).toEqual({ kind: "blocked", reason: "languages" });
+    expect(bubbleView({ kind: "needsApp" })).toEqual({ kind: "blocked", reason: "app" });
+    expect(bubbleView({ kind: "unsupported" })).toEqual({ kind: "blocked", reason: "unsupported" });
     expect(bubbleView({ kind: "impossible", cause: "key", on: false })).toEqual({
       kind: "blocked",
       reason: "impossible",
       cause: "key",
     });
-    expect(bubbleView({ kind: "outboundOff" })).toEqual({ kind: "outboundOff" });
-    expect(bubbleView({ kind: "live", connection: "ok", retry: null })).toEqual({ kind: "live" });
-    expect(bubbleView({ kind: "live", connection: "weak", retry: null })).toEqual({ kind: "weak" });
-    expect(bubbleView({ kind: "live", connection: "connecting", retry: "internet" })).toEqual({
-      kind: "connecting",
+    expect(bubbleView({ kind: "live", connection: "ok", retry: null, notes: [] })).toEqual({
+      kind: "live",
+    });
+    expect(bubbleView({ kind: "live", connection: "weak", retry: null, notes: [] })).toEqual({
+      kind: "weak",
+    });
+    expect(
+      bubbleView({ kind: "live", connection: "connecting", retry: "internet", notes: [] }),
+    ).toEqual({ kind: "connecting" });
+  });
+
+  it("sends a waiting recording to the main window", () => {
+    expect(bubbleView({ kind: "off", notes: [] }, true)).toEqual({
+      kind: "blocked",
+      reason: "recording",
+    });
+    expect(bubbleView({ kind: "live", connection: "ok", retry: null, notes: [] }, true)).toEqual({
+      kind: "live",
     });
   });
 

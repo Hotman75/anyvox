@@ -4,10 +4,11 @@ import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { setLanguages } from "../../ipc/settings";
 import type { LanguagePair } from "../../ipc/types";
-import { languageOptions, supportedCode } from "../../lib/languages";
+import { languageNameInSentence, languageOptions, supportedCode } from "../../lib/languages";
 import { useEngine } from "../../state/engine";
 import { useLanguageCatalog } from "../../state/languageCatalog";
 import { LanguageButton } from "./LanguageButton";
+import { LanguageChangeConfirm } from "./LanguageChangeConfirm";
 import { LanguageMenu } from "./LanguageMenu";
 import "./languages.css";
 
@@ -18,13 +19,33 @@ interface LanguagePickerProps {
   recent: string[];
   /** Incremented to open the other person's language menu from outside. */
   openTheirs?: number;
+  /**
+   * Translating: a new pair is shown at once but sent only once confirmed
+   * (the session restarts with it).
+   */
+  confirmChanges?: boolean;
+}
+
+/** A change shown and waiting for the user's confirmation. */
+interface Pending {
+  next: LanguagePair;
+  before: Partial<LanguagePair> | null;
+  /** The language that changes, named in the question. */
+  code: string;
+  /** Where the focus goes back on cancel. */
+  side: Side | "swap";
 }
 
 /**
- * "My language ⇄ the other person's language". A change while translating
- * goes to the engine as is: it switches through a new session, without a gap.
+ * "My language ⇄ the other person's language". While translating, a change
+ * asks first (`confirmChanges`): the engine switches through a new session.
  */
-export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerProps) {
+export function LanguagePicker({
+  pair,
+  recent,
+  openTheirs = 0,
+  confirmChanges = false,
+}: LanguagePickerProps) {
   const { t, i18n } = useTranslation();
   const setError = useEngine((s) => s.setError);
   const [open, setOpen] = useState<Side | null>(null);
@@ -32,8 +53,10 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
   // language of a new pair, or a pair on its way. Shown over `pair`, so a
   // choice never flicks back to "Choose" or to the old language.
   const [chosen, setChosen] = useState<Partial<LanguagePair> | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const buttons = useRef<Record<Side, HTMLButtonElement | null>>({ mine: null, theirs: null });
+  const swapButton = useRef<HTMLButtonElement>(null);
   const catalog = useLanguageCatalog();
   const options = useMemo(() => languageOptions(i18n.language, catalog), [i18n.language, catalog]);
   const current: Partial<LanguagePair> = chosen ?? pair ?? {};
@@ -69,16 +92,52 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
     });
   };
 
+  // A whole pair: sent at once, or shown and asked about while translating.
+  const apply = (next: LanguagePair, code: string, side: Side | "swap") => {
+    if (pair && next.mine === pair.mine && next.theirs === pair.theirs) {
+      setChosen(null);
+      setPending(null);
+      return;
+    }
+    if (!confirmChanges) {
+      send(next, chosen);
+      return;
+    }
+    setPending({ next, before: pending ? pending.before : chosen, code, side });
+    setChosen(next);
+  };
+
   const choose = (side: Side, code: string) => {
     closeMenu(side);
     const next = { ...current, [side]: code };
-    if (next.mine && next.theirs) send({ mine: next.mine, theirs: next.theirs }, chosen);
+    if (next.mine && next.theirs) apply({ mine: next.mine, theirs: next.theirs }, code, side);
     else setChosen(next);
   };
 
   const swap = () => {
     if (current.mine && current.theirs)
-      send({ mine: current.theirs, theirs: current.mine }, chosen);
+      apply({ mine: current.theirs, theirs: current.mine }, current.mine, "swap");
+  };
+
+  // Stopped meanwhile: no session to restart, the change goes as is (only
+  // when translation stops, hence the single dependency).
+  useEffect(() => {
+    if (confirmChanges || !pending) return;
+    setPending(null);
+    send(pending.next, pending.before);
+  }, [confirmChanges]);
+
+  const confirm = () => {
+    if (!pending) return;
+    setPending(null);
+    send(pending.next, pending.before);
+  };
+
+  const cancel = () => {
+    if (!pending) return;
+    setPending(null);
+    setChosen(pending.before);
+    (pending.side === "swap" ? swapButton.current : buttons.current[pending.side])?.focus();
   };
 
   // The menu closes when the focus leaves the picker (Tab, a click elsewhere).
@@ -108,30 +167,40 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
   const canSwap = mine !== undefined && theirs !== undefined && !same;
 
   return (
-    <div className="langs" ref={root} onBlur={onBlur}>
-      {field("mine", "languages.mine")}
-      <button
-        type="button"
-        className="swap"
-        aria-label={t("languages.swap")}
-        title={t("languages.swap")}
-        disabled={!canSwap}
-        onClick={swap}
-      >
-        <Icon name="swap" />
-      </button>
-      {field("theirs", "languages.theirs")}
-      {open && (
-        <LanguageMenu
-          id={`lang-${open}-list`}
-          label={t(open === "mine" ? "languages.mine" : "languages.theirs")}
-          options={options}
-          recent={recent}
-          selected={canonical(current[open]) ?? null}
-          onChoose={(code) => choose(open, code)}
-          onClose={() => closeMenu(open)}
+    <>
+      <div className="langs" ref={root} onBlur={onBlur}>
+        {field("mine", "languages.mine")}
+        <button
+          ref={swapButton}
+          type="button"
+          className="swap"
+          aria-label={t("languages.swap")}
+          title={t("languages.swap")}
+          disabled={!canSwap}
+          onClick={swap}
+        >
+          <Icon name="swap" />
+        </button>
+        {field("theirs", "languages.theirs")}
+        {open && (
+          <LanguageMenu
+            id={`lang-${open}-list`}
+            label={t(open === "mine" ? "languages.mine" : "languages.theirs")}
+            options={options}
+            recent={recent}
+            selected={canonical(current[open]) ?? null}
+            onChoose={(code) => choose(open, code)}
+            onClose={() => closeMenu(open)}
+          />
+        )}
+      </div>
+      {pending && (
+        <LanguageChangeConfirm
+          language={languageNameInSentence(pending.code, i18n.language)}
+          onConfirm={confirm}
+          onCancel={cancel}
         />
       )}
-    </div>
+    </>
   );
 }

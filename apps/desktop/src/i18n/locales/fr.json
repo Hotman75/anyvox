@@ -22,7 +22,6 @@
     "label": "Mode",
     "call": "Appel",
     "listen": "Écouter",
-    "record": "Enregistrer",
     "speak": "Parler",
     "speakHint": "Parle et obtiens ta traduction, à écouter ou à enregistrer"
   },
@@ -43,8 +42,6 @@
     "elapsed": "Durée : {{hours}} h {{minutes}} min {{seconds}} s",
     "startLabel": "Démarrer la traduction",
     "stopLabel": "Arrêter la traduction",
-    "start": "Démarrer",
-    "stop": "Arrêter",
     "pressToStop": "Appuie pour arrêter",
     "retry": {
       "internet": "Pas de connexion à Internet : nouvel essai en cours",
@@ -54,14 +51,8 @@
     "connecting": "Connexion…",
     "delay": "Délai : {{seconds}} s",
     "unavailable": "Indisponible",
-    "chooseLanguages": "Choisis les deux langues pour démarrer",
-    "readySame": "Même langue des deux côtés",
-    "readyHint": "Traduit ta voix pour l'autre",
     "ready": "Prêt",
     "notReady": "Langues à choisir",
-    "outboundOff": "Ta voix n'est pas traduite",
-    "outboundOffHint": "« Traduire ma voix » est coupé dans les réglages audio",
-    "outboundOffAction": "Ouvrir les réglages audio",
     "impossible": "Traduction impossible",
     "sameLanguage": "Même langue des deux côtés : transformation de la voix à confirmer",
     "activity": "Activité de la traduction",
@@ -177,7 +168,6 @@
   "audio": {
     "devices": "Appareils",
     "microphone": "Micro",
-    "systemDefault": "Celui de Windows",
     "microphoneMissing": "Micro enregistré non branché",
     "headphones": "Casque",
     "headphonesHint": "Où tu entends l'autre, traduit",
@@ -195,10 +185,6 @@
       "check": "Démarre Anyvox et parle : l'autre t'entend traduit."
     },
     "callMode": "Mode Appel",
-    "translateMine": "Traduire ma voix",
-    "translateMineHint": "L'autre t'entend dans sa langue",
-    "translateTheirs": "Traduire la voix de l'autre",
-    "translateTheirsHint": "Tu l'entends dans ta langue",
     "callApp": "Application d'appel",
     "callAppHint": "Celle dont Anyvox traduit le son",
     "callAppEmpty": "Lance ton appel : les applications qui jouent du son s'affichent ici",
@@ -212,36 +198,14 @@
     "percent": "{{value}} %",
     "speakerMode": "Mode haut-parleurs",
     "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre",
-    "listenMode": "Mode Écouter"
-  },
-  "inbound": {
-    "noApp": {
-      "text": "La voix de l'autre n'est pas traduite : choisis ton application d'appel.",
-      "action": "Choisir l'application d'appel"
-    },
-    "unsupported": {
-      "text": "Ton Windows ne peut pas traduire la voix de l'autre (il faut Windows 11) : seule ta voix est traduite.",
-      "action": "Ouvrir les réglages audio"
-    }
+    "volumes": "Volumes"
   },
   "listen": {
-    "title": "Écouter",
-    "inProgress": "Écoute en cours",
-    "appsTitle": "Quelle application traduire ?",
-    "liveAppTitle": "Application traduite",
-    "translating": "Traduction en cours",
-    "chosenApp": "Application choisie",
-    "silent": "Silencieuse pour l'instant",
     "empty": "Lance ta vidéo ou ton podcast : les applications qui jouent du son apparaissent ici",
     "originalVolume": "Volume de l'original pendant la traduction",
     "originalVolumeHint": "Les effets et la musique restent audibles",
     "browserWarningTitle": "Tout le navigateur sera baissé.",
     "browserWarning": "Garde un seul onglet qui joue du son.",
-    "start": "Démarrer l'écoute",
-    "stop": "Arrêter l'écoute",
-    "startHint": "La traduction passe dans ton casque",
-    "chooseApp": "Choisis d'abord une application",
-    "chooseLanguages": "Choisis d'abord les deux langues",
     "unsupported": "Ton Windows ne sait pas capter le son d'une seule application : le mode Écouter demande Windows 11."
   },
   "apiKey": {
@@ -388,7 +352,9 @@
     "backToMain": "Revenir à la fenêtre principale",
     "openMain": "Ouvre la fenêtre principale pour voir pourquoi",
     "activity": "Activité des voix",
-    "impossibleDetail": "{{cause}}. {{hint}}"
+    "impossibleDetail": "{{cause}}. {{hint}}",
+    "needsApp": "Application à choisir",
+    "recordingWaits": "Un enregistrement attend dans la fenêtre principale"
   },
   "startup": {
     "title": "Anyvox",
@@ -462,10 +428,15 @@
     "locked_while_live": "Arrête la traduction pour changer cela.",
     "recording_full": "L'enregistrement a atteint sa limite de 60 minutes : la traduction s'est arrêtée.",
     "recording_unavailable": "L'enregistrement ne peut pas être sauvegardé. Réessaie, ou supprime-le.",
+    "recording_exists": "Un fichier porte déjà ce nom. Choisis-en un autre.",
+    "recording_access_denied": "Anyvox n'a pas le droit d'écrire dans ce dossier. Choisis-en un autre.",
+    "recording_folder_missing": "Ce dossier n'existe plus. Choisis-en un autre.",
+    "recording_disk_full": "Le disque est plein. Libère de la place ou choisis un autre endroit.",
+    "recording_too_long": "L'enregistrement est trop long pour un seul fichier.",
+    "recording_write_failed": "Le fichier n'a pas pu être écrit.",
+    "recording_busy": "L'enregistrement est déjà en cours de sauvegarde.",
+    "folder_unavailable": "Le dossier ne peut pas être ouvert.",
     "unknown": "Erreur inconnue."
-  },
-  "choice": {
-    "disabledLive": "Arrête la traduction pour changer."
   },
   "scope": {
     "label": "Qui est traduit ?",
@@ -491,7 +462,6 @@
     "unavailableWhileLive": "Arrête la traduction pour changer d'application."
   },
   "devices": {
-    "input": "Micro",
     "output": "Sortie du son",
     "windowsDefault": "Par défaut de Windows",
     "windowsDefaultNamed": "Par défaut de Windows · {{name}}",
@@ -499,7 +469,8 @@
     "outputMissing": "Sortie choisie non branchée",
     "microphone": "Micro",
     "headphones": "Casque",
-    "speakers": "Casque ou haut-parleurs"
+    "speakers": "Casque ou haut-parleurs",
+    "usedInstead": "Utilisé : {{name}}"
   },
   "start": {
     "start": "Démarrer",
@@ -514,7 +485,8 @@
     "hint": {
       "call": "Traduit ta voix et celle de l'autre",
       "listen": "La traduction passe dans ton casque",
-      "speak": "Appuie, puis parle : la traduction suit"
+      "speak": "Appuie, puis parle : la traduction suit",
+      "speakFile": "Appuie, puis parle : la traduction est gardée pour le fichier"
     },
     "notes": {
       "listenWaitsForApp": "Ta voix est traduite ; celle de l'autre le sera quand tu auras choisi l'application d'appel.",
@@ -535,9 +507,12 @@
     "intro": "Parle dans ta langue : la traduction se joue où tu veux, ou s'enregistre.",
     "output": {
       "label": "Sortie",
-      "device": "Son",
+      "device": "Haut-parleurs",
       "file": "Fichier",
-      "fileHint": "La voix traduite est gardée, et tu choisis où l'enregistrer quand tu arrêtes."
+      "fileHint": "La voix traduite est gardée, et tu choisis où l'enregistrer quand tu arrêtes.",
+      "cable": "Câble",
+      "cableHint": "Pour une application d'appel ou de visio : choisis-y « CABLE Output » comme micro.",
+      "deviceHint": "La traduction est jouée à voix haute, sur l'appareil ci-dessous."
     },
     "outputDevice": "Jouer sur",
     "playback": {
@@ -551,23 +526,39 @@
     },
     "echoGuard": {
       "label": "J'écoute au casque",
-      "hint": "Pendant que la traduction joue, ce que tu dis n'est pas traduit, pour que le micro ne reprenne pas la traduction."
+      "hint": "Pendant que la traduction joue, ce que tu dis n'est pas traduit, pour que le micro ne reprenne pas la traduction.",
+      "onHint": "Ton micro reste ouvert pendant que la traduction joue : sans casque, il la reprendrait."
     },
     "notTranslatedWhilePlaying": "Ce que tu dis pendant que la traduction joue n'est pas traduit.",
     "lockedHint": "La sortie et la lecture ne changent pas pendant la traduction.",
-    "limit": "Jusqu'à 60 minutes de voix traduite sont gardées pour le fichier ; si Anyvox se ferme brutalement, l'enregistrement est perdu."
+    "limit": "Jusqu'à 60 minutes de voix traduite sont gardées pour le fichier ; si Anyvox se ferme brutalement, l'enregistrement est perdu.",
+    "recordingLive": "Enregistrement : {{duration}}"
   },
   "recording": {
-    "title": "Enregistrement terminé",
+    "title": "Enregistrement prêt",
     "duration": "Durée : {{duration}}",
     "save": "Enregistrer",
-    "saveAs": "Enregistrer sous…",
+    "saveAs": "Enregistrer…",
     "discard": "Supprimer",
     "discardConfirm": "Supprimer cet enregistrement ? Impossible de revenir en arrière.",
     "discardAction": "Supprimer l'enregistrement",
     "keep": "Le garder",
     "saved": "Enregistrement sauvegardé",
     "openFolder": "Ouvrir le dossier",
-    "startOver": "Recommencer supprime cet enregistrement. Continuer ?"
+    "startOver": "Recommencer supprime cet enregistrement. Continuer ?",
+    "savedAs": "Enregistré sous {{name}}",
+    "kept": "L'enregistrement est gardé : réessaie.",
+    "startOverAction": "Supprimer et démarrer"
+  },
+  "panels": {
+    "voice": "Ma voix",
+    "theirs": "L'autre personne",
+    "listen": "Ce que tu écoutes"
+  },
+  "voice": {
+    "cable": "{{name}} (câble virtuel)",
+    "cableUnnamed": "Câble virtuel",
+    "cableMissing": "Le câble virtuel n'est pas installé : l'autre ne peut pas entendre ta traduction.",
+    "cableSetUp": "L'installer"
   }
 }

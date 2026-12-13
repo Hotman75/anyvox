@@ -1,7 +1,6 @@
-import type { Assembly } from "../ipc/types";
-import type { DirectionSnapshot } from "../ipc/types";
-import { blockedCause, type RetryCause } from "./callView";
+import type { Assembly, DirectionSnapshot, Snapshot } from "../ipc/types";
 import { type ImpossibleCause, unavailableCause } from "./connection";
+import { blockedCause, type RetryCause, retryCause } from "./viewCauses";
 
 /** The two chains of the engine. */
 export type Lane = "voice" | "listen";
@@ -29,10 +28,16 @@ export interface LaneInput {
   inbound: DirectionSnapshot;
 }
 
-function retryCause(code: string | null): RetryCause | null {
-  if (code === "network") return "internet";
-  if (code === "protocol") return "google";
-  return null;
+/** The part of `snapshot` the lanes read. */
+export function laneInputOf(snapshot: Snapshot): LaneInput {
+  return {
+    translationEnabled: snapshot.translationEnabled,
+    apiKeyPresent: snapshot.apiKeyPresent,
+    hasLanguages: snapshot.settings.languages !== null,
+    appCaptureSupported: snapshot.devices.appCaptureSupported,
+    outbound: snapshot.outbound,
+    inbound: snapshot.inbound,
+  };
 }
 
 /** Maps one lane of `assembly` and the engine's state to what it shows. */
@@ -49,6 +54,8 @@ export function laneView(lane: Lane, assembly: Assembly, input: LaneInput): Lane
     return { kind: "off" };
   }
 
+  // On without an application: the engine does not run this lane.
+  if (lane === "listen" && !listen?.app) return { kind: "needsApp" };
   const direction = lane === "voice" ? input.outbound : input.inbound;
   if (direction.connection.quality === "unavailable") {
     return { kind: "impossible", cause: unavailableCause(direction.connection.cause), on: true };
