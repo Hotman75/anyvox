@@ -17,12 +17,25 @@ const DEFAULT_SENTENCES: [Duration; 3] = [
 ];
 /// Silence between sentences written by `speech`, by default.
 const DEFAULT_GAP: Duration = Duration::from_secs(3);
+/// Length of an application recording by `capture-app`, by default.
+const DEFAULT_CAPTURE_SECS: u64 = 10;
 
 /// Usage text.
 pub const USAGE: &str = "\
 Usage:
   anyvox-cli devices
       List audio endpoints and the virtual cable status.
+
+  anyvox-cli apps
+      List the applications that have an audio session (playing ones
+      first), with their stable identifier, and whether per-application
+      capture works on this system.
+
+  anyvox-cli capture-app --app <id or name> --output <out.wav> [--secs <n>]
+      Record one application (and the processes it starts) into a mono
+      48 kHz WAV file, following it if it restarts.
+        --app   identifier or name shown by `apps` (name: case-insensitive).
+        --secs  recording length (default 10).
 
   anyvox-cli run --input <in.wav> --output <out.wav> --languages <mine>:<theirs>
                  [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
@@ -90,6 +103,17 @@ pub struct SpeechArgs {
     pub seed: u64,
 }
 
+/// Options of `capture-app`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaptureAppArgs {
+    /// Identifier or display name of the application.
+    pub app: String,
+    /// Output WAV file.
+    pub output: PathBuf,
+    /// Recording length.
+    pub length: Duration,
+}
+
 /// A parsed command line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -97,6 +121,10 @@ pub enum Command {
     Help,
     /// List devices.
     Devices,
+    /// List applications playing audio.
+    Apps,
+    /// Record one application into a file.
+    CaptureApp(CaptureAppArgs),
     /// Translate a file.
     Run(RunArgs),
     /// Write a test speech file.
@@ -127,6 +155,11 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
             None => Ok(Command::Devices),
             Some(extra) => Err(error(format!("unexpected argument: {extra}"))),
         },
+        Some("apps") => match args.next() {
+            None => Ok(Command::Apps),
+            Some(extra) => Err(error(format!("unexpected argument: {extra}"))),
+        },
+        Some("capture-app") => parse_capture_app(args).map(Command::CaptureApp),
         Some("run") => parse_run(args).map(Command::Run),
         Some("speech") => parse_speech(args).map(Command::Speech),
         Some(other) => Err(error(format!("unknown command: {other}"))),
@@ -193,6 +226,32 @@ fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, Ar
         sentences,
         gap,
         seed,
+    })
+}
+
+fn parse_capture_app(mut args: impl Iterator<Item = String>) -> Result<CaptureAppArgs, ArgsError> {
+    let mut app = None;
+    let mut output = None;
+    let mut secs = DEFAULT_CAPTURE_SECS;
+    while let Some(flag) = args.next() {
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| error(format!("missing value after {flag}")))
+        };
+        match flag.as_str() {
+            "--app" => app = Some(value()?),
+            "--output" => output = Some(PathBuf::from(value()?)),
+            "--secs" => secs = parse_number(&flag, &value()?)?,
+            _ => return Err(error(format!("unknown option: {flag}"))),
+        }
+    }
+    if secs == 0 {
+        return Err(error("--secs must be at least 1"));
+    }
+    Ok(CaptureAppArgs {
+        app: app.ok_or_else(|| error("--app is required"))?,
+        output: output.ok_or_else(|| error("--output is required"))?,
+        length: Duration::from_secs(secs),
     })
 }
 
@@ -311,6 +370,32 @@ mod tests {
         assert!(parse_str("speech --output s.wav --sentences 0").is_err());
         assert!(parse_str("speech --output s.wav --sentences 1,x").is_err());
         assert!(parse_str("speech --output s.wav --sentences 61").is_err());
+    }
+
+    #[test]
+    fn parses_the_application_commands() {
+        assert_eq!(parse_str("apps").ok(), Some(Command::Apps));
+        assert!(parse_str("apps extra").is_err());
+
+        let Ok(Command::CaptureApp(capture)) = parse_str("capture-app --app player --output a.wav")
+        else {
+            panic!("capture-app expected");
+        };
+        assert_eq!(capture.app, "player");
+        assert_eq!(capture.output, PathBuf::from("a.wav"));
+        assert_eq!(capture.length, Duration::from_secs(DEFAULT_CAPTURE_SECS));
+
+        let Ok(Command::CaptureApp(capture)) =
+            parse_str("capture-app --app player --output a.wav --secs 3")
+        else {
+            panic!("capture-app expected");
+        };
+        assert_eq!(capture.length, Duration::from_secs(3));
+
+        assert!(parse_str("capture-app --output a.wav").is_err());
+        assert!(parse_str("capture-app --app player").is_err());
+        assert!(parse_str("capture-app --app player --output a.wav --secs 0").is_err());
+        assert!(parse_str("capture-app --app player --output a.wav --secs x").is_err());
     }
 
     #[test]

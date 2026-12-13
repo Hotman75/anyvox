@@ -6,6 +6,8 @@
 //! following the system default, and reopened by identifier when they come
 //! back after a loss.
 
+mod app_capture;
+mod apps;
 mod client;
 mod com;
 mod detached;
@@ -21,6 +23,8 @@ pub mod devices;
 pub mod render;
 pub mod virtual_mic;
 
+pub use app_capture::{AppCapture, AppCaptureStatus};
+pub use apps::WasapiAppCatalog;
 pub use capture::EndpointCapture;
 pub use devices::WasapiDeviceCatalog;
 pub use render::EndpointRender;

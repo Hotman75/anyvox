@@ -55,6 +55,7 @@ dependencies = [
  "anyvox-testkit",
  "wasapi",
  "windows",
+ "windows-core",
 ]
 
 [[package]]

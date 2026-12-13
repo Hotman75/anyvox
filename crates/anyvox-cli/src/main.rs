@@ -38,6 +38,8 @@ fn main() -> ExitCode {
             Ok(())
         }
         Command::Devices => cmd::devices::run(),
+        Command::Apps => cmd::apps::run(),
+        Command::CaptureApp(capture) => cmd::capture_app::run(&capture),
         Command::Run(run) => cmd::run::run(&run),
         Command::Speech(speech) => cmd::speech::run(&speech),
     };

@@ -1,5 +1,7 @@
 //! One module per command.
 
+pub mod apps;
+pub mod capture_app;
 pub mod devices;
 pub mod run;
 pub mod speech;
