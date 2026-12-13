@@ -8,6 +8,15 @@ use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 
 /// Translation kept playing after the input file ends, by default.
 const DEFAULT_TAIL: Duration = Duration::from_secs(4);
+/// Sentence lengths written by `speech`, by default (a short answer, a
+/// medium and a long sentence).
+const DEFAULT_SENTENCES: [Duration; 3] = [
+    Duration::from_millis(600),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+/// Silence between sentences written by `speech`, by default.
+const DEFAULT_GAP: Duration = Duration::from_secs(3);
 
 /// Usage text.
 pub const USAGE: &str = "\
@@ -17,6 +26,7 @@ Usage:
 
   anyvox-cli run --input <in.wav> --output <out.wav> --languages <mine>:<theirs>
                  [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
+                 [--metrics-json <metrics.json>]
       Play a mono or stereo 48 kHz WAV file as the microphone, translate it
       through a local fake Gemini server (never the real service), and save
       what the call would hear into <out.wav>.
@@ -24,6 +34,16 @@ Usage:
         --to cable   play into the virtual cable and record its recording end.
         --tail-secs  keep running after the input ends (default 4).
         --latency-ms latency injected by the fake server (default none).
+        --metrics-json  write the measurements (per-sentence latencies,
+                     completeness, sessions, errors) to this JSON file.
+
+  anyvox-cli speech --output <speech.wav> [--sentences <s,s,...>]
+                    [--gap-ms <n>] [--seed <n>]
+      Write synthetic speech-like sentences (no real voice) at 48 kHz, mono:
+      1 s of silence, then each sentence followed by the gap.
+        --sentences  sentence lengths in seconds (default 0.6,2,4).
+        --gap-ms     silence after each sentence (default 3000).
+        --seed       random seed of the syllables (default 1).
 
 Example with the virtual cable installed:
   anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
@@ -53,6 +73,21 @@ pub struct RunArgs {
     pub tail: Duration,
     /// Latency injected by the fake server.
     pub latency: Option<Duration>,
+    /// Where to write the measurements, if asked.
+    pub metrics_json: Option<PathBuf>,
+}
+
+/// Options of `speech`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpeechArgs {
+    /// Output WAV file.
+    pub output: PathBuf,
+    /// Length of each sentence.
+    pub sentences: Vec<Duration>,
+    /// Silence after each sentence.
+    pub gap: Duration,
+    /// Random seed of the syllables.
+    pub seed: u64,
 }
 
 /// A parsed command line.
@@ -64,6 +99,8 @@ pub enum Command {
     Devices,
     /// Translate a file.
     Run(RunArgs),
+    /// Write a test speech file.
+    Speech(SpeechArgs),
 }
 
 /// Why the command line was refused.
@@ -91,6 +128,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
             Some(extra) => Err(error(format!("unexpected argument: {extra}"))),
         },
         Some("run") => parse_run(args).map(Command::Run),
+        Some("speech") => parse_speech(args).map(Command::Speech),
         Some(other) => Err(error(format!("unknown command: {other}"))),
     }
 }
@@ -102,6 +140,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, ArgsErro
     let mut target = Target::File;
     let mut tail = DEFAULT_TAIL;
     let mut latency = None;
+    let mut metrics_json = None;
     while let Some(flag) = args.next() {
         let mut value = || {
             args.next()
@@ -116,6 +155,7 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, ArgsErro
             "--latency-ms" => {
                 latency = Some(Duration::from_millis(parse_number(&flag, &value()?)?));
             }
+            "--metrics-json" => metrics_json = Some(PathBuf::from(value()?)),
             _ => return Err(error(format!("unknown option: {flag}"))),
         }
     }
@@ -126,7 +166,56 @@ fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, ArgsErro
         target,
         tail,
         latency,
+        metrics_json,
     })
+}
+
+fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, ArgsError> {
+    let mut output = None;
+    let mut sentences = DEFAULT_SENTENCES.to_vec();
+    let mut gap = DEFAULT_GAP;
+    let mut seed = 1;
+    while let Some(flag) = args.next() {
+        let mut value = || {
+            args.next()
+                .ok_or_else(|| error(format!("missing value after {flag}")))
+        };
+        match flag.as_str() {
+            "--output" => output = Some(PathBuf::from(value()?)),
+            "--sentences" => sentences = parse_seconds_list(&value()?)?,
+            "--gap-ms" => gap = Duration::from_millis(parse_number(&flag, &value()?)?),
+            "--seed" => seed = parse_number(&flag, &value()?)?,
+            _ => return Err(error(format!("unknown option: {flag}"))),
+        }
+    }
+    Ok(SpeechArgs {
+        output: output.ok_or_else(|| error("--output is required"))?,
+        sentences,
+        gap,
+        seed,
+    })
+}
+
+/// Longest sentence `speech` accepts, in seconds.
+const MAX_SENTENCE_SECS: f64 = 60.0;
+
+fn parse_seconds_list(value: &str) -> Result<Vec<Duration>, ArgsError> {
+    let invalid = || {
+        error(format!(
+            "invalid --sentences, expected seconds between 0 and {MAX_SENTENCE_SECS} separated by commas: {value}"
+        ))
+    };
+    value
+        .split(',')
+        .map(|item| {
+            let seconds: f64 = item.trim().parse().map_err(|_| invalid())?;
+            if seconds > 0.0 && seconds <= MAX_SENTENCE_SECS {
+                Ok(Duration::from_secs_f64(seconds))
+            } else {
+                Err(invalid())
+            }
+        })
+        .collect()
 }
 
 fn parse_languages(value: &str) -> Result<LanguagePair, ArgsError> {
@@ -180,6 +269,48 @@ mod tests {
         assert_eq!(run.target, Target::Cable);
         assert_eq!(run.tail, Duration::from_secs(2));
         assert_eq!(run.latency, Some(Duration::from_millis(300)));
+        assert_eq!(run.metrics_json, None);
+    }
+
+    #[test]
+    fn parses_the_metrics_file() {
+        let Ok(Command::Run(run)) =
+            parse_str("run --input a.wav --output b.wav --languages fr:en --metrics-json m.json")
+        else {
+            panic!("run expected");
+        };
+        assert_eq!(run.metrics_json, Some(PathBuf::from("m.json")));
+        assert!(
+            parse_str("run --input a.wav --output b.wav --languages fr:en --metrics-json").is_err()
+        );
+    }
+
+    #[test]
+    fn parses_speech() {
+        let Ok(Command::Speech(speech)) = parse_str("speech --output s.wav") else {
+            panic!("speech expected");
+        };
+        assert_eq!(speech.output, PathBuf::from("s.wav"));
+        assert_eq!(speech.sentences, DEFAULT_SENTENCES.to_vec());
+        assert_eq!(speech.gap, DEFAULT_GAP);
+        assert_eq!(speech.seed, 1);
+
+        let Ok(Command::Speech(speech)) =
+            parse_str("speech --output s.wav --sentences 0.5,1.5 --gap-ms 2000 --seed 9")
+        else {
+            panic!("speech expected");
+        };
+        assert_eq!(
+            speech.sentences,
+            vec![Duration::from_millis(500), Duration::from_millis(1_500)]
+        );
+        assert_eq!(speech.gap, Duration::from_secs(2));
+        assert_eq!(speech.seed, 9);
+
+        assert!(parse_str("speech").is_err());
+        assert!(parse_str("speech --output s.wav --sentences 0").is_err());
+        assert!(parse_str("speech --output s.wav --sentences 1,x").is_err());
+        assert!(parse_str("speech --output s.wav --sentences 61").is_err());
     }
 
     #[test]

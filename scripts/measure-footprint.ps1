@@ -60,6 +60,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Get-Descendants, Measure-Memory, Measure-Cpu (shared with e2e-vm.ps1).
+Import-Module (Join-Path $PSScriptRoot 'lib/ProcessFootprint.psm1') -Force
+
 if (-not (Test-Path -LiteralPath $ExePath -PathType Leaf)) { throw "Executable not found: $ExePath" }
 $ExePath = (Resolve-Path -LiteralPath $ExePath).Path
 
@@ -92,20 +95,6 @@ public static class FootprintWin {
 }
 '@
 
-function Get-Descendants([int]$RootPid) {
-    $all = Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId
-    $ids = New-Object System.Collections.Generic.HashSet[int]
-    [void]$ids.Add($RootPid)
-    $changed = $true
-    while ($changed) {
-        $changed = $false
-        foreach ($p in $all) {
-            if ($ids.Contains([int]$p.ParentProcessId) -and $ids.Add([int]$p.ProcessId)) { $changed = $true }
-        }
-    }
-    return @($ids)
-}
-
 function Wait-Window([int]$RootPid, [bool]$Present, [int]$TimeoutSeconds = 30) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
@@ -125,43 +114,6 @@ function Open-Window([int]$RootPid) {
     $p = Start-Process -FilePath $ExePath -ArgumentList $ReopenArguments -PassThru
     [void]$p.WaitForExit(15000)
     Wait-Window $RootPid $true
-}
-
-function Measure-Memory([int]$RootPid) {
-    $ids = Get-Descendants $RootPid
-    $perf = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process |
-        Where-Object { $ids -contains [int]$_.IDProcess }
-    $names = @{}
-    foreach ($p in (Get-Process -Id $ids -ErrorAction SilentlyContinue)) { $names[$p.Id] = $p.ProcessName }
-    $private = ($perf | Measure-Object WorkingSetPrivate -Sum).Sum
-    $ws = ($perf | Measure-Object WorkingSet -Sum).Sum
-    [pscustomobject]@{
-        ProcessCount        = @($perf).Count
-        WebViewProcessCount = @($perf | Where-Object { $names[[int]$_.IDProcess] -like 'msedgewebview2*' }).Count
-        PrivateWorkingSetMB = [math]::Round($private / 1MB, 1)
-        WorkingSetMB        = [math]::Round($ws / 1MB, 1)
-    }
-}
-
-# Average CPU over a window: delta of cumulative CPU time of the processes alive at both ends.
-# Reported in percent of one logical core.
-function Measure-Cpu([int]$RootPid, [int]$Seconds) {
-    $snap = {
-        $h = @{}
-        foreach ($p in (Get-Process -Id (Get-Descendants $RootPid) -ErrorAction SilentlyContinue)) {
-            try { $h[$p.Id] = $p.TotalProcessorTime.TotalSeconds } catch { }
-        }
-        $h
-    }
-    $t0 = Get-Date; $a = & $snap
-    Start-Sleep -Seconds $Seconds
-    $b = & $snap; $elapsed = ((Get-Date) - $t0).TotalSeconds
-    $cpu = 0.0
-    foreach ($id in $b.Keys) {
-        $before = if ($a.ContainsKey($id)) { $a[$id] } else { 0.0 }
-        $cpu += $b[$id] - $before
-    }
-    [math]::Round(100.0 * $cpu / $elapsed, 2)
 }
 
 function Sample([string]$Phase, [int]$RootPid) {

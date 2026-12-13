@@ -1,19 +1,24 @@
 //! Headless engine and test tools.
 //!
 //! `anyvox-cli run` drives the real outbound engine from a WAV file through
-//! a local fake Gemini server into a file or the virtual cable; see
+//! a local fake Gemini server into a file or the virtual cable, and can
+//! write its measurements for `scripts/e2e-vm.ps1`; see
 //! [`args::USAGE`] for the commands. The real Gemini service is never
 //! contacted.
 
+mod analysis;
 mod args;
 mod cable_recorder;
 mod catalog;
 mod cmd;
 mod console;
 mod file_audio;
+mod metrics_json;
 mod replay_gate;
 mod report;
+mod sentences;
 mod service;
+mod timeline;
 
 use std::process::ExitCode;
 
@@ -34,6 +39,7 @@ fn main() -> ExitCode {
         }
         Command::Devices => cmd::devices::run(),
         Command::Run(run) => cmd::run::run(&run),
+        Command::Speech(speech) => cmd::speech::run(&speech),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

@@ -14,6 +14,10 @@
 //! ```text
 //! anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
 //! ```
+//!
+//! With `--metrics-json` it also writes, per sentence of the input, when the
+//! translated sound was heard against when it was spoken (both on the wall
+//! clock), plus sessions and error codes, for `scripts/e2e-vm.ps1`.
 
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -22,6 +26,7 @@ use std::time::{Duration, Instant};
 use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog};
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
+use anyvox_core::api::snapshot::DirectionSnapshot;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
@@ -31,17 +36,22 @@ use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::DeviceCatalog;
 use anyvox_core::ports::virtual_mic::VirtualMic;
 use anyvox_core::session::policy::Policy;
+use anyvox_fake_gemini::ConnectionRecord;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
 use anyvox_testkit::wav::{read_wav, write_wav};
 
+use crate::analysis;
 use crate::args::{RunArgs, Target};
 use crate::cable_recorder::CableRecorder;
 use crate::catalog::{RunCatalog, RunVirtualMic};
 use crate::cmd::CommandError;
 use crate::file_audio::Recording;
+use crate::metrics_json::RunMetrics;
 use crate::replay_gate::ReplayGate;
 use crate::report::Report;
+use crate::sentences::Pairing;
 use crate::service::LocalService;
+use crate::timeline::{Timeline, samples_to_seconds};
 
 /// Longest wait for the engine to report translation on.
 const SWITCH_ON_TIMEOUT: Duration = Duration::from_secs(5);
@@ -52,13 +62,35 @@ enum Heard {
     Cable(CableRecorder),
 }
 
+/// What was heard once the run is over.
+struct HeardAudio {
+    samples: Vec<f32>,
+    /// Samples the recording sink had to play as silence (file target only).
+    underrun: Option<u64>,
+    /// Samples the cable capture lost (cable target only).
+    capture_glitched: Option<u64>,
+    /// When each sample was heard; `None` if nothing was ever played.
+    timeline: Option<Timeline>,
+}
+
 impl Heard {
-    /// Samples heard, and how many the recording sink had to play as
-    /// silence (file target only).
-    fn finish(self) -> Result<(Vec<f32>, Option<u64>), CommandError> {
+    fn finish(self) -> Result<HeardAudio, CommandError> {
         match self {
-            Self::File(recording) => Ok((recording.samples(), Some(recording.underrun()))),
-            Self::Cable(recorder) => Ok((recorder.finish()?, None)),
+            Self::File(recording) => Ok(HeardAudio {
+                samples: recording.samples(),
+                underrun: Some(recording.underrun()),
+                capture_glitched: None,
+                timeline: recording.timeline(),
+            }),
+            Self::Cable(recorder) => {
+                let recording = recorder.finish()?;
+                Ok(HeardAudio {
+                    samples: recording.samples,
+                    underrun: None,
+                    capture_glitched: Some(recording.glitched_samples),
+                    timeline: Some(recording.timeline),
+                })
+            }
         }
     }
 }
@@ -112,6 +144,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     }
     let input_samples = wav.samples.len();
     let input: Arc<[f32]> = wav.samples.into();
+    let input_for_metrics = Arc::clone(&input);
     let input_duration =
         Duration::from_secs_f64(input_samples as f64 / f64::from(INTERNAL_SAMPLE_RATE));
 
@@ -151,17 +184,28 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     let outbound = handle.snapshot().outbound;
     // Shuts the engine down (sessions closed) before collecting the output.
     drop(worker);
-    let (heard, underrun) = heard.finish()?;
-    write_wav(&args.output, INTERNAL_SAMPLE_RATE, &heard)?;
+    let heard = heard.finish()?;
+    write_wav(&args.output, INTERNAL_SAMPLE_RATE, &heard.samples)?;
 
     let connections = service.connections();
     report.print(
         input_samples,
-        heard.len(),
-        underrun,
+        heard.samples.len(),
+        heard.underrun,
         &outbound,
         &connections,
     );
+    if let Some(path) = &args.metrics_json {
+        let measured = Measured {
+            input: &input_for_metrics,
+            heard: &heard,
+            origin: gate.started_at(),
+            report: &report,
+            outbound: &outbound,
+            connections: &connections,
+        };
+        measured.metrics(args).write(path)?;
+    }
     if connections.is_empty() {
         return Err("no session reached the local server".into());
     }
@@ -169,6 +213,51 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         return Err("the engine reported errors during the run".into());
     }
     Ok(())
+}
+
+/// What a finished run gathered, turned into [`RunMetrics`].
+struct Measured<'a> {
+    input: &'a [f32],
+    heard: &'a HeardAudio,
+    /// Capture instant of the file's first sample, if the replay began.
+    origin: Option<Instant>,
+    report: &'a Report,
+    outbound: &'a DirectionSnapshot,
+    connections: &'a [ConnectionRecord],
+}
+
+impl Measured<'_> {
+    fn metrics(&self, args: &RunArgs) -> RunMetrics {
+        let pairing = match (&self.heard.timeline, self.origin) {
+            (Some(timeline), Some(origin)) => {
+                analysis::measure(self.input, &self.heard.samples, timeline, origin)
+            }
+            _ => Pairing {
+                sentences: Vec::new(),
+                stray: 0,
+            },
+        };
+        RunMetrics {
+            target: match args.target {
+                Target::File => "file",
+                Target::Cable => "cable",
+            },
+            injected_latency: args.latency,
+            input_seconds: samples_to_seconds(self.input.len()),
+            output_seconds: samples_to_seconds(self.heard.samples.len()),
+            sessions: self.connections.len(),
+            audio_messages: self.connections.iter().map(|c| c.audio_messages).sum(),
+            stream_ends: self.connections.iter().map(|c| c.stream_ends).sum(),
+            engine_latencies: self.report.latencies().to_vec(),
+            errors: self.report.error_codes(),
+            dropped_translation: self.outbound.dropped_translation,
+            dropped_outgoing: self.outbound.dropped_outgoing,
+            send_errors: self.outbound.send_errors,
+            underrun_samples: self.heard.underrun,
+            capture_glitched_samples: self.heard.capture_glitched,
+            pairing,
+        }
+    }
 }
 
 /// Records events until the engine reports translation on.

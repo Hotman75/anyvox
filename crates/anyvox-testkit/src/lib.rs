@@ -11,6 +11,7 @@ pub mod fake_source;
 pub mod memory_secrets;
 pub mod memory_settings;
 pub mod onset;
+pub mod segments;
 pub mod signals;
 pub mod wav;
 

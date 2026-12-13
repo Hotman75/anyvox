@@ -34,6 +34,16 @@ impl Report {
         !self.errors.is_empty()
     }
 
+    /// Codes of the errors reported, each once.
+    pub fn error_codes(&self) -> Vec<&'static str> {
+        self.errors.iter().map(|code| code.as_str()).collect()
+    }
+
+    /// Latencies measured by the engine, in order.
+    pub fn latencies(&self) -> &[Duration] {
+        &self.latencies
+    }
+
     /// Prints the summary.
     pub fn print(
         &self,
@@ -105,5 +115,11 @@ mod tests {
         report.record(&error);
         assert!(report.has_errors());
         assert_eq!(report.errors, vec![ErrorCode::Internal]);
+        assert_eq!(report.error_codes(), vec![ErrorCode::Internal.as_str()]);
+        report.record(&EngineEvent::LatencyMeasured {
+            direction: anyvox_core::config::direction::Direction::Outbound,
+            latency: Duration::from_millis(400),
+        });
+        assert_eq!(report.latencies(), &[Duration::from_millis(400)]);
     }
 }

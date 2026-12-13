@@ -7,7 +7,11 @@
 //! without any (the start of a translated response; a shorter gap is the
 //! same response resuming after a playback hiccup). An onset while a
 //! response is already playing is measured against the next response, so
-//! the tail of a previous answer never yields a near-zero delay. An onset
+//! the tail of a previous answer never yields a near-zero delay; but once
+//! that onset's speech is over and translated sound went on after it, the
+//! ongoing response answered it, and new speech replaces it (otherwise a
+//! detector restarting in the middle of a sentence would leave an onset that
+//! the next sentence's answer measures seconds too late). An onset
 //! left unanswered [`ANSWER_WINDOW`] after its speech ended is forgotten, so
 //! a later answer to later speech is not measured against it. Only
 //! durations are kept: no audio, no text.
@@ -58,6 +62,9 @@ impl LatencyTracker {
     /// onset not yet answered nor expired is kept.
     pub fn speech_started(&mut self, at: Timestamp) {
         self.expire(at);
+        if self.answered_by_ongoing_response() {
+            self.onset = None;
+        }
         self.speech_ended = None;
         if self.onset.is_none() {
             self.onset = Some(at);
@@ -95,6 +102,16 @@ impl LatencyTracker {
         self.recent.push_back(latency);
         self.last = Some(latency);
         Some(latency)
+    }
+
+    /// Whether the pending onset's speech is over and translated sound was
+    /// written after it: the response playing when it began went on and
+    /// answered it.
+    fn answered_by_ongoing_response(&self) -> bool {
+        match (self.onset, self.speech_ended, self.last_translated) {
+            (Some(onset), Some(_), Some(last)) => last > onset,
+            _ => false,
+        }
     }
 
     /// Forgets an onset left unanswered for too long.
@@ -231,6 +248,43 @@ mod tests {
         assert_eq!(tracker.block_written(at(36_000), false), None);
         // An answer after the window is not measured against that onset.
         assert_eq!(tracker.block_written(at(36_010), true), None);
+    }
+
+    #[test]
+    fn onset_redetected_mid_sentence_is_answered_by_the_ongoing_response() {
+        // Sequence seen end to end: the detector releases then restarts in
+        // the middle of a sentence while its translation plays.
+        let mut tracker = LatencyTracker::default();
+        tracker.speech_started(at(4_610));
+        assert_eq!(
+            tracker.block_written(at(5_460), true),
+            Some(Duration::from_millis(850))
+        );
+        tracker.speech_ended(at(6_200));
+        tracker.speech_started(at(6_220));
+        tracker.block_written(at(6_300), true);
+        tracker.speech_ended(at(6_800));
+        tracker.block_written(at(7_000), true);
+        tracker.block_written(at(7_100), false);
+        // Next sentence, under ANSWER_WINDOW after the previous one ended:
+        // measured from its own start, not from the restart at 6.22 s.
+        tracker.speech_started(at(9_610));
+        assert_eq!(
+            tracker.block_written(at(10_200), true),
+            Some(Duration::from_millis(590))
+        );
+    }
+
+    #[test]
+    fn a_pause_before_any_answer_keeps_the_first_onset() {
+        let mut tracker = LatencyTracker::default();
+        tracker.speech_started(at(1_010));
+        tracker.speech_ended(at(1_500));
+        tracker.speech_started(at(1_570));
+        assert_eq!(
+            tracker.block_written(at(1_960), true),
+            Some(Duration::from_millis(950))
+        );
     }
 
     #[test]

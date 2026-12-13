@@ -2,11 +2,12 @@
 //!
 //! [`FileSource`] delivers silence at 48 kHz in real time until its
 //! [`ReplayGate`] opens, then the recording, then silence for as long as it
-//! is read. [`FileSink`] plays at 48 kHz in real time from
-//! its first write and keeps everything it was given.
+//! is read; it tells the gate when the file's first sample was "captured".
+//! [`FileSink`] plays at 48 kHz in real time from its first write and keeps
+//! everything it was given, with the instants it ran dry.
 
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::ports::notify::Notify;
@@ -15,6 +16,7 @@ use anyvox_core::ports::source::AudioSource;
 use anyvox_core::ports::stream_health::{StreamHealth, StreamState};
 
 use crate::replay_gate::ReplayGate;
+use crate::timeline::{Gap, Timeline};
 
 /// Samples at 48 kHz elapsed since `start`.
 fn samples_since(start: Instant) -> usize {
@@ -63,6 +65,9 @@ impl AudioSource for FileSource {
         let count = out.len().min(self.available());
         if self.file_start.is_none() && self.gate.is_open() {
             self.file_start = Some(self.delivered);
+            let nanos = self.delivered as u128 * 1_000_000_000 / u128::from(INTERNAL_SAMPLE_RATE);
+            let offset = Duration::from_nanos(u64::try_from(nanos).unwrap_or(u64::MAX));
+            self.gate.mark_started(self.start + offset);
         }
         for (index, slot) in out[..count].iter_mut().enumerate() {
             *slot = self
@@ -96,6 +101,8 @@ struct SinkState {
     recorded: Vec<f32>,
     start: Option<Instant>,
     underrun: u64,
+    /// Where the device ran dry (positions only).
+    gaps: Vec<Gap>,
 }
 
 impl std::fmt::Debug for SinkState {
@@ -105,6 +112,7 @@ impl std::fmt::Debug for SinkState {
             .field("recorded", &self.recorded.len())
             .field("started", &self.start.is_some())
             .field("underrun", &self.underrun)
+            .field("gaps", &self.gaps.len())
             .finish()
     }
 }
@@ -128,6 +136,14 @@ impl Recording {
     /// Samples the simulated device had to play as silence.
     pub fn underrun(&self) -> u64 {
         self.lock().underrun
+    }
+
+    /// When each recorded sample was heard, once the sink started.
+    pub fn timeline(&self) -> Option<Timeline> {
+        let state = self.lock();
+        state
+            .start
+            .map(|start| Timeline::new(start, state.gaps.clone()))
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, SinkState> {
@@ -168,7 +184,13 @@ impl FileSink {
         let written = state.recorded.len() + usize::try_from(state.underrun).unwrap_or(usize::MAX);
         if played > written {
             // The device ran dry: it played silence meanwhile.
-            state.underrun += (played - written) as u64;
+            let silence = (played - written) as u64;
+            state.underrun += silence;
+            let at = state.recorded.len();
+            state.gaps.push(Gap {
+                at,
+                samples: silence,
+            });
             return 0;
         }
         written - played
@@ -232,6 +254,42 @@ mod tests {
         let mut out = [1.0_f32; 6];
         assert_eq!(source.read(&mut out), 6);
         assert_eq!(out, [0.5, 0.5, 0.5, 0.5, 0.0, 0.0], "file from its start");
+    }
+
+    #[test]
+    fn source_tells_when_the_file_started() {
+        let gate = ReplayGate::new();
+        let mut source = FileSource::new(Arc::from(vec![0.5_f32; 4]), gate.clone());
+        source.start = Instant::now() - Duration::from_millis(10);
+        let mut out = [0.0_f32; 480];
+        assert_eq!(source.read(&mut out), 480);
+        assert_eq!(gate.started_at(), None, "not before the gate opens");
+        gate.open();
+        source.read(&mut out[..4]);
+        // The file starts after the 480 samples (10 ms) of silence.
+        assert_eq!(
+            gate.started_at(),
+            Some(source.start + Duration::from_millis(10))
+        );
+    }
+
+    #[test]
+    fn sink_keeps_where_it_ran_dry() {
+        let recording = Recording::default();
+        assert_eq!(recording.timeline(), None);
+        let mut sink = FileSink::new(recording.clone(), 48_000);
+        sink.write(&[0.1; 10]);
+        std::thread::sleep(Duration::from_millis(20));
+        sink.write(&[0.2; 10]);
+        let state = recording.lock();
+        assert_eq!(state.gaps.len(), 1);
+        assert_eq!(state.gaps[0].at, 10);
+        assert_eq!(state.gaps[0].samples, state.underrun);
+        drop(state);
+        let timeline = recording.timeline().expect("started");
+        let start = recording.lock().start.expect("started");
+        // Sample 10 was heard after the silence the device played.
+        assert!(timeline.seconds_from(start, 10) >= 0.02);
     }
 
     #[test]
