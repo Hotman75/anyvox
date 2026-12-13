@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dependencies]
 anyvox-core = { path = "../anyvox-core" }
+# Same version as the other crates of the workspace.
+log = "=0.4.35"
 wasapi = "=0.28.0"
 # Same version as the one wasapi depends on: no second copy in the build.
 windows = { version = "=0.62.2", features = [

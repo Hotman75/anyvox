@@ -53,6 +53,7 @@ version = "0.0.0"
 dependencies = [
  "anyvox-core",
  "anyvox-testkit",
+ "log",
  "wasapi",
  "windows",
  "windows-core",

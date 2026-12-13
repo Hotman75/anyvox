@@ -1,5 +1,7 @@
 //! Virtual microphone over VB-Cable ([`VirtualMic`]).
 
+pub(crate) mod ends;
+pub(crate) mod fallback;
 pub(crate) mod vb_cable;
 
 use std::fmt;
@@ -9,6 +11,7 @@ use anyvox_core::ports::devices::{DeviceFlow, DeviceId};
 use anyvox_core::ports::virtual_mic::{VirtualMic, VirtualMicStatus};
 use wasapi::Role;
 
+use self::fallback::preference;
 use crate::com::on_mta_thread;
 use crate::devices::endpoints::{Endpoint, active, default_id, enumerator};
 
@@ -66,12 +69,7 @@ fn pick(endpoints: Vec<Endpoint>) -> Option<Endpoint> {
     endpoints
         .into_iter()
         .filter(|endpoint| endpoint.traits.is_vb_cable())
-        .min_by(|a, b| {
-            let channels = |e: &Endpoint| e.device_channels.unwrap_or(u16::MAX);
-            channels(a)
-                .cmp(&channels(b))
-                .then_with(|| a.info.id.as_str().cmp(b.info.id.as_str()))
-        })
+        .min_by(|a, b| preference(a.device_channels, &a.info.id, b.device_channels, &b.info.id))
 }
 
 impl fmt::Debug for VbCableVirtualMic {

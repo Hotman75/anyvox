@@ -33,12 +33,22 @@ pub(crate) fn open_client(
     direction: Direction,
     buffer: Duration,
 ) -> Result<OpenedClient, ErrorCode> {
+    open_client_raw(id, direction, buffer).map_err(|err| device_error(&err))
+}
+
+/// [`open_client`] keeping the system error, for callers that act on it
+/// (a busy endpoint, say). A busy endpoint is still retried once first.
+pub(crate) fn open_client_raw(
+    id: &str,
+    direction: Direction,
+    buffer: Duration,
+) -> Result<OpenedClient, WasapiError> {
     match try_open(id, direction, buffer) {
         Err(err) if is_device_in_use(&err) => {
             thread::sleep(BUSY_RETRY_DELAY);
-            try_open(id, direction, buffer).map_err(|err| device_error(&err))
+            try_open(id, direction, buffer)
         }
-        result => result.map_err(|err| device_error(&err)),
+        result => result,
     }
 }
 

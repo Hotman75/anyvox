@@ -2,146 +2,32 @@
 
 use std::fmt;
 use std::path::PathBuf;
-use std::time::Duration;
 
-use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+#[path = "args_usage.rs"]
+mod usage;
 
-/// Translation kept playing after the input file ends, by default.
-const DEFAULT_TAIL: Duration = Duration::from_secs(4);
-/// Sentence lengths written by `speech`, by default (a short answer, a
-/// medium and a long sentence).
-const DEFAULT_SENTENCES: [Duration; 3] = [
-    Duration::from_millis(600),
-    Duration::from_secs(2),
-    Duration::from_secs(4),
-];
-/// Silence between sentences written by `speech`, by default.
-const DEFAULT_GAP: Duration = Duration::from_secs(3);
-/// Silence before the first sentence written by `speech`, by default.
-const DEFAULT_LEAD: Duration = Duration::from_secs(1);
-/// Length of an application recording by `capture-app`, by default.
-const DEFAULT_CAPTURE_SECS: u64 = 10;
+pub use usage::USAGE;
 
-/// Usage text.
-pub const USAGE: &str = "\
-Usage:
-  anyvox-cli devices
-      List audio endpoints and the virtual cable status.
+#[path = "args_values.rs"]
+mod values;
 
-  anyvox-cli apps
-      List the applications that have an audio session (playing ones
-      first), with their stable identifier, and whether per-application
-      capture works on this system.
+use values::{error, parse_languages, parse_number};
 
-  anyvox-cli capture-app --app <id or name> --output <out.wav> [--secs <n>]
-      Record one application (and the processes it starts) into a mono
-      48 kHz WAV file, following it if it restarts.
-        --app   identifier or name shown by `apps` (name: case-insensitive).
-        --secs  recording length (default 10).
+#[path = "args_run.rs"]
+mod run;
 
-  anyvox-cli run --input <in.wav> --output <out.wav> --languages <mine>:<theirs>
-                 [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
-                 [--metrics-json <metrics.json>]
-      Play a mono or stereo 48 kHz WAV file as the microphone, translate it
-      through a local fake Gemini server (never the real service), and save
-      what the call would hear into <out.wav>.
-        --to file    (default) record the engine output directly.
-        --to cable   play into the virtual cable and record its recording end.
-        --tail-secs  keep running after the input ends (default 4).
-        --latency-ms latency injected by the fake server (default none).
-        --metrics-json  write the measurements (per-sentence latencies,
-                     completeness, sessions, errors) to this JSON file.
+use run::{DEFAULT_TAIL, parse_target};
+pub use run::{RunArgs, Target};
 
-  anyvox-cli speech --output <speech.wav> [--sentences <s,s,...>]
-                    [--gap-ms <n>] [--seed <n>] [--lead-ms <n>]
-      Write synthetic speech-like sentences (no real voice) at 48 kHz, mono:
-      a lead silence, then each sentence followed by the gap.
-        --sentences  sentence lengths in seconds (default 0.6,2,4).
-        --gap-ms     silence after each sentence (default 3000).
-        --seed       random seed of the syllables (default 1).
-        --lead-ms    silence before the first sentence (default 1000).
+#[path = "args_speech.rs"]
+mod speech;
 
-  anyvox-cli two-way --mic <mine.wav> (--call <theirs.wav> | --call-app <id or name>)
-                     --sent <sent.wav> --heard <heard.wav> --languages <mine>:<theirs>
-                     [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
-                     [--metrics-json <metrics.json>]
-      Play one mono or stereo 48 kHz WAV file as the microphone and another
-      as the call application (or capture a real application playing sound),
-      translate both directions through a local fake Gemini server (never
-      the real service), and save what the call would hear into <sent.wav>
-      and what the user would hear into <heard.wav>. With files only and
-      --to file, no device is used.
-        --call-app   application captured by process, as shown by `apps`
-                     (waited for up to 15 s).
-        --to file    (default) record what goes to the call directly.
-        --to cable   play it into the virtual cable and record its
-                     recording end.
-        --tail-secs  keep running after the longer input ends (default 4;
-                     with --call-app, after the microphone file ends).
-        --latency-ms latency injected by the fake server (default none).
-        --metrics-json  write the measurements of both directions (latency,
-                     completeness, cross-talk, sessions, errors) to this file.
+pub use speech::SpeechArgs;
 
-  anyvox-cli listen --app <id or name> --heard <heard.wav> --languages <mine>:<theirs>
-                    [--secs <n>] [--listen-volume <percent>] [--latency-ms <n>]
-                    [--metrics-json <metrics.json>] [--reference <played.wav>]
-                    [--stop-while-lowered] [--journal <folder>]
-      Translate a real application playing sound in the \"listen\" mode
-      through a local fake Gemini server (never the real service): the
-      application is lowered while the translation plays and set back
-      afterwards. What the user would hear is saved into <heard.wav>.
-        --app        application captured by process, as shown by `apps`
-                     (waited for up to 15 s).
-        --secs       listening length once translation is on (default 20).
-        --listen-volume  level of the original while the translation plays
-                     (default the engine's).
-        --latency-ms latency injected by the fake server (default none).
-        --metrics-json  write the measurements (the application's level over
-                     time, its level after stopping and quitting, loudness
-                     of what was heard) to this file.
-        --reference  the WAV file the application plays, to compare
-                     loudness with.
-        --stop-while-lowered  stop as soon as the application is lowered
-                     (after 3 s at least), to check it is set back.
-        --journal    keep the volume journal in this folder (default in
-                     memory): a level a killed run left lowered is set back
-                     at the next start, or by `restore-volumes`.
+#[path = "args_capture_app.rs"]
+mod capture_app;
 
-  anyvox-cli restore-volumes --journal <folder>
-      Set the applications a killed `listen` left lowered back to their own
-      level, from its journal folder. Fails while one has no audio session.
-
-Example with the virtual cable installed:
-  anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
-";
-
-/// Where `run` sends the translation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Target {
-    /// Recorded in memory, no device involved.
-    File,
-    /// Played into the virtual cable, recorded from its recording end.
-    Cable,
-}
-
-/// Options of `run`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RunArgs {
-    /// Input WAV file.
-    pub input: PathBuf,
-    /// Output WAV file.
-    pub output: PathBuf,
-    /// Languages of the user and of the other party.
-    pub languages: LanguagePair,
-    /// Where the translation goes.
-    pub target: Target,
-    /// Time kept running after the input ends.
-    pub tail: Duration,
-    /// Latency injected by the fake server.
-    pub latency: Option<Duration>,
-    /// Where to write the measurements, if asked.
-    pub metrics_json: Option<PathBuf>,
-}
+pub use capture_app::CaptureAppArgs;
 
 #[path = "args_two_way.rs"]
 mod two_way;
@@ -152,32 +38,6 @@ pub use two_way::{CallInput, TwoWayArgs};
 mod listen;
 
 pub use listen::ListenArgs;
-
-/// Options of `speech`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SpeechArgs {
-    /// Output WAV file.
-    pub output: PathBuf,
-    /// Length of each sentence.
-    pub sentences: Vec<Duration>,
-    /// Silence after each sentence.
-    pub gap: Duration,
-    /// Random seed of the syllables.
-    pub seed: u64,
-    /// Silence before the first sentence.
-    pub lead: Duration,
-}
-
-/// Options of `capture-app`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CaptureAppArgs {
-    /// Identifier or display name of the application.
-    pub app: String,
-    /// Output WAV file.
-    pub output: PathBuf,
-    /// Recording length.
-    pub length: Duration,
-}
 
 /// A parsed command line.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -214,8 +74,10 @@ impl fmt::Display for ArgsError {
 
 impl std::error::Error for ArgsError {}
 
-fn error(message: impl Into<String>) -> ArgsError {
-    ArgsError(message.into())
+impl ArgsError {
+    pub(super) fn new(message: impl Into<String>) -> Self {
+        Self(message.into())
+    }
 }
 
 /// Parses the arguments after the program name.
@@ -230,9 +92,9 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
             None => Ok(Command::Apps),
             Some(extra) => Err(error(format!("unexpected argument: {extra}"))),
         },
-        Some("capture-app") => parse_capture_app(args).map(Command::CaptureApp),
-        Some("run") => parse_run(args).map(Command::Run),
-        Some("speech") => parse_speech(args).map(Command::Speech),
+        Some("capture-app") => capture_app::parse(args).map(Command::CaptureApp),
+        Some("run") => run::parse(args).map(Command::Run),
+        Some("speech") => speech::parse(args).map(Command::Speech),
         Some("two-way") => two_way::parse(args).map(Command::TwoWay),
         Some("listen") => listen::parse(args).map(Command::Listen),
         Some("restore-volumes") => parse_restore_volumes(args).map(Command::RestoreVolumes),
@@ -247,151 +109,13 @@ fn parse_restore_volumes(mut args: impl Iterator<Item = String>) -> Result<PathB
     }
 }
 
-fn parse_run(mut args: impl Iterator<Item = String>) -> Result<RunArgs, ArgsError> {
-    let mut input = None;
-    let mut output = None;
-    let mut languages = None;
-    let mut target = Target::File;
-    let mut tail = DEFAULT_TAIL;
-    let mut latency = None;
-    let mut metrics_json = None;
-    while let Some(flag) = args.next() {
-        let mut value = || {
-            args.next()
-                .ok_or_else(|| error(format!("missing value after {flag}")))
-        };
-        match flag.as_str() {
-            "--input" => input = Some(PathBuf::from(value()?)),
-            "--output" => output = Some(PathBuf::from(value()?)),
-            "--languages" => languages = Some(parse_languages(&value()?)?),
-            "--to" => target = parse_target(&value()?)?,
-            "--tail-secs" => tail = Duration::from_secs(parse_number(&flag, &value()?)?),
-            "--latency-ms" => {
-                latency = Some(Duration::from_millis(parse_number(&flag, &value()?)?));
-            }
-            "--metrics-json" => metrics_json = Some(PathBuf::from(value()?)),
-            _ => return Err(error(format!("unknown option: {flag}"))),
-        }
-    }
-    Ok(RunArgs {
-        input: input.ok_or_else(|| error("--input is required"))?,
-        output: output.ok_or_else(|| error("--output is required"))?,
-        languages: languages.ok_or_else(|| error("--languages is required"))?,
-        target,
-        tail,
-        latency,
-        metrics_json,
-    })
-}
-
-fn parse_speech(mut args: impl Iterator<Item = String>) -> Result<SpeechArgs, ArgsError> {
-    let mut output = None;
-    let mut sentences = DEFAULT_SENTENCES.to_vec();
-    let mut gap = DEFAULT_GAP;
-    let mut seed = 1;
-    let mut lead = DEFAULT_LEAD;
-    while let Some(flag) = args.next() {
-        let mut value = || {
-            args.next()
-                .ok_or_else(|| error(format!("missing value after {flag}")))
-        };
-        match flag.as_str() {
-            "--output" => output = Some(PathBuf::from(value()?)),
-            "--sentences" => sentences = parse_seconds_list(&value()?)?,
-            "--gap-ms" => gap = Duration::from_millis(parse_number(&flag, &value()?)?),
-            "--seed" => seed = parse_number(&flag, &value()?)?,
-            "--lead-ms" => lead = Duration::from_millis(parse_number(&flag, &value()?)?),
-            _ => return Err(error(format!("unknown option: {flag}"))),
-        }
-    }
-    Ok(SpeechArgs {
-        output: output.ok_or_else(|| error("--output is required"))?,
-        sentences,
-        gap,
-        seed,
-        lead,
-    })
-}
-
-fn parse_capture_app(mut args: impl Iterator<Item = String>) -> Result<CaptureAppArgs, ArgsError> {
-    let mut app = None;
-    let mut output = None;
-    let mut secs = DEFAULT_CAPTURE_SECS;
-    while let Some(flag) = args.next() {
-        let mut value = || {
-            args.next()
-                .ok_or_else(|| error(format!("missing value after {flag}")))
-        };
-        match flag.as_str() {
-            "--app" => app = Some(value()?),
-            "--output" => output = Some(PathBuf::from(value()?)),
-            "--secs" => secs = parse_number(&flag, &value()?)?,
-            _ => return Err(error(format!("unknown option: {flag}"))),
-        }
-    }
-    if secs == 0 {
-        return Err(error("--secs must be at least 1"));
-    }
-    Ok(CaptureAppArgs {
-        app: app.ok_or_else(|| error("--app is required"))?,
-        output: output.ok_or_else(|| error("--output is required"))?,
-        length: Duration::from_secs(secs),
-    })
-}
-
-/// Longest sentence `speech` accepts, in seconds.
-const MAX_SENTENCE_SECS: f64 = 60.0;
-
-fn parse_seconds_list(value: &str) -> Result<Vec<Duration>, ArgsError> {
-    let invalid = || {
-        error(format!(
-            "invalid --sentences, expected seconds between 0 and {MAX_SENTENCE_SECS} separated by commas: {value}"
-        ))
-    };
-    value
-        .split(',')
-        .map(|item| {
-            let seconds: f64 = item.trim().parse().map_err(|_| invalid())?;
-            if seconds > 0.0 && seconds <= MAX_SENTENCE_SECS {
-                Ok(Duration::from_secs_f64(seconds))
-            } else {
-                Err(invalid())
-            }
-        })
-        .collect()
-}
-
-fn parse_languages(value: &str) -> Result<LanguagePair, ArgsError> {
-    let invalid = || {
-        error(format!(
-            "invalid languages, expected <mine>:<theirs>: {value}"
-        ))
-    };
-    let (mine, theirs) = value.split_once(':').ok_or_else(invalid)?;
-    Ok(LanguagePair {
-        mine: LanguageCode::new(mine).ok_or_else(invalid)?,
-        theirs: LanguageCode::new(theirs).ok_or_else(invalid)?,
-    })
-}
-
-fn parse_target(value: &str) -> Result<Target, ArgsError> {
-    match value {
-        "file" => Ok(Target::File),
-        "cable" => Ok(Target::Cable),
-        _ => Err(error(format!(
-            "invalid --to, expected file or cable: {value}"
-        ))),
-    }
-}
-
-fn parse_number(flag: &str, value: &str) -> Result<u64, ArgsError> {
-    value
-        .parse()
-        .map_err(|_| error(format!("invalid number after {flag}: {value}")))
-}
-
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+    use std::time::Duration;
+
+    use super::capture_app::DEFAULT_CAPTURE_SECS;
+    use super::speech::{DEFAULT_GAP, DEFAULT_LEAD, DEFAULT_SENTENCES};
     use super::*;
 
     fn parse_str(line: &str) -> Result<Command, ArgsError> {

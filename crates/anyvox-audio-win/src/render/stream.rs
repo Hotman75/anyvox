@@ -7,10 +7,11 @@ use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::audio::ring::RingConsumer;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::stream_health::StreamState;
-use wasapi::{AudioRenderClient, Direction};
+use wasapi::AudioRenderClient;
 
 use super::RenderShared;
-use crate::client::{OpenedClient, open_client};
+use super::open::open_render_client;
+use crate::client::OpenedClient;
 use crate::error::device_error;
 use crate::format::{SAMPLE_BYTES, encode_from_mono};
 use crate::stream_thread::{OpenReply, stop_requested};
@@ -61,7 +62,7 @@ struct RenderStream {
 
 impl RenderStream {
     fn open(id: &str) -> Result<Self, ErrorCode> {
-        let opened = open_client(id, Direction::Render, ENGINE_BUFFER)?;
+        let opened = open_render_client(id, ENGINE_BUFFER)?;
         let render = opened
             .client
             .get_audiorenderclient()
