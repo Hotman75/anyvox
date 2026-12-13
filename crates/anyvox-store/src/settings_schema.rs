@@ -5,6 +5,7 @@
 //! invalid value falls back to its default instead of losing the whole file.
 
 use anyvox_core::config::currency::CurrencyCode;
+use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::theme::Theme;
@@ -52,6 +53,8 @@ pub(crate) struct SettingsV1 {
     // (`#[serde(default)]` above), so no new schema version is needed.
     onboarding_done: bool,
     consent_accepted: bool,
+    /// `"free"` or `"paid"`; absent in files written before it existed.
+    active_key: String,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -110,6 +113,7 @@ impl From<&Settings> for SettingsV1 {
             theme: theme_name(s.theme).to_owned(),
             onboarding_done: s.onboarding_done,
             consent_accepted: s.consent_accepted,
+            active_key: key_slot_name(s.active_key).to_owned(),
         }
     }
 }
@@ -153,6 +157,7 @@ impl SettingsV1 {
             theme: parse_theme(&self.theme).unwrap_or(defaults.theme),
             onboarding_done: self.onboarding_done,
             consent_accepted: self.consent_accepted,
+            active_key: parse_key_slot(&self.active_key).unwrap_or(defaults.active_key),
         }
     }
 }
@@ -170,6 +175,21 @@ fn parse_theme(name: &str) -> Option<Theme> {
         "system" => Some(Theme::System),
         "light" => Some(Theme::Light),
         "dark" => Some(Theme::Dark),
+        _ => None,
+    }
+}
+
+fn key_slot_name(slot: KeySlot) -> &'static str {
+    match slot {
+        KeySlot::Free => "free",
+        KeySlot::Paid => "paid",
+    }
+}
+
+fn parse_key_slot(name: &str) -> Option<KeySlot> {
+    match name {
+        "free" => Some(KeySlot::Free),
+        "paid" => Some(KeySlot::Paid),
         _ => None,
     }
 }
@@ -259,6 +279,31 @@ mod tests {
             .unwrap()
             .into_settings();
         assert_eq!(back, settings);
+    }
+
+    #[test]
+    fn active_key_round_trips_and_defaults_to_free() {
+        let settings = Settings {
+            active_key: KeySlot::Paid,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["active_key"], "paid");
+        let back = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(back.active_key, KeySlot::Paid);
+
+        // Written before the field existed, or with an unknown value.
+        for json in [
+            r#"{ "version": 1 }"#,
+            r#"{ "version": 1, "active_key": "gold" }"#,
+        ] {
+            let settings = serde_json::from_str::<SettingsV1>(json)
+                .unwrap()
+                .into_settings();
+            assert_eq!(settings.active_key, KeySlot::Free, "{json}");
+        }
     }
 
     #[test]

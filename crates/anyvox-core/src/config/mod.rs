@@ -4,6 +4,7 @@
 pub mod bcp47;
 pub mod currency;
 pub mod direction;
+pub mod key_slot;
 pub mod language_catalog;
 pub mod languages;
 pub mod mode;

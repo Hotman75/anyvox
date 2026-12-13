@@ -3,8 +3,8 @@
 //! Synchronous and thread-free: the worker (or a test, in virtual time)
 //! calls [`Engine::handle`] for each command and [`Engine::tick`] every
 //! 10 ms, then reads [`Engine::snapshot`] and [`Engine::next_event`].
-//! Commands are applied in `commands.rs`, the snapshot and periodic events
-//! are published in `publish.rs`.
+//! Commands are applied in `commands.rs` (API keys in `keys.rs`), the
+//! snapshot and periodic events are published in `publish.rs`.
 //! Only the outbound direction exists for now; the inbound snapshot stays
 //! [`SessionState::Off`](crate::session::state::SessionState::Off).
 
@@ -12,6 +12,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use crate::api::event::EngineEvent;
+use crate::api::reply::Reply;
 use crate::api::snapshot::EngineSnapshot;
 use crate::config::mode::Mode;
 use crate::config::settings::Settings;
@@ -19,18 +20,23 @@ use crate::engine::device_watch::{
     DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan,
 };
 use crate::engine::direction::{Events, OutboundDirection};
+use crate::engine::key_startup;
 use crate::engine::toggle::TranslationToggle;
 use crate::error::ErrorCode;
+use crate::ports::active_key::ActiveKeyCell;
 use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::DeviceCatalog;
+use crate::ports::key_vault::KeyVault;
 use crate::ports::notify::Notify;
-use crate::ports::secrets::SecretStore;
 use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::virtual_mic::VirtualMic;
 use crate::session::gate::RenewalGate;
 use crate::session::policy::Policy;
 use crate::session::supervisor::Supervisor;
+
+/// A command's reply and its answer, sent once the snapshot is published.
+pub(super) type PendingReply = (Reply<Result<(), ErrorCode>>, Result<(), ErrorCode>);
 
 /// Adapters the engine runs on.
 #[derive(Clone)]
@@ -43,8 +49,12 @@ pub struct EngineDeps {
     pub devices: Arc<dyn DeviceCatalog>,
     /// Virtual microphone detection.
     pub virtual_mic: Arc<dyn VirtualMic>,
-    /// API key storage.
-    pub secrets: Arc<dyn SecretStore>,
+    /// API key storage, one key per slot.
+    pub keys: Arc<dyn KeyVault>,
+    /// Slot in use, shared with the connector's
+    /// [`ActiveKeyStore`](crate::ports::active_key::ActiveKeyStore); the
+    /// engine sets it.
+    pub active_key: ActiveKeyCell,
     /// Settings storage.
     pub settings: Arc<dyn SettingsStore>,
 }
@@ -75,34 +85,35 @@ pub struct Engine {
     pub(super) last_counters: Option<Timestamp>,
     pub(super) counters_pending: bool,
     scan_error: Option<ErrorCode>,
+    /// Answers held until the snapshot showing their effect is published.
+    pub(super) replies: Vec<PendingReply>,
 }
 
 impl Engine {
     /// Loads settings and key presence, scans devices and opens streams.
-    /// Translation starts off.
+    /// Translation starts off. The saved key slot is used unless it is
+    /// empty while the other holds a key.
     pub fn new(deps: EngineDeps, policy: Policy) -> Self {
         let mut events = Events::new();
-        let settings = match deps.settings.load() {
-            Ok(saved) => saved.unwrap_or_default(),
+        let (settings, settings_read) = match deps.settings.load() {
+            Ok(saved) => (saved.unwrap_or_default(), true),
             Err(code) => {
                 events.push_back(EngineEvent::Error {
                     direction: None,
                     code,
                 });
-                Settings::default()
+                (Settings::default(), false)
             }
         };
-        let api_key_present = deps.secrets.has_api_key().unwrap_or_else(|code| {
-            events.push_back(EngineEvent::Error {
-                direction: None,
-                code,
-            });
-            false
-        });
+        let startup =
+            key_startup::load_presence(deps.keys.as_ref(), settings.active_key, &mut events);
+        let api_keys = startup.snapshot();
+        deps.active_key.set(api_keys.active);
         let watch = DeviceWatch::new(deps.devices.as_ref());
         let snapshot = EngineSnapshot {
             settings,
-            api_key_present,
+            api_key_present: api_keys.active_present(),
+            api_keys,
             ..EngineSnapshot::default()
         };
         let mut engine = Self {
@@ -123,7 +134,9 @@ impl Engine {
             last_counters: None,
             counters_pending: false,
             scan_error: None,
+            replies: Vec::new(),
         };
+        engine.settle_startup_key(&startup, settings_read);
         engine.configure_session();
         let now = engine.deps.clock.now();
         if engine.watch.due(now, true) {
@@ -161,6 +174,15 @@ impl Engine {
     /// Next event to hand out, oldest first.
     pub fn next_event(&mut self) -> Option<EngineEvent> {
         self.events.pop_front()
+    }
+
+    /// Sends the answers held back by the last commands. Called once the
+    /// snapshot is published, so a caller woken by an answer reads a
+    /// snapshot that already shows its effect.
+    pub fn send_replies(&mut self) {
+        for (reply, answer) in self.replies.drain(..) {
+            reply.send(answer);
+        }
     }
 
     /// Whether [`EngineCommand::Shutdown`](crate::api::command::EngineCommand::Shutdown)
@@ -206,7 +228,7 @@ impl Engine {
         if let Some(cause) = cause
             && let Some(supervisor) = self.outbound.supervisor_mut()
         {
-            supervisor.block(cause);
+            supervisor.restore_block(cause);
             self.outbound.refresh(&mut self.events);
         }
     }

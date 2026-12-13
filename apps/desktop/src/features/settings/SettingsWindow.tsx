@@ -1,6 +1,7 @@
 import { useEngine } from "../../state/engine";
 import { TitleBar } from "../title-bar/TitleBar";
 import { ApiKeySection } from "./ApiKeySection";
+import { keySwitchBusy } from "./keySwitchBusy";
 import { AudioSection } from "./AudioSection";
 import { GeneralSection } from "./GeneralSection";
 import { TryVoiceSection } from "../try-voice/TryVoiceSection";
@@ -33,7 +34,12 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
           )}
           {snapshot && section === "tryVoice" && <TryVoiceSection snapshot={snapshot} />}
           {snapshot && section === "audio" && <AudioSection snapshot={snapshot} />}
-          {snapshot && section === "key" && <ApiKeySection present={snapshot.apiKeyPresent} />}
+          {snapshot && section === "key" && (
+            <ApiKeySection
+              keys={snapshot.apiKeys}
+              busy={keySwitchBusy(snapshot)}
+            />
+          )}
           {snapshot && section === "usage" && <UsageSection usage={snapshot.usage} />}
         </main>
       </div>

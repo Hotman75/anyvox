@@ -30,8 +30,8 @@ export const ICONS = {
   cable: '<path d="M7 3.5v4M11 3.5v4"/><rect x="5" y="7.5" width="8" height="5" rx="1.5"/><path d="M9 12.5v2.5a4.5 4.5 0 0 0 9 0V8"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
-  /** Floating mode: a pill bubble in the foreground, in front of a window. */
-  float: '<path d="M5.2 16.5a2 2 0 0 1 -2-2V6.2a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3.8"/><rect x="8.3" y="13.2" width="12.5" height="6.6" rx="3.3"/><circle cx="17.5" cy="16.5" r="1.2" fill="currentColor" stroke="none"/>',
+  /** Floating mode: an arrow folding down into the pill-shaped bubble. */
+  float: '<path d="M3.5 4l6 6"/><path d="M9.5 5.5V10H5"/><rect x="8" y="13.5" width="12.5" height="6.5" rx="3.25"/>',
   ext: '<path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10"/>',
   drag: '<circle cx="9.5" cy="7" r="1.1" fill="currentColor"/><circle cx="14.5" cy="7" r="1.1" fill="currentColor"/><circle cx="9.5" cy="12" r="1.1" fill="currentColor"/><circle cx="14.5" cy="12" r="1.1" fill="currentColor"/><circle cx="9.5" cy="17" r="1.1" fill="currentColor"/><circle cx="14.5" cy="17" r="1.1" fill="currentColor"/>',
 } as const;

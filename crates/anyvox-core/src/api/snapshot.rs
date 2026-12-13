@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
@@ -103,8 +104,10 @@ pub struct EngineSnapshot {
     pub devices: DevicesSnapshot,
     /// Usage and cost.
     pub usage: UsageSnapshot,
-    /// Whether an API key is stored.
+    /// Whether the API key in use (the active slot) is stored.
     pub api_key_present: bool,
+    /// Which keys are stored and which slot is in use.
+    pub api_keys: ApiKeysSnapshot,
     /// Events the shell missed so far, not having read them in time (level
     /// frames, then the oldest held events); filled in by the engine thread.
     pub dropped_events: u64,

@@ -6,11 +6,14 @@ mod support;
 use std::sync::Arc;
 use std::time::Duration;
 
+use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::voices::VoiceName;
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::key_vault::KeyVault;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_desktop::commands::{api_key, engine};
+use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::error::ShellError;
 use support::{KEY, Key, Rig, wait_for};
@@ -33,10 +36,19 @@ impl VoiceCatalog for FakeCatalog {
 #[test]
 fn a_refused_key_is_not_stored() {
     let rig = Rig::start(Key::Missing);
-    let refused =
-        api_key::verify_and_store_api_key(&rig.shell, "wrong-key".to_owned(), FakeCatalog);
+    let refused = api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Free,
+        "wrong-key".to_owned(),
+        FakeCatalog,
+    );
     assert_eq!(refused, Err(ShellError::Engine(ErrorCode::ApiKeyRejected)));
-    let blank = api_key::verify_and_store_api_key(&rig.shell, "  ".to_owned(), FakeCatalog);
+    let blank = api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Free,
+        "  ".to_owned(),
+        FakeCatalog,
+    );
     assert_eq!(blank, Err(ShellError::Engine(ErrorCode::ApiKeyMissing)));
     std::thread::sleep(Duration::from_millis(200));
     assert!(!api_key::has_api_key(&rig.shell));
@@ -45,8 +57,13 @@ fn a_refused_key_is_not_stored() {
 #[test]
 fn an_accepted_key_is_stored_and_never_echoed() {
     let rig = Rig::start(Key::Missing);
-    api_key::verify_and_store_api_key(&rig.shell, format!(" {KEY} "), FakeCatalog)
-        .expect("accepted");
+    api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Free,
+        format!(" {KEY} "),
+        FakeCatalog,
+    )
+    .expect("accepted");
     assert!(wait_for(WAIT, || api_key::has_api_key(&rig.shell)));
     assert!(wait_for(WAIT, || rig
         .sink
@@ -62,7 +79,12 @@ fn a_key_the_credential_store_refuses_is_not_confirmed() {
     let rig = Rig::start(Key::Missing);
     rig.secrets
         .set_failure(Some(ErrorCode::SecretStoreUnavailable));
-    let refused = api_key::verify_and_store_api_key(&rig.shell, KEY.to_owned(), FakeCatalog);
+    let refused = api_key::verify_and_store_api_key(
+        &rig.shell,
+        KeySlotDto::Free,
+        KEY.to_owned(),
+        FakeCatalog,
+    );
     assert_eq!(
         refused,
         Err(ShellError::Engine(ErrorCode::SecretStoreUnavailable))
@@ -73,11 +95,38 @@ fn a_key_the_credential_store_refuses_is_not_confirmed() {
 #[test]
 fn a_confirmed_key_is_stored_when_the_command_returns() {
     let rig = Rig::start(Key::Missing);
-    api_key::verify_and_store_api_key(&rig.shell, KEY.to_owned(), FakeCatalog).expect("stored");
+    api_key::verify_and_store_api_key(&rig.shell, KeySlotDto::Free, KEY.to_owned(), FakeCatalog)
+        .expect("stored");
     let stored = rig
         .secrets
         .load_api_key()
         .expect("readable")
         .expect("stored");
     assert_eq!(stored.expose(), KEY);
+}
+
+#[test]
+fn a_paid_key_is_stored_apart_and_selected_on_demand() {
+    let rig = Rig::start(Key::Stored);
+    let keys = || rig.shell.engine().snapshot().api_keys;
+    api_key::verify_and_store_api_key(&rig.shell, KeySlotDto::Paid, KEY.to_owned(), FakeCatalog)
+        .expect("stored");
+    assert!(wait_for(WAIT, || keys().paid));
+    assert_eq!(keys().active, KeySlot::Free, "the key in use stays");
+    let paid = rig.secrets.load_key(KeySlot::Paid).expect("readable");
+    assert_eq!(paid.expect("stored").expose(), KEY);
+
+    api_key::select_api_key(&rig.shell, KeySlotDto::Paid).expect("selected");
+    assert!(wait_for(WAIT, || keys().active == KeySlot::Paid));
+    assert!(wait_for(WAIT, || rig.sink.events().iter().any(
+        |event| matches!(event, EventDto::ApiKeysChanged(keys) if keys.active == KeySlotDto::Paid)
+    )));
+
+    api_key::clear_api_key(&rig.shell, KeySlotDto::Free).expect("sent");
+    assert!(wait_for(WAIT, || !keys().free));
+    assert_eq!(
+        api_key::select_api_key(&rig.shell, KeySlotDto::Free),
+        Err(ShellError::Engine(ErrorCode::ApiKeyMissing))
+    );
+    assert_eq!(keys().active, KeySlot::Paid);
 }

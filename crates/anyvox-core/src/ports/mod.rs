@@ -3,10 +3,12 @@
 //! All ports are synchronous and runtime-agnostic: calls on audio paths never
 //! block, and readiness is signalled through [`notify::Notify`].
 
+pub mod active_key;
 pub mod app_audio;
 pub mod calendar;
 pub mod clock;
 pub mod devices;
+pub mod key_vault;
 pub mod notify;
 pub mod secrets;
 pub mod settings_store;

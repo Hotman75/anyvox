@@ -28,6 +28,7 @@ const COMMANDS: &[&str] = &[
     "verify_and_store_api_key",
     "clear_api_key",
     "has_api_key",
+    "select_api_key",
     "set_levels_subscribed",
     "open_settings_window",
     "settings_section",

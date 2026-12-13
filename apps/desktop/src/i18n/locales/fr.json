@@ -236,6 +236,72 @@
       "free": "La clé est gratuite : pas besoin d'activer la facturation. Le palier gratuit de Google a des limites d'usage ; Anyvox t'affiche ton usage dans les Réglages.",
       "secret": "Ta clé est comme un mot de passe : ne la partage jamais. Anyvox la range dans le coffre d'identifiants de Windows.",
       "existingCloud": "Tu utilises déjà Google Cloud ? AI Studio peut ne pas te créer de projet : crées-en un ou importe-le depuis sa page Projets, puis crée la clé dedans."
+    },
+    "inUse": "Clé utilisée",
+    "inUseHint": "S'applique à la prochaine connexion",
+    "inUseBusy": "Arrête d'abord la traduction ou l'essai de ta voix",
+    "slots": {
+      "free": "Gratuite",
+      "paid": "Payante"
+    },
+    "groups": {
+      "free": "Clé gratuite",
+      "paid": "Clé payante"
+    },
+    "missing": "Aucune clé",
+    "missingHint": "Ajoute-en une pour pouvoir l'utiliser",
+    "add": "Ajouter une clé",
+    "addHint": "Colle une clé : elle est vérifiée auprès de Google avant d'être enregistrée",
+    "addAction": "Ajouter",
+    "deleteHintFallback": "Anyvox utilise alors ton autre clé",
+    "deleteHintUnused": "La clé utilisée ne change pas",
+    "slotChoice": "Type de clé",
+    "paidLater": "Tu pourras ajouter une clé payante plus tard dans les Réglages.",
+    "introPaid": "Anyvox traduit avec Gemini, de Google. Une clé payante vient d'un projet Google dont la facturation est configurée.",
+    "paidSteps": {
+      "create": "Configure la facturation de ton projet, puis copie sa clé."
+    },
+    "paidNote": "Google facture au projet de cette clé ce qu'elle consomme. Les chiffres d'usage d'Anyvox sont des estimations.",
+    "compare": {
+      "title": "Gratuite ou payante ?",
+      "paid": "Clé payante : des limites d'usage plus élevées que le palier gratuit. Google ne se sert ni de tes requêtes ni de ses réponses pour améliorer ses produits ; il les garde un temps limité, uniquement pour détecter les abus et pour des obligations légales ou réglementaires.",
+      "free": "Clé gratuite : hors de l'EEE, de la Suisse et du Royaume-Uni, Google peut se servir de tes requêtes et de ses réponses pour améliorer ses produits, et des relecteurs humains peuvent les lire une fois que Google les a dissociées de ton compte. Dans l'EEE, en Suisse et au Royaume-Uni, Google applique même à l'usage gratuit les conditions de données du palier payant.",
+      "work": "Pour le travail, une entreprise ou des conversations confidentielles, utilise une clé payante.",
+      "asOf": "D'après les conditions de Google en vigueur depuis le 23 mars 2026."
+    },
+    "paidHowTo": {
+      "link": "Comment obtenir une clé payante ?",
+      "title": "Obtenir une clé Gemini payante",
+      "steps": {
+        "open": {
+          "title": "Ouvre Google AI Studio",
+          "text": "Ouvre <site>aistudio.google.com/apikey</site> et connecte-toi. La page s'ouvre dans ton navigateur."
+        },
+        "billing": {
+          "title": "Configure la facturation",
+          "text": "À côté de ton projet, clique sur <ui>Set up billing</ui>."
+        },
+        "account": {
+          "title": "Saisis tes informations de facturation",
+          "text": "Confirme ton pays, puis saisis tes coordonnées et tes informations de paiement, ou choisis un compte de facturation existant."
+        },
+        "payment": {
+          "title": "Choisis comment payer",
+          "text": "Google peut te demander de prépayer du crédit, ou te laisser choisir entre <ui>Prepay</ui> et <ui>Postpay</ui>."
+        },
+        "key": {
+          "title": "Copie ta clé",
+          "text": "Ta clé utilise maintenant le palier payant : les clés suivent la facturation de leur projet, donc la même clé continue de fonctionner. Copie-la, ou crées-en une nouvelle dans ce projet."
+        },
+        "paste": {
+          "title": "Colle-la dans Anyvox comme clé payante",
+          "text": "Reviens ici, colle-la comme clé payante dans le champ <ui>{{field}}</ui>, puis clique sur <ui>{{verify}}</ui>. Anyvox la vérifie auprès de Google avant de l'enregistrer."
+        }
+      },
+      "project": "La facturation s'applique à tout le projet : toutes ses clés deviennent payantes. Pour garder aussi une clé gratuite, crée-la dans un autre projet, sans facturation.",
+      "prepaid": "Avec du crédit prépayé, quand le solde atteint zéro, Google arrête toutes les clés de ce compte de facturation.",
+      "budget": "Définis des alertes de budget côté Google pour suivre tes dépenses.",
+      "estimates": "Les chiffres d'usage d'Anyvox sont des estimations : c'est la facture de Google qui compte."
     }
   },
   "usage": {
@@ -319,6 +385,7 @@
     "invalid_argument": "Cette valeur n'est pas valide.",
     "engine_stopped": "Anyvox est en train de se fermer.",
     "browser_unavailable": "Impossible d'ouvrir le navigateur.",
+    "key_switch_busy": "Arrête la traduction ou l'essai de ta voix avant de changer de clé.",
     "unknown": "Erreur inconnue."
   }
 }

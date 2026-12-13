@@ -5,6 +5,7 @@
 //! is stored) and carry errors as codes, never as text. Durations are whole
 //! milliseconds; costs are micro-dollars.
 
+pub mod api_keys;
 pub mod devices;
 pub mod event;
 pub mod input;

@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { setConsentAccepted } from "../../ipc/settings";
-import type { Snapshot } from "../../ipc/types";
+import type { KeySlot, Snapshot } from "../../ipc/types";
 import { ApiKeyAssistant } from "../settings/ApiKeyAssistant";
 import { ConsentNotice } from "./ConsentNotice";
 import { StepFooter } from "./StepFooter";
@@ -19,7 +19,8 @@ interface ConnectionStepProps {
 }
 
 /**
- * Step 2: the key assistant until a key is stored, then the notice to tell
+ * Step 2: the key assistant (free key by default, paid on demand) until a
+ * key is stored, then the notice to tell
  * the people in the call. "Continue" needs both; the consent is saved then.
  */
 export function ConnectionStep({
@@ -34,6 +35,7 @@ export function ConnectionStep({
   const alreadyConsented = snapshot.settings.consentAccepted;
   // A key sent from this step: the assistant stays until "Done".
   const [checking, setChecking] = useState(false);
+  const [slot, setSlot] = useState<KeySlot>("free");
   const [accepted, setAccepted] = useState(false);
   const [consent, setConsent] = useState(alreadyConsented);
   const ready = (snapshot.apiKeyPresent && !checking) || accepted;
@@ -66,14 +68,20 @@ export function ConnectionStep({
             <ConsentNotice checked={consent} onChange={setConsent} />
           </>
         ) : (
-          <ApiKeyAssistant
-            hadKey={false}
-            onStart={() => setChecking(true)}
-            onDone={() => {
-              setChecking(false);
-              setAccepted(true);
-            }}
-          />
+          <>
+            <ApiKeyAssistant
+              hadKey={false}
+              chooseSlot
+              onStart={() => setChecking(true)}
+              onFail={() => setChecking(false)}
+              onSlotChange={setSlot}
+              onDone={() => {
+                setChecking(false);
+                setAccepted(true);
+              }}
+            />
+            {slot === "free" && <p className="pied">{t("apiKey.paidLater")}</p>}
+          </>
         )}
       </div>
       <StepFooter onBack={onBack} alert={alert}>

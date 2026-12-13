@@ -171,6 +171,66 @@ describe("Onboarding", () => {
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("asks for a free key by default, a paid one on demand", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = false;
+        s.apiKeys = { free: false, paid: false, active: "free" };
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    await toConnection();
+    const free = screen.getByRole("radio", { name: "Free" });
+    expect(free.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("You can add a paid key later in Settings.")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Gemini key"), "AIza-test");
+    await userEvent.click(button("Check and save"));
+    expect(calls("verify_and_store_api_key")).toEqual([{ slot: "free", key: "AIza-test" }]);
+  });
+
+  it("speaks of a later paid key only while the free slot is chosen", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = false;
+        s.apiKeys = { free: false, paid: false, active: "free" };
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    await toConnection();
+    const later = "You can add a paid key later in Settings.";
+    await userEvent.click(screen.getByRole("radio", { name: "Paid" }));
+    expect(screen.queryByText(later)).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Free" }));
+    expect(screen.getByText(later)).toBeTruthy();
+  });
+
+  it("is not stuck after a failed check once a key shows up", async () => {
+    invokeMock.mockImplementation((command: string) =>
+      command === "verify_and_store_api_key" ? Promise.reject("network") : Promise.resolve(),
+    );
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = false;
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    await toConnection();
+    await userEvent.type(screen.getByLabelText("Gemini key"), "AIza-test");
+    await userEvent.click(button("Check and save"));
+    await screen.findByRole("alert");
+    // A key stored meanwhile (from the settings) lets the walkthrough go on.
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = true;
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    expect(heading().textContent).toBe("You're all set");
+  });
+
   it("keeps Continue off until the consent is given, then saves it", async () => {
     render(<MainWindow />);
     show(firstStart((s) => (s.settings.languages = { mine: "fr", theirs: "en" })));

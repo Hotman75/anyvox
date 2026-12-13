@@ -45,13 +45,16 @@ pub enum ErrorCode {
     SecretStoreUnavailable,
     /// Settings could not be read or written.
     SettingsUnavailable,
+    /// The key in use cannot change while a translation or a "try my
+    /// voice" trial is running.
+    KeySwitchBusy,
     /// Invariant violation inside Anyvox.
     Internal,
 }
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 18] = [
+    pub const ALL: [ErrorCode; 19] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::QuotaExceeded,
@@ -69,6 +72,7 @@ impl ErrorCode {
         Self::VirtualMicIsDefault,
         Self::SecretStoreUnavailable,
         Self::SettingsUnavailable,
+        Self::KeySwitchBusy,
         Self::Internal,
     ];
 
@@ -92,6 +96,7 @@ impl ErrorCode {
             Self::VirtualMicIsDefault => "virtual_mic_is_default",
             Self::SecretStoreUnavailable => "secret_store_unavailable",
             Self::SettingsUnavailable => "settings_unavailable",
+            Self::KeySwitchBusy => "key_switch_busy",
             Self::Internal => "internal",
         }
     }

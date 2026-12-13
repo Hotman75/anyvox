@@ -131,6 +131,17 @@ impl Supervisor {
         self.run(MachineEvent::Block(cause));
     }
 
+    /// Puts back a block carried over from a replaced supervisor: its error
+    /// was already reported, so it is not reported again.
+    pub fn restore_block(&mut self, cause: BlockCause) {
+        let start = self.outputs.len();
+        self.run(MachineEvent::Block(cause));
+        let repeated = SupervisorOutput::Error(cause.error_code());
+        let added: Vec<SupervisorOutput> = self.outputs.drain(start..).collect();
+        self.outputs
+            .extend(added.into_iter().filter(|output| *output != repeated));
+    }
+
     /// The cause of the block was resolved.
     pub fn unblock(&mut self) {
         self.run(MachineEvent::Unblock);

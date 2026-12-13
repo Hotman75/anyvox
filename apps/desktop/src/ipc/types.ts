@@ -46,6 +46,16 @@ export type Voice = { kind: "reproduced" } | { kind: "prebuilt"; name: string };
 
 export type Theme = "system" | "light" | "dark";
 
+/** The two places a Gemini key can be stored: Google's free tier or a billed project. */
+export type KeySlot = "free" | "paid";
+
+/** Which keys are stored (never the keys), and which one connects. */
+export interface ApiKeys {
+  free: boolean;
+  paid: boolean;
+  active: KeySlot;
+}
+
 export interface Settings {
   languages: LanguagePair | null;
   voice: Voice;
@@ -67,6 +77,8 @@ export interface Settings {
   onboardingDone: boolean;
   /** The user accepted to tell the people in a call that their voice is translated. */
   consentAccepted: boolean;
+  /** The key used at the next connection. */
+  activeKey: KeySlot;
 }
 
 export interface Device {
@@ -131,7 +143,9 @@ export interface Snapshot {
   settings: Settings;
   devices: Devices;
   usage: Usage;
+  /** Whether the key in use is stored. */
   apiKeyPresent: boolean;
+  apiKeys: ApiKeys;
   droppedEvents: number;
 }
 
@@ -145,6 +159,8 @@ export type EngineEvent =
   | { type: "devicesChanged" }
   | { type: "usageChanged"; data: Usage }
   | { type: "apiKeyPresenceChanged"; data: boolean }
+  | { type: "apiKeysChanged"; data: ApiKeys }
+  | { type: "keyInUseChanged" }
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice };

@@ -3,6 +3,7 @@
 use anyvox_core::api::snapshot::{DirectionSnapshot, EngineSnapshot};
 use serde::Serialize;
 
+use crate::dto::api_keys::ApiKeysDto;
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
@@ -73,8 +74,10 @@ pub struct SnapshotDto {
     pub devices: DevicesDto,
     /// Usage and cost.
     pub usage: UsageDto,
-    /// Whether an API key is stored.
+    /// Whether the API key in use is stored.
     pub api_key_present: bool,
+    /// Which keys are stored and which one is in use.
+    pub api_keys: ApiKeysDto,
     /// Engine events the shell missed so far.
     pub dropped_events: u64,
 }
@@ -92,6 +95,7 @@ impl From<EngineSnapshot> for SnapshotDto {
             devices: snapshot.devices.into(),
             usage: snapshot.usage.into(),
             api_key_present: snapshot.api_key_present,
+            api_keys: snapshot.api_keys.into(),
             dropped_events: snapshot.dropped_events,
         }
     }
@@ -108,6 +112,10 @@ mod tests {
         assert_eq!(json["mode"], "call");
         assert_eq!(json["tryVoice"]["phase"], "idle");
         assert_eq!(json["apiKeyPresent"], false);
+        assert_eq!(
+            json["apiKeys"],
+            serde_json::json!({ "free": false, "paid": false, "active": "free" })
+        );
         assert_eq!(json["outbound"]["state"]["name"], "off");
         assert_eq!(json["devices"]["virtualMic"]["status"], "missing");
     }

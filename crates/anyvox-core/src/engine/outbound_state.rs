@@ -134,6 +134,20 @@ impl OutboundState {
         self.record_dropped_translation(supervisor.dropped_translation());
     }
 
+    /// Publishes `state` if the snapshot shows another one: a supervisor
+    /// that replaces another starts without reporting its state.
+    pub fn sync_state(&mut self, state: SessionState, events: &mut Events) {
+        if self.snapshot.state == state {
+            return;
+        }
+        self.snapshot.state = state;
+        self.changed = true;
+        events.push_back(EngineEvent::StateChanged {
+            direction: Direction::Outbound,
+            state,
+        });
+    }
+
     /// Records the total of translated audio dropped so far: a counter,
     /// which may change on every block, published like the sending ones.
     pub fn record_dropped_translation(&mut self, dropped_total: u64) {

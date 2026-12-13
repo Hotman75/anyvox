@@ -5,6 +5,8 @@ use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
+use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
+use anyvox_core::ports::key_vault::KeyVault;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::ports::translation::TranslationConnector;
 use anyvox_fake_gemini::{ConnectionRecord, FakeConfig, FakeGemini, Scenario};
@@ -22,6 +24,7 @@ pub struct LocalService {
     fake: Option<FakeGemini>,
     connector: Arc<GeminiConnector>,
     secrets: Arc<MemorySecretStore>,
+    active_key: ActiveKeyCell,
     // Dropped last: the server and the client run on it.
     runtime: Runtime,
 }
@@ -43,13 +46,17 @@ impl LocalService {
             MemorySecretStore::with_key(LOCAL_KEY)
                 .ok_or_else(|| io::Error::other("invalid local key"))?,
         );
-        let store: Arc<dyn SecretStore> = secrets.clone();
+        // The client reads the key in use, as in the application.
+        let active_key = ActiveKeyCell::default();
+        let store: Arc<dyn SecretStore> =
+            Arc::new(ActiveKeyStore::new(secrets.clone(), active_key.clone()));
         let connector =
             Arc::new(GeminiConnector::new(runtime.handle().clone(), store).with_endpoint(endpoint));
         Ok(Self {
             fake: Some(fake),
             connector,
             secrets,
+            active_key,
             runtime,
         })
     }
@@ -59,9 +66,14 @@ impl LocalService {
         self.connector.clone()
     }
 
-    /// Credential store holding the local key.
-    pub fn secrets(&self) -> Arc<dyn SecretStore> {
+    /// Both key slots (the local key is the free one), for the engine.
+    pub fn key_vault(&self) -> Arc<dyn KeyVault> {
         self.secrets.clone()
+    }
+
+    /// Slot the client reads its key from, set by the engine.
+    pub fn active_key(&self) -> ActiveKeyCell {
+        self.active_key.clone()
     }
 
     /// Connections the fake server received so far.

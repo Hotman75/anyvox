@@ -67,6 +67,7 @@ impl SettingsStore for JsonSettingsStore {
 mod tests {
     use super::*;
     use anyvox_core::config::currency::CurrencyCode;
+    use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
     use anyvox_core::config::theme::Theme;
     use anyvox_core::config::voices::{VoiceChoice, VoiceName};
@@ -112,6 +113,7 @@ mod tests {
             theme: Theme::Dark,
             onboarding_done: true,
             consent_accepted: true,
+            active_key: KeySlot::Paid,
         }
     }
 

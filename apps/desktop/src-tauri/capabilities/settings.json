@@ -19,6 +19,7 @@
     "allow-select-microphone",
     "allow-verify-and-store-api-key",
     "allow-clear-api-key",
+    "allow-select-api-key",
     "allow-settings-section",
     "allow-language-catalog",
     "allow-open-api-key-page"

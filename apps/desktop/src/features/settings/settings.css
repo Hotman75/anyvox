@@ -317,3 +317,25 @@
 .tuto-notes {
   margin-top: 16px;
 }
+
+/* Free and paid keys (ApiKeySection.tsx, ApiKeyAssistant.tsx) */
+.seg.deux {
+  grid-template-columns: repeat(2, 1fr);
+}
+.ligne .seg.deux {
+  width: 220px;
+}
+.choix-cle {
+  margin-bottom: 14px;
+}
+.choix-cle .seg {
+  max-width: 260px;
+}
+.cle-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.ligne .aide-cle {
+  margin-left: 0;
+}

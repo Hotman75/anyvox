@@ -236,6 +236,72 @@
       "free": "The key is free: you don't need to turn on billing. Google's free tier has usage limits; Anyvox shows your usage in Settings.",
       "secret": "Your key is like a password: never share it. Anyvox keeps it in the Windows credential vault.",
       "existingCloud": "Already use Google Cloud? AI Studio may not create a project for you: create or import one from its Projects page, then create the key in it."
+    },
+    "inUse": "Key in use",
+    "inUseHint": "Applies from the next connection",
+    "inUseBusy": "Stop translating or trying your voice first",
+    "slots": {
+      "free": "Free",
+      "paid": "Paid"
+    },
+    "groups": {
+      "free": "Free key",
+      "paid": "Paid key"
+    },
+    "missing": "No key",
+    "missingHint": "Add one to be able to use it",
+    "add": "Add a key",
+    "addHint": "Paste a key; it is checked with Google before being saved",
+    "addAction": "Add",
+    "deleteHintFallback": "Anyvox then uses your other key",
+    "deleteHintUnused": "The key in use does not change",
+    "slotChoice": "Key type",
+    "paidLater": "You can add a paid key later in Settings.",
+    "introPaid": "Anyvox translates with Gemini, from Google. A paid key comes from a Google project with billing set up.",
+    "paidSteps": {
+      "create": "Set up billing for your project, then copy its key."
+    },
+    "paidNote": "Google bills this key's project for what it uses. Anyvox's usage figures are estimates.",
+    "compare": {
+      "title": "Free or paid?",
+      "paid": "Paid key: higher usage limits than the free tier. Google does not use your requests or its answers to improve its products; it keeps them for a limited time, only to detect abuse and for legal or regulatory obligations.",
+      "free": "Free key: outside the EEA, Switzerland and the UK, Google may use your requests and its answers to improve its products, and human reviewers may read them once Google has disconnected them from your account. In the EEA, Switzerland and the UK, Google applies the paid tier's data terms even to free use.",
+      "work": "For work, a business or confidential conversations, use a paid key.",
+      "asOf": "Based on Google's terms in effect from 23 March 2026."
+    },
+    "paidHowTo": {
+      "link": "How do I get a paid key?",
+      "title": "Get a paid Gemini key",
+      "steps": {
+        "open": {
+          "title": "Open Google AI Studio",
+          "text": "Open <site>aistudio.google.com/apikey</site> and sign in. The page opens in your browser."
+        },
+        "billing": {
+          "title": "Set up billing",
+          "text": "Next to your project, click <ui>Set up billing</ui>."
+        },
+        "account": {
+          "title": "Enter your billing details",
+          "text": "Confirm your country, then enter your contact and payment details, or choose an existing billing account."
+        },
+        "payment": {
+          "title": "Choose how to pay",
+          "text": "Google may ask you to prepay credit, or let you choose between <ui>Prepay</ui> and <ui>Postpay</ui>."
+        },
+        "key": {
+          "title": "Copy your key",
+          "text": "Your key now uses the paid tier: keys follow the billing of their project, so the same key keeps working. Copy it, or create a new one in this project."
+        },
+        "paste": {
+          "title": "Paste it in Anyvox as your paid key",
+          "text": "Come back here, paste it as your paid key in the <ui>{{field}}</ui> field, then click <ui>{{verify}}</ui>. Anyvox checks it with Google before saving it."
+        }
+      },
+      "project": "Billing applies to the whole project: all its keys become paid. To also keep a free key, create it in another project without billing.",
+      "prepaid": "With prepaid credit, when the balance reaches zero, Google stops all the keys of that billing account.",
+      "budget": "Set budget alerts on Google's side to keep an eye on your spending.",
+      "estimates": "Anyvox's usage figures are estimates: Google's bill is what counts."
     }
   },
   "usage": {
@@ -319,6 +385,7 @@
     "invalid_argument": "This value is not valid.",
     "engine_stopped": "Anyvox is shutting down.",
     "browser_unavailable": "The browser could not be opened.",
+    "key_switch_busy": "Stop translating or trying your voice before changing the key.",
     "unknown": "Unknown error."
   }
 }

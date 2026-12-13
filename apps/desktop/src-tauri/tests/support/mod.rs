@@ -15,6 +15,7 @@ use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker::{self, EngineWorker};
+use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
@@ -115,8 +116,11 @@ impl Rig {
             Key::Missing => MemorySecretStore::new(),
         });
         let stored = MemorySecretStore::clone(&secrets);
+        // As in the application: the client reads the key in use.
+        let active_key = ActiveKeyCell::default();
+        let in_use = Arc::new(ActiveKeyStore::new(secrets.clone(), active_key.clone()));
         let connector =
-            GeminiConnector::new(runtime.handle().clone(), secrets.clone()).with_endpoint(endpoint);
+            GeminiConnector::new(runtime.handle().clone(), in_use).with_endpoint(endpoint);
 
         let (catalog, devices) = FakeDevices::new();
         devices.add_device(device(MIC, DeviceFlow::Capture, DeviceKind::Physical, true));
@@ -143,7 +147,8 @@ impl Rig {
             connector: Arc::new(connector),
             devices: catalog.clone(),
             virtual_mic: catalog,
-            secrets,
+            keys: secrets,
+            active_key,
             settings: Arc::new(MemorySettingsStore::with(settings)),
         };
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");

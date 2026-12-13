@@ -14,6 +14,7 @@ use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::handle::EngineHandle;
 use anyvox_core::engine::worker::{self, EngineWorker};
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
@@ -82,7 +83,11 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
         .enable_all()
         .build()
         .map_err(|_| ErrorCode::Internal)?;
-    let secrets: Arc<dyn SecretStore> = Arc::new(CredentialSecretStore::production());
+    let vault = Arc::new(CredentialSecretStore::production());
+    // The engine picks the slot; the client reads the key in use through it.
+    let active_key = ActiveKeyCell::default();
+    let secrets: Arc<dyn SecretStore> =
+        Arc::new(ActiveKeyStore::new(vault.clone(), active_key.clone()));
     let catalog = Arc::new(WasapiDeviceCatalog::new()?);
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
@@ -92,7 +97,8 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
         )),
         devices: catalog,
         virtual_mic: Arc::new(VbCableVirtualMic::new()),
-        secrets,
+        keys: vault,
+        active_key,
         settings: Arc::new(JsonSettingsStore::new(data_dir)),
     };
     let (handle, events, worker) =

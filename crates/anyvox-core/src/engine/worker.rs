@@ -134,6 +134,7 @@ fn publish(engine: &mut Engine, snapshot: &Mutex<EngineSnapshot>, events: &mut E
             .unwrap_or_else(PoisonError::into_inner)
             .dropped_events = events.dropped();
     }
+    engine.send_replies();
 }
 
 /// Gives the events still held a short while to go out, then counts those

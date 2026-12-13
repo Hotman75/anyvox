@@ -1,6 +1,7 @@
 //! Persisted, versioned user settings. The API key is never part of them.
 
 use crate::config::currency::CurrencyCode;
+use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
@@ -53,6 +54,8 @@ pub struct Settings {
     /// Whether the user accepted to tell the people in a call that their
     /// voice is translated, and to translate only with their agreement.
     pub consent_accepted: bool,
+    /// API key the next connection uses.
+    pub active_key: KeySlot,
 }
 
 impl Settings {
@@ -82,6 +85,7 @@ impl Default for Settings {
             theme: Theme::System,
             onboarding_done: false,
             consent_accepted: false,
+            active_key: KeySlot::Free,
         }
     }
 }

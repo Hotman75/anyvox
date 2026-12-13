@@ -5,9 +5,6 @@ use crate::api::event::EngineEvent;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::engine::engine::Engine;
-use crate::error::ErrorCode;
-use crate::ports::secrets::ApiKey;
-use crate::session::state::BlockCause;
 
 impl Engine {
     /// Applies `command` at once; its effects show in the snapshot and
@@ -83,18 +80,20 @@ impl Engine {
             EngineCommand::SetConsentAccepted(accepted) => {
                 self.edit_settings(|s| s.consent_accepted = accepted);
             }
-            EngineCommand::SetApiKey(key) => {
-                if let Err(code) = self.store_key(&key) {
-                    self.events.push_back(EngineEvent::Error {
-                        direction: None,
-                        code,
-                    });
+            EngineCommand::SetApiKey { slot, key } => {
+                if let Err(code) = self.store_key(slot, &key) {
+                    self.report(code);
                 }
             }
-            EngineCommand::SetApiKeyConfirmed { key, reply } => {
-                reply.send(self.store_key(&key));
+            EngineCommand::SetApiKeyConfirmed { slot, key, reply } => {
+                let answer = self.store_key(slot, &key);
+                self.replies.push((reply, answer));
             }
-            EngineCommand::ClearApiKey => self.clear_key(),
+            EngineCommand::ClearApiKey(slot) => self.clear_key(slot),
+            EngineCommand::SelectApiKey { slot, reply } => {
+                let answer = self.select_key(slot);
+                self.replies.push((reply, answer));
+            }
             EngineCommand::SetLevelsSubscribed(on) => self.levels_subscribed = on,
             EngineCommand::SetMode(mode) => self.set_mode(mode),
             EngineCommand::Shutdown => self.shutdown(),
@@ -149,51 +148,6 @@ impl Engine {
         self.outbound.forget_output_error();
         self.refresh_devices();
         self.apply_activity();
-    }
-
-    /// Saves `key`; on failure nothing changes and the code is returned.
-    fn store_key(&mut self, key: &ApiKey) -> Result<(), ErrorCode> {
-        self.deps.secrets.save_api_key(key)?;
-        self.set_key_present(true);
-        // The block is lifted even while translation is off: the machine
-        // keeps its cause then, and would fall back into it when switched on.
-        if let Some(supervisor) = self.outbound.supervisor_mut()
-            && matches!(
-                supervisor.block_cause(),
-                Some(BlockCause::KeyMissing | BlockCause::KeyRejected)
-            )
-        {
-            supervisor.unblock();
-        }
-        self.outbound.refresh(&mut self.events);
-        self.outbound.state_mut().clear_error_if(|code| {
-            matches!(code, ErrorCode::ApiKeyMissing | ErrorCode::ApiKeyRejected)
-        });
-        Ok(())
-    }
-
-    fn clear_key(&mut self) {
-        if let Err(code) = self.deps.secrets.delete_api_key() {
-            self.events.push_back(EngineEvent::Error {
-                direction: None,
-                code,
-            });
-            return;
-        }
-        self.set_key_present(false);
-        // No session may go on without a key: the open one is closed and
-        // the direction waits for a new key.
-        if let Some(supervisor) = self.outbound.supervisor_mut() {
-            supervisor.block(BlockCause::KeyMissing);
-        }
-        self.outbound.refresh(&mut self.events);
-    }
-
-    fn set_key_present(&mut self, present: bool) {
-        self.snapshot.api_key_present = present;
-        self.mark_changed();
-        self.events
-            .push_back(EngineEvent::ApiKeyPresenceChanged(present));
     }
 
     fn shutdown(&mut self) {

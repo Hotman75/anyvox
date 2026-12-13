@@ -12,6 +12,11 @@ interface EngineStore {
   connect: () => () => void;
 }
 
+/** Errors that a new key can lift. */
+const KEY_ERRORS: ErrorCode[] = ["api_key_missing", "api_key_rejected", "quota_exceeded"];
+
+const isKeyError = (code: ErrorCode | null): boolean => code !== null && KEY_ERRORS.includes(code);
+
 export const useEngine = create<EngineStore>((set, get) => {
   // Snapshot reads are numbered: an answer is applied only if it is newer
   // than the last one applied, so a slow read can never overwrite a newer
@@ -65,8 +70,12 @@ export const useEngine = create<EngineStore>((set, get) => {
         switched = true;
         break;
       case "apiKeyPresenceChanged":
-        // A new key: whatever went wrong before is no longer current.
-        if (event.data) set({ lastError: null });
+        // A new key: a key error from before is no longer current.
+        if (event.data && isKeyError(get().lastError)) set({ lastError: null });
+        break;
+      case "keyInUseChanged":
+        // Another key: a key error from the previous one no longer applies.
+        if (isKeyError(get().lastError)) set({ lastError: null });
         break;
       case "stateChanged":
         // Translating again: the engine has recovered.

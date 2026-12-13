@@ -8,6 +8,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::reply::Reply;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::secrets::{ApiKey, SecretStore};
 use anyvox_core::session::close_reason::CloseReason;
@@ -23,7 +24,10 @@ fn speech(seconds: f64) -> Vec<f32> {
 }
 
 fn new_key() -> EngineCommand {
-    EngineCommand::SetApiKey(ApiKey::new("another-key").expect("valid key"))
+    EngineCommand::SetApiKey {
+        slot: KeySlot::Free,
+        key: ApiKey::new("another-key").expect("valid key"),
+    }
 }
 
 /// Translation on, speech, and the service rejects the key; the user is
@@ -76,7 +80,7 @@ fn clearing_the_key_closes_the_session() {
     assert_eq!(h.snapshot().outbound.state, SessionState::Streaming);
     let session = h.service.last().expect("opened");
 
-    h.command(EngineCommand::ClearApiKey);
+    h.command(EngineCommand::ClearApiKey(KeySlot::Free));
     assert!(session.closed_by_client(), "session closed");
     assert_eq!(
         h.snapshot().outbound.state,
@@ -93,6 +97,7 @@ fn a_confirmed_store_answers_ok() {
     let mut h = blocked_by_rejected_key();
     let (reply, answer) = Reply::channel();
     h.command(EngineCommand::SetApiKeyConfirmed {
+        slot: KeySlot::Free,
         key: ApiKey::new("another-key").expect("valid key"),
         reply,
     });
@@ -109,6 +114,7 @@ fn a_refused_confirmed_store_keeps_the_previous_key() {
         .set_failure(Some(ErrorCode::SecretStoreUnavailable));
     let (reply, answer) = Reply::channel();
     h.command(EngineCommand::SetApiKeyConfirmed {
+        slot: KeySlot::Free,
         key: ApiKey::new("another-key").expect("valid key"),
         reply,
     });

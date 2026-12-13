@@ -10,6 +10,7 @@ use std::time::Duration;
 use anyvox_core::error::ErrorCode;
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
 use anyvox_desktop::commands::{api_key, devices, engine, mode, settings, window};
+use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::mode::ModeDto;
 use anyvox_desktop::dto::settings::LanguagePairDto;
@@ -31,7 +32,7 @@ fn the_api_key_never_comes_back() {
     assert!(!engine::get_snapshot(&rig.shell).api_key_present);
     assert!(!api_key::has_api_key(&rig.shell));
 
-    api_key::set_api_key(&rig.shell, format!("  {KEY}\n")).expect("key accepted");
+    api_key::set_api_key(&rig.shell, KeySlotDto::Free, format!("  {KEY}\n")).expect("key accepted");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ApiKeyPresenceChanged(true)
     })));
@@ -42,7 +43,7 @@ fn the_api_key_never_comes_back() {
     assert!(snapshot.contains("\"apiKeyPresent\":true"));
     assert!(!snapshot.contains(KEY) && !events.contains(KEY));
 
-    api_key::clear_api_key(&rig.shell).expect("cleared");
+    api_key::clear_api_key(&rig.shell, KeySlotDto::Free).expect("cleared");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ApiKeyPresenceChanged(false)
     })));
@@ -52,9 +53,9 @@ fn the_api_key_never_comes_back() {
 #[test]
 fn malformed_keys_are_refused_with_codes() {
     let rig = Rig::start(Key::Missing);
-    let blank = api_key::set_api_key(&rig.shell, " \n".to_owned());
+    let blank = api_key::set_api_key(&rig.shell, KeySlotDto::Free, " \n".to_owned());
     assert_eq!(blank, Err(ShellError::Engine(ErrorCode::ApiKeyMissing)));
-    let control = api_key::set_api_key(&rig.shell, "bad\nkey".to_owned());
+    let control = api_key::set_api_key(&rig.shell, KeySlotDto::Free, "bad\nkey".to_owned());
     assert_eq!(control.map_err(ShellError::code), Err("api_key_rejected"));
 }
 

@@ -164,7 +164,8 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         connector: service.connector(),
         devices: catalog,
         virtual_mic,
-        secrets: service.secrets(),
+        keys: service.key_vault(),
+        active_key: service.active_key(),
         settings: Arc::new(MemorySettingsStore::with(settings)),
     };
 

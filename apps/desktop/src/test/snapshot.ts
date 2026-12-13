@@ -45,6 +45,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       theme: "system",
       onboardingDone: true,
       consentAccepted: true,
+      activeKey: "free",
     },
     devices: {
       capture: [],
@@ -55,6 +56,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
     },
     usage: { session: { ...totals }, today: { ...totals }, month: { ...totals } },
     apiKeyPresent: true,
+    apiKeys: { free: true, paid: false, active: "free" },
     droppedEvents: 0,
   };
   change(s);

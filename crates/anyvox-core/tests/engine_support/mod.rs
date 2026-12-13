@@ -19,6 +19,7 @@ use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, DOWNLINK_SAMPLE_
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::{Engine, EngineDeps};
+use anyvox_core::ports::active_key::ActiveKeyCell;
 use anyvox_core::ports::clock::{Clock, MonotonicClock, Timestamp};
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::translation::SessionEvent;
@@ -47,6 +48,8 @@ pub struct Harness {
     pub devices: FakeDevicesHandle,
     pub settings: MemorySettingsStore,
     pub secrets: MemorySecretStore,
+    /// Slot in use, as the connector would read it.
+    pub active_key: ActiveKeyCell,
     pub events: Vec<EngineEvent>,
     /// Steps run so far.
     pub steps: u64,
@@ -79,6 +82,25 @@ impl Harness {
 
     /// Like [`Harness::new`] with another policy and saved settings.
     pub fn with_settings(policy: Policy, saved: Settings) -> Self {
+        Self::with_stores(
+            policy,
+            saved,
+            MemorySecretStore::with_key("test-key").expect("valid key"),
+        )
+    }
+
+    /// Like [`Harness::new`] with another policy, saved settings and keys.
+    pub fn with_stores(policy: Policy, saved: Settings, secrets: MemorySecretStore) -> Self {
+        Self::with_store_handles(policy, MemorySettingsStore::with(saved), secrets)
+    }
+
+    /// Like [`Harness::with_stores`] on a settings store prepared by the
+    /// test (one that fails, for instance).
+    pub fn with_store_handles(
+        policy: Policy,
+        settings: MemorySettingsStore,
+        secrets: MemorySecretStore,
+    ) -> Self {
         let clock = FakeClock::new();
         let (connector, service) = FakeConnector::with_clock(clock.clone());
         service.set_open_behavior(OpenBehavior::Ready);
@@ -95,14 +117,14 @@ impl Harness {
             is_default_microphone: false,
         });
         let catalog = Arc::new(catalog);
-        let settings = MemorySettingsStore::with(saved);
-        let secrets = MemorySecretStore::with_key("test-key").expect("valid key");
+        let active_key = ActiveKeyCell::default();
         let deps = EngineDeps {
             clock: Arc::new(clock.clone()),
             connector: Arc::new(connector),
             devices: catalog.clone(),
             virtual_mic: catalog,
-            secrets: Arc::new(secrets.clone()),
+            keys: Arc::new(secrets.clone()),
+            active_key: active_key.clone(),
             settings: Arc::new(settings.clone()),
         };
         let engine = Engine::new(deps, policy);
@@ -113,6 +135,7 @@ impl Harness {
             devices,
             settings,
             secrets,
+            active_key,
             events: Vec::new(),
             steps: 0,
             late: Vec::new(),
@@ -129,6 +152,7 @@ impl Harness {
     /// Sends a command and collects the events it caused.
     pub fn command(&mut self, command: EngineCommand) {
         self.engine.handle(command);
+        self.engine.send_replies();
         self.drain_events();
     }
 
@@ -351,7 +375,8 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         connector: Arc::new(connector),
         devices: catalog.clone(),
         virtual_mic: catalog,
-        secrets: Arc::new(MemorySecretStore::with_key("test-key").expect("valid")),
+        keys: Arc::new(MemorySecretStore::with_key("test-key").expect("valid")),
+        active_key: ActiveKeyCell::default(),
         settings: Arc::new(MemorySettingsStore::with(settings_with_languages())),
     };
     (deps, devices, service)

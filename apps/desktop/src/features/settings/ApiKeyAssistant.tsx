@@ -1,10 +1,12 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
+import { Segmented } from "../../components/ui/Segmented";
 import { openApiKeyPage, verifyAndStoreApiKey } from "../../ipc/apiKey";
 import { errorCode } from "../../ipc/errors";
-import type { ErrorCode } from "../../ipc/types";
+import type { ErrorCode, KeySlot } from "../../ipc/types";
 import { KeyHowTo } from "./KeyHowTo";
+import { PaidKeyHowTo } from "./PaidKeyHowTo";
 import "./settings.css";
 
 type Step = { kind: "idle" } | { kind: "checking" } | { kind: "failed"; code: ErrorCode } | { kind: "ok" };
@@ -12,8 +14,16 @@ type Step = { kind: "idle" } | { kind: "checking" } | { kind: "failed"; code: Er
 interface ApiKeyAssistantProps {
   /** Whether a key is already stored (replacing it). */
   hadKey: boolean;
+  /** Where the key goes (free by default). */
+  slot?: KeySlot;
+  /** Lets the user choose the slot first (no key stored yet). */
+  chooseSlot?: boolean;
   /** A key was sent: the caller keeps this assistant shown until done. */
   onStart: () => void;
+  /** The check or the storing failed: the assistant asks again. */
+  onFail?: () => void;
+  /** The chosen slot changed (when `chooseSlot`). */
+  onSlotChange?: (slot: KeySlot) => void;
   onDone: () => void;
   onCancel?: () => void;
 }
@@ -27,9 +37,20 @@ const STEPS = ["open", "create", "paste"] as const;
  * Paste, check with Google, store. The field is uncontrolled and emptied as
  * soon as the key is sent: the key is never kept in React state.
  */
-export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAssistantProps) {
+export function ApiKeyAssistant({
+  hadKey,
+  slot: initialSlot = "free",
+  chooseSlot = false,
+  onStart,
+  onFail,
+  onSlotChange,
+  onDone,
+  onCancel,
+}: ApiKeyAssistantProps) {
   const { t } = useTranslation();
   const field = useRef<HTMLInputElement>(null);
+  const [slot, setSlot] = useState<KeySlot>(initialSlot);
+  const paid = slot === "paid";
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [empty, setEmpty] = useState(true);
   // Why Google's key page could not be opened (the browser, not the key).
@@ -62,14 +83,16 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
     setEmpty(true);
     setStep({ kind: "checking" });
     onStart();
-    verifyAndStoreApiKey(key)
+    verifyAndStoreApiKey(slot, key)
       .then(
         (): Step => ({ kind: "ok" }),
         (error: unknown): Step => ({ kind: "failed", code: errorCode(error) }),
       )
       .then((next) => {
         inFlight.current = false;
-        if (mounted.current) setStep(next);
+        if (!mounted.current) return;
+        setStep(next);
+        if (next.kind === "failed") onFail?.();
       });
   };
 
@@ -93,9 +116,35 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
   const checking = step.kind === "checking";
   return (
     <form className="assistant" onSubmit={submit}>
+      {chooseSlot && (
+        <div className="choix-cle">
+          <span id="api-key-slot" className="lbl">
+            {t("apiKey.slotChoice")}
+          </span>
+          <Segmented<KeySlot>
+            role="radiogroup"
+            labelledBy="api-key-slot"
+            className="deux"
+            value={slot}
+            disabled={checking}
+            onChange={(next) => {
+              setSlot(next);
+              onSlotChange?.(next);
+            }}
+            options={[
+              { value: "free", label: t("apiKey.slots.free") },
+              { value: "paid", label: t("apiKey.slots.paid") },
+            ]}
+          />
+        </div>
+      )}
       <p className="intro">
-        {t("apiKey.intro")}
-        <KeyHowTo onOpenKeyPage={openKeyPage} />
+        {t(paid ? "apiKey.introPaid" : "apiKey.intro")}
+        {paid ? (
+          <PaidKeyHowTo onOpenKeyPage={openKeyPage} />
+        ) : (
+          <KeyHowTo onOpenKeyPage={openKeyPage} />
+        )}
       </p>
       <ol className="etapes">
         {STEPS.map((s, i) => (
@@ -116,7 +165,7 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
                   }}
                 />
               ) : (
-                t(`apiKey.steps.${s}`)
+                t(paid && s === "create" ? "apiKey.paidSteps.create" : `apiKey.steps.${s}`)
               )}
             </span>
           </li>
@@ -180,7 +229,7 @@ export function ApiKeyAssistant({ hadKey, onStart, onDone, onCancel }: ApiKeyAss
           </button>
         )}
       </div>
-      <p className="pied">{t("apiKey.freeTierNote")}</p>
+      <p className="pied">{t(paid ? "apiKey.paidNote" : "apiKey.freeTierNote")}</p>
     </form>
   );
 }

@@ -9,6 +9,8 @@ export interface SegmentOption<T extends string> {
   icon?: IconName;
   /** Shown but not selectable yet, with a "soon" tag. */
   soon?: boolean;
+  /** Shown but not selectable now (no "soon" tag). */
+  disabled?: boolean;
 }
 
 interface SegmentedProps<T extends string> {
@@ -19,6 +21,10 @@ interface SegmentedProps<T extends string> {
   role: "tablist" | "radiogroup";
   label?: string;
   labelledBy?: string;
+  /** Id of a hint that describes the whole control. */
+  describedBy?: string;
+  /** Turns every option off, the selected one included. */
+  disabled?: boolean;
   className?: string;
 }
 
@@ -35,7 +41,7 @@ const MOVES: Record<string, "prev" | "next" | "first" | "last"> = {
 /**
  * Segmented control of the mock-ups. One stop in the tab order; arrows,
  * Home and End move to the next selectable option and select it (options
- * marked "soon" are skipped).
+ * marked "soon" or disabled are skipped).
  */
 export function Segmented<T extends string>({
   options,
@@ -44,16 +50,23 @@ export function Segmented<T extends string>({
   role,
   label,
   labelledBy,
+  describedBy,
+  disabled = false,
   className,
 }: SegmentedProps<T>) {
   const { t } = useTranslation();
   const itemRole = role === "tablist" ? "tab" : "radio";
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const off = (o: SegmentOption<T>) => disabled || o.soon === true || o.disabled === true;
+  // The tab stop stays on the selected option; should it be off, on the
+  // first usable one.
+  const selectedUsable = options.some((o) => o.value === value && !off(o));
+  const tabStop = selectedUsable ? value : options.find((o) => !off(o))?.value;
 
   const onKeyDown = (e: KeyboardEvent) => {
     const move = MOVES[e.key];
     if (!move) return;
-    const usable = options.map((o, i) => (o.soon ? -1 : i)).filter((i) => i >= 0);
+    const usable = options.map((o, i) => (off(o) ? -1 : i)).filter((i) => i >= 0);
     if (usable.length === 0) return;
     e.preventDefault();
     const at = usable.indexOf(options.findIndex((o) => o.value === value));
@@ -74,6 +87,8 @@ export function Segmented<T extends string>({
       role={role}
       aria-label={label}
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-disabled={disabled || undefined}
       onKeyDown={onKeyDown}
     >
       {options.map((o, i) => {
@@ -88,8 +103,8 @@ export function Segmented<T extends string>({
             role={itemRole}
             aria-selected={itemRole === "tab" ? selected : undefined}
             aria-checked={itemRole === "radio" ? selected : undefined}
-            tabIndex={selected ? 0 : -1}
-            disabled={o.soon}
+            tabIndex={o.value === tabStop ? 0 : -1}
+            disabled={off(o)}
             title={o.soon ? t("common.soonHint") : undefined}
             onClick={() => onChange(o.value)}
           >

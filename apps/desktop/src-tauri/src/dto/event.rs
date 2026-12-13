@@ -3,6 +3,7 @@
 use anyvox_core::api::event::EngineEvent;
 use serde::Serialize;
 
+use crate::dto::api_keys::ApiKeysDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::settings::SettingsDto;
@@ -45,8 +46,13 @@ pub enum EventDto {
     DevicesChanged,
     /// Usage figures changed.
     UsageChanged(UsageDto),
-    /// An API key was stored (`true`) or deleted (`false`).
+    /// After a key was stored, deleted or selected: whether the key in use
+    /// is stored.
     ApiKeyPresenceChanged(bool),
+    /// The stored keys or the slot in use changed.
+    ApiKeysChanged(ApiKeysDto),
+    /// Another key is used from now on: key errors no longer apply.
+    KeyInUseChanged,
     /// A new latency measurement.
     LatencyMeasured {
         /// Direction concerned.
@@ -83,6 +89,8 @@ impl EventDto {
             EngineEvent::DevicesChanged => Self::DevicesChanged,
             EngineEvent::UsageChanged(usage) => Self::UsageChanged((*usage).into()),
             EngineEvent::ApiKeyPresenceChanged(present) => Self::ApiKeyPresenceChanged(*present),
+            EngineEvent::ApiKeysChanged(keys) => Self::ApiKeysChanged((*keys).into()),
+            EngineEvent::KeyInUseChanged => Self::KeyInUseChanged,
             EngineEvent::LatencyMeasured { direction, latency } => Self::LatencyMeasured {
                 direction: (*direction).into(),
                 latency_ms: millis(*latency),
@@ -126,6 +134,11 @@ mod tests {
         assert_eq!(
             serde_json::to_value(key).unwrap(),
             json!({ "type": "apiKeyPresenceChanged", "data": true })
+        );
+        let in_use = EventDto::from_engine(&EngineEvent::KeyInUseChanged).unwrap();
+        assert_eq!(
+            serde_json::to_value(in_use).unwrap(),
+            json!({ "type": "keyInUseChanged" })
         );
     }
 

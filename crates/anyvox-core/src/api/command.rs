@@ -3,6 +3,7 @@
 use crate::api::reply::Reply;
 use crate::config::currency::CurrencyCode;
 use crate::config::direction::Direction;
+use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::mode::Mode;
 use crate::config::theme::Theme;
@@ -60,19 +61,41 @@ pub enum EngineCommand {
     SetOnboardingDone(bool),
     /// Records whether the user accepted the consent notice.
     SetConsentAccepted(bool),
-    /// Stores the API key. It never comes back out of the engine.
-    SetApiKey(ApiKey),
-    /// Stores the API key and answers on `reply` once the credential store
-    /// has taken it (or refused it, with its code). A refusal is reported
-    /// only there, not as an error event; a stored key stays as it was.
+    /// Stores an API key in `slot`. It never comes back out of the engine.
+    /// When the slot in use holds no key, `slot` becomes the one in use.
+    SetApiKey {
+        /// Slot to store the key in.
+        slot: KeySlot,
+        /// Key to store.
+        key: ApiKey,
+    },
+    /// Stores an API key in `slot` and answers on `reply` once the
+    /// credential store has taken it (or refused it, with its code) and the
+    /// snapshot showing it is published. A refusal is reported only there,
+    /// not as an error event; a stored key stays as it was.
     SetApiKeyConfirmed {
+        /// Slot to store the key in.
+        slot: KeySlot,
         /// Key to store.
         key: ApiKey,
         /// Outcome of the write.
         reply: Reply<Result<(), ErrorCode>>,
     },
-    /// Deletes the stored API key.
-    ClearApiKey,
+    /// Deletes the key of a slot. Deleting the key in use switches to the
+    /// other slot when it holds a key.
+    ClearApiKey(KeySlot),
+    /// Uses the key of a slot from now on: sessions opened with the
+    /// previous key (the warm one included) are closed. Answers on `reply`
+    /// once the snapshot showing it is published; refused there (no error
+    /// event) with [`ErrorCode::ApiKeyMissing`] when that slot holds no
+    /// key, or [`ErrorCode::KeySwitchBusy`] while a translation or a "try
+    /// my voice" trial runs.
+    SelectApiKey {
+        /// Slot to use.
+        slot: KeySlot,
+        /// Outcome of the switch.
+        reply: Reply<Result<(), ErrorCode>>,
+    },
     /// Starts or stops level events (only while a window listens).
     SetLevelsSubscribed(bool),
     /// Switches to another mode, stopping the current one (leaving the

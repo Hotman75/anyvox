@@ -131,6 +131,16 @@ describe("engine store", () => {
     emit({ type: "error", data: { direction: null, code: "api_key_rejected" } });
     emit({ type: "apiKeyPresenceChanged", data: true });
     expect(useEngine.getState().lastError).toBeNull();
+    // A new key does not lift an error that has nothing to do with keys.
+    emit({ type: "error", data: { direction: "outbound", code: "network" } });
+    emit({ type: "apiKeyPresenceChanged", data: true });
+    expect(useEngine.getState().lastError).toBe("network");
+    emit({ type: "keyInUseChanged" });
+    expect(useEngine.getState().lastError).toBe("network");
+    // Another key in use (same presence) lifts a quota or rejected key.
+    emit({ type: "error", data: { direction: "outbound", code: "quota_exceeded" } });
+    emit({ type: "keyInUseChanged" });
+    expect(useEngine.getState().lastError).toBeNull();
     emit({ type: "error", data: { direction: "outbound", code: "device_not_found" } });
     emit({ type: "modeChanged", data: "tryVoice" });
     expect(useEngine.getState().lastError).toBeNull();

@@ -2,11 +2,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
+import type { ApiKeys } from "../../ipc/types";
 import { calls, invokeMock } from "../../test/tauri";
 import { ApiKeyAssistant } from "./ApiKeyAssistant";
 import { ApiKeySection } from "./ApiKeySection";
 
 const KEY = "AIza-test-key-that-must-never-show";
+
+const keys = (free: boolean, paid = false): ApiKeys => ({ free, paid, active: "free" });
 
 const keyIsNowhere = () => {
   expect(document.body.innerHTML).not.toContain(KEY);
@@ -22,7 +25,7 @@ describe("Gemini key", () => {
     expect(field.type).toBe("password");
     await userEvent.type(field, KEY);
     await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
-    expect(calls("verify_and_store_api_key")).toEqual([{ key: KEY }]);
+    expect(calls("verify_and_store_api_key")).toEqual([{ slot: "free", key: KEY }]);
     await screen.findByText("Key accepted.");
     keyIsNowhere();
   });
@@ -73,11 +76,11 @@ describe("Gemini key", () => {
         ? new Promise<void>((resolve) => (answer = resolve))
         : Promise.resolve(),
     );
-    const { rerender } = render(<ApiKeySection present={false} />);
+    const { rerender } = render(<ApiKeySection keys={keys(false)} busy={false} />);
     await userEvent.type(screen.getByLabelText("Gemini key", { selector: "input" }), KEY);
     await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
     // The key shows as present before the command answers.
-    rerender(<ApiKeySection present />);
+    rerender(<ApiKeySection keys={keys(true)} busy={false} />);
     answer();
     await screen.findByText("Key accepted.");
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -115,13 +118,36 @@ describe("Gemini key", () => {
 
   it("shows only that a key is stored, and asks twice before deleting it", async () => {
     invokeMock.mockImplementation(() => Promise.resolve());
-    render(<ApiKeySection present />);
+    render(<ApiKeySection keys={keys(true)} busy={false} />);
     expect(screen.getByText("Key saved")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(document.querySelector("input")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(calls("clear_api_key")).toEqual([]);
     await userEvent.click(screen.getByRole("button", { name: "Click again to delete" }));
-    await waitFor(() => expect(calls("clear_api_key")).toHaveLength(1));
+    await waitFor(() => expect(calls("clear_api_key")).toEqual([{ slot: "free" }]));
+  });
+
+  it("stores the key in the paid slot once chosen, with the paid guide", async () => {
+    render(<ApiKeyAssistant hadKey={false} chooseSlot onStart={() => {}} onDone={() => {}} />);
+    const free = screen.getByRole("radio", { name: "Free" });
+    expect(free.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("button", { name: "How do I get one?" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Paid" }));
+    expect(screen.getByRole("button", { name: "How do I get a paid key?" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "How do I get one?" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Gemini key"), KEY);
+    await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
+    expect(calls("verify_and_store_api_key")).toEqual([{ slot: "paid", key: KEY }]);
+    await screen.findByText("Key accepted.");
+    keyIsNowhere();
+  });
+
+  it("offers no slot choice unless asked, and uses the slot it is given", async () => {
+    render(<ApiKeyAssistant hadKey slot="paid" onStart={() => {}} onDone={() => {}} />);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    await userEvent.type(screen.getByLabelText("Gemini key"), KEY);
+    await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
+    expect(calls("verify_and_store_api_key")).toEqual([{ slot: "paid", key: KEY }]);
   });
 });

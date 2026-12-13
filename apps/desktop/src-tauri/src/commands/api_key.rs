@@ -1,5 +1,6 @@
-//! API key: goes from the interface to the credential store, never back.
-//! The interface only learns whether a key is stored.
+//! API keys (free and paid slots): they go from the interface to the
+//! credential store, never back. The interface only learns which slots hold
+//! a key and which one is in use.
 
 use std::sync::Arc;
 
@@ -8,21 +9,25 @@ use anyvox_core::api::reply::Reply;
 use anyvox_core::ports::secrets::{ApiKey, SecretStore};
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 
+use crate::dto::api_keys::KeySlotDto;
 use crate::error::ShellError;
 use crate::key_check;
 use crate::shell::Shell;
 
-/// Stores `key` in the credential store (through the engine). A blank key
-/// fails with `api_key_missing`, one that is not printable ASCII with
-/// `api_key_rejected`; the text is wiped either way. Whether the store
+/// Stores `key` in `slot` of the credential store (through the engine). A
+/// blank key fails with `api_key_missing`, one that is not printable ASCII
+/// with `api_key_rejected`; the text is wiped either way. Whether the store
 /// succeeded arrives as an event (`apiKeyPresenceChanged` or `error`).
-pub fn set_api_key(shell: &Shell, key: String) -> Result<(), ShellError> {
+pub fn set_api_key(shell: &Shell, slot: KeySlotDto, key: String) -> Result<(), ShellError> {
     let key = ApiKey::parse(key)?;
-    shell.send(EngineCommand::SetApiKey(key))
+    shell.send(EngineCommand::SetApiKey {
+        slot: slot.into(),
+        key,
+    })
 }
 
 /// Checks `key` with the service (through the catalog `catalog_for` builds
-/// over it), then stores it only if it is accepted. Blocking. Failures are
+/// over it), then stores it in `slot` only if it is accepted. Blocking. Failures are
 /// codes: `api_key_missing` or `api_key_rejected` for a blank or malformed
 /// key, then whatever the service answers (`api_key_rejected`, `network`,
 /// `quota_exceeded`…); a refused key is wiped and never stored. Returns
@@ -31,6 +36,7 @@ pub fn set_api_key(shell: &Shell, key: String) -> Result<(), ShellError> {
 /// before stays in place.
 pub fn verify_and_store_api_key<C, F>(
     shell: &Shell,
+    slot: KeySlotDto,
     key: String,
     catalog_for: F,
 ) -> Result<(), ShellError>
@@ -42,6 +48,7 @@ where
     let accepted = key_check::verify(key, catalog_for)?;
     let (reply, answer) = Reply::channel();
     shell.send(EngineCommand::SetApiKeyConfirmed {
+        slot: slot.into(),
         key: accepted,
         reply,
     })?;
@@ -50,12 +57,29 @@ where
     Ok(())
 }
 
-/// Deletes the stored key.
-pub fn clear_api_key(shell: &Shell) -> Result<(), ShellError> {
-    shell.send(EngineCommand::ClearApiKey)
+/// Deletes the key of `slot`. Deleting the key in use switches to the other
+/// one when it is stored.
+pub fn clear_api_key(shell: &Shell, slot: KeySlotDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::ClearApiKey(slot.into()))
 }
 
-/// Whether a key is stored.
+/// Uses the key of `slot` from now on (sessions on the previous key are
+/// closed). Blocking: the engine thread decides and answers once its
+/// snapshot shows the switch. Fails with `api_key_missing` when that slot
+/// holds no key, `key_switch_busy` while a translation or a "try my voice"
+/// trial runs.
+pub fn select_api_key(shell: &Shell, slot: KeySlotDto) -> Result<(), ShellError> {
+    let (reply, answer) = Reply::channel();
+    shell.send(EngineCommand::SelectApiKey {
+        slot: slot.into(),
+        reply,
+    })?;
+    // The reply is dropped unanswered only when the engine stopped.
+    answer.recv().map_err(|_| ShellError::EngineStopped)??;
+    Ok(())
+}
+
+/// Whether the key in use is stored.
 pub fn has_api_key(shell: &Shell) -> bool {
     shell.engine().snapshot().api_key_present
 }
@@ -66,23 +90,29 @@ pub mod ipc {
     use anyvox_gemini::GeminiVoiceCatalog;
     use tauri::State;
 
+    use crate::dto::api_keys::KeySlotDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
 
     #[tauri::command]
-    pub fn set_api_key(shell: State<'_, Shell>, key: String) -> Result<(), ShellError> {
-        super::set_api_key(&shell, key)
+    pub fn set_api_key(
+        shell: State<'_, Shell>,
+        slot: KeySlotDto,
+        key: String,
+    ) -> Result<(), ShellError> {
+        super::set_api_key(&shell, slot, key)
     }
 
     /// Runs on a blocking thread: the check waits for the service.
     #[tauri::command]
     pub async fn verify_and_store_api_key(
         shell: State<'_, Shell>,
+        slot: KeySlotDto,
         key: String,
     ) -> Result<(), ShellError> {
         let shell = shell.inner().clone();
         tauri::async_runtime::spawn_blocking(move || {
-            super::verify_and_store_api_key(&shell, key, GeminiVoiceCatalog::new)
+            super::verify_and_store_api_key(&shell, slot, key, GeminiVoiceCatalog::new)
         })
         .await
         // The thread panicked: nothing the user can act on.
@@ -90,8 +120,21 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub fn clear_api_key(shell: State<'_, Shell>) -> Result<(), ShellError> {
-        super::clear_api_key(&shell)
+    pub fn clear_api_key(shell: State<'_, Shell>, slot: KeySlotDto) -> Result<(), ShellError> {
+        super::clear_api_key(&shell, slot)
+    }
+
+    /// Runs on a blocking thread: it waits for the engine's answer.
+    #[tauri::command]
+    pub async fn select_api_key(
+        shell: State<'_, Shell>,
+        slot: KeySlotDto,
+    ) -> Result<(), ShellError> {
+        let shell = shell.inner().clone();
+        tauri::async_runtime::spawn_blocking(move || super::select_api_key(&shell, slot))
+            .await
+            // The thread panicked: nothing the user can act on.
+            .map_err(|_| ShellError::Engine(ErrorCode::Internal))?
     }
 
     #[tauri::command]

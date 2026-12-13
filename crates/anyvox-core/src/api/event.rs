@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::levels::LevelsFrame;
 use crate::api::snapshot::OutputRoute;
 use crate::api::try_voice::TryVoiceSnapshot;
@@ -49,8 +50,14 @@ pub enum EngineEvent {
     DevicesChanged,
     /// Usage and cost figures changed.
     UsageChanged(UsageSnapshot),
-    /// An API key was stored or deleted.
+    /// An API key was stored, deleted or selected; carries whether the key
+    /// in use is stored.
     ApiKeyPresenceChanged(bool),
+    /// The stored keys or the slot in use changed.
+    ApiKeysChanged(ApiKeysSnapshot),
+    /// Another key is used from now on (another slot, or a new key in the
+    /// same slot): errors tied to the previous key no longer apply.
+    KeyInUseChanged,
     /// A new latency measurement (speech onset to first translated sound).
     LatencyMeasured {
         /// Direction concerned.

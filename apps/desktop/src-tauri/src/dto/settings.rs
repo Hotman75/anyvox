@@ -6,6 +6,8 @@ use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::VoiceChoice;
 use serde::{Deserialize, Serialize};
 
+use crate::dto::api_keys::KeySlotDto;
+
 /// "My language ⇄ the other person's language", as BCP-47 codes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -121,6 +123,8 @@ pub struct SettingsDto {
     pub onboarding_done: bool,
     /// Whether the user accepted the consent notice.
     pub consent_accepted: bool,
+    /// API key the next connection uses.
+    pub active_key: KeySlotDto,
 }
 
 impl From<&Settings> for SettingsDto {
@@ -154,6 +158,7 @@ impl From<&Settings> for SettingsDto {
             theme: settings.theme.into(),
             onboarding_done: settings.onboarding_done,
             consent_accepted: settings.consent_accepted,
+            active_key: settings.active_key.into(),
         }
     }
 }

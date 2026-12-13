@@ -75,6 +75,7 @@ pub fn run() {
             api_key::ipc::verify_and_store_api_key,
             api_key::ipc::clear_api_key,
             api_key::ipc::has_api_key,
+            api_key::ipc::select_api_key,
             window_cmd::ipc::set_levels_subscribed,
             window_cmd::ipc::open_settings_window,
             window_cmd::ipc::settings_section,

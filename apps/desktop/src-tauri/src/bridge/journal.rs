@@ -24,6 +24,13 @@ pub fn record(event: &EngineEvent) {
             log::warn!("error {code} (direction: {direction:?})");
         }
         EngineEvent::ApiKeyPresenceChanged(present) => log::info!("API key present: {present}"),
+        EngineEvent::ApiKeysChanged(keys) => log::info!(
+            "API keys: free {}, paid {}, in use {:?}",
+            keys.free,
+            keys.paid,
+            keys.active
+        ),
+        EngineEvent::KeyInUseChanged => log::info!("API key in use changed"),
         EngineEvent::DevicesChanged => log::info!("devices changed"),
         EngineEvent::LatencyMeasured { direction, latency } => {
             log::debug!("{direction:?} latency: {} ms", latency.as_millis())

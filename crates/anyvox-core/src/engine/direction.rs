@@ -168,6 +168,11 @@ impl OutboundDirection {
         }
         self.supervisor = Some(supervisor);
         self.settle(events);
+        // The previous supervisor's state (warm, blocked...) must not stay
+        // published.
+        if let Some(supervisor) = self.supervisor.as_ref() {
+            self.state.sync_state(supervisor.state(), events);
+        }
     }
 
     /// Switches translation on or off for this direction, at once. Switched

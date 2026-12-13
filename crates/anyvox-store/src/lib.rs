@@ -1,7 +1,7 @@
 //! Settings, API key in the system credential store, and usage totals.
 //!
-//! - [`secrets::CredentialSecretStore`]: the API key, in the Windows
-//!   Credential Manager only, never in a file.
+//! - [`secrets::CredentialSecretStore`]: the free and paid API keys, in the
+//!   Windows Credential Manager only, never in a file.
 //! - [`settings_file::JsonSettingsStore`]: versioned user settings.
 //! - [`usage_file::JsonUsageStore`]: daily and monthly usage totals.
 //! - [`language_catalog_cache::LanguageCatalogCache`]: last language

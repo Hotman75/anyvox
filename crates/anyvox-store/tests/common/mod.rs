@@ -4,7 +4,6 @@
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyvox_core::ports::secrets::SecretStore;
 use anyvox_store::{CredentialSecretStore, DataDir};
 
 /// Prefix of every credential created by tests; never a development or
@@ -36,7 +35,7 @@ impl TestCredential {
 
 impl Drop for TestCredential {
     fn drop(&mut self) {
-        let _ = self.store.delete_api_key();
+        let _ = self.store.delete_all();
     }
 }
 
