@@ -7,7 +7,6 @@
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
-use anyvox_core::config::listen_volume::floored;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
@@ -16,6 +15,13 @@ use anyvox_core::metrics::cost::UsdMicros;
 use anyvox_core::ports::app_audio::AppId;
 use anyvox_core::ports::devices::DeviceId;
 use serde::{Deserialize, Serialize};
+
+use std::path::PathBuf;
+
+use crate::settings_migration::{call_scope_name, read_call_scope, read_original_volume};
+use crate::settings_speak::{
+    read_speak_output, read_speak_playback, speak_output_fields, speak_playback_name,
+};
 
 /// Schema version written by this module.
 pub(crate) const SCHEMA_VERSION: u32 = 1;
@@ -36,8 +42,14 @@ pub(crate) struct SettingsV1 {
     version: u32,
     languages: Option<LanguagePairV1>,
     voice: VoiceV1,
-    outbound_enabled: bool,
-    inbound_enabled: bool,
+    /// `"both"`, `"mine"` or `"other"`; absent in files written before it
+    /// replaced the two booleans below.
+    call_scope: Option<String>,
+    /// Former shape of `call_scope`, read only.
+    #[serde(skip_serializing)]
+    outbound_enabled: Option<bool>,
+    #[serde(skip_serializing)]
+    inbound_enabled: Option<bool>,
     microphone: Option<String>,
     headphones: Option<String>,
     call_app: Option<String>,
@@ -59,7 +71,20 @@ pub(crate) struct SettingsV1 {
     /// "Listen" mode; absent in files written before it existed (then the
     /// defaults: no application, 25 %).
     listen_app: Option<String>,
-    listen_volume_percent: u8,
+    /// Own volume of the voice under its translation (voice-over).
+    original_volume_percent: Option<u8>,
+    /// Former name of `original_volume_percent`, read only.
+    #[serde(skip_serializing)]
+    listen_volume_percent: Option<u8>,
+    /// "Speak" mode (see [`crate::settings_speak`]); absent in files
+    /// written before it existed (then the defaults).
+    speak_output: String,
+    speak_device: Option<String>,
+    speak_playback: String,
+    speak_echo_guard: bool,
+    /// Folder last used to save a recording; a path that is not valid
+    /// Unicode is not kept.
+    recording_folder: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -79,8 +104,14 @@ enum VoiceV1 {
 }
 
 impl Default for SettingsV1 {
+    /// Fields missing from a file: the defaults, except those whose absence
+    /// tells an older file (read through [`crate::settings_migration`]).
     fn default() -> Self {
-        Self::from(&Settings::default())
+        Self {
+            call_scope: None,
+            original_volume_percent: None,
+            ..Self::from(&Settings::default())
+        }
     }
 }
 
@@ -98,8 +129,9 @@ impl From<&Settings> for SettingsV1 {
                     name: name.as_str().to_owned(),
                 },
             },
-            outbound_enabled: s.outbound_enabled,
-            inbound_enabled: s.inbound_enabled,
+            call_scope: Some(call_scope_name(s.call_scope).to_owned()),
+            outbound_enabled: None,
+            inbound_enabled: None,
             microphone: s.microphone.as_ref().map(|id| id.as_str().to_owned()),
             headphones: s.headphones.as_ref().map(|id| id.as_str().to_owned()),
             call_app: s.call_app.as_ref().map(|id| id.as_str().to_owned()),
@@ -120,7 +152,17 @@ impl From<&Settings> for SettingsV1 {
             consent_accepted: s.consent_accepted,
             active_key: key_slot_name(s.active_key).to_owned(),
             listen_app: s.listen_app.as_ref().map(|id| id.as_str().to_owned()),
-            listen_volume_percent: s.listen_volume.percent(),
+            original_volume_percent: Some(s.original_volume.percent()),
+            listen_volume_percent: None,
+            speak_output: speak_output_fields(&s.speak_output).0.to_owned(),
+            speak_device: speak_output_fields(&s.speak_output).1,
+            speak_playback: speak_playback_name(s.speak_playback).to_owned(),
+            speak_echo_guard: s.speak_echo_guard,
+            recording_folder: s
+                .recording_folder
+                .as_ref()
+                .and_then(|path| path.to_str())
+                .map(str::to_owned),
         }
     }
 }
@@ -144,8 +186,11 @@ impl SettingsV1 {
                     .map(VoiceChoice::Prebuilt)
                     .unwrap_or(defaults.voice),
             },
-            outbound_enabled: self.outbound_enabled,
-            inbound_enabled: self.inbound_enabled,
+            call_scope: read_call_scope(
+                self.call_scope.as_deref(),
+                self.outbound_enabled,
+                self.inbound_enabled,
+            ),
             microphone: non_empty(self.microphone).map(DeviceId::new),
             headphones: non_empty(self.headphones).map(DeviceId::new),
             call_app: non_empty(self.call_app).map(AppId::new),
@@ -166,7 +211,14 @@ impl SettingsV1 {
             consent_accepted: self.consent_accepted,
             active_key: parse_key_slot(&self.active_key).unwrap_or(defaults.active_key),
             listen_app: non_empty(self.listen_app).map(AppId::new),
-            listen_volume: floored(Volume::from_percent(self.listen_volume_percent)),
+            original_volume: read_original_volume(
+                self.original_volume_percent,
+                self.listen_volume_percent,
+            ),
+            speak_output: read_speak_output(&self.speak_output, self.speak_device),
+            speak_playback: read_speak_playback(&self.speak_playback),
+            speak_echo_guard: self.speak_echo_guard,
+            recording_folder: non_empty(self.recording_folder).map(PathBuf::from),
         }
     }
 }
@@ -206,6 +258,8 @@ fn parse_key_slot(name: &str) -> Option<KeySlot> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyvox_core::config::call_scope::CallScope;
+    use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
 
     #[test]
     fn invalid_values_fall_back_to_defaults() {
@@ -319,11 +373,12 @@ mod tests {
     fn listen_settings_round_trip_default_and_floor() {
         let settings = Settings {
             listen_app: Some(AppId::new(r"c:\apps\player.exe")),
-            listen_volume: Volume::from_percent(40),
+            original_volume: Volume::from_percent(40),
             ..Settings::default()
         };
         let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
-        assert_eq!(json["listen_volume_percent"], 40);
+        assert_eq!(json["original_volume_percent"], 40);
+        assert!(json.get("listen_volume_percent").is_none(), "former name");
         let back = serde_json::from_value::<SettingsV1>(json)
             .unwrap()
             .into_settings();
@@ -333,15 +388,88 @@ mod tests {
             .unwrap()
             .into_settings();
         assert_eq!(old.listen_app, None);
-        assert_eq!(old.listen_volume.percent(), 25);
+        assert_eq!(old.original_volume.percent(), 25);
 
         let low = serde_json::from_str::<SettingsV1>(
             r#"{ "version": 1, "listen_volume_percent": 1, "listen_app": " " }"#,
         )
         .unwrap()
         .into_settings();
-        assert_eq!(low.listen_volume.percent(), 5);
+        assert_eq!(low.original_volume.percent(), 5);
         assert_eq!(low.listen_app, None);
+    }
+
+    #[test]
+    fn call_scope_round_trips_and_replaces_the_booleans() {
+        let settings = Settings {
+            call_scope: CallScope::Other,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["call_scope"], "other");
+        assert!(json.get("outbound_enabled").is_none(), "former shape");
+        assert!(json.get("inbound_enabled").is_none(), "former shape");
+        let back = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(back, settings);
+    }
+
+    #[test]
+    fn file_of_the_former_shape_is_migrated() {
+        let json = r#"{
+            "version": 1,
+            "outbound_enabled": false,
+            "inbound_enabled": true,
+            "listen_volume_percent": 60
+        }"#;
+        let settings = serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(settings.call_scope, CallScope::Other);
+        assert_eq!(settings.original_volume.percent(), 60);
+        // Written back in the new shape only.
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["call_scope"], "other");
+        assert_eq!(json["original_volume_percent"], 60);
+    }
+
+    #[test]
+    fn invalid_call_scope_is_the_default() {
+        for json in [
+            r#"{ "version": 1, "call_scope": "theirs", "inbound_enabled": false }"#,
+            r#"{ "version": 1, "outbound_enabled": false, "inbound_enabled": false }"#,
+        ] {
+            let settings = serde_json::from_str::<SettingsV1>(json)
+                .unwrap()
+                .into_settings();
+            assert_eq!(settings.call_scope, CallScope::Both, "{json}");
+        }
+    }
+
+    #[test]
+    fn speak_settings_round_trip_and_default_when_absent() {
+        let settings = Settings {
+            speak_output: SpeakOutput::File,
+            speak_playback: SpeakPlayback::BySentence,
+            speak_echo_guard: false,
+            recording_folder: Some(PathBuf::from("D:\\Out")),
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["speak_output"], "file");
+        assert_eq!(json["speak_playback"], "by_sentence");
+        let read = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(read, settings);
+        // A file written before the "speak" mode: its defaults, guard on.
+        let read = serde_json::from_str::<SettingsV1>(r#"{ "version": 1 }"#)
+            .unwrap()
+            .into_settings();
+        assert_eq!(read.speak_output, SpeakOutput::default());
+        assert!(read.speak_echo_guard);
+        assert_eq!(read.recording_folder, None);
     }
 
     #[test]

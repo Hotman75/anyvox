@@ -1,16 +1,21 @@
 //! Commands sent to the engine.
 
+use std::path::PathBuf;
+use std::sync::Arc;
+
 use crate::api::reply::Reply;
+use crate::config::call_scope::CallScope;
 use crate::config::currency::CurrencyCode;
-use crate::config::direction::Direction;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::mode::Mode;
+use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
 use crate::error::ErrorCode;
 use crate::metrics::cost::UsdMicros;
+use crate::pipeline::recording::RecordedAudio;
 use crate::ports::app_audio::AppId;
 use crate::ports::devices::DeviceId;
 use crate::ports::secrets::ApiKey;
@@ -20,17 +25,13 @@ use crate::ports::secrets::ApiKey;
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum EngineCommand {
-    /// Switches translation on or off for every enabled direction.
+    /// Switches translation on or off for the chains of the mode.
     SetTranslationEnabled(bool),
     /// Flips the global translation switch.
     ToggleTranslation,
-    /// Includes or excludes one direction from the global switch.
-    SetDirectionEnabled {
-        /// Direction concerned.
-        direction: Direction,
-        /// Whether it takes part.
-        enabled: bool,
-    },
+    /// Chooses which way a call is translated. During a call only the
+    /// chain concerned starts or stops; the other one goes on untouched.
+    SetCallScope(CallScope),
     /// Changes the language pair (applied without a gap through a new session).
     SetLanguages(LanguagePair),
     /// Changes the voice of the translated speech.
@@ -40,12 +41,16 @@ pub enum EngineCommand {
     /// Selects the headphones; `None` follows the system default.
     SelectHeadphones(Option<DeviceId>),
     /// Selects the call application captured for the inbound direction.
+    /// Refused with [`ErrorCode::LockedWhileLive`] (an error event) while
+    /// translation is on in the call mode.
     SelectCallApp(Option<AppId>),
-    /// Selects the application translated in the "listen" mode.
+    /// Selects the application translated in the "listen" mode. Refused
+    /// with [`ErrorCode::LockedWhileLive`] (an error event) while
+    /// translation is on in the "listen" mode.
     SelectListenApp(Option<AppId>),
-    /// Sets the level of the listened application while the translation
-    /// plays (raised to 5 %).
-    SetListenVolume(Volume),
+    /// Sets the level of the original sound (the listened or call
+    /// application) while the translation plays (raised to 5 %).
+    SetOriginalVolume(Volume),
     /// Sets or clears the monthly spending cap.
     SetMonthlyCap(Option<UsdMicros>),
     /// Sets the display currency; `None` follows the Windows region.
@@ -106,6 +111,25 @@ pub enum EngineCommand {
     /// Switches to another mode, stopping the current one (leaving the
     /// call mode switches translation off). Not saved.
     SetMode(Mode),
+    /// Chooses where the "speak" mode plays its translation: a device, or
+    /// memory for a file. Refused with [`ErrorCode::LockedWhileLive`] (an
+    /// error event) while the "speak" mode translates.
+    SetSpeakOutput(SpeakOutput),
+    /// Chooses how the "speak" mode plays on a device: continuously or
+    /// sentence by sentence. Refused like [`EngineCommand::SetSpeakOutput`].
+    SetSpeakPlayback(SpeakPlayback),
+    /// Closes the microphone while the "speak" mode's own translation plays
+    /// continuously on a device (on by default), or not (the user listens
+    /// with headphones). Applied at once, even while translating.
+    SetSpeakEchoGuard(bool),
+    /// Sets the folder last used to save a recording; `None` forgets it.
+    SetRecordingFolder(Option<PathBuf>),
+    /// Lends the stopped recording, to be written out of the engine's
+    /// thread; it stays kept until discarded or replaced by a new one.
+    /// Answers [`ErrorCode::RecordingUnavailable`] when there is none.
+    TakeRecording(Reply<Result<Arc<RecordedAudio>, ErrorCode>>),
+    /// Drops the stopped recording.
+    DiscardRecording,
     /// Stops every stream and session before the application exits.
     Shutdown,
 }

@@ -81,6 +81,44 @@ impl OutboundDirection {
         }
     }
 
+    /// Opens, keeps or closes the microphone stream on `microphone` and
+    /// closes the output: the translation is kept in memory, so no output
+    /// is missing.
+    pub fn sync_source_only(
+        &mut self,
+        catalog: &dyn DeviceCatalog,
+        microphone: Option<&SourceTarget>,
+        events: &mut Events,
+    ) {
+        let (_, error) =
+            self.source.sync(
+                microphone,
+                ErrorCode::DeviceNotFound,
+                |target| match target {
+                    SourceTarget::Device(id) => catalog.open_capture(id),
+                    SourceTarget::App(_) => Err(ErrorCode::AppCaptureUnsupported),
+                },
+            );
+        self.report(error, events);
+        self.sink.close();
+        if self.source.is_open() {
+            self.state.clear_error_if(|code| {
+                matches!(
+                    code,
+                    ErrorCode::DeviceNotFound
+                        | ErrorCode::DeviceLost
+                        | ErrorCode::DeviceUnavailable
+                        | ErrorCode::VirtualMicMissing
+                )
+            });
+        }
+    }
+
+    /// Whether the source stream is open.
+    pub fn source_open(&self) -> bool {
+        self.source.is_open()
+    }
+
     /// Reports the output's missing-device error anew: the output endpoint
     /// changes with the mode.
     pub fn forget_output_error(&mut self) {

@@ -14,6 +14,8 @@ pub enum ModeDto {
     TryVoice,
     /// "Listen": an application translated into the headphones.
     Listen,
+    /// "Speak": the user's voice translated to a device or a file.
+    Speak,
 }
 
 impl From<Mode> for ModeDto {
@@ -22,6 +24,7 @@ impl From<Mode> for ModeDto {
             Mode::Call => Self::Call,
             Mode::TryVoice => Self::TryVoice,
             Mode::Listen => Self::Listen,
+            Mode::Speak => Self::Speak,
         }
     }
 }
@@ -32,6 +35,7 @@ impl From<ModeDto> for Mode {
             ModeDto::Call => Self::Call,
             ModeDto::TryVoice => Self::TryVoice,
             ModeDto::Listen => Self::Listen,
+            ModeDto::Speak => Self::Speak,
         }
     }
 }

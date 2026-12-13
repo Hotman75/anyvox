@@ -22,7 +22,9 @@
     "label": "Mode",
     "call": "Appel",
     "listen": "Écouter",
-    "record": "Enregistrer"
+    "record": "Enregistrer",
+    "speak": "Parler",
+    "speakHint": "Parle et obtiens ta traduction, à écouter ou à enregistrer"
   },
   "languages": {
     "mine": "Ma langue",
@@ -457,6 +459,115 @@
     "key_switch_busy": "Arrête la traduction ou l'essai de ta voix avant de changer de clé.",
     "app_volume_unavailable": "Le volume de l'application ne peut pas être réglé : son son n'est pas baissé.",
     "volume_journal_unavailable": "Le volume d'origine de l'application ne peut pas être enregistré : son son n'est pas baissé.",
+    "locked_while_live": "Arrête la traduction pour changer cela.",
+    "recording_full": "L'enregistrement a atteint sa limite de 60 minutes : la traduction s'est arrêtée.",
+    "recording_unavailable": "L'enregistrement ne peut pas être sauvegardé. Réessaie, ou supprime-le.",
     "unknown": "Erreur inconnue."
+  },
+  "choice": {
+    "disabledLive": "Arrête la traduction pour changer."
+  },
+  "scope": {
+    "label": "Qui est traduit ?",
+    "both": "Les deux",
+    "mine": "Ma voix",
+    "other": "L'autre",
+    "bothHint": "Ta voix pour l'autre, et la sienne pour toi",
+    "mineHint": "Seule ta voix est traduite, pour l'autre",
+    "otherHint": "Seule la voix de l'autre est traduite, pour toi"
+  },
+  "apps": {
+    "call": "Application d'appel",
+    "listened": "Application écoutée",
+    "change": "Changer",
+    "changeAria": "Changer : {{label}}",
+    "none": "Aucune choisie",
+    "noneName": "Aucune application",
+    "chosen": "Application choisie",
+    "playing": "Joue du son",
+    "muted": "Muette pour l'instant",
+    "absent": "Introuvable : est-elle encore lancée ?",
+    "pick": "Quelle application traduire ?",
+    "unavailableWhileLive": "Arrête la traduction pour changer d'application."
+  },
+  "devices": {
+    "input": "Micro",
+    "output": "Sortie du son",
+    "windowsDefault": "Par défaut de Windows",
+    "windowsDefaultNamed": "Par défaut de Windows · {{name}}",
+    "inputMissing": "Micro choisi non branché",
+    "outputMissing": "Sortie choisie non branchée",
+    "microphone": "Micro",
+    "headphones": "Casque",
+    "speakers": "Casque ou haut-parleurs"
+  },
+  "start": {
+    "start": "Démarrer",
+    "stop": "Arrêter",
+    "ready": "Prêt",
+    "notReady": "Pas prêt",
+    "unavailable": "Indisponible",
+    "needsLanguages": "Choisis les deux langues pour démarrer",
+    "needsApp": "Choisis d'abord une application",
+    "unsupported": "Ton Windows ne sait pas capter le son d'une seule application : il faut Windows 11",
+    "sameLanguage": "Même langue des deux côtés",
+    "hint": {
+      "call": "Traduit ta voix et celle de l'autre",
+      "listen": "La traduction passe dans ton casque",
+      "speak": "Appuie, puis parle : la traduction suit"
+    },
+    "notes": {
+      "listenWaitsForApp": "Ta voix est traduite ; celle de l'autre le sera quand tu auras choisi l'application d'appel.",
+      "listenUnsupported": "Ta voix est traduite ; celle de l'autre ne peut pas l'être (il faut Windows 11)."
+    }
+  },
+  "lock": {
+    "stopToChange": "Arrête pour changer"
+  },
+  "languageChange": {
+    "title": "Passer en {{language}} ?",
+    "text": "La traduction repart avec la nouvelle langue : une courte coupure est à prévoir.",
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
+  },
+  "speak": {
+    "title": "Parler",
+    "intro": "Parle dans ta langue : la traduction se joue où tu veux, ou s'enregistre.",
+    "output": {
+      "label": "Sortie",
+      "device": "Son",
+      "file": "Fichier",
+      "fileHint": "La voix traduite est gardée, et tu choisis où l'enregistrer quand tu arrêtes."
+    },
+    "outputDevice": "Jouer sur",
+    "playback": {
+      "label": "Lecture",
+      "continuous": "En continu",
+      "bySentence": "Phrase par phrase"
+    },
+    "playbackHint": {
+      "continuous": "La traduction suit ta parole pendant que tu parles.",
+      "bySentence": "La traduction se joue après chaque phrase."
+    },
+    "echoGuard": {
+      "label": "J'écoute au casque",
+      "hint": "Pendant que la traduction joue, ce que tu dis n'est pas traduit, pour que le micro ne reprenne pas la traduction."
+    },
+    "notTranslatedWhilePlaying": "Ce que tu dis pendant que la traduction joue n'est pas traduit.",
+    "lockedHint": "La sortie et la lecture ne changent pas pendant la traduction.",
+    "limit": "Jusqu'à 60 minutes de voix traduite sont gardées pour le fichier ; si Anyvox se ferme brutalement, l'enregistrement est perdu."
+  },
+  "recording": {
+    "title": "Enregistrement terminé",
+    "duration": "Durée : {{duration}}",
+    "save": "Enregistrer",
+    "saveAs": "Enregistrer sous…",
+    "discard": "Supprimer",
+    "discardConfirm": "Supprimer cet enregistrement ? Impossible de revenir en arrière.",
+    "discardAction": "Supprimer l'enregistrement",
+    "keep": "Le garder",
+    "saved": "Enregistrement sauvegardé",
+    "openFolder": "Ouvrir le dossier",
+    "startOver": "Recommencer supprime cet enregistrement. Continuer ?"
   }
 }

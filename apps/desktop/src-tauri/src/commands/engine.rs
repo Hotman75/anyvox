@@ -2,8 +2,8 @@
 
 use anyvox_core::api::command::EngineCommand;
 
+use crate::dto::call_scope::CallScopeDto;
 use crate::dto::snapshot::SnapshotDto;
-use crate::dto::state::DirectionDto;
 use crate::error::ShellError;
 use crate::shell::Shell;
 
@@ -22,24 +22,17 @@ pub fn toggle_translation(shell: &Shell) -> Result<(), ShellError> {
     shell.send(EngineCommand::ToggleTranslation)
 }
 
-/// Includes or excludes one direction from the global switch.
-pub fn set_direction_enabled(
-    shell: &Shell,
-    direction: DirectionDto,
-    enabled: bool,
-) -> Result<(), ShellError> {
-    shell.send(EngineCommand::SetDirectionEnabled {
-        direction: direction.into(),
-        enabled,
-    })
+/// Chooses which voices a call translates; applies while translating.
+pub fn set_call_scope(shell: &Shell, scope: CallScopeDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetCallScope(scope.into()))
 }
 
 /// Tauri wrappers.
 pub mod ipc {
     use tauri::State;
 
+    use crate::dto::call_scope::CallScopeDto;
     use crate::dto::snapshot::SnapshotDto;
-    use crate::dto::state::DirectionDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
 
@@ -62,11 +55,7 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub fn set_direction_enabled(
-        shell: State<'_, Shell>,
-        direction: DirectionDto,
-        enabled: bool,
-    ) -> Result<(), ShellError> {
-        super::set_direction_enabled(&shell, direction, enabled)
+    pub fn set_call_scope(shell: State<'_, Shell>, scope: CallScopeDto) -> Result<(), ShellError> {
+        super::set_call_scope(&shell, scope)
     }
 }

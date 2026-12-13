@@ -3,7 +3,9 @@
 use std::time::Duration;
 
 use crate::api::api_keys::ApiKeysSnapshot;
+use crate::api::assembly::Assembly;
 use crate::api::connection::ConnectionQuality;
+use crate::api::recording::RecordingSnapshot;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
@@ -11,7 +13,7 @@ use crate::config::settings::Settings;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
 use crate::ports::app_audio::AppAudioInfo;
-use crate::ports::devices::DeviceInfo;
+use crate::ports::devices::{DeviceId, DeviceInfo};
 use crate::ports::virtual_mic::VirtualMicStatus;
 use crate::session::state::SessionState;
 
@@ -71,6 +73,8 @@ pub struct DevicesSnapshot {
     pub app_capture_supported: bool,
     /// Virtual microphone status.
     pub virtual_mic: VirtualMicStatus,
+    /// Devices the chains of the mode actually use.
+    pub in_use: DevicesInUse,
 }
 
 impl Default for DevicesSnapshot {
@@ -81,8 +85,31 @@ impl Default for DevicesSnapshot {
             apps: Vec::new(),
             app_capture_supported: false,
             virtual_mic: VirtualMicStatus::Missing,
+            in_use: DevicesInUse::default(),
         }
     }
+}
+
+/// A device a chain uses, with its name (the system default shows which
+/// device it is).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct UsedDevice {
+    /// Device identifier.
+    pub id: DeviceId,
+    /// Name shown to the user.
+    pub name: String,
+}
+
+/// Devices the chains of the current mode use; `None` where the chain is
+/// not part of the mode or its device is missing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct DevicesInUse {
+    /// Microphone of the voice chain.
+    pub microphone: Option<UsedDevice>,
+    /// Output of the voice chain (the cable, or a playback device).
+    pub voice_output: Option<UsedDevice>,
+    /// Output of the listening chain (the headphones).
+    pub listen_output: Option<UsedDevice>,
 }
 
 /// Everything a window needs to render, without the API key itself.
@@ -90,8 +117,13 @@ impl Default for DevicesSnapshot {
 pub struct EngineSnapshot {
     /// Current mode.
     pub mode: Mode,
-    /// State of the "try my voice" mode (idle in any other mode).
-    pub try_voice: TryVoiceSnapshot,
+    /// Chains of the current mode: where each listens and plays.
+    pub assembly: Assembly,
+    /// State of the sentence-by-sentence playback ("try my voice", or the
+    /// "speak" mode played sentence by sentence; idle otherwise).
+    pub sentence: TryVoiceSnapshot,
+    /// Recording kept in memory ("speak" mode with a file as output).
+    pub recording: RecordingSnapshot,
     /// Global translation switch.
     pub translation_enabled: bool,
     /// Time since translation was last switched on (zero when off); drives

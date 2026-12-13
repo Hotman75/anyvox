@@ -27,8 +27,8 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::direction::Direction;
-use anyvox_core::config::listen_volume::listen_depth;
 use anyvox_core::config::mode::Mode;
+use anyvox_core::config::original_volume::original_depth;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::engine::engine::EngineDeps;
@@ -112,9 +112,9 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
         ..Settings::default()
     };
     if let Some(percent) = args.listen_volume {
-        settings.listen_volume = Volume::from_percent(percent);
+        settings.original_volume = Volume::from_percent(percent);
     }
-    let depth = listen_depth(settings.listen_volume);
+    let depth = original_depth(settings.original_volume);
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
         connector: service.connector(),

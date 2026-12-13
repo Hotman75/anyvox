@@ -17,6 +17,7 @@ use crate::metrics::connection::ConnectionMonitor;
 use crate::metrics::connection_thresholds::ConnectionThresholds;
 use crate::metrics::usage::UsageTotals;
 use crate::pipeline::outbound::Outbound;
+use crate::pipeline::recording::Recording;
 use crate::pipeline::whole_sentence::WholeSentence;
 use crate::ports::clock::Timestamp;
 use crate::session::state::SessionState;
@@ -25,6 +26,17 @@ use crate::session::supervisor::{Supervisor, SupervisorOutput};
 /// Step the published playback backlog is rounded down to, so the snapshot
 /// does not change on every block.
 const BACKLOG_STEP: Duration = Duration::from_millis(10);
+
+/// Where a direction's translated audio goes.
+#[derive(Debug)]
+pub enum TranslationSink<'a> {
+    /// The chain, mixed and played as it comes.
+    Chain,
+    /// The whole-sentence sink, played once each sentence is over.
+    Sentence(&'a mut WholeSentence),
+    /// Memory, for a file ("speak" to a file): never played.
+    Memory(&'a mut Recording),
+}
 
 /// Published state of one direction (the outbound one by default).
 #[derive(Clone, Debug)]
@@ -143,16 +155,33 @@ impl OutboundState {
         &mut self,
         supervisor: &mut Supervisor,
         outbound: &mut Outbound,
-        mut sentence: Option<&mut WholeSentence>,
+        sentence: Option<&mut WholeSentence>,
+        events: &mut Events,
+    ) {
+        let sink = match sentence {
+            Some(sentence) => TranslationSink::Sentence(sentence),
+            None => TranslationSink::Chain,
+        };
+        self.apply_outputs_into(supervisor, outbound, sink, events);
+    }
+
+    /// Like [`OutboundState::apply_outputs`], translated audio going to
+    /// `sink`.
+    pub fn apply_outputs_into(
+        &mut self,
+        supervisor: &mut Supervisor,
+        outbound: &mut Outbound,
+        mut sink: TranslationSink<'_>,
         events: &mut Events,
     ) {
         while let Some(output) = supervisor.next_output() {
             match output {
-                SupervisorOutput::Translated(pcm) => match sentence.as_deref_mut() {
-                    Some(sentence) => sentence.push(&pcm),
-                    None => {
+                SupervisorOutput::Translated(pcm) => match &mut sink {
+                    TranslationSink::Chain => {
                         outbound.push_translation(&pcm);
                     }
+                    TranslationSink::Sentence(sentence) => sentence.push(&pcm),
+                    TranslationSink::Memory(recording) => recording.push(&pcm),
                 },
                 SupervisorOutput::OutputChanged(route) => {
                     outbound.set_output(route);

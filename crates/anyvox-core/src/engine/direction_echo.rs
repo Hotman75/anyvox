@@ -2,7 +2,8 @@
 //!
 //! - Outbound, in speaker mode: the microphone hears the inbound
 //!   translation played on the loudspeakers; the [`MicGate`] closes it while
-//!   that translation plays and a little after.
+//!   that translation plays and a little after; in the "speak" mode it
+//!   closes while the direction's own translation plays on a device.
 //! - Inbound: the call brings back what we sent, played by the other side's
 //!   loudspeakers 0.2 to 2 s later; the [`SelfEchoGuard`] recognises it
 //!   against what the outbound direction played.
@@ -25,7 +26,7 @@ impl OutboundDirection {
     pub(super) fn screen_echo(&mut self, block: &mut AudioBlock, other_played: &EchoEnvelope) {
         let heard = BlockFeatures::measure(block.samples());
         let echo = match self.direction {
-            Direction::Outbound => self.mic_gate.is_closed(other_played),
+            Direction::Outbound => self.mic_gate.is_closed_by(other_played, &self.played),
             Direction::Inbound => self.echo_guard.is_echo(heard, other_played),
         };
         if echo {

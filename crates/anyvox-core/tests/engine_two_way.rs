@@ -9,6 +9,7 @@ use std::time::Duration;
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::{BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::session::policy::Policy;
 use anyvox_testkit::fake_sink::Recording;
@@ -109,15 +110,12 @@ fn the_call_is_translated_into_the_headphones() {
     assert!(block_peaks(&h.played()).iter().all(|p| *p < 1e-3));
 }
 
-/// Switching inbound off (or choosing no call application) leaves the
-/// outbound direction alone and opens no inbound session.
+/// Translating only the user's voice (or choosing no call application)
+/// leaves the outbound direction alone and opens no inbound session.
 #[test]
 fn inbound_off_opens_no_call_session() {
     let mut h = Harness::two_way(Policy::default());
-    h.command(EngineCommand::SetDirectionEnabled {
-        direction: anyvox_core::config::direction::Direction::Inbound,
-        enabled: false,
-    });
+    h.command(EngineCommand::SetCallScope(CallScope::Mine));
     h.command(EngineCommand::SetTranslationEnabled(true));
     let speech = signals::speech_like(RATE, Duration::from_secs(3), 5);
     for block in speech.chunks(BLOCK_SAMPLES) {

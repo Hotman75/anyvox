@@ -112,6 +112,12 @@ impl Outbound {
         self.original_muted = true;
     }
 
+    /// Plays the original until the translation takes over, or never (the
+    /// "speak" mode, the inbound chain).
+    pub fn set_original_muted(&mut self, muted: bool) {
+        self.original_muted = muted;
+    }
+
     /// Whether the original is never played.
     pub fn is_original_muted(&self) -> bool {
         self.original_muted

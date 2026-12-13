@@ -7,6 +7,7 @@
 #![allow(dead_code, reason = "shared by several test files")]
 
 pub mod listen;
+pub mod speak;
 pub mod try_voice;
 pub mod two_way;
 

@@ -58,8 +58,9 @@ fn an_application_is_never_lowered_when_its_level_cannot_be_saved() {
     assert!(errors(&h, ErrorCode::VolumeJournalUnavailable) >= 1);
 }
 
-/// Another application chosen while the first is lowered: the gain that
-/// undid the first one's lowering does not amplify the second one.
+/// Another application chosen after the first was lowered (refused while
+/// live, so after switching off and on again): the gain that undid the
+/// first one's lowering does not amplify the second one.
 #[test]
 fn choosing_another_application_drops_the_compensation() {
     let (mut h, mut echo) = lowered_now();
@@ -78,6 +79,14 @@ fn choosing_another_application_drops_the_compensation() {
     ]);
     h.step(&[0.0; BLOCK_SAMPLES]);
     h.command(EngineCommand::SelectListenApp(Some(other.clone())));
+    assert_eq!(
+        h.snapshot().settings.listen_app,
+        Some(listen_app()),
+        "locked"
+    );
+    h.command(EngineCommand::SetTranslationEnabled(false));
+    h.command(EngineCommand::SelectListenApp(Some(other.clone())));
+    h.command(EngineCommand::SetTranslationEnabled(true));
     for _ in 0..10 {
         echo.serve(&h);
         h.step(&[0.0; BLOCK_SAMPLES]);

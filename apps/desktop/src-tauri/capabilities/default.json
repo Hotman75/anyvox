@@ -14,7 +14,7 @@
     "allow-set-languages",
     "allow-set-mode",
     "allow-select-listen-app",
-    "allow-set-listen-volume",
+    "allow-set-original-volume",
     "allow-set-onboarding-done",
     "allow-set-consent-accepted",
     "allow-verify-and-store-api-key",

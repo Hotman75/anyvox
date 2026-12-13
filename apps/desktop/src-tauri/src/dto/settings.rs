@@ -7,6 +7,7 @@ use anyvox_core::config::voices::VoiceChoice;
 use serde::{Deserialize, Serialize};
 
 use crate::dto::api_keys::KeySlotDto;
+use crate::dto::call_scope::CallScopeDto;
 
 /// "My language ⇄ the other person's language", as BCP-47 codes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,10 +92,8 @@ pub struct SettingsDto {
     pub languages: Option<LanguagePairDto>,
     /// Voice of the translated speech.
     pub voice: VoiceDto,
-    /// Whether the outbound direction takes part in the global switch.
-    pub outbound_enabled: bool,
-    /// Whether the inbound direction takes part in the global switch.
-    pub inbound_enabled: bool,
+    /// Voices a call translates.
+    pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
     pub microphone: Option<String>,
     /// Headphones; `null` follows the system default.
@@ -103,9 +102,10 @@ pub struct SettingsDto {
     pub call_app: Option<String>,
     /// Application translated in "listen" mode.
     pub listen_app: Option<String>,
-    /// Volume of the listened application while its translation plays,
-    /// in percent of its own level (5 at least).
-    pub listen_volume: u8,
+    /// Volume of the original voice (listened application, other side of a
+    /// call) while its translation plays, in percent of its own level (5 at
+    /// least).
+    pub original_volume: u8,
     /// Monthly spending cap in micro-dollars; `null` when disabled.
     pub monthly_cap_usd_micros: Option<u64>,
     /// Display currency; `null` follows the Windows region.
@@ -137,8 +137,7 @@ impl From<&Settings> for SettingsDto {
         Self {
             languages: settings.languages.as_ref().map(Into::into),
             voice: (&settings.voice).into(),
-            outbound_enabled: settings.outbound_enabled,
-            inbound_enabled: settings.inbound_enabled,
+            call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
                 .as_ref()
@@ -152,7 +151,7 @@ impl From<&Settings> for SettingsDto {
                 .listen_app
                 .as_ref()
                 .map(|id| id.as_str().to_owned()),
-            listen_volume: settings.listen_volume.percent(),
+            original_volume: settings.original_volume.percent(),
             monthly_cap_usd_micros: settings.monthly_cap.map(|cap| cap.0),
             currency: settings.currency.as_ref().map(|c| c.as_str().to_owned()),
             ui_language: settings.ui_language.as_ref().map(|l| l.as_str().to_owned()),
@@ -201,7 +200,8 @@ mod tests {
         assert_eq!(dto.translation_volume, 100);
         assert_eq!(dto.theme, ThemeDto::System);
         assert_eq!(dto.listen_app, None);
-        assert_eq!(dto.listen_volume, 25);
+        assert_eq!(dto.original_volume, 25);
+        assert_eq!(dto.call_scope, CallScopeDto::Both);
     }
 
     #[test]

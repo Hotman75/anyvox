@@ -130,6 +130,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "anyvox-recording"
+version = "0.0.0"
+
+[[package]]
 name = "anyvox-store"
 version = "0.0.0"
 dependencies = [

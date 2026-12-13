@@ -1,0 +1,12 @@
+[package]
+name = "anyvox-recording"
+description = "Writes recorded call audio to a PCM 16-bit mono WAV file, safely and without dependency."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

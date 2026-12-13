@@ -17,4 +17,9 @@ pub enum Mode {
     /// global switch. Nothing goes to the virtual microphone; the
     /// application's own sound is lowered while the translation plays.
     Listen,
+    /// "Speak": the user's voice is translated for an audience, played on
+    /// a device (continuously or sentence by sentence) or kept in memory
+    /// until saved as a file, under the global switch. Nothing goes to the
+    /// virtual microphone and the original voice is never played.
+    Speak,
 }

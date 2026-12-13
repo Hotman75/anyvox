@@ -22,7 +22,9 @@
     "label": "Mode",
     "call": "Call",
     "listen": "Listen",
-    "record": "Record"
+    "record": "Record",
+    "speak": "Speak",
+    "speakHint": "Speak and get your translation to hear or save"
   },
   "languages": {
     "mine": "My language",
@@ -457,6 +459,115 @@
     "key_switch_busy": "Stop translating or trying your voice before changing the key.",
     "app_volume_unavailable": "The app's volume cannot be changed: its sound is not turned down.",
     "volume_journal_unavailable": "The app's own volume cannot be saved: its sound is not turned down.",
+    "locked_while_live": "Stop translating to change this.",
+    "recording_full": "The recording reached its 60-minute limit: translation stopped.",
+    "recording_unavailable": "The recording cannot be saved. Try again, or delete it.",
     "unknown": "Unknown error."
+  },
+  "choice": {
+    "disabledLive": "Stop translating to change this."
+  },
+  "scope": {
+    "label": "Who is translated?",
+    "both": "Both",
+    "mine": "My voice",
+    "other": "The other",
+    "bothHint": "Your voice for the other person, and theirs for you",
+    "mineHint": "Only your voice is translated, for the other person",
+    "otherHint": "Only the other person's voice is translated, for you"
+  },
+  "apps": {
+    "call": "Call app",
+    "listened": "Listened app",
+    "change": "Change",
+    "changeAria": "Change: {{label}}",
+    "none": "None chosen",
+    "noneName": "No app",
+    "chosen": "Chosen app",
+    "playing": "Playing sound",
+    "muted": "Silent for now",
+    "absent": "Not found: is it still running?",
+    "pick": "Which app to translate?",
+    "unavailableWhileLive": "Stop translating to change the app."
+  },
+  "devices": {
+    "input": "Microphone",
+    "output": "Sound output",
+    "windowsDefault": "Windows default",
+    "windowsDefaultNamed": "Windows default · {{name}}",
+    "inputMissing": "Chosen microphone not connected",
+    "outputMissing": "Chosen output not connected",
+    "microphone": "Microphone",
+    "headphones": "Headphones",
+    "speakers": "Headphones or speakers"
+  },
+  "start": {
+    "start": "Start",
+    "stop": "Stop",
+    "ready": "Ready",
+    "notReady": "Not ready",
+    "unavailable": "Unavailable",
+    "needsLanguages": "Choose both languages to start",
+    "needsApp": "Choose an app first",
+    "unsupported": "Your Windows cannot capture the sound of a single app: Windows 11 is needed",
+    "sameLanguage": "Same language on both sides",
+    "hint": {
+      "call": "Translates your voice and the other person's",
+      "listen": "The translation plays in your headphones",
+      "speak": "Press, then speak: the translation follows"
+    },
+    "notes": {
+      "listenWaitsForApp": "Your voice is translated; the other person's will be once you choose the call app.",
+      "listenUnsupported": "Your voice is translated; the other person's cannot be (Windows 11 needed)."
+    }
+  },
+  "lock": {
+    "stopToChange": "Stop to change"
+  },
+  "languageChange": {
+    "title": "Switch to {{language}}?",
+    "text": "The translation restarts with the new language: expect a short break.",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
+  },
+  "speak": {
+    "title": "Speak",
+    "intro": "Speak in your language: the translation plays where you choose, or is saved.",
+    "output": {
+      "label": "Output",
+      "device": "Sound",
+      "file": "File",
+      "fileHint": "The translated voice is kept, and you choose where to save it when you stop."
+    },
+    "outputDevice": "Play on",
+    "playback": {
+      "label": "Playback",
+      "continuous": "Continuous",
+      "bySentence": "Sentence by sentence"
+    },
+    "playbackHint": {
+      "continuous": "The translation follows your speech as you talk.",
+      "bySentence": "The translation plays after each sentence."
+    },
+    "echoGuard": {
+      "label": "I'm listening with headphones",
+      "hint": "While the translation plays, what you say is not translated, so the microphone does not pick the translation up again."
+    },
+    "notTranslatedWhilePlaying": "What you say while the translation plays is not translated.",
+    "lockedHint": "The output and the playback cannot change while translating.",
+    "limit": "Up to 60 minutes of translated voice are kept for the file; if Anyvox closes abruptly, the recording is lost."
+  },
+  "recording": {
+    "title": "Recording finished",
+    "duration": "Duration: {{duration}}",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "discard": "Delete",
+    "discardConfirm": "Delete this recording? This cannot be undone.",
+    "discardAction": "Delete the recording",
+    "keep": "Keep it",
+    "saved": "Recording saved",
+    "openFolder": "Open the folder",
+    "startOver": "Starting again deletes this recording. Continue?"
   }
 }

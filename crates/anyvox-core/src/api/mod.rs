@@ -2,10 +2,12 @@
 //! events and snapshots out. Errors are codes, never text.
 
 pub mod api_keys;
+pub mod assembly;
 pub mod command;
 pub mod connection;
 pub mod event;
 pub mod levels;
+pub mod recording;
 pub mod reply;
 pub mod snapshot;
 pub mod try_voice;

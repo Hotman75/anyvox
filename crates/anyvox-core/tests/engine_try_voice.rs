@@ -24,7 +24,7 @@ fn nothing_plays_before_the_end_then_the_whole_sentence_without_a_hole() {
     let saves = h.settings.saves();
     assert_eq!(h.snapshot().mode, Mode::TryVoice);
     assert!(h.events.contains(&EngineEvent::ModeChanged(Mode::TryVoice)));
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Listening);
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Listening);
     assert!(!h.snapshot().translation_enabled, "no call meanwhile");
 
     let mut echo = echo();
@@ -111,8 +111,8 @@ fn a_sentence_too_long_is_cut_and_played_with_a_fade() {
         .expect("played");
     // Cut at 30 s of speech, while the user still speaks.
     assert!((2_990..=3_060).contains(&playing), "cut at {playing}");
-    assert!(h.snapshot().try_voice.too_long, "cut reported");
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Listening);
+    assert!(h.snapshot().sentence.too_long, "cut reported");
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Listening);
 
     let peaks = block_peaks(&h.heard());
     let first = peaks.iter().position(|p| *p > 0.01).expect("heard");
@@ -150,7 +150,7 @@ fn switching_mode_stops_the_previous_one() {
     let heard = h.headphones().expect("opened").written_count();
     h.command(EngineCommand::SetMode(Mode::Call));
     assert_eq!(h.snapshot().mode, Mode::Call);
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Idle);
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Idle);
     assert!(!h.snapshot().translation_enabled);
     let after = signals::silence(RATE, secs(4.0));
     run(&mut h, &mut echo, &after);

@@ -62,15 +62,16 @@ impl Engine {
                 .push_back(EngineEvent::UsageChanged(self.snapshot.usage));
         }
         self.publish_try_voice();
+        self.publish_recording();
         self.publish_levels(now);
     }
 
     fn publish_try_voice(&mut self) {
         let try_voice = self.outbound.try_voice();
-        if try_voice == self.snapshot.try_voice {
+        if try_voice == self.snapshot.sentence {
             return;
         }
-        self.snapshot.try_voice = try_voice;
+        self.snapshot.sentence = try_voice;
         self.changed = true;
         self.events
             .push_back(EngineEvent::TryVoiceChanged(try_voice));

@@ -16,6 +16,10 @@ interface SelectProps {
   fallbackLabel?: string;
   icon?: IconName;
   className?: string;
+  /** The list cannot be opened (the caller tells why). */
+  disabled?: boolean;
+  /** Id of a hint that describes the control. */
+  describedBy?: string;
 }
 
 /**
@@ -31,6 +35,8 @@ export function Select({
   fallbackLabel,
   icon,
   className,
+  disabled = false,
+  describedBy,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -99,6 +105,8 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
+        aria-describedby={describedBy}
+        disabled={disabled}
         aria-labelledby={`${labelledBy} ${valueId}`}
         aria-activedescendant={open && options[active] ? optionId(active) : undefined}
         onClick={() => setOpen((o) => !o)}

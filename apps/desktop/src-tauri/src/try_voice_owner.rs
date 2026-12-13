@@ -25,7 +25,7 @@ impl TryVoiceOwner {
         let mut owner = self.lock();
         *owner = match mode {
             ModeDto::TryVoice => Some(window.to_owned()),
-            ModeDto::Call | ModeDto::Listen => None,
+            ModeDto::Call | ModeDto::Listen | ModeDto::Speak => None,
         };
     }
 

@@ -3,6 +3,7 @@ pub mod chain;
 pub mod downlink;
 pub mod inbound;
 pub mod outbound;
+pub mod recording;
 pub mod router;
 pub mod send_queue;
 pub mod silence_gate;

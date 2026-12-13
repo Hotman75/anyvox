@@ -46,15 +46,16 @@ use crate::audio::drift::{DriftCompensator, DriftConfig, MAX_OUTPUT_SAMPLES};
 use crate::config::direction::Direction;
 use crate::config::volume::Volume;
 use crate::echo::envelope::EchoEnvelope;
-use crate::echo::mic_gate::MicGate;
+use crate::echo::mic_gate::{GateMode, MicGate};
 use crate::echo::self_echo::SelfEchoGuard;
-use crate::engine::outbound_state::OutboundState;
+use crate::engine::outbound_state::{OutboundState, TranslationSink};
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::listen::compensation::Compensation;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
 use crate::pipeline::inbound::inbound_chain;
 use crate::pipeline::outbound::{Outbound, OutboundConfig};
+use crate::pipeline::recording::{Recording, RecordingConfig};
 use crate::pipeline::uplink::UplinkRoute;
 use crate::pipeline::whole_sentence::{WholeSentence, WholeSentenceConfig};
 use crate::ports::clock::Timestamp;
@@ -102,7 +103,11 @@ pub struct OutboundDirection {
     pub(super) stretched: [f32; MAX_OUTPUT_SAMPLES],
     /// Whole-sentence sink, in the "try my voice" mode only.
     pub(super) sentence: Option<WholeSentence>,
+    /// Translated voice kept in memory instead of played (the "speak"
+    /// mode to a file), while it records.
+    pub(super) recording: Option<Recording>,
     sentence_config: WholeSentenceConfig,
+    recording_max: std::time::Duration,
     /// Whether the supervisor was last told that speech is going on.
     pub(super) relayed_speaking: bool,
     /// Envelope of what this direction played.
@@ -160,10 +165,12 @@ impl OutboundDirection {
             out: AudioBlock::silence(),
             stretched: [0.0; MAX_OUTPUT_SAMPLES],
             sentence: None,
+            recording: None,
             sentence_config: WholeSentenceConfig {
                 audible_floor: policy.audible_floor,
                 ..WholeSentenceConfig::default()
             },
+            recording_max: policy.recording_max,
             relayed_speaking: false,
             played: EchoEnvelope::new(ECHO_FLOOR),
             echo_guard: SelfEchoGuard::new(ECHO_FLOOR),
@@ -189,6 +196,26 @@ impl OutboundDirection {
     pub fn set_speaker_mode(&mut self, on: bool) {
         self.mic_gate
             .set_speaker_mode(on && self.direction == Direction::Outbound);
+    }
+
+    /// Sets whose playback closes the microphone: the other direction's
+    /// (speaker mode) or this one's own (the "speak" mode's echo guard).
+    /// Only the outbound direction hears the loudspeakers.
+    pub fn set_mic_closing(&mut self, mode: GateMode) {
+        let mode = if self.direction == Direction::Outbound {
+            mode
+        } else {
+            GateMode::Open
+        };
+        self.mic_gate.set_mode(mode);
+    }
+
+    /// Plays the original voice before the translation, or never (the
+    /// "speak" mode). The inbound direction never plays the original.
+    pub fn set_original_muted(&mut self, muted: bool) {
+        if self.direction == Direction::Outbound {
+            self.outbound.set_original_muted(muted);
+        }
     }
 
     /// Volume of what this direction plays (the translation, inbound).
@@ -243,6 +270,27 @@ impl OutboundDirection {
         self.sentence
             .as_ref()
             .map_or_else(TryVoiceSnapshot::default, WholeSentence::snapshot)
+    }
+
+    /// Starts keeping the translation in memory instead of playing it,
+    /// dropping any recording in progress.
+    pub fn start_recording(&mut self) {
+        let config = RecordingConfig {
+            capacity: self.recording_max,
+            audible_floor: self.sentence_config.audible_floor,
+            ..RecordingConfig::default()
+        };
+        self.recording = Some(Recording::new(config));
+    }
+
+    /// Stops keeping the translation in memory: the recording so far.
+    pub fn stop_recording(&mut self) -> Option<Recording> {
+        self.recording.take()
+    }
+
+    /// The recording in progress.
+    pub fn recording(&self) -> Option<&Recording> {
+        self.recording.as_ref()
     }
 
     /// The session supervisor, once languages are known.
@@ -324,6 +372,7 @@ impl OutboundDirection {
         self.set_active(false, now, events);
         self.supervisor = None;
         self.sentence = None;
+        self.recording = None;
         self.close_streams();
     }
 
@@ -361,12 +410,13 @@ impl OutboundDirection {
             return;
         };
         supervisor.poll();
-        self.state.apply_outputs_to(
-            supervisor,
-            &mut self.outbound,
-            self.sentence.as_mut(),
-            events,
-        );
+        let sink = match (self.sentence.as_mut(), self.recording.as_mut()) {
+            (Some(sentence), _) => TranslationSink::Sentence(sentence),
+            (None, Some(recording)) => TranslationSink::Memory(recording),
+            (None, None) => TranslationSink::Chain,
+        };
+        self.state
+            .apply_outputs_into(supervisor, &mut self.outbound, sink, events);
     }
 }
 

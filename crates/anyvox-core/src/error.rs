@@ -54,13 +54,21 @@ pub enum ErrorCode {
     /// The journal of applications' own volume cannot be read or saved
     /// (the "listen" mode goes on, without lowering the application).
     VolumeJournalUnavailable,
+    /// This setting cannot change while the mode it belongs to is
+    /// translating (the application listened to, for instance).
+    LockedWhileLive,
+    /// The recording kept in memory reached its bound: translation stopped
+    /// (the "speak" mode with a file as output).
+    RecordingFull,
+    /// No recording to save: nothing was recorded, or it was discarded.
+    RecordingUnavailable,
     /// Invariant violation inside Anyvox.
     Internal,
 }
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 21] = [
+    pub const ALL: [ErrorCode; 24] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::QuotaExceeded,
@@ -81,6 +89,9 @@ impl ErrorCode {
         Self::KeySwitchBusy,
         Self::AppVolumeUnavailable,
         Self::VolumeJournalUnavailable,
+        Self::LockedWhileLive,
+        Self::RecordingFull,
+        Self::RecordingUnavailable,
         Self::Internal,
     ];
 
@@ -107,6 +118,9 @@ impl ErrorCode {
             Self::KeySwitchBusy => "key_switch_busy",
             Self::AppVolumeUnavailable => "app_volume_unavailable",
             Self::VolumeJournalUnavailable => "volume_journal_unavailable",
+            Self::LockedWhileLive => "locked_while_live",
+            Self::RecordingFull => "recording_full",
+            Self::RecordingUnavailable => "recording_unavailable",
             Self::Internal => "internal",
         }
     }

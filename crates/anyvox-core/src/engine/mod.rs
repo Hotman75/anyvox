@@ -1,5 +1,8 @@
 //! Engine assembly: directions, workers, commands and snapshot.
 
+mod apply_assembly;
+pub mod assembly;
+mod call_scope;
 mod commands;
 pub mod device_watch;
 pub mod direction;
@@ -14,11 +17,14 @@ pub mod handle;
 mod inbound;
 mod key_startup;
 mod keys;
-mod listen;
+mod live_lock;
 pub mod outbound_state;
 mod publish;
 mod quota_share;
 pub mod source_target;
+mod speak;
+mod speak_recording;
 pub mod stream_slot;
 pub mod toggle;
+mod voice_over;
 pub mod worker;

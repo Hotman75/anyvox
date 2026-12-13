@@ -89,6 +89,9 @@ pub struct Policy {
     pub quota_retry: Duration,
     /// When the connection is shown as weak or unavailable.
     pub connection: ConnectionThresholds,
+    /// Most translated voice kept in memory for a file (the "speak" mode);
+    /// translation stops once it is reached.
+    pub recording_max: Duration,
 }
 
 impl Default for Policy {
@@ -131,6 +134,7 @@ impl Default for Policy {
             flush_max: Duration::from_secs(3),
             quota_retry: Duration::from_secs(60),
             connection: ConnectionThresholds::default(),
+            recording_max: crate::pipeline::recording::MAX_RECORDING,
         }
     }
 }

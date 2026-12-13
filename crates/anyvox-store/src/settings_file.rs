@@ -66,15 +66,18 @@ impl SettingsStore for JsonSettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyvox_core::config::call_scope::CallScope;
     use anyvox_core::config::currency::CurrencyCode;
     use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+    use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
     use anyvox_core::config::theme::Theme;
     use anyvox_core::config::voices::{VoiceChoice, VoiceName};
     use anyvox_core::config::volume::Volume;
     use anyvox_core::metrics::cost::UsdMicros;
     use anyvox_core::ports::app_audio::AppId;
     use anyvox_core::ports::devices::DeviceId;
+    use std::path::PathBuf;
 
     fn scratch(name: &str) -> DataDir {
         let root = std::env::temp_dir().join(format!(
@@ -97,8 +100,7 @@ mod tests {
                 theirs: lang("pt-BR"),
             }),
             voice: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
-            outbound_enabled: false,
-            inbound_enabled: true,
+            call_scope: CallScope::Other,
             microphone: Some(DeviceId::new("{0.0.1.00000000}.{mic}")),
             headphones: Some(DeviceId::new("{0.0.0.00000000}.{hp}")),
             call_app: Some(AppId::new("C:\\Apps\\call.exe")),
@@ -115,7 +117,11 @@ mod tests {
             consent_accepted: true,
             active_key: KeySlot::Paid,
             listen_app: Some(AppId::new("C:\\Apps\\player.exe")),
-            listen_volume: Volume::from_percent(40),
+            original_volume: Volume::from_percent(40),
+            speak_output: SpeakOutput::Device(Some(DeviceId::new("{0.0.0.00000000}.{spk}"))),
+            speak_playback: SpeakPlayback::BySentence,
+            speak_echo_guard: false,
+            recording_folder: Some(PathBuf::from("C:\\Recordings")),
         }
     }
 
@@ -145,7 +151,7 @@ mod tests {
     fn newer_version_is_refused_and_kept() {
         let dir = scratch("newer");
         std::fs::create_dir_all(dir.root()).unwrap();
-        let newer = r#"{ "version": 99, "outbound_enabled": false }"#;
+        let newer = r#"{ "version": 99, "call_scope": "mine" }"#;
         std::fs::write(dir.settings_path(), newer).unwrap();
         let store = JsonSettingsStore::new(&dir);
         assert_eq!(store.load(), Err(ErrorCode::SettingsUnavailable));

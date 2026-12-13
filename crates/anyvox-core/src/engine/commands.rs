@@ -2,9 +2,8 @@
 
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
-use crate::config::direction::Direction;
-use crate::config::listen_volume::floored;
 use crate::config::mode::Mode;
+use crate::config::original_volume::floored;
 use crate::engine::engine::Engine;
 
 impl Engine {
@@ -18,15 +17,7 @@ impl Engine {
         match command {
             EngineCommand::SetTranslationEnabled(on) => self.set_translation(on),
             EngineCommand::ToggleTranslation => self.set_translation(!self.toggle.is_on()),
-            EngineCommand::SetDirectionEnabled { direction, enabled } => {
-                let changed = self.edit_settings(|s| match direction {
-                    Direction::Outbound => s.outbound_enabled = enabled,
-                    Direction::Inbound => s.inbound_enabled = enabled,
-                });
-                if changed {
-                    self.apply_activity();
-                }
-            }
+            EngineCommand::SetCallScope(scope) => self.set_call_scope(scope),
             EngineCommand::SetLanguages(pair) => {
                 if self.edit_settings(|s| s.languages = Some(pair)) {
                     self.configure_session();
@@ -49,20 +40,22 @@ impl Engine {
                 }
             }
             EngineCommand::SelectCallApp(app) => {
-                if self.edit_settings(|s| s.call_app = app) {
+                let same = app == self.snapshot.settings.call_app;
+                if self.unlocked(Mode::Call, same) && self.edit_settings(|s| s.call_app = app) {
                     self.refresh_devices();
                     self.apply_activity();
                 }
             }
             EngineCommand::SelectListenApp(app) => {
-                if self.edit_settings(|s| s.listen_app = app) {
+                let same = app == self.snapshot.settings.listen_app;
+                if self.unlocked(Mode::Listen, same) && self.edit_settings(|s| s.listen_app = app) {
                     self.refresh_devices();
                     self.apply_activity();
                 }
             }
-            EngineCommand::SetListenVolume(volume) => {
-                if self.edit_settings(|s| s.listen_volume = floored(volume)) {
-                    self.apply_listen_volume();
+            EngineCommand::SetOriginalVolume(volume) => {
+                if self.edit_settings(|s| s.original_volume = floored(volume)) {
+                    self.apply_original_volume();
                 }
             }
             EngineCommand::SetMonthlyCap(cap) => {
@@ -115,19 +108,32 @@ impl Engine {
             }
             EngineCommand::SetLevelsSubscribed(on) => self.levels_subscribed = on,
             EngineCommand::SetMode(mode) => self.set_mode(mode),
+            EngineCommand::SetSpeakOutput(output) => self.set_speak_output(output),
+            EngineCommand::SetSpeakPlayback(playback) => self.set_speak_playback(playback),
+            EngineCommand::SetSpeakEchoGuard(on) => self.set_speak_echo_guard(on),
+            EngineCommand::SetRecordingFolder(folder) => {
+                self.edit_settings(|s| s.recording_folder = folder);
+            }
+            EngineCommand::TakeRecording(reply) => self.take_recording(reply),
+            EngineCommand::DiscardRecording => self.discard_recording(),
             EngineCommand::Shutdown => self.shutdown(),
         }
         self.publish(now);
     }
 
     fn set_translation(&mut self, on: bool) {
-        // The switch runs the call or the "listen" mode: from "try my
-        // voice", translation switched on means a call, and switched off it
-        // stops whatever runs: either way the "try my voice" mode stops
-        // first.
-        if self.snapshot.mode == Mode::TryVoice {
+        // The switch runs the modes it drives: from a mode translating on
+        // its own ("try my voice"), translation switched on means a call,
+        // and switched off it stops whatever runs: either way that mode
+        // stops first.
+        if self.assembly().always_on() {
             self.set_mode(Mode::Call);
         }
+        self.switch_translation(on);
+    }
+
+    /// Flips the global switch and applies it to the chains.
+    pub(super) fn switch_translation(&mut self, on: bool) {
         let now = self.deps.clock.now();
         if !self.toggle.set(on, now) {
             return;
@@ -139,35 +145,28 @@ impl Engine {
         self.apply_activity();
     }
 
-    /// Switches mode, stopping the current one first: leaving the call or
-    /// the "listen" mode switches translation off (the listened application
-    /// is set back to its own level), leaving "try my voice" fades out and
-    /// drops the sentence in memory. The session is not handed over (a fresh
-    /// supervisor serves the new mode) and the output moves to the new
-    /// mode's endpoint, its missing-device error reported anew.
+    /// Switches mode, stopping the current one first: translation is
+    /// switched off (the listened application is set back to its own
+    /// level), a sentence playing fades out and the one in memory is
+    /// dropped. The session is not handed over (a fresh supervisor serves
+    /// the new mode) and the output moves to the new mode's endpoint, its
+    /// missing-device error reported anew.
     fn set_mode(&mut self, mode: Mode) {
-        let previous = self.snapshot.mode;
-        if mode == previous {
+        if mode == self.snapshot.mode {
             return;
         }
         let now = self.deps.clock.now();
-        match previous {
-            Mode::Call | Mode::Listen => self.set_translation(false),
-            Mode::TryVoice => {
-                self.outbound
-                    .set_whole_sentence(false, now, &mut self.events);
-            }
-        }
+        self.switch_translation(false);
+        self.outbound
+            .set_whole_sentence(false, now, &mut self.events);
         self.outbound.set_active(false, now, &mut self.events);
         self.inbound.set_active(false, now, &mut self.events);
         self.renew_supervisor();
         self.snapshot.mode = mode;
+        self.reassemble();
         self.mark_changed();
         self.events.push_back(EngineEvent::ModeChanged(mode));
-        if mode == Mode::TryVoice {
-            self.outbound
-                .set_whole_sentence(true, now, &mut self.events);
-        }
+        self.enter_assembly();
         self.outbound.forget_output_error();
         self.inbound.forget_output_error();
         self.refresh_devices();

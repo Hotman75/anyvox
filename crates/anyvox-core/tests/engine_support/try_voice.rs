@@ -29,7 +29,7 @@ pub fn run(h: &mut Harness, echo: &mut Echo, signal: &[f32]) -> Vec<TryVoicePhas
         .map(|block| {
             echo.serve(h);
             h.step(block);
-            h.snapshot().try_voice.phase
+            h.snapshot().sentence.phase
         })
         .collect()
 }
@@ -38,13 +38,13 @@ pub fn run(h: &mut Harness, echo: &mut Echo, signal: &[f32]) -> Vec<TryVoicePhas
 /// `limit` steps); returns whether it was reached.
 pub fn run_until(h: &mut Harness, echo: &mut Echo, wanted: TryVoicePhase, limit: usize) -> bool {
     for _ in 0..limit {
-        if h.snapshot().try_voice.phase == wanted {
+        if h.snapshot().sentence.phase == wanted {
             return true;
         }
         echo.serve(h);
         h.step(&[0.0; BLOCK_SAMPLES]);
     }
-    h.snapshot().try_voice.phase == wanted
+    h.snapshot().sentence.phase == wanted
 }
 
 /// Harness in the "try my voice" mode, with headphones.

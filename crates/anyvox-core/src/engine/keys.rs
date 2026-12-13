@@ -16,7 +16,6 @@
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::event::EngineEvent;
 use crate::config::key_slot::KeySlot;
-use crate::config::mode::Mode;
 use crate::engine::engine::Engine;
 use crate::error::ErrorCode;
 use crate::ports::secrets::ApiKey;
@@ -140,7 +139,7 @@ impl Engine {
     /// voice" trial) is on and a direction taking part is not blocked. Off,
     /// warm or blocked, the key may change.
     fn key_switch_busy(&self) -> bool {
-        let running = self.toggle.is_on() || self.snapshot.mode == Mode::TryVoice;
+        let running = self.toggle.is_on() || self.assembly().always_on();
         let translating = [&self.outbound, &self.inbound]
             .into_iter()
             .any(|direction| {

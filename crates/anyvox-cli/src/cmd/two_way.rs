@@ -25,6 +25,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::connection::ConnectionQuality;
 use anyvox_core::api::snapshot::DirectionSnapshot;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
@@ -226,7 +227,7 @@ pub fn run(args: &TwoWayArgs) -> Result<(), CommandError> {
     let settings = Settings {
         languages: Some(args.languages.clone()),
         call_app: Some(call_app),
-        inbound_enabled: true,
+        call_scope: CallScope::Both,
         ..Settings::default()
     };
     let deps = EngineDeps {

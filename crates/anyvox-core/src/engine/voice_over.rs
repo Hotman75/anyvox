@@ -1,25 +1,23 @@
-//! The "listen" mode's original sound: the listened application is lowered
-//! while its translation plays in the headphones (the inbound direction
-//! played an audible block), and the inbound capture is multiplied back by
-//! the inverse of the factor in effect (hypothesis H31, not validated: the
-//! capture is assumed to follow the application's volume). The application
-//! is always set back: when listening stops (switch, mode or application
-//! change, quitting, the engine dropped without quitting, a panic of its
-//! thread included) and, after a crash, from the journal at the next
-//! start.
+//! Voice-over: when the listening chain asks for it (the "listen" mode,
+//! and the call mode under hypothesis H38),
+//! its application is lowered while its translation plays in the
+//! headphones (the inbound direction played an audible block), and the
+//! inbound capture is multiplied back by the inverse of the factor in
+//! effect (hypothesis H31, not validated: the capture is assumed to follow
+//! the application's volume). The application is always set back: when
+//! the voice-over stops (switch, mode or application change, quitting, the
+//! engine dropped without quitting, a panic of its thread included) and,
+//! after a crash, from the journal at the next start.
 
-use crate::config::listen_volume::listen_depth;
-use crate::config::mode::Mode;
+use crate::config::original_volume::original_depth;
 use crate::engine::engine::Engine;
 use crate::error::ErrorCode;
 use crate::ports::clock::Timestamp;
 
 impl Engine {
-    /// Whether the "listen" mode is translating an application now.
+    /// Whether an application is translated with voice-over now.
     pub(super) fn is_listening(&self) -> bool {
-        self.snapshot.mode == Mode::Listen
-            && self.inbound.is_active()
-            && self.snapshot.settings.listen_app.is_some()
+        self.assembly().voice_over() && self.inbound.is_active()
     }
 
     /// Lowers, holds or raises the listened application after the inbound
@@ -29,7 +27,12 @@ impl Engine {
         if !self.is_listening() {
             return;
         }
-        let Some(app) = self.snapshot.settings.listen_app.clone() else {
+        let Some(app) = self
+            .assembly()
+            .listen
+            .as_ref()
+            .and_then(|listen| listen.app.clone())
+        else {
             return;
         };
         let audible = self.inbound.played().audible_within(1);
@@ -60,9 +63,9 @@ impl Engine {
     }
 
     /// Applies a new "volume of the original".
-    pub(super) fn apply_listen_volume(&mut self) {
+    pub(super) fn apply_original_volume(&mut self) {
         self.lowering
-            .set_depth(listen_depth(self.snapshot.settings.listen_volume));
+            .set_depth(original_depth(self.snapshot.settings.original_volume));
     }
 
     /// At start: sets back the levels a crash left lowered.

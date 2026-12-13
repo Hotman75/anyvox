@@ -25,7 +25,7 @@ fn a_sentence_cut_while_speaking_sends_no_silence_after_its_playback() {
     for block in signal.chunks(BLOCK_SAMPLES) {
         echo.serve(&h);
         h.step(block);
-        let playing = h.snapshot().try_voice.phase == TryVoicePhase::Playing;
+        let playing = h.snapshot().sentence.phase == TryVoicePhase::Playing;
         if playing && playing_since.is_none() {
             playing_since = Some(h.now());
         }
@@ -35,7 +35,7 @@ fn a_sentence_cut_while_speaking_sends_no_silence_after_its_playback() {
     }
     let since = playing_since.expect("the sentence plays");
     let until = playing_until.expect("the playback ends");
-    assert!(h.snapshot().try_voice.too_long, "cut at the limit");
+    assert!(h.snapshot().sentence.too_long, "cut at the limit");
 
     let sessions = h.service.sessions();
     let late: Vec<_> = sessions

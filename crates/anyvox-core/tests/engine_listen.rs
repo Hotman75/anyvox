@@ -8,9 +8,11 @@ mod engine_support;
 use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
+use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::BLOCK_SAMPLES;
 use anyvox_core::config::mode::Mode;
 use anyvox_core::config::volume::Volume;
+use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_levels::AppLevels;
 use anyvox_core::ports::volume_restore::{SavedVolume, VolumeRestoreStore};
 use anyvox_core::session::policy::Policy;
@@ -102,11 +104,23 @@ fn changing_mode_restores_the_volume() {
     assert_restored(&h);
 }
 
+/// The application cannot change while it is translated: the change is
+/// refused, the application stays lowered, and switching off restores it.
 #[test]
-fn choosing_no_application_restores_the_volume() {
+fn choosing_no_application_is_refused_while_live() {
     let (mut h, _) = lowered_now();
+    h.events.clear();
     h.command(EngineCommand::SelectListenApp(None));
+    assert!(h.events.contains(&EngineEvent::Error {
+        direction: None,
+        code: ErrorCode::LockedWhileLive,
+    }));
+    assert_eq!(h.snapshot().settings.listen_app, Some(listen_app()));
+    assert!(h.player_level().is_some_and(|l| l < ORIGINAL_LEVEL - 0.1));
+    h.command(EngineCommand::SetTranslationEnabled(false));
     assert_restored(&h);
+    h.command(EngineCommand::SelectListenApp(None));
+    assert_eq!(h.snapshot().settings.listen_app, None, "free once stopped");
 }
 
 #[test]
@@ -224,8 +238,8 @@ fn the_capture_is_compensated_for_the_lowering() {
 #[test]
 fn the_volume_of_the_original_has_a_floor() {
     let mut h = Harness::listen(Policy::default());
-    h.command(EngineCommand::SetListenVolume(Volume::from_percent(1)));
-    let saved = h.settings.saved().expect("saved").listen_volume;
+    h.command(EngineCommand::SetOriginalVolume(Volume::from_percent(1)));
+    let saved = h.settings.saved().expect("saved").original_volume;
     assert_eq!(saved, Volume::from_percent(5));
 }
 
@@ -236,7 +250,7 @@ fn a_lower_original_volume_lowers_deeper() {
         player_volume(),
         MemoryVolumeRestore::new(),
     );
-    h.command(EngineCommand::SetListenVolume(Volume::from_percent(10)));
+    h.command(EngineCommand::SetOriginalVolume(Volume::from_percent(10)));
     let mut echo = echo();
     h.command(EngineCommand::SetTranslationEnabled(true));
     let mut lowest = ORIGINAL_LEVEL;

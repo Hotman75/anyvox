@@ -1,8 +1,9 @@
-//! "Listen" mode: the application translated for the user and how low its
-//! own sound goes while the translation plays.
+//! "Listen" mode: the application translated for the user; and how low the
+//! original voice goes while its translation plays (voice-over, in "listen"
+//! mode and for the other side of a call).
 
 use anyvox_core::api::command::EngineCommand;
-use anyvox_core::config::listen_volume::LISTEN_VOLUME_FLOOR;
+use anyvox_core::config::original_volume::ORIGINAL_VOLUME_FLOOR;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::ports::app_audio::AppId;
 
@@ -20,11 +21,11 @@ pub fn select_listen_app(shell: &Shell, id: Option<String>) -> Result<(), ShellE
 
 /// Sets the "volume of the original", in percent of the application's own
 /// level (5 to 100).
-pub fn set_listen_volume(shell: &Shell, percent: u8) -> Result<(), ShellError> {
-    if !(LISTEN_VOLUME_FLOOR..=Volume::MAX.percent()).contains(&percent) {
+pub fn set_original_volume(shell: &Shell, percent: u8) -> Result<(), ShellError> {
+    if !(ORIGINAL_VOLUME_FLOOR..=Volume::MAX.percent()).contains(&percent) {
         return Err(ShellError::InvalidArgument);
     }
-    shell.send(EngineCommand::SetListenVolume(Volume::from_percent(
+    shell.send(EngineCommand::SetOriginalVolume(Volume::from_percent(
         percent,
     )))
 }
@@ -45,7 +46,7 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub fn set_listen_volume(shell: State<'_, Shell>, percent: u8) -> Result<(), ShellError> {
-        super::set_listen_volume(&shell, percent)
+    pub fn set_original_volume(shell: State<'_, Shell>, percent: u8) -> Result<(), ShellError> {
+        super::set_original_volume(&shell, percent)
     }
 }

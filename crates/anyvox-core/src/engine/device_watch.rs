@@ -12,12 +12,14 @@
 //!   never the virtual cable);
 //! - inbound source: the chosen call application (listed with
 //!   [`scan_apps`]); inbound output: the headphones, chosen as above.
+//!
+//! The endpoints chosen are published with their names ([`used_device`]).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use crate::api::snapshot::DevicesSnapshot;
+use crate::api::snapshot::{DevicesSnapshot, UsedDevice};
 use crate::error::ErrorCode;
 use crate::ports::app_audio::AppAudioCatalog;
 use crate::ports::clock::Timestamp;
@@ -158,9 +160,34 @@ pub fn resolve_headphones(
         .map(|d| d.id.clone())
 }
 
+/// The endpoint `id` among `list`, with its name; `None` when it is not
+/// listed (or there is none).
+pub fn used_device(list: &[DeviceInfo], id: Option<&DeviceId>) -> Option<UsedDevice> {
+    let id = id?;
+    list.iter().find(|d| &d.id == id).map(|d| UsedDevice {
+        id: d.id.clone(),
+        name: d.name.clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn used_device_carries_the_listed_name() {
+        let list = [info("usb", DeviceKind::Physical, true)];
+        let usb = DeviceId::new("usb");
+        assert_eq!(
+            used_device(&list, Some(&usb)),
+            Some(UsedDevice {
+                id: usb,
+                name: "usb".to_owned()
+            })
+        );
+        assert_eq!(used_device(&list, Some(&DeviceId::new("gone"))), None);
+        assert_eq!(used_device(&list, None), None);
+    }
 
     fn info(id: &str, kind: DeviceKind, is_default: bool) -> DeviceInfo {
         DeviceInfo {

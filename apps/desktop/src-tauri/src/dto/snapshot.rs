@@ -62,8 +62,9 @@ impl From<&DirectionSnapshot> for DirectionSnapshotDto {
 pub struct SnapshotDto {
     /// Current mode.
     pub mode: ModeDto,
-    /// State of the "try my voice" mode.
-    pub try_voice: TryVoiceDto,
+    /// State of the sentence-by-sentence playback ("try my voice", or the
+    /// "speak" mode played sentence by sentence).
+    pub sentence: TryVoiceDto,
     /// Global translation switch.
     pub translation_enabled: bool,
     /// Time since translation was switched on, in milliseconds.
@@ -90,7 +91,7 @@ impl From<EngineSnapshot> for SnapshotDto {
     fn from(snapshot: EngineSnapshot) -> Self {
         Self {
             mode: snapshot.mode.into(),
-            try_voice: snapshot.try_voice.into(),
+            sentence: snapshot.sentence.into(),
             translation_enabled: snapshot.translation_enabled,
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
@@ -114,7 +115,7 @@ mod tests {
         let json = serde_json::to_value(SnapshotDto::from(EngineSnapshot::default())).unwrap();
         assert_eq!(json["translationEnabled"], false);
         assert_eq!(json["mode"], "call");
-        assert_eq!(json["tryVoice"]["phase"], "idle");
+        assert_eq!(json["sentence"]["phase"], "idle");
         assert_eq!(json["apiKeyPresent"], false);
         assert_eq!(
             json["apiKeys"],

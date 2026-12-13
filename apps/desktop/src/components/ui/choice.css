@@ -1,0 +1,25 @@
+/* Labelled segmented choice (ChoiceField.tsx). */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+.choice-l {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text2);
+}
+.choice .seg {
+  grid-template-columns: repeat(var(--choices, 3), 1fr);
+}
+.choice-n {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text2);
+}
+.choice-n.off {
+  color: var(--text3);
+}

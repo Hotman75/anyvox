@@ -52,7 +52,7 @@ fn headphones_unplugged_during_playback() {
     )));
     assert_eq!(h.snapshot().mode, Mode::TryVoice);
     assert_eq!(
-        h.snapshot().try_voice.phase,
+        h.snapshot().sentence.phase,
         TryVoicePhase::Listening,
         "the sentence ends anyway"
     );
@@ -98,13 +98,13 @@ fn leaving_during_playback_fades_out_and_closes_the_session() {
     let mut echo = echo();
     speak_until_playing(&mut h, &mut echo);
     run(&mut h, &mut echo, &signals::silence(RATE, secs(0.3)));
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Playing);
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Playing);
     let session = h.service.last().expect("opened");
     let headphones = h.headphones().expect("opened");
 
     h.command(EngineCommand::SetMode(Mode::Call));
     assert_eq!(h.snapshot().mode, Mode::Call);
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Idle);
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Idle);
     assert!(session.is_closed(), "not kept warm for the call");
 
     let written = headphones.written();
@@ -178,13 +178,13 @@ fn speech_during_playback_is_not_sent_then_starts_a_sentence() {
     for block in speech.chunks(BLOCK_SAMPLES) {
         echo.serve(&h);
         h.step(block);
-        if playing_until.is_none() && h.snapshot().try_voice.phase != TryVoicePhase::Playing {
+        if playing_until.is_none() && h.snapshot().sentence.phase != TryVoicePhase::Playing {
             playing_until = Some(h.now());
         }
     }
     let playing_until = playing_until.expect("the playback ends");
     assert_eq!(
-        h.snapshot().try_voice.phase,
+        h.snapshot().sentence.phase,
         TryVoicePhase::Translating,
         "speech going on starts the next sentence"
     );
@@ -211,7 +211,7 @@ fn entering_during_speech_starts_the_sentence_at_once() {
     let speech = signals::sine(RATE, 300.0, 0.3, secs(0.5));
     run(&mut h, &mut echo, &signals::concat(&[&quiet, &speech]));
     h.command(EngineCommand::SetMode(Mode::TryVoice));
-    assert_eq!(h.snapshot().try_voice.phase, TryVoicePhase::Translating);
+    assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Translating);
 }
 
 #[test]

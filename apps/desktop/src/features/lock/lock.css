@@ -1,0 +1,11 @@
+.livelock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text3);
+}
+.livelock .i {
+  width: 13px;
+  height: 13px;
+}

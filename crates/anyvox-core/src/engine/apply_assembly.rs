@@ -1,0 +1,157 @@
+//! Applies the assembly of the current mode ([`assemble`]) to both
+//! directions: which run under the switch, where they listen and play, how
+//! the voice chain plays and when its microphone closes. The outbound
+//! direction carries the voice chain, the inbound one the listening chain.
+
+use crate::api::assembly::{Assembly, MicClosing, OriginalVoice, VoiceOutput, VoicePlayback};
+use crate::echo::mic_gate::GateMode;
+use crate::engine::assembly::assemble;
+use crate::engine::device_watch::{resolve_cable, resolve_headphones};
+use crate::engine::engine::Engine;
+use crate::engine::source_target::SourceTarget;
+use crate::error::ErrorCode;
+use crate::ports::devices::DeviceId;
+
+impl Engine {
+    /// Recomputes the assembly from the mode and the settings.
+    pub(super) fn reassemble(&mut self) {
+        self.assembly = assemble(self.snapshot.mode, &self.snapshot.settings);
+        if self.snapshot.assembly != self.assembly {
+            self.snapshot.assembly = self.assembly.clone();
+            self.changed = true;
+        }
+    }
+
+    /// The chains of the current mode.
+    pub(super) fn assembly(&self) -> &Assembly {
+        &self.assembly
+    }
+
+    /// Switches each chain on or off: one translating as long as the mode
+    /// lasts runs at once, the others with the global switch; the
+    /// listening chain also needs an application. The
+    /// listened application is set back to its own level as soon as the
+    /// voice-over stops.
+    pub(super) fn apply_activity(&mut self) {
+        let on = self.toggle.is_on();
+        let voice = self
+            .assembly
+            .voice
+            .as_ref()
+            .is_some_and(|voice| voice.always_on || on);
+        let listen = self
+            .assembly
+            .listen
+            .as_ref()
+            .is_some_and(|listen| on && listen.app.is_some());
+        let now = self.deps.clock.now();
+        self.outbound.set_active(voice, now, &mut self.events);
+        self.inbound.set_active(listen, now, &mut self.events);
+        // By sentence, the sentence sink runs while the voice chain
+        // translates (as long as the mode lasts for "try my voice").
+        if self.plays_by_sentence() {
+            self.outbound
+                .set_whole_sentence(voice, now, &mut self.events);
+        }
+        if !self.is_listening() {
+            self.restore_listen_volume();
+        }
+        self.sync_recording();
+    }
+
+    /// Where the listening chain listens: its application, once chosen.
+    pub(super) fn inbound_source(&self) -> Option<SourceTarget> {
+        self.assembly
+            .listen
+            .as_ref()
+            .and_then(|listen| listen.app.clone())
+            .map(SourceTarget::App)
+    }
+
+    /// The voice chain's output, resolved on the devices present, and the
+    /// error reported while it is missing; `None` without a voice chain or
+    /// when it keeps the translation in memory ([`Engine::voice_to_memory`]).
+    pub(super) fn voice_output(&self) -> Option<(Option<DeviceId>, ErrorCode)> {
+        let devices = &self.snapshot.devices;
+        let cable = resolve_cable(&devices.virtual_mic);
+        let voice = self.assembly.voice.as_ref()?;
+        Some(match &voice.output {
+            VoiceOutput::Cable => (cable, ErrorCode::VirtualMicMissing),
+            VoiceOutput::Device(selected) => (
+                resolve_headphones(&devices.render, selected.as_ref(), cable.as_ref()),
+                ErrorCode::DeviceNotFound,
+            ),
+            VoiceOutput::Memory => return None,
+        })
+    }
+
+    /// Whether the voice chain keeps its translation in memory (no output
+    /// stream).
+    pub(super) fn voice_to_memory(&self) -> bool {
+        self.assembly
+            .voice
+            .as_ref()
+            .is_some_and(|voice| voice.output == VoiceOutput::Memory)
+    }
+
+    /// Whether a chain of the mode misses a stream, so devices are scanned
+    /// again.
+    pub(super) fn streams_missing(&self) -> bool {
+        let voice_missing = if self.voice_to_memory() {
+            !self.outbound.source_open()
+        } else {
+            !self.outbound.streams_complete()
+        };
+        (self.assembly.voice.is_some() && voice_missing)
+            || (self.inbound_source().is_some() && !self.inbound.streams_complete())
+    }
+
+    /// Whether the voice chain plays sentence by sentence.
+    fn plays_by_sentence(&self) -> bool {
+        self.assembly
+            .voice
+            .as_ref()
+            .is_some_and(|voice| voice.playback == VoicePlayback::BySentence)
+    }
+
+    /// Sets the voice chain's original voice and microphone closing for a
+    /// new mode; its sentence sink follows its activity
+    /// ([`Engine::apply_activity`], called next).
+    pub(super) fn enter_assembly(&mut self) {
+        let muted = self
+            .assembly
+            .voice
+            .as_ref()
+            .is_some_and(|voice| voice.original == OriginalVoice::Mute);
+        self.outbound.set_original_muted(muted);
+        self.apply_mic_closing();
+    }
+
+    /// Applies a change of the voice chain's output or playback within the
+    /// mode (not translating): the sentence sink restarts as the new
+    /// playback says and the output moves, its missing-device error
+    /// reported anew.
+    pub(super) fn reenter_assembly(&mut self) {
+        let now = self.deps.clock.now();
+        self.outbound
+            .set_whole_sentence(false, now, &mut self.events);
+        self.enter_assembly();
+        self.outbound.forget_output_error();
+        self.refresh_devices();
+        self.apply_activity();
+    }
+
+    /// Closes the microphone as the voice chain says.
+    pub(super) fn apply_mic_closing(&mut self) {
+        let closing = self
+            .assembly
+            .voice
+            .as_ref()
+            .map_or(MicClosing::Never, |voice| voice.mic_closing);
+        self.outbound.set_mic_closing(match closing {
+            MicClosing::Never => GateMode::Open,
+            MicClosing::WhileListenPlays => GateMode::OtherPlays,
+            MicClosing::WhileOwnOutputPlays => GateMode::OwnPlays,
+        });
+    }
+}

@@ -12,6 +12,7 @@ use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
 use anyvox_desktop::commands::{api_key, devices, engine, listen, mode, settings, window};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
+use anyvox_desktop::dto::call_scope::CallScopeDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::mode::ModeDto;
 use anyvox_desktop::dto::settings::LanguagePairDto;
@@ -97,10 +98,11 @@ fn commands_reach_the_engine() {
         e,
         EventDto::SettingsChanged(s) if s.languages.as_ref() == Some(&pair)
     ))));
-    engine::set_direction_enabled(&rig.shell, DirectionDto::Inbound, false).expect("sent");
-    assert!(wait_for(WAIT, || !engine::get_snapshot(&rig.shell)
+    engine::set_call_scope(&rig.shell, CallScopeDto::Mine).expect("sent");
+    assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
         .settings
-        .inbound_enabled));
+        .call_scope
+        == CallScopeDto::Mine));
 
     assert_eq!(
         settings::set_translation_volume(&rig.shell, 101),
@@ -134,12 +136,12 @@ fn listen_commands_refuse_malformed_values() {
     }
     for outside in [0, 4, 101, u8::MAX] {
         assert_eq!(
-            listen::set_listen_volume(&rig.shell, outside),
+            listen::set_original_volume(&rig.shell, outside),
             Err(ShellError::InvalidArgument)
         );
     }
     for inside in [5, 100] {
-        assert_eq!(listen::set_listen_volume(&rig.shell, inside), Ok(()));
+        assert_eq!(listen::set_original_volume(&rig.shell, inside), Ok(()));
     }
     assert_eq!(listen::select_listen_app(&rig.shell, None), Ok(()));
 }
@@ -199,11 +201,11 @@ fn try_voice_mode_is_reported() {
     })));
     assert!(wait_for(WAIT, || {
         let snapshot = engine::get_snapshot(&rig.shell);
-        snapshot.mode == ModeDto::TryVoice && snapshot.try_voice.phase == "listening"
+        snapshot.mode == ModeDto::TryVoice && snapshot.sentence.phase == "listening"
     }));
     mode::set_mode(&rig.shell, ModeDto::Call).expect("sent");
     assert!(wait_for(WAIT, || {
-        engine::get_snapshot(&rig.shell).try_voice.phase == "idle"
+        engine::get_snapshot(&rig.shell).sentence.phase == "idle"
     }));
     assert!(has_event(
         &rig,
@@ -236,7 +238,7 @@ fn closing_the_window_that_started_try_voice_leaves_it() {
     })));
     let snapshot = engine::get_snapshot(&rig.shell);
     assert_eq!(snapshot.mode, ModeDto::Call);
-    assert_eq!(snapshot.try_voice.phase, "idle");
+    assert_eq!(snapshot.sentence.phase, "idle");
 }
 
 /// No level frame without a subscribed window; about 30 per second with

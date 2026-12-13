@@ -7,6 +7,7 @@ members = [
     "crates/anyvox-store",
     "crates/anyvox-fake-gemini",
     "crates/anyvox-testkit",
+    "crates/anyvox-recording",
     "crates/anyvox-cli",
     "apps/desktop/src-tauri",
 ]

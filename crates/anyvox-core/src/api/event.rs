@@ -18,6 +18,10 @@ use crate::session::state::SessionState;
 /// Change notification from the engine.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "settings change rarely; boxing them would change the public variant"
+)]
 pub enum EngineEvent {
     /// The global translation switch changed.
     TranslationEnabledChanged(bool),

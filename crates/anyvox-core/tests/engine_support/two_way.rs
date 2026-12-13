@@ -2,6 +2,7 @@
 //! audio the inbound direction captures, and headphones it plays to.
 
 use anyvox_core::audio::format::BLOCK_SAMPLES;
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_core::session::policy::Policy;
@@ -18,8 +19,7 @@ pub const CALL_APP: &str = "call-app";
 pub fn two_way_settings() -> Settings {
     Settings {
         call_app: Some(AppId::new(CALL_APP)),
-        inbound_enabled: true,
-        outbound_enabled: true,
+        call_scope: CallScope::Both,
         ..settings_with_languages()
     }
 }

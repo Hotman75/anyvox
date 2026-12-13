@@ -9,21 +9,25 @@
 //! cable) and inbound (call application to headphones, `inbound.rs`); they
 //! share the renewal slot, so never more than three sessions are open, and
 //! each screens what it hears against what the other played (echo).
-//! In the "listen" mode only the inbound direction runs, on the listened
-//! application, which is lowered while its translation plays (`listen.rs`).
+//! Which direction runs, and how, follows the mode's assembly
+//! (`assembly.rs`, applied in `apply_assembly.rs`); in the "listen" mode
+//! the listened application is lowered while its translation plays
+//! (`voice_over.rs`).
 
 use std::fmt;
 use std::sync::Arc;
 
+use crate::api::assembly::Assembly;
 use crate::api::event::EngineEvent;
 use crate::api::reply::Reply;
+use crate::api::snapshot::DevicesInUse;
 use crate::api::snapshot::EngineSnapshot;
 use crate::config::direction::Direction;
-use crate::config::listen_volume::listen_depth;
-use crate::config::mode::Mode;
+use crate::config::original_volume::original_depth;
 use crate::config::settings::Settings;
 use crate::engine::device_watch::{
     DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan, scan_apps,
+    used_device,
 };
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
@@ -32,11 +36,12 @@ use crate::engine::toggle::TranslationToggle;
 use crate::error::ErrorCode;
 use crate::listen::app_lowering::AppLowering;
 use crate::listen::ducker::DuckerConfig;
+use crate::pipeline::recording::RecordedAudio;
 use crate::ports::active_key::ActiveKeyCell;
 use crate::ports::app_audio::AppAudioCatalog;
 use crate::ports::app_volume::AppVolume;
 use crate::ports::clock::{Clock, Timestamp};
-use crate::ports::devices::DeviceCatalog;
+use crate::ports::devices::{DeviceCatalog, DeviceId};
 use crate::ports::key_vault::KeyVault;
 use crate::ports::notify::Notify;
 use crate::ports::settings_store::SettingsStore;
@@ -97,6 +102,8 @@ pub struct Engine {
     pub(super) watch: DeviceWatch,
     /// Lowering of the listened application ("listen" mode).
     pub(super) lowering: AppLowering,
+    /// Chains of the current mode, from the mode and the settings.
+    pub(super) assembly: Assembly,
     pub(super) snapshot: EngineSnapshot,
     pub(super) events: Events,
     pub(super) levels_subscribed: bool,
@@ -110,6 +117,9 @@ pub struct Engine {
     scan_error: Option<ErrorCode>,
     /// Answers held until the snapshot showing their effect is published.
     pub(super) replies: Vec<PendingReply>,
+    /// Stopped recording ("speak" to a file), kept until saved elsewhere,
+    /// discarded or replaced by a new one.
+    pub(super) recorded: Option<Arc<RecordedAudio>>,
 }
 
 impl Engine {
@@ -139,15 +149,15 @@ impl Engine {
             api_keys,
             ..EngineSnapshot::default()
         };
-        let mut outbound = OutboundDirection::new(&policy);
-        outbound.set_speaker_mode(snapshot.settings.speaker_mode);
+        let outbound = OutboundDirection::new(&policy);
         let lowering = AppLowering::new(
             DuckerConfig::default(),
-            listen_depth(snapshot.settings.listen_volume),
+            original_depth(snapshot.settings.original_volume),
         );
         let mut engine = Self {
             outbound,
             lowering,
+            assembly: Assembly::default(),
             inbound: OutboundDirection::inbound(&policy, snapshot.settings.translation_volume),
             deps,
             policy,
@@ -166,7 +176,10 @@ impl Engine {
             counters_pending: false,
             scan_error: None,
             replies: Vec::new(),
+            recorded: None,
         };
+        engine.reassemble();
+        engine.apply_mic_closing();
         engine.settle_startup_key(&startup, settings_read);
         engine.recover_app_volume();
         engine.configure_session();
@@ -186,9 +199,7 @@ impl Engine {
         let now = self.deps.clock.now();
         self.outbound.check_streams(&mut self.events);
         self.inbound.check_streams(&mut self.events);
-        let retry = (self.snapshot.mode != Mode::Listen && !self.outbound.streams_complete())
-            || (self.inbound_source().is_some() && !self.inbound.streams_complete())
-            || self.volumes_pending();
+        let retry = self.streams_missing() || self.volumes_pending();
         if self.watch.due(now, retry) {
             self.refresh_devices();
         }
@@ -199,6 +210,7 @@ impl Engine {
             .run(now, self.outbound.played(), &mut self.events);
         self.share_quota(Direction::Inbound);
         self.update_listen_lowering(now);
+        self.check_recording_full();
         self.publish(now);
     }
 
@@ -317,55 +329,10 @@ impl Engine {
         }
     }
 
-    /// Switches each direction on or off following the mode. Outbound: in
-    /// the call mode, the global switch and the direction's own setting;
-    /// the "try my voice" mode translates as long as it lasts. Inbound: in
-    /// the call mode, with the global switch, its own setting and a call
-    /// application chosen; in the "listen" mode, with the global switch and
-    /// an application chosen. The listened application is set back to its
-    /// own level as soon as listening stops.
-    pub(super) fn apply_activity(&mut self) {
-        let settings = &self.snapshot.settings;
-        let on = self.toggle.is_on();
-        let (outbound, inbound) = match self.snapshot.mode {
-            Mode::Call => (
-                on && settings.outbound_enabled,
-                on && settings.inbound_enabled && settings.call_app.is_some(),
-            ),
-            Mode::TryVoice => (true, false),
-            Mode::Listen => (false, on && settings.listen_app.is_some()),
-        };
-        let now = self.deps.clock.now();
-        self.outbound.set_active(outbound, now, &mut self.events);
-        self.inbound.set_active(inbound, now, &mut self.events);
-        if !self.is_listening() {
-            self.restore_listen_volume();
-        }
-    }
-
-    /// Where the inbound direction listens: the chosen call application in
-    /// the call mode, the listened application in the "listen" mode.
-    pub(super) fn inbound_source(&self) -> Option<SourceTarget> {
-        match self.snapshot.mode {
-            Mode::Call => self
-                .snapshot
-                .settings
-                .call_app
-                .clone()
-                .map(SourceTarget::App),
-            Mode::TryVoice => None,
-            Mode::Listen => self
-                .snapshot
-                .settings
-                .listen_app
-                .clone()
-                .map(SourceTarget::App),
-        }
-    }
-
-    /// Re-reads devices and reopens streams on the chosen endpoints: the
-    /// output is the cable in the call mode, the headphones in the "try my
-    /// voice" mode; the outbound streams stay closed in the "listen" mode.
+    /// Re-reads devices and reopens streams on the endpoints the assembly
+    /// chooses: the voice chain's microphone and output (the cable, or a
+    /// playback device), closed without a voice chain; the listening
+    /// chain's application and the headphones.
     /// A listened application's level left lowered (crash, application
     /// gone) is set back once it plays again.
     pub(super) fn refresh_devices(&mut self) {
@@ -400,25 +367,60 @@ impl Engine {
             self.snapshot.settings.headphones.as_ref(),
             resolve_cable(&self.snapshot.devices.virtual_mic).as_ref(),
         );
-        let cable = resolve_cable(&self.snapshot.devices.virtual_mic);
-        let output = match self.snapshot.mode {
-            Mode::Call => Some((cable, ErrorCode::VirtualMicMissing)),
-            Mode::TryVoice => Some((headphones.clone(), ErrorCode::DeviceNotFound)),
-            Mode::Listen => None,
-        };
-        match output {
-            Some((output, missing)) => self.outbound.sync_streams_to(
+        let voice_output = self.voice_output();
+        if self.voice_to_memory() {
+            self.outbound.sync_source_only(
                 self.deps.devices.as_ref(),
-                None,
                 microphone.as_ref(),
-                output.as_ref(),
-                missing,
                 &mut self.events,
-            ),
-            None => self.outbound.close_streams(),
+            );
+        } else {
+            match &voice_output {
+                Some((output, missing)) => self.outbound.sync_streams_to(
+                    self.deps.devices.as_ref(),
+                    None,
+                    microphone.as_ref(),
+                    output.as_ref(),
+                    *missing,
+                    &mut self.events,
+                ),
+                None => self.outbound.close_streams(),
+            }
         }
         self.sync_inbound_streams(headphones.as_ref());
+        self.publish_devices_in_use(
+            microphone.as_ref(),
+            voice_output.and_then(|(output, _)| output),
+            headphones,
+        );
         self.restore_pending_volumes();
+    }
+
+    /// Publishes the devices the chains of the mode use, by name.
+    fn publish_devices_in_use(
+        &mut self,
+        microphone: Option<&SourceTarget>,
+        voice_output: Option<DeviceId>,
+        headphones: Option<DeviceId>,
+    ) {
+        let devices = &self.snapshot.devices;
+        let voice = self.assembly.voice.is_some();
+        let microphone = match microphone {
+            Some(SourceTarget::Device(id)) if voice => used_device(&devices.capture, Some(id)),
+            _ => None,
+        };
+        let listen = self.assembly.listen.is_some();
+        let in_use = DevicesInUse {
+            microphone,
+            voice_output: used_device(&devices.render, voice_output.as_ref()),
+            listen_output: listen
+                .then(|| used_device(&devices.render, headphones.as_ref()))
+                .flatten(),
+        };
+        if in_use != self.snapshot.devices.in_use {
+            self.snapshot.devices.in_use = in_use;
+            self.changed = true;
+        }
     }
 
     /// Updates the settings with `edit`, saves them and announces the
@@ -436,6 +438,7 @@ impl Engine {
             });
         }
         self.snapshot.settings = settings.clone();
+        self.reassemble();
         self.changed = true;
         self.events
             .push_back(EngineEvent::SettingsChanged(settings));

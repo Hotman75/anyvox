@@ -1,0 +1,117 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import type { ModeView } from "../../lib/modeView";
+import { StartBlock } from "./StartBlock";
+
+const show = (view: ModeView, extra: Partial<Parameters<typeof StartBlock>[0]> = {}) => {
+  const onToggle = vi.fn();
+  render(<StartBlock mode="call" view={view} elapsedMs={65_000} onToggle={onToggle} {...extra} />);
+  return onToggle;
+};
+
+const power = () => screen.getByRole("button") as HTMLButtonElement;
+
+describe("StartBlock", () => {
+  beforeEach(() => void i18n.changeLanguage("en"));
+
+  it("starts when ready, with the hint of the mode", async () => {
+    const onToggle = show({ kind: "off", notes: [] }, { mode: "listen" });
+    expect(screen.getByText("The translation plays in your headphones")).toBeTruthy();
+    expect(screen.getByText("Ready")).toBeTruthy();
+    await userEvent.click(power());
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the languages are the same", () => {
+    show({ kind: "off", notes: [] }, { sameLanguage: true });
+    expect(screen.getByText("Same language on both sides")).toBeTruthy();
+  });
+
+  it.each([
+    [{ kind: "needsLanguages" }, "Choose both languages to start"],
+    [{ kind: "needsApp" }, "Choose an app first"],
+    [{ kind: "unsupported" }, /Windows 11 is needed/],
+  ] as const)("cannot start while %o", (view, text) => {
+    show(view as ModeView);
+    expect(power().disabled).toBe(true);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText("Not ready")).toBeTruthy();
+  });
+
+  it("shows the notes of a lane that waits", () => {
+    show({ kind: "off", notes: ["listenWaitsForApp"] });
+    expect(screen.getByText(/once you choose the call app/)).toBeTruthy();
+    expect(power().disabled).toBe(false);
+  });
+
+  it("shows the timer, the stop hint and the delay while live", async () => {
+    const onToggle = show(
+      { kind: "live", connection: "ok", retry: null, notes: [] },
+      { delayMs: 1200 },
+    );
+    expect(screen.getByRole("timer").textContent).toBe("1:05");
+    expect(screen.getByText("Press to stop")).toBeTruthy();
+    expect(screen.getByText("Delay: 1.2 s")).toBeTruthy();
+    await userEvent.click(power());
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces a weak connection, a connection in progress and a retry", () => {
+    const { unmount } = render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "live", connection: "weak", retry: null, notes: [] }}
+        elapsedMs={0}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("The translation may fall behind")).toBeTruthy();
+    unmount();
+    const second = render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "live", connection: "connecting", retry: null, notes: [] }}
+        elapsedMs={0}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("Connecting…")).toBeTruthy();
+    second.unmount();
+    render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "live", connection: "weak", retry: "internet", notes: [] }}
+        elapsedMs={0}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("No Internet connection: trying again")).toBeTruthy();
+  });
+
+  it("shows impossible as unavailable, stoppable only when on", async () => {
+    const { unmount } = render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "impossible", cause: "noKey", on: false }}
+        elapsedMs={0}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(power().disabled).toBe(true);
+    unmount();
+    const onToggle = vi.fn();
+    render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "impossible", cause: "quota", on: true }}
+        elapsedMs={0}
+        onToggle={onToggle}
+      />,
+    );
+    await userEvent.click(power());
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+});
