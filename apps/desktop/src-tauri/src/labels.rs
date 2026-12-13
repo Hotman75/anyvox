@@ -21,6 +21,12 @@ pub struct TrayLabels {
     pub open: String,
     /// "Quit" menu item.
     pub quit: String,
+    /// Question asked before quitting while a recording waits unsaved.
+    pub quit_pending: String,
+    /// Button that quits all the same.
+    pub quit_anyway: String,
+    /// Button that keeps the application (and the recording).
+    pub quit_keep: String,
 }
 
 /// Tray labels in `ui_language` if set, else in the Windows display language.
@@ -31,6 +37,9 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         tooltip: text(locale, "tray", "tooltip"),
         open: text(locale, "tray", "open"),
         quit: text(locale, "tray", "quit"),
+        quit_pending: text(locale, "tray", "quitPending"),
+        quit_anyway: text(locale, "tray", "quitAnyway"),
+        quit_keep: text(locale, "tray", "quitKeep"),
     }
 }
 
@@ -95,7 +104,14 @@ mod tests {
     #[test]
     fn every_locale_has_the_tray_texts() {
         for (code, _) in LOCALES {
-            for key in ["tooltip", "open", "quit"] {
+            for key in [
+                "tooltip",
+                "open",
+                "quit",
+                "quitPending",
+                "quitAnyway",
+                "quitKeep",
+            ] {
                 assert!(lookup(code, "tray", key).is_some(), "{code}: tray.{key}");
             }
         }

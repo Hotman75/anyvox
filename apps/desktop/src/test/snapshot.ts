@@ -33,7 +33,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       listen: { app: null, voiceOver: true },
     },
     sentence: { phase: "idle", tooLong: false, maxSentenceSecs: 0 },
-    recording: { state: "empty", durationMs: 0 },
+    recording: { state: "empty", durationMs: 0, saving: false },
     translationEnabled: false,
     translationElapsedMs: 0,
     outbound: direction(),

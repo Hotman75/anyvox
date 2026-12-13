@@ -9,8 +9,12 @@ use anyvox_core::api::command::EngineCommand;
 use crate::error::ShellError;
 use crate::shell::Shell;
 
-/// Drops the stopped recording (one in progress goes on).
+/// Drops the stopped recording (one in progress goes on); refused with
+/// `recording_busy` while it is being saved.
 pub fn discard_recording(shell: &Shell) -> Result<(), ShellError> {
+    if shell.recordings().is_saving() {
+        return Err(ShellError::RecordingBusy);
+    }
     shell.send(EngineCommand::DiscardRecording)
 }
 

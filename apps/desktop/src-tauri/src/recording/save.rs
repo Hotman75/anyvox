@@ -1,7 +1,8 @@
 //! Saving the stopped recording: borrowed from the engine, written on the
-//! caller's thread (never the engine's 10 ms loop), then released only once
-//! the file is written. A cancelled or failed save keeps it, so the user can
-//! try again or discard it.
+//! caller's thread (never the engine's 10 ms loop), chunk by chunk without
+//! a copy, then released only once the file is written. A cancelled or
+//! failed save keeps it, so the user can try again or discard it. The
+//! engine publishes that a save runs, so the interface waits for it.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -11,7 +12,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::reply::Reply;
 use anyvox_core::pipeline::recording::RecordedAudio;
 use anyvox_recording::{
-    OverwritePolicy, RecordingStamp, default_file_name, unique_file_name, write_wav_i16,
+    OverwritePolicy, RecordingStamp, default_file_name, unique_file_name, write_wav_chunks,
 };
 
 use crate::dto::recording::SaveRecordingDto;
@@ -82,7 +83,8 @@ pub fn write(
     audio: &RecordedAudio,
     policy: OverwritePolicy,
 ) -> Result<(), ShellError> {
-    write_wav_i16(path, &audio.to_vec(), RecordedAudio::SAMPLE_RATE, policy).map_err(|error| {
+    let chunks: Vec<&[i16]> = audio.chunks().collect();
+    write_wav_chunks(path, &chunks, RecordedAudio::SAMPLE_RATE, policy).map_err(|error| {
         // The code only: never the path.
         log::warn!("recording not saved: {}", error.code().as_str());
         ShellError::from(error)
@@ -106,6 +108,7 @@ where
         .recordings()
         .begin()
         .ok_or(ShellError::RecordingBusy)?;
+    let _published = SavingShown::new(shell)?;
     let audio = take(shell)?;
     let remembered = shell.engine().snapshot().settings.recording_folder;
     let proposal = proposal(remembered.as_deref(), documents.as_deref(), stamp);
@@ -119,25 +122,40 @@ where
         .ok_or(ShellError::InvalidArgument)?;
     write(&path, &audio, policy)?;
     shell.recordings().saved(&path);
+    // Written: released first, whatever happens to the folder setting.
+    shell.send(EngineCommand::DiscardRecordingIf(audio))?;
     if let Some(folder) = path
         .parent()
         .filter(|folder| !folder.as_os_str().is_empty())
+        && shell
+            .send(EngineCommand::SetRecordingFolder(Some(
+                folder.to_path_buf(),
+            )))
+            .is_err()
     {
-        shell.send(EngineCommand::SetRecordingFolder(Some(
-            folder.to_path_buf(),
-        )))?;
+        // The file is saved: only the folder proposed next time is lost.
+        log::warn!("recording folder not remembered");
     }
-    release(shell, &audio)?;
     Ok(SaveRecordingDto::Saved { file_name })
 }
 
-/// Drops the recording just written, but not a newer one stopped while the
-/// dialog was open.
-fn release(shell: &Shell, saved: &Arc<RecordedAudio>) -> Result<(), ShellError> {
-    match take(shell) {
-        Ok(current) if Arc::ptr_eq(&current, saved) => shell.send(EngineCommand::DiscardRecording),
-        Ok(_) | Err(ShellError::Engine(_)) => Ok(()),
-        Err(error) => Err(error),
+/// Tells the engine a save runs while it lives, so every window sees it
+/// (`recording.saving`).
+struct SavingShown<'a> {
+    shell: &'a Shell,
+}
+
+impl<'a> SavingShown<'a> {
+    fn new(shell: &'a Shell) -> Result<Self, ShellError> {
+        shell.send(EngineCommand::SetRecordingSaving(true))?;
+        Ok(Self { shell })
+    }
+}
+
+impl Drop for SavingShown<'_> {
+    fn drop(&mut self) {
+        // Fails only once the engine stopped: nothing left to show.
+        let _ = self.shell.send(EngineCommand::SetRecordingSaving(false));
     }
 }
 

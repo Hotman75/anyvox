@@ -1,6 +1,6 @@
 //! User settings (never the API key).
 
-use std::path::Path;
+use std::path::{Component, Path, Prefix};
 
 use anyvox_core::config::languages::LanguagePair;
 use anyvox_core::config::settings::Settings;
@@ -146,13 +146,22 @@ pub struct SettingsDto {
     pub recording_folder: Option<String>,
 }
 
-/// What the interface shows of a folder: its own name, or the whole path
-/// for a drive root (which has none, and names no user).
+/// What the interface shows of a folder: its own name; for a drive root
+/// (which has none, and names no user) the whole path; for the root of a
+/// network share its name only, never the computer that holds it.
 fn folder_display_name(folder: &Path) -> String {
-    folder.file_name().map_or_else(
-        || folder.to_string_lossy().into_owned(),
-        |name| name.to_string_lossy().into_owned(),
-    )
+    if let Some(name) = folder.file_name() {
+        return name.to_string_lossy().into_owned();
+    }
+    match folder.components().next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::UNC(_, share) | Prefix::VerbatimUNC(_, share) => {
+                share.to_string_lossy().into_owned()
+            }
+            _ => folder.to_string_lossy().into_owned(),
+        },
+        _ => folder.to_string_lossy().into_owned(),
+    }
 }
 
 impl From<&Settings> for SettingsDto {
@@ -269,6 +278,21 @@ mod tests {
     #[test]
     fn a_drive_root_is_shown_whole() {
         assert_eq!(folder_display_name(Path::new("D:\\")), "D:\\");
+    }
+
+    #[test]
+    fn a_share_root_names_the_share_not_the_host() {
+        for root in [
+            "\\\\nas-host\\Recordings\\",
+            "\\\\nas-host\\Recordings",
+            "\\\\?\\UNC\\nas-host\\Recordings\\",
+        ] {
+            assert_eq!(folder_display_name(Path::new(root)), "Recordings", "{root}");
+        }
+        assert_eq!(
+            folder_display_name(Path::new("\\\\nas-host\\Recordings\\Talks")),
+            "Talks"
+        );
     }
 
     #[test]

@@ -16,6 +16,8 @@ pub struct RecordingDto {
     /// Translated voice kept, in milliseconds (whole seconds while
     /// recording).
     pub duration_ms: u64,
+    /// It is being written to a file: starting again waits.
+    pub saving: bool,
 }
 
 impl From<RecordingSnapshot> for RecordingDto {
@@ -28,6 +30,7 @@ impl From<RecordingSnapshot> for RecordingDto {
         Self {
             state,
             duration_ms: millis(recording.duration),
+            saving: recording.saving,
         }
     }
 }
@@ -57,10 +60,11 @@ mod tests {
         let dto = RecordingDto::from(RecordingSnapshot {
             state: RecordingState::Ready,
             duration: Duration::from_millis(12_345),
+            saving: true,
         });
         assert_eq!(
             serde_json::to_value(dto).unwrap(),
-            json!({ "state": "ready", "durationMs": 12_345 })
+            json!({ "state": "ready", "durationMs": 12_345, "saving": true })
         );
         assert_eq!(
             RecordingDto::from(RecordingSnapshot::default()).state,

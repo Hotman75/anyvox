@@ -42,6 +42,7 @@ impl ShellError {
                 RecordingErrorCode::NotFound => "recording_folder_missing",
                 RecordingErrorCode::DiskFull => "recording_disk_full",
                 RecordingErrorCode::TooLong => "recording_too_long",
+                RecordingErrorCode::InvalidName => "recording_invalid_name",
                 RecordingErrorCode::InvalidSampleRate | RecordingErrorCode::Other => {
                     "recording_write_failed"
                 }
@@ -88,6 +89,7 @@ mod tests {
             ShellError::RecordingWrite(RecordingErrorCode::NotFound),
             ShellError::RecordingWrite(RecordingErrorCode::DiskFull),
             ShellError::RecordingWrite(RecordingErrorCode::TooLong),
+            ShellError::RecordingWrite(RecordingErrorCode::InvalidName),
             ShellError::RecordingWrite(RecordingErrorCode::Other),
         ] {
             assert!(

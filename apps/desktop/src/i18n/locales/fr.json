@@ -2,7 +2,10 @@
   "tray": {
     "tooltip": "Anyvox",
     "open": "Ouvrir Anyvox",
-    "quit": "Quitter"
+    "quit": "Quitter",
+    "quitPending": "Un enregistrement n'a pas été sauvegardé. Quitter et le perdre ?",
+    "quitAnyway": "Quitter sans sauvegarder",
+    "quitKeep": "Le garder"
   },
   "common": {
     "soon": "Bientôt",
@@ -428,11 +431,13 @@
     "locked_while_live": "Arrête la traduction pour changer cela.",
     "recording_full": "L'enregistrement a atteint sa limite de 60 minutes : la traduction s'est arrêtée.",
     "recording_unavailable": "L'enregistrement ne peut pas être sauvegardé. Réessaie, ou supprime-le.",
+    "recording_pending": "Un enregistrement n'est pas encore sauvegardé. Sauvegarde-le ou supprime-le avant de recommencer.",
     "recording_exists": "Un fichier porte déjà ce nom. Choisis-en un autre.",
     "recording_access_denied": "Anyvox n'a pas le droit d'écrire dans ce dossier. Choisis-en un autre.",
     "recording_folder_missing": "Ce dossier n'existe plus. Choisis-en un autre.",
     "recording_disk_full": "Le disque est plein. Libère de la place ou choisis un autre endroit.",
     "recording_too_long": "L'enregistrement est trop long pour un seul fichier.",
+    "recording_invalid_name": "Windows n'accepte pas ce nom de fichier. Choisis-en un autre.",
     "recording_write_failed": "Le fichier n'a pas pu être écrit.",
     "recording_busy": "L'enregistrement est déjà en cours de sauvegarde.",
     "folder_unavailable": "Le dossier ne peut pas être ouvert.",
@@ -458,8 +463,7 @@
     "playing": "Joue du son",
     "muted": "Muette pour l'instant",
     "absent": "Introuvable : est-elle encore lancée ?",
-    "pick": "Quelle application traduire ?",
-    "unavailableWhileLive": "Arrête la traduction pour changer d'application."
+    "pick": "Quelle application traduire ?"
   },
   "devices": {
     "output": "Sortie du son",
@@ -469,7 +473,6 @@
     "outputMissing": "Sortie choisie non branchée",
     "microphone": "Micro",
     "headphones": "Casque",
-    "speakers": "Casque ou haut-parleurs",
     "usedInstead": "Utilisé : {{name}}"
   },
   "start": {
@@ -503,8 +506,6 @@
     "cancel": "Annuler"
   },
   "speak": {
-    "title": "Parler",
-    "intro": "Parle dans ta langue : la traduction se joue où tu veux, ou s'enregistre.",
     "output": {
       "label": "Sortie",
       "device": "Haut-parleurs",
@@ -529,7 +530,6 @@
       "hint": "Pendant que la traduction joue, ce que tu dis n'est pas traduit, pour que le micro ne reprenne pas la traduction.",
       "onHint": "Ton micro reste ouvert pendant que la traduction joue : sans casque, il la reprendrait."
     },
-    "notTranslatedWhilePlaying": "Ce que tu dis pendant que la traduction joue n'est pas traduit.",
     "lockedHint": "La sortie et la lecture ne changent pas pendant la traduction.",
     "limit": "Jusqu'à 60 minutes de voix traduite sont gardées pour le fichier ; si Anyvox se ferme brutalement, l'enregistrement est perdu.",
     "recordingLive": "Enregistrement : {{duration}}"
@@ -537,7 +537,6 @@
   "recording": {
     "title": "Enregistrement prêt",
     "duration": "Durée : {{duration}}",
-    "save": "Enregistrer",
     "saveAs": "Enregistrer…",
     "discard": "Supprimer",
     "discardConfirm": "Supprimer cet enregistrement ? Impossible de revenir en arrière.",

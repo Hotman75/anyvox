@@ -62,13 +62,17 @@ pub enum ErrorCode {
     RecordingFull,
     /// No recording to save: nothing was recorded, or it was discarded.
     RecordingUnavailable,
+    /// Translation did not start: it would record over the recording kept
+    /// in memory, which is to be saved or deleted first (the "speak" mode
+    /// with a file as output).
+    RecordingPending,
     /// Invariant violation inside Anyvox.
     Internal,
 }
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 24] = [
+    pub const ALL: [ErrorCode; 25] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::QuotaExceeded,
@@ -92,6 +96,7 @@ impl ErrorCode {
         Self::LockedWhileLive,
         Self::RecordingFull,
         Self::RecordingUnavailable,
+        Self::RecordingPending,
         Self::Internal,
     ];
 
@@ -121,6 +126,7 @@ impl ErrorCode {
             Self::LockedWhileLive => "locked_while_live",
             Self::RecordingFull => "recording_full",
             Self::RecordingUnavailable => "recording_unavailable",
+            Self::RecordingPending => "recording_pending",
             Self::Internal => "internal",
         }
     }

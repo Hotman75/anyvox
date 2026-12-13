@@ -22,4 +22,8 @@ pub struct RecordingSnapshot {
     pub state: RecordingState,
     /// Translated voice kept, in whole seconds while recording.
     pub duration: Duration,
+    /// The application is writing it to a file (between
+    /// [`EngineCommand::SetRecordingSaving`](crate::api::command::EngineCommand::SetRecordingSaving)
+    /// on and off).
+    pub saving: bool,
 }

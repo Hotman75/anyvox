@@ -41,9 +41,12 @@ export function modeView(assembly: Assembly, input: LaneInput): ModeView {
   const listen = lanes[1]!;
   if (listen.kind === "needsApp" || listen.kind === "unsupported") {
     if (!both) {
+      // Windows cannot capture an app: nothing will ever run, even when on
+      // (the start bar still offers to stop then).
+      if (listen.kind === "unsupported") return { kind: "unsupported" };
       // Switched on all the same: keep a way to stop.
       if (input.translationEnabled) return { kind: "live", connection: "connecting", retry: null, notes };
-      return listen.kind === "needsApp" ? { kind: "needsApp" } : { kind: "unsupported" };
+      return { kind: "needsApp" };
     }
     notes.push(listen.kind === "needsApp" ? "listenWaitsForApp" : "listenUnsupported");
   }

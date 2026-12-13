@@ -60,8 +60,13 @@ struct Lowered {
 pub struct AppLowering {
     ducker: Ducker,
     lowered: Option<Lowered>,
-    /// Factor last asked for the lowered application.
+    /// Factor last asked for the lowered application (`None` after a
+    /// failed step: asked again whatever the level is).
     written: Option<f32>,
+    /// Factor of the last step asked in this lowering, failed or not: a
+    /// step after it is never a first one (the volume side keeps comparing
+    /// with what it really applied).
+    asked: Option<f32>,
     /// When it was asked.
     asked_at: Option<Timestamp>,
     /// No lowering before the translation pauses (the user took the volume
@@ -74,6 +79,10 @@ pub struct AppLowering {
     /// The journal in memory was not saved (a save failed): saved again at
     /// the next occasion, so a stale entry is never applied later.
     unsaved: bool,
+    /// The journal on disk could not be read: read again at the next
+    /// occasion; meanwhile nothing is lowered and the file is never
+    /// written over (it may hold levels a crash left lowered).
+    unread: bool,
     last_error: Option<ErrorCode>,
 }
 
@@ -84,11 +93,13 @@ impl AppLowering {
             ducker: Ducker::new(config, depth),
             lowered: None,
             written: None,
+            asked: None,
             asked_at: None,
             yielded: false,
             last_audible: None,
             journal: Vec::new(),
             unsaved: false,
+            unread: false,
             last_error: None,
         }
     }
@@ -109,9 +120,10 @@ impl AppLowering {
     }
 
     /// Whether something waits: a level to set back for an application not
-    /// lowered now, or a journal to save again.
+    /// lowered now, or a journal to read or save again.
     pub fn has_pending(&self) -> bool {
         self.unsaved
+            || self.unread
             || self
                 .journal
                 .iter()
@@ -119,27 +131,34 @@ impl AppLowering {
     }
 
     /// At start: reads the journal and restores what it holds (left by a
-    /// crash).
+    /// crash). If it cannot be read, it is read again later
+    /// ([`AppLowering::restore_pending`], or before a lowering).
     pub fn recover(
         &mut self,
         volume: &dyn AppVolume,
         store: &dyn VolumeRestoreStore,
     ) -> Option<ErrorCode> {
-        match store.load() {
-            Ok(entries) => self.journal = entries,
-            Err(code) => return self.fail(code),
+        self.unread = true;
+        if let Some(code) = self.load(store) {
+            return Some(code);
         }
         self.restore_pending(volume, store)
     }
 
     /// Writes back the saved levels of applications not lowered now; those
-    /// without an audio session stay in the journal. Saves the journal
-    /// again if a save failed.
+    /// without an audio session stay in the journal. Reads the journal
+    /// again if it could not be read, saves it again if a save failed.
     pub fn restore_pending(
         &mut self,
         volume: &dyn AppVolume,
         store: &dyn VolumeRestoreStore,
     ) -> Option<ErrorCode> {
+        if self.unread {
+            let error = self.load(store);
+            if self.unread {
+                return error;
+            }
+        }
         let mut error = None;
         let mut restored = Vec::new();
         for entry in &self.journal {
@@ -215,6 +234,7 @@ impl AppLowering {
         self.ducker.reset();
         self.yielded = false;
         self.written = None;
+        self.asked = None;
         let Some(lowered) = self.lowered.take() else {
             return self.save_if_unsaved(store);
         };
@@ -242,6 +262,14 @@ impl AppLowering {
         store: &dyn VolumeRestoreStore,
         step: &mut Step,
     ) -> bool {
+        if self.unread {
+            let error = self.load(store);
+            step.error = step.error.or(error);
+            if self.unread {
+                self.hold_off();
+                return false;
+            }
+        }
         let leftover = self
             .journal
             .iter()
@@ -278,6 +306,7 @@ impl AppLowering {
             }
         };
         self.written = None;
+        self.asked = None;
         self.asked_at = None;
         self.lowered = Some(Lowered {
             app: app.clone(),
@@ -318,7 +347,8 @@ impl AppLowering {
         }
         self.asked_at = Some(now);
         let levels = lowered.original.scaled(factor);
-        let expected = self.written.map(|w| lowered.original.scaled(w));
+        let expected = self.asked.map(|w| lowered.original.scaled(w));
+        self.asked = Some(factor);
         match volume.ramp(&lowered.app, expected.as_ref(), &levels) {
             outcome @ (RampOutcome::Applied | RampOutcome::Pending | RampOutcome::NoSession) => {
                 if outcome == RampOutcome::Applied {
@@ -330,7 +360,9 @@ impl AppLowering {
             RampOutcome::TakenOver => self.yield_to_user(store, step),
             RampOutcome::Failed(code) => {
                 // Nothing known of what is set now: the next step is asked
-                // whatever the levels are.
+                // whatever the factor is, still compared by the volume side
+                // with the last step it really applied (a change by the
+                // user meanwhile is seen).
                 self.written = None;
                 step.error = step.error.or(self.fail(code));
             }
@@ -344,6 +376,7 @@ impl AppLowering {
             return;
         };
         self.written = None;
+        self.asked = None;
         self.hold_off();
         step.restored = true;
         step.factor = None;
@@ -366,9 +399,27 @@ impl AppLowering {
         self.save_if_unsaved(store)
     }
 
-    /// Saves the journal if the last save failed or it changed.
+    /// Reads the journal on disk, if it was not read yet, into the one in
+    /// memory (an entry in memory wins: it is newer).
+    fn load(&mut self, store: &dyn VolumeRestoreStore) -> Option<ErrorCode> {
+        match store.load() {
+            Ok(entries) => {
+                self.unread = false;
+                for entry in entries {
+                    if !self.journal.iter().any(|known| known.app == entry.app) {
+                        self.journal.push(entry);
+                    }
+                }
+                None
+            }
+            Err(code) => self.fail(code),
+        }
+    }
+
+    /// Saves the journal if the last save failed or it changed, never
+    /// over a journal on disk not read yet.
     fn save_if_unsaved(&mut self, store: &dyn VolumeRestoreStore) -> Option<ErrorCode> {
-        if !self.unsaved {
+        if !self.unsaved || self.unread {
             return None;
         }
         match store.save(&self.journal) {

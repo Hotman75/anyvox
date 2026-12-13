@@ -2,7 +2,10 @@
   "tray": {
     "tooltip": "Anyvox",
     "open": "Open Anyvox",
-    "quit": "Quit"
+    "quit": "Quit",
+    "quitPending": "A recording has not been saved. Quit and lose it?",
+    "quitAnyway": "Quit without saving",
+    "quitKeep": "Keep it"
   },
   "common": {
     "soon": "Soon",
@@ -428,11 +431,13 @@
     "locked_while_live": "Stop translating to change this.",
     "recording_full": "The recording reached its 60-minute limit: translation stopped.",
     "recording_unavailable": "The recording cannot be saved. Try again, or delete it.",
+    "recording_pending": "A recording has not been saved yet. Save it or delete it before starting again.",
     "recording_exists": "A file with this name already exists. Choose another name.",
     "recording_access_denied": "Anyvox may not write in this folder. Choose another one.",
     "recording_folder_missing": "This folder no longer exists. Choose another one.",
     "recording_disk_full": "The disk is full. Free some space or choose another place.",
     "recording_too_long": "The recording is too long for one file.",
+    "recording_invalid_name": "Windows does not accept this file name. Choose another name.",
     "recording_write_failed": "The file could not be written.",
     "recording_busy": "The recording is already being saved.",
     "folder_unavailable": "The folder cannot be opened.",
@@ -458,8 +463,7 @@
     "playing": "Playing sound",
     "muted": "Silent for now",
     "absent": "Not found: is it still running?",
-    "pick": "Which app to translate?",
-    "unavailableWhileLive": "Stop translating to change the app."
+    "pick": "Which app to translate?"
   },
   "devices": {
     "output": "Sound output",
@@ -469,7 +473,6 @@
     "outputMissing": "Chosen output not connected",
     "microphone": "Microphone",
     "headphones": "Headphones",
-    "speakers": "Headphones or speakers",
     "usedInstead": "In use: {{name}}"
   },
   "start": {
@@ -503,8 +506,6 @@
     "cancel": "Cancel"
   },
   "speak": {
-    "title": "Speak",
-    "intro": "Speak in your language: the translation plays where you choose, or is saved.",
     "output": {
       "label": "Output",
       "device": "Speakers",
@@ -529,7 +530,6 @@
       "hint": "While the translation plays, what you say is not translated, so the microphone does not pick the translation up again.",
       "onHint": "Your microphone stays open while the translation plays: without headphones, it would pick the translation up again."
     },
-    "notTranslatedWhilePlaying": "What you say while the translation plays is not translated.",
     "lockedHint": "The output and the playback cannot change while translating.",
     "limit": "Up to 60 minutes of translated voice are kept for the file; if Anyvox closes abruptly, the recording is lost.",
     "recordingLive": "Recording: {{duration}}"
@@ -537,7 +537,6 @@
   "recording": {
     "title": "Recording ready",
     "duration": "Duration: {{duration}}",
-    "save": "Save",
     "saveAs": "Save…",
     "discard": "Delete",
     "discardConfirm": "Delete this recording? This cannot be undone.",

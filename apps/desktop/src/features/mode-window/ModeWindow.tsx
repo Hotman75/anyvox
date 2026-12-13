@@ -48,7 +48,6 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
   const lastError = useEngine((s) => s.lastError);
   const setError = useEngine((s) => s.setError);
-  const reload = useEngine((s) => s.reload);
   const [openTheirs, setOpenTheirs] = useState(0);
   const [startOver, setStartOver] = useState(false);
   const report = (e: unknown) => setError(errorCode(e));
@@ -57,24 +56,29 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const trying = snapshot.mode === "tryVoice";
   const view = modeView(assembly, laneInputOf(snapshot));
   const live = view.kind === "live";
+  // What cannot change while translating stays locked as long as it is on,
+  // even when the session waits, retries or cannot run.
+  const locked = snapshot.translationEnabled;
   const pair = settings.languages;
   const sameLanguage = pair !== null && pair.mine === pair.theirs;
-  const recordingReady = snapshot.mode === "speak" && snapshot.recording.state === "ready";
+  // Only a recording to a file holds the next start back (`recording_pending`).
+  const recordingReady =
+    snapshot.mode === "speak" &&
+    settings.speakOutput.kind === "file" &&
+    snapshot.recording.state === "ready";
 
   const start = () => setTranslationEnabled(true).catch(report);
   const toggle = () => {
     if (snapshot.translationEnabled) setTranslationEnabled(false).catch(report);
-    // Starting again would drop the recording not saved yet: ask first.
+    // The engine refuses to start over a recording not saved yet: ask
+    // first, then delete it explicitly.
     else if (recordingReady) setStartOver(true);
     else start();
   };
   const dropAndStart = () => {
     setStartOver(false);
     discardRecording()
-      .then(() => {
-        reload();
-        return setTranslationEnabled(true);
-      })
+      .then(() => setTranslationEnabled(true))
       .catch(report);
   };
 
@@ -137,10 +141,10 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             />
           )}
           {assembly.voice && (
-            <VoicePanel snapshot={snapshot} live={live} onError={report} onOpenAudio={openAudio} />
+            <VoicePanel snapshot={snapshot} live={locked} onError={report} onOpenAudio={openAudio} />
           )}
           {assembly.listen && (
-            <ListenPanel snapshot={snapshot} live={live} lastError={lastError} onError={report} />
+            <ListenPanel snapshot={snapshot} live={locked} lastError={lastError} onError={report} />
           )}
         </div>
         <div className="mode-act">
@@ -158,6 +162,8 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             elapsedMs={snapshot.translationElapsedMs}
             delayMs={delayOf(snapshot)}
             sameLanguage={sameLanguage}
+            disabled={snapshot.recording.saving}
+            on={snapshot.translationEnabled}
             onToggle={toggle}
           />
         </div>

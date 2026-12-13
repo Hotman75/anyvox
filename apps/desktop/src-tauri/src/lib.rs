@@ -19,6 +19,7 @@ pub mod key_generations;
 pub mod labels;
 pub mod language_catalog;
 pub mod logging;
+pub mod quit;
 pub mod recording;
 pub mod settings_window;
 pub mod shell;

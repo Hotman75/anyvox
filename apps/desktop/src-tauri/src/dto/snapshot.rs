@@ -137,7 +137,7 @@ mod tests {
         );
         assert_eq!(
             json["recording"],
-            serde_json::json!({ "state": "empty", "durationMs": 0 })
+            serde_json::json!({ "state": "empty", "durationMs": 0, "saving": false })
         );
         assert!(json["assembly"].is_object());
     }

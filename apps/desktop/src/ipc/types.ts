@@ -27,7 +27,8 @@ export type OutputRoute = "translation" | "silence" | "original";
  * `engine_stopped`, `browser_unavailable`, `api_key_changed`,
  * `recording_busy`, `folder_unavailable`, and the recording file's
  * `recording_exists`, `recording_access_denied`, `recording_folder_missing`,
- * `recording_disk_full`, `recording_too_long`, `recording_write_failed`).
+ * `recording_disk_full`, `recording_too_long`, `recording_invalid_name`,
+ * `recording_write_failed`).
  */
 export type ErrorCode = string;
 
@@ -218,6 +219,8 @@ export interface Recording {
   state: "empty" | "recording" | "ready";
   /** Whole seconds while recording. */
   durationMs: number;
+  /** Being written to a file: starting again waits. */
+  saving: boolean;
 }
 
 /** Outcome of `save_recording`; a failure rejects with an error code instead. */
@@ -274,7 +277,8 @@ export type EngineEvent =
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
   | { type: "modeChanged"; data: Mode }
-  | { type: "tryVoiceChanged"; data: TryVoice };
+  | { type: "tryVoiceChanged"; data: TryVoice }
+  | { type: "recordingChanged"; data: Recording };
 
 export interface DirectionLevels {
   inputPeak: number;

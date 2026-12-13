@@ -135,6 +135,10 @@ dependencies = [
 [[package]]
 name = "anyvox-recording"
 version = "0.0.0"
+dependencies = [
+ "log",
+ "windows",
+]
 
 [[package]]
 name = "anyvox-store"

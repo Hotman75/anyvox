@@ -18,6 +18,10 @@ pub enum RecordingErrorCode {
     InvalidSampleRate,
     /// The recording is too long for a WAV file (4 GiB limit).
     TooLong,
+    /// The file name cannot be used on Windows: missing, reserved (`CON`,
+    /// `NUL`, `COM1`...) or holding a forbidden character (`:` names an
+    /// alternate data stream).
+    InvalidName,
     /// Any other file system failure.
     Other,
 }
@@ -32,6 +36,7 @@ impl RecordingErrorCode {
             Self::DiskFull => "disk_full",
             Self::InvalidSampleRate => "invalid_sample_rate",
             Self::TooLong => "too_long",
+            Self::InvalidName => "invalid_name",
             Self::Other => "other",
         }
     }

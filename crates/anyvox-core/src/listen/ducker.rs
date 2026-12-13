@@ -37,6 +37,10 @@ pub struct Ducker {
     config: DuckerConfig,
     depth: f32,
     factor: f32,
+    /// Factor aimed at by the last update, and the factor when that aim
+    /// was set: the ramp covers that way at least.
+    target: f32,
+    from: f32,
     last_audible: Option<Timestamp>,
     last_update: Option<Timestamp>,
 }
@@ -49,6 +53,8 @@ impl Ducker {
             config,
             depth: depth.clamp(0.0, 1.0),
             factor: 1.0,
+            target: 1.0,
+            from: 1.0,
             last_audible: None,
             last_update: None,
         }
@@ -73,7 +79,13 @@ impl Ducker {
             .last_audible
             .is_some_and(|at| now.saturating_duration_since(at) < self.config.hold);
         let target = if lowered { self.depth } else { 1.0 };
-        let span = 1.0 - self.depth;
+        if target != self.target {
+            self.target = target;
+            self.from = self.factor;
+        }
+        // The whole way down, or more when the depth moved meanwhile (up to
+        // `1.0`: nothing left to go down): a ramp always ends in its time.
+        let span = (1.0 - self.depth).max((target - self.from).abs());
         if self.factor > target {
             let step = step(span, elapsed, self.config.attack);
             self.factor = (self.factor - step).max(target);
@@ -107,6 +119,8 @@ impl Ducker {
     /// Back to rest at once (the sound was restored).
     pub fn reset(&mut self) {
         self.factor = 1.0;
+        self.target = 1.0;
+        self.from = 1.0;
         self.last_audible = None;
         self.last_update = None;
     }
@@ -173,5 +187,23 @@ mod tests {
         assert_eq!(run(&mut ducker, 500, 1000, true), 0.5);
         ducker.reset();
         assert!(ducker.is_resting());
+    }
+
+    #[test]
+    fn comes_back_up_when_the_depth_is_set_to_the_own_level() {
+        let mut ducker = Ducker::new(DuckerConfig::default(), 0.25);
+        assert_eq!(run(&mut ducker, 0, 500, true), 0.25);
+        ducker.set_depth(1.0);
+        // Within the release, translation playing or not.
+        assert_eq!(run(&mut ducker, 500, 920, true), 1.0);
+        assert!(ducker.is_resting());
+    }
+
+    #[test]
+    fn a_shallower_depth_is_reached_within_the_release() {
+        let mut ducker = Ducker::new(DuckerConfig::default(), 0.0);
+        assert_eq!(run(&mut ducker, 0, 500, true), 0.0);
+        ducker.set_depth(0.9);
+        assert_eq!(run(&mut ducker, 500, 920, true), 0.9);
     }
 }

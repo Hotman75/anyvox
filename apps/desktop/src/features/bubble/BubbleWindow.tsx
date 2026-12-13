@@ -29,6 +29,7 @@ export function BubbleWindow() {
   const { t, i18n } = useTranslation();
   const snapshot = useEngine((s) => s.snapshot);
   const setError = useEngine((s) => s.setError);
+  const lastError = useEngine((s) => s.lastError);
   const bubble = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,6 +39,12 @@ export function BubbleWindow() {
   useFitWindow(bubble, MARGIN);
 
   const back = () => void showMainWindow().catch((e: unknown) => setError(errorCode(e)));
+
+  // The engine refused to start over a recording not saved yet (reported
+  // as an event): saving or deleting it happens in the main window.
+  useEffect(() => {
+    if (lastError === "recording_pending") back();
+  }, [lastError]);
 
   if (!snapshot) {
     return (
@@ -49,7 +56,9 @@ export function BubbleWindow() {
 
   const view = bubbleView(
     modeView(snapshot.assembly, laneInputOf(snapshot)),
-    snapshot.mode === "speak" && snapshot.recording.state === "ready",
+    snapshot.mode === "speak" &&
+      snapshot.settings.speakOutput.kind === "file" &&
+      snapshot.recording.state === "ready",
   );
   const pair = snapshot.settings.languages;
   const on = snapshot.translationEnabled;

@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::connection::ConnectionQuality;
 use crate::api::levels::LevelsFrame;
+use crate::api::recording::RecordingSnapshot;
 use crate::api::snapshot::OutputRoute;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
@@ -76,6 +77,9 @@ pub enum EngineEvent {
     ModeChanged(Mode),
     /// The "try my voice" state changed.
     TryVoiceChanged(TryVoiceSnapshot),
+    /// The "speak" recording kept in memory changed: started, grown by a
+    /// second, stopped, saving or not, discarded.
+    RecordingChanged(RecordingSnapshot),
     /// A direction's connection quality changed.
     ConnectionChanged {
         /// Direction concerned.

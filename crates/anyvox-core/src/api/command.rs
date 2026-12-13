@@ -130,6 +130,14 @@ pub enum EngineCommand {
     TakeRecording(Reply<Result<Arc<RecordedAudio>, ErrorCode>>),
     /// Drops the stopped recording.
     DiscardRecording,
+    /// Drops the stopped recording only if it is still `recording` (the one
+    /// lent by [`EngineCommand::TakeRecording`] and just saved), not a newer
+    /// one: checked and dropped in one step.
+    DiscardRecordingIf(Arc<RecordedAudio>),
+    /// The application starts (`true`) or ends (`false`) writing the
+    /// recording to a file; published with the recording, so the
+    /// interface can wait for it.
+    SetRecordingSaving(bool),
     /// Stops every stream and session before the application exits.
     Shutdown,
 }

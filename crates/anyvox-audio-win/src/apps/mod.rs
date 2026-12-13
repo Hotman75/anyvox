@@ -14,6 +14,6 @@ mod support;
 
 pub use catalog::WasapiAppCatalog;
 
-pub(crate) use identity::app_id_from_path;
+pub(crate) use identity::{app_id_from_path, path_from_session_identifier, same_file_name};
 pub(crate) use process::ProcessHandle;
 pub(crate) use resolve::find_target;

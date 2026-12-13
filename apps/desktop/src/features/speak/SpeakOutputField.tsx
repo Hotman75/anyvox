@@ -12,7 +12,7 @@ import "./speak.css";
 interface SpeakOutputFieldProps {
   settings: Settings;
   devices: Devices;
-  /** Translating: the output and the playback cannot change. */
+  /** Translation on (`translationEnabled`): the output and the playback cannot change. */
   live: boolean;
   onError: (e: unknown) => void;
   /** Opens the audio settings (cable set-up). */

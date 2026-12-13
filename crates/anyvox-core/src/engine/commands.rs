@@ -116,6 +116,8 @@ impl Engine {
             }
             EngineCommand::TakeRecording(reply) => self.take_recording(reply),
             EngineCommand::DiscardRecording => self.discard_recording(),
+            EngineCommand::DiscardRecordingIf(saved) => self.discard_recording_if(&saved),
+            EngineCommand::SetRecordingSaving(on) => self.recording_saving = on,
             EngineCommand::Shutdown => self.shutdown(),
         }
         self.publish(now);
@@ -132,8 +134,14 @@ impl Engine {
         self.switch_translation(on);
     }
 
-    /// Flips the global switch and applies it to the chains.
+    /// Flips the global switch and applies it to the chains. Refused with
+    /// [`ErrorCode::RecordingPending`](crate::error::ErrorCode::RecordingPending)
+    /// when it would record over the recording not saved yet.
     pub(super) fn switch_translation(&mut self, on: bool) {
+        if on && !self.toggle.is_on() && self.recording_pending() {
+            self.report(crate::error::ErrorCode::RecordingPending);
+            return;
+        }
         let now = self.deps.clock.now();
         if !self.toggle.set(on, now) {
             return;

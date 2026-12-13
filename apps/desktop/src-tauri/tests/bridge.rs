@@ -415,10 +415,36 @@ fn a_speak_recording_is_saved_then_released() {
     let cancelled = save::save_recording(&rig.shell, Some(folder.clone()), STAMP, |proposal| {
         assert_eq!(proposal.folder.as_deref(), Some(folder.as_path()));
         assert_eq!(proposal.file_name, "Anyvox 13-12 14h05.wav");
+        // While the dialog is open: every window sees the save, and the
+        // recording cannot be deleted under it.
+        assert!(wait_for(WAIT, || engine::get_snapshot(&rig.shell)
+            .recording
+            .saving));
+        assert_eq!(
+            recording_cmd::discard_recording(&rig.shell),
+            Err(ShellError::RecordingBusy)
+        );
         None
     });
     assert_eq!(cancelled, Ok(SaveRecordingDto::Cancelled));
+    assert!(wait_for(WAIT, || !engine::get_snapshot(&rig.shell)
+        .recording
+        .saving));
     assert_eq!(engine::get_snapshot(&rig.shell).recording.state, "ready");
+    assert!(
+        rig.sink
+            .events()
+            .iter()
+            .any(|e| matches!(e, EventDto::RecordingChanged(r) if r.state == "ready")),
+        "the recording's changes are events"
+    );
+
+    // Starting again would record over it: refused until it is deleted.
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || rig.sink.events().iter().any(
+        |e| matches!(e, EventDto::Error { code, .. } if *code == "recording_pending")
+    )));
+    assert!(!engine::get_snapshot(&rig.shell).translation_enabled);
 
     let target = folder.join("talk");
     let saved = save::save_recording(&rig.shell, None, STAMP, |_| Some(target.clone()));

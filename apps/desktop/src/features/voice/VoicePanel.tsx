@@ -9,7 +9,7 @@ import { CableOutputLine } from "./CableOutputLine";
 
 interface VoicePanelProps {
   snapshot: Snapshot;
-  /** Translating: what cannot change until it stops is locked. */
+  /** Translation on (`translationEnabled`): what cannot change until it stops is locked. */
   live: boolean;
   onError: (e: unknown) => void;
   onOpenAudio: () => void;

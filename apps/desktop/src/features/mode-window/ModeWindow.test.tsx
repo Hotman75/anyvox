@@ -6,7 +6,7 @@ import type { App, Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
 import { CALL_MINE, CALL_OTHER, LISTEN_ONLY, VOICE } from "../../test/assembly";
 import { snapshot } from "../../test/snapshot";
-import { calls, invokeMock } from "../../test/tauri";
+import { calls } from "../../test/tauri";
 import { ModeTabs } from "../mode-tabs/ModeTabs";
 import { ModeWindow } from "./ModeWindow";
 
@@ -192,6 +192,20 @@ describe("ModeWindow", () => {
       expect(screen.getByRole("group", { name: "Translation activity" })).toBeTruthy();
     });
 
+    it("keeps the application locked while on, even when the session cannot run", () => {
+      render(<Bound />);
+      show(
+        listening((s) => {
+          s.settings.listenApp = "player";
+          s.assembly = { voice: null, listen: { app: "player", voiceOver: true } };
+          s.translationEnabled = true;
+          s.inbound.state = { name: "blocked", blockCause: "keyRejected" };
+        }),
+      );
+      const change = screen.getByRole("button", { name: "Change: Listened app" });
+      expect((change as HTMLButtonElement).disabled).toBe(true);
+    });
+
     it("warns that a browser is turned down whole, before starting only", () => {
       render(<Bound />);
       show(listening((s) => (s.settings.listenApp = "web")));
@@ -363,15 +377,11 @@ describe("ModeWindow", () => {
     });
 
     it("asks before starting again over a recording not saved", async () => {
-      // The snapshot is read again once the recording is dropped.
-      invokeMock.mockImplementation((command) =>
-        Promise.resolve(command === "get_snapshot" ? useEngine.getState().snapshot : undefined),
-      );
       render(<Bound />);
       show(
         speaking((s) => {
           s.settings.speakOutput = { kind: "file" };
-          s.recording = { state: "ready", durationMs: 65_000 };
+          s.recording = { state: "ready", durationMs: 65_000, saving: false };
         }),
       );
       await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
@@ -380,6 +390,18 @@ describe("ModeWindow", () => {
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete and start" }));
       await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
       expect(calls("discard_recording")).toEqual([undefined]);
+    });
+
+    it("holds Start back while the recording is being saved", () => {
+      render(<Bound />);
+      show(
+        speaking((s) => {
+          s.settings.speakOutput = { kind: "file" };
+          s.recording = { state: "ready", durationMs: 65_000, saving: true };
+        }),
+      );
+      const start = screen.getByRole("button", { name: "Start translating" });
+      expect((start as HTMLButtonElement).disabled).toBe(true);
     });
   });
 });

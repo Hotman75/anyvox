@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use anyvox_recording::{OverwritePolicy, RecordingErrorCode, write_wav_f32, write_wav_i16};
+use anyvox_recording::{
+    OverwritePolicy, RecordingErrorCode, write_wav_chunks, write_wav_f32, write_wav_i16,
+};
 
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("anyvox-rec-{}-{name}", std::process::id()));
@@ -129,5 +131,50 @@ fn missing_folder_and_bad_rate_have_codes_without_paths() {
     let err = write_wav_i16(&dir.join("z.wav"), &[1], 0, OverwritePolicy::Refuse).unwrap_err();
     assert_eq!(err.code(), RecordingErrorCode::InvalidSampleRate);
     assert!(!dir.join("z.wav").exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn chunks_are_written_as_one_recording() {
+    let dir = scratch("chunks");
+    let whole: Vec<i16> = (0..100_000).map(|i| (i % 3000) as i16 - 1500).collect();
+    let (a, rest) = whole.split_at(70_000);
+    let (b, c) = rest.split_at(5);
+    let chunked = dir.join("chunked.wav");
+    let single = dir.join("single.wav");
+    write_wav_chunks(&chunked, &[a, &[], b, c], 24_000, OverwritePolicy::Refuse).unwrap();
+    write_wav_i16(&single, &whole, 24_000, OverwritePolicy::Refuse).unwrap();
+    assert_eq!(fs::read(&chunked).unwrap(), fs::read(&single).unwrap());
+    assert_eq!(leftovers(&dir), 0);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn invalid_names_create_nothing() {
+    let dir = scratch("names");
+    for name in ["nul.wav", "CON", "talk.wav:stream", "a?.wav", "..."] {
+        let err =
+            write_wav_i16(&dir.join(name), &[1], 24_000, OverwritePolicy::Replace).unwrap_err();
+        assert_eq!(err.code(), RecordingErrorCode::InvalidName, "{name}");
+    }
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn the_published_file_is_not_hidden() {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN: u32 = 2;
+    let dir = scratch("visible");
+    for (name, policy) in [
+        ("refuse.wav", OverwritePolicy::Refuse),
+        ("replace.wav", OverwritePolicy::Replace),
+    ] {
+        let path = dir.join(name);
+        write_wav_i16(&path, &[1, 2], 24_000, policy).unwrap();
+        let attributes = fs::metadata(&path).unwrap().file_attributes();
+        assert_eq!(attributes & HIDDEN, 0, "{name}");
+    }
     fs::remove_dir_all(&dir).unwrap();
 }

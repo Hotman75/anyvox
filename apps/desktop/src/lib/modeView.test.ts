@@ -10,6 +10,14 @@ describe("modeView", () => {
     });
   });
 
+  it("says Windows lacks support for the listen lane alone, even when on", () => {
+    const on = laneInput((i) => {
+      i.translationEnabled = true;
+      i.appCaptureSupported = false;
+    });
+    expect(modeView(LISTEN_ONLY, on)).toEqual({ kind: "unsupported" });
+  });
+
   it("lets the voice go and notes it when both lanes run without an app", () => {
     expect(modeView(CALL_BOTH, laneInput())).toEqual({ kind: "off", notes: ["listenWaitsForApp"] });
     expect(modeView(CALL_BOTH, laneInput((i) => (i.appCaptureSupported = false)))).toEqual({

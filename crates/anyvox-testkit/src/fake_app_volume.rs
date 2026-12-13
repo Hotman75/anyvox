@@ -1,11 +1,12 @@
 //! Fake application volumes: the audio sessions of each application having
 //! some, with their levels, and every level written, in order. Ramp steps
-//! are applied at once and compared with the last step really applied, as
-//! the system adapter does; their outcome is returned at once, or, once
+//! are applied at once and compared with the levels really set, as the
+//! system adapter does (once the user took the volume over, nothing is set
+//! until a first step); their outcome is returned at once, or, once
 //! [`FakeAppVolume::set_deferred`], only at the next step (as the adapter's
 //! volume thread answers).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::AppId;
@@ -22,8 +23,10 @@ struct State {
     sessions: HashMap<AppId, Vec<SessionLevel>>,
     writes: Vec<(AppId, f32)>,
     failure: Option<ErrorCode>,
-    /// Levels of the last ramp step applied, per application.
+    /// Levels really set by ramp steps, per application.
     applied: HashMap<AppId, AppLevels>,
+    /// Applications whose volume the user took over during the lowering.
+    taken_over: HashSet<AppId>,
     /// Ramp outcomes returned one step late.
     deferred: bool,
     /// Outcome not returned yet (deferred).
@@ -55,6 +58,10 @@ impl State {
     ) -> RampOutcome {
         if expected.is_none() {
             self.applied.remove(app);
+            self.taken_over.remove(app);
+        }
+        if self.taken_over.contains(app) {
+            return RampOutcome::TakenOver;
         }
         if let Some(code) = self.failure {
             return RampOutcome::Failed(code);
@@ -68,10 +75,22 @@ impl State {
             .is_some_and(|a| current.departs_from(a))
         {
             self.applied.remove(app);
+            self.taken_over.insert(app.clone());
             return RampOutcome::TakenOver;
         }
         self.write(app, levels);
-        self.applied.insert(app.clone(), levels.clone());
+        let set = AppLevels {
+            fallback: levels.fallback,
+            sessions: current
+                .sessions
+                .iter()
+                .map(|s| SessionLevel {
+                    session: s.session.clone(),
+                    level: levels.level_of(&s.session).clamp(0.0, 1.0),
+                })
+                .collect(),
+        };
+        self.applied.insert(app.clone(), set);
         RampOutcome::Applied
     }
 }
@@ -157,15 +176,23 @@ impl AppVolume for FakeAppVolume {
 
     fn ramp(&self, app: &AppId, expected: Option<&AppLevels>, levels: &AppLevels) -> RampOutcome {
         let mut state = self.shared.lock();
-        let outcome = state.ramp_step(app, expected, levels);
         if !state.deferred {
-            return outcome;
+            return state.ramp_step(app, expected, levels);
         }
         let before = match state.pending.take() {
             Some((done, before)) if done == *app => before,
             _ => RampOutcome::Pending,
         };
+        if expected.is_some() && before == RampOutcome::TakenOver {
+            // Known before sending: no step goes out.
+            return before;
+        }
+        let outcome = state.ramp_step(app, expected, levels);
         state.pending = Some((app.clone(), outcome));
+        if expected.is_none() {
+            // A first step drops what earlier steps found.
+            return RampOutcome::Pending;
+        }
         before
     }
 
@@ -175,7 +202,11 @@ impl AppVolume for FakeAppVolume {
             state.pending = None;
         }
         let applied = state.applied.remove(app);
+        let taken_over = state.taken_over.remove(app);
         state.failure.map_or(Ok(()), Err)?;
+        if taken_over {
+            return Ok(RestoreOutcome::KeptByUser);
+        }
         Ok(match state.current(app) {
             None => RestoreOutcome::NoSession,
             Some(current) if applied.is_some_and(|a| current.departs_from(&a)) => {
@@ -227,6 +258,14 @@ mod tests {
         assert_eq!(
             volumes.ramp(&app, Some(&half), &low),
             RampOutcome::TakenOver
+        );
+        assert_eq!(volumes.level(&app), Some(0.9));
+        // Still the user's, even a step after: nothing is set.
+        assert_eq!(volumes.ramp(&app, Some(&low), &low), RampOutcome::TakenOver);
+        assert_eq!(volumes.level(&app), Some(0.9));
+        assert_eq!(
+            volumes.restore(&app, &AppLevels::uniform(0.8)),
+            Ok(RestoreOutcome::KeptByUser)
         );
         assert_eq!(volumes.level(&app), Some(0.9));
     }

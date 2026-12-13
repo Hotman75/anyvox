@@ -40,6 +40,12 @@ impl RecordingFiles {
             .then_some(SavingGuard { files: self })
     }
 
+    /// Whether a save is running (its dialog open, or the file being
+    /// written).
+    pub fn is_saving(&self) -> bool {
+        self.saving.load(Ordering::Acquire)
+    }
+
     /// Remembers `file` as the one saved last.
     pub fn saved(&self, file: &Path) {
         *self.lock() = Some(file.to_path_buf());
@@ -65,9 +71,12 @@ mod tests {
     #[test]
     fn one_save_at_a_time() {
         let files = RecordingFiles::new();
+        assert!(!files.is_saving());
         let first = files.begin().expect("free");
+        assert!(files.is_saving());
         assert!(files.begin().is_none());
         drop(first);
+        assert!(!files.is_saving());
         assert!(files.begin().is_some());
     }
 

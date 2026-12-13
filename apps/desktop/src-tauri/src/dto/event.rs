@@ -7,6 +7,7 @@ use crate::dto::api_keys::ApiKeysDto;
 use crate::dto::connection::ConnectionDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
+use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{DirectionDto, OutputRouteDto, SessionStateDto};
 use crate::dto::usage::UsageDto;
@@ -72,6 +73,8 @@ pub enum EventDto {
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
     TryVoiceChanged(TryVoiceDto),
+    /// The "speak" recording changed (once a second at most while it grows).
+    RecordingChanged(RecordingDto),
 }
 
 impl EventDto {
@@ -111,6 +114,7 @@ impl EventDto {
             },
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),
+            EngineEvent::RecordingChanged(recording) => Self::RecordingChanged((*recording).into()),
             _ => return None,
         })
     }
@@ -153,6 +157,23 @@ mod tests {
         assert_eq!(
             serde_json::to_value(in_use).unwrap(),
             json!({ "type": "keyInUseChanged" })
+        );
+    }
+
+    #[test]
+    fn recording_changes_carry_the_recording() {
+        use anyvox_core::api::recording::{RecordingSnapshot, RecordingState};
+        let event = EngineEvent::RecordingChanged(RecordingSnapshot {
+            state: RecordingState::Recording,
+            duration: std::time::Duration::from_secs(3),
+            saving: false,
+        });
+        assert_eq!(
+            serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
+            json!({
+                "type": "recordingChanged",
+                "data": { "state": "recording", "durationMs": 3000, "saving": false }
+            })
         );
     }
 

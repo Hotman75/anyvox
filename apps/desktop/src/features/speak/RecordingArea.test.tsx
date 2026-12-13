@@ -8,7 +8,7 @@ import { calls, invokeMock } from "../../test/tauri";
 import { useEngine } from "../../state/engine";
 import { RecordingArea } from "./RecordingArea";
 
-const READY: Recording = { state: "ready", durationMs: 65_000 };
+const READY: Recording = { state: "ready", durationMs: 65_000, saving: false };
 
 /** `save_recording` answers `result()`; the snapshot is a ready engine's. */
 const saveAnswers = (result: () => Promise<unknown>) =>
@@ -28,21 +28,29 @@ describe("RecordingArea", () => {
   });
 
   it("shows the duration while recording", () => {
-    render(<RecordingArea recording={{ state: "recording", durationMs: 12_000 }} onError={() => {}} />);
+    render(
+      <RecordingArea
+        recording={{ state: "recording", durationMs: 12_000, saving: false }}
+        onError={() => {}}
+      />,
+    );
     expect(screen.getByText("Recording: 0:12")).toBeTruthy();
   });
 
-  it("reads the duration again every second while recording", () => {
+  it("never reads the snapshot itself: the engine announces each change", () => {
     vi.useFakeTimers();
     const { unmount } = render(
-      <RecordingArea recording={{ state: "recording", durationMs: 0 }} onError={() => {}} />,
+      <RecordingArea recording={{ state: "recording", durationMs: 0, saving: false }} onError={() => {}} />,
     );
-    act(() => void vi.advanceTimersByTime(2100));
-    // The store reads the snapshot in a microtask.
-    return Promise.resolve().then(() => {
-      expect(calls("get_snapshot").length).toBeGreaterThanOrEqual(1);
-      unmount();
-    });
+    act(() => void vi.advanceTimersByTime(3100));
+    expect(calls("get_snapshot")).toEqual([]);
+    unmount();
+  });
+
+  it("offers nothing while a save window is open", () => {
+    render(<RecordingArea recording={{ ...READY, saving: true }} onError={() => {}} />);
+    expect((screen.getByRole("button", { name: "Save…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("saves, then says where and opens the folder", async () => {
@@ -53,7 +61,9 @@ describe("RecordingArea", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save…" }));
     expect(calls("save_recording")).toEqual([undefined]);
     // The engine lets the recording go once saved.
-    view.rerender(<RecordingArea recording={{ state: "empty", durationMs: 0 }} onError={() => {}} />);
+    view.rerender(
+      <RecordingArea recording={{ state: "empty", durationMs: 0, saving: false }} onError={() => {}} />,
+    );
     await waitFor(() => expect(screen.getByText(/Saved as Anyvox 2026-12-13.wav/)).toBeTruthy());
     await userEvent.click(screen.getByRole("button", { name: "Open the folder" }));
     expect(calls("open_recording_folder")).toEqual([undefined]);

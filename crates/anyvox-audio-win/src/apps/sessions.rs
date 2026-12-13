@@ -5,7 +5,7 @@ use anyvox_core::error::ErrorCode;
 use wasapi::{AudioSessionControl, Direction, SessionState};
 
 use super::grouping::SessionEntry;
-use super::identity::path_from_session_identifier;
+use super::identity::{path_from_session_identifier, same_file_name};
 use super::process::ProcessHandle;
 use crate::devices::endpoints::enumerator;
 use crate::error::device_error;
@@ -70,14 +70,4 @@ fn live_image(pid: u32, session: &AudioSessionControl) -> Option<String> {
         },
         None => recorded.map(str::to_owned),
     }
-}
-
-fn same_file_name(a: &str, b: &str) -> bool {
-    let name = |path: &str| {
-        path.rsplit(['\\', '/'])
-            .next()
-            .unwrap_or(path)
-            .to_lowercase()
-    };
-    name(a) == name(b)
 }

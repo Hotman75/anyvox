@@ -4,11 +4,11 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use anyvox_core::pipeline::recording::RecordedAudio;
-use anyvox_recording::{OverwritePolicy, RecordingError, write_wav_i16};
+use anyvox_recording::{OverwritePolicy, RecordingError, is_taken, write_wav_chunks};
 
 /// `path`, or `name (2).wav`, `name (3).wav`... beside it while it exists.
 pub fn unique_path(path: &Path) -> PathBuf {
-    if !taken(path) {
+    if !is_taken(path) {
         return path.to_path_buf();
     }
     let stem = path.file_stem().map(OsString::from).unwrap_or_default();
@@ -23,22 +23,19 @@ pub fn unique_path(path: &Path) -> PathBuf {
             }
             path.with_file_name(name)
         })
-        .find(|candidate| !taken(candidate))
+        .find(|candidate| !is_taken(candidate))
         .unwrap_or_else(|| path.to_path_buf())
-}
-
-fn taken(path: &Path) -> bool {
-    // An unreadable folder counts as free: the save itself reports the error.
-    path.try_exists().unwrap_or(false)
 }
 
 /// Writes `recorded` to `path` or to a numbered name beside it; returns the
 /// path written.
 pub fn save(recorded: &RecordedAudio, path: &Path) -> Result<PathBuf, RecordingError> {
     let target = unique_path(path);
-    write_wav_i16(
+    // Written chunk by chunk: no copy of the whole recording.
+    let chunks: Vec<&[i16]> = recorded.chunks().collect();
+    write_wav_chunks(
         &target,
-        &recorded.to_vec(),
+        &chunks,
         RecordedAudio::SAMPLE_RATE,
         OverwritePolicy::Refuse,
     )?;

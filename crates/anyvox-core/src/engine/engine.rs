@@ -117,9 +117,11 @@ pub struct Engine {
     scan_error: Option<ErrorCode>,
     /// Answers held until the snapshot showing their effect is published.
     pub(super) replies: Vec<PendingReply>,
-    /// Stopped recording ("speak" to a file), kept until saved elsewhere,
-    /// discarded or replaced by a new one.
+    /// Stopped recording ("speak" to a file), kept until saved elsewhere or
+    /// discarded: a new start is refused meanwhile.
     pub(super) recorded: Option<Arc<RecordedAudio>>,
+    /// The application is writing the recording to a file.
+    pub(super) recording_saving: bool,
 }
 
 impl Engine {
@@ -177,6 +179,7 @@ impl Engine {
             scan_error: None,
             replies: Vec::new(),
             recorded: None,
+            recording_saving: false,
         };
         engine.reassemble();
         engine.apply_mic_closing();

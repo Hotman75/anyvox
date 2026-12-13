@@ -8,11 +8,6 @@ interface EngineStore {
   eventsReceived: number;
   lastError: ErrorCode | null;
   setError: (code: ErrorCode | null) => void;
-  /**
-   * Reads the snapshot again, for what the engine changes without an event
-   * (the "speak" recording: its duration, saved or discarded).
-   */
-  reload: () => void;
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
   connect: () => () => void;
 }
@@ -102,6 +97,12 @@ export const useEngine = create<EngineStore>((set, get) => {
         });
         return;
       }
+      case "recordingChanged": {
+        // Once a second at most while it grows: updated in place.
+        const recording = event.data;
+        set((s) => (s.snapshot ? { snapshot: { ...s.snapshot, recording } } : {}));
+        return;
+      }
       default:
         break;
     }
@@ -115,7 +116,6 @@ export const useEngine = create<EngineStore>((set, get) => {
     eventsReceived: 0,
     lastError: null,
     setError: (code) => set({ lastError: code }),
-    reload: refresh,
     connect: () => {
       let stopped = false;
       let unlisten: (() => void) | null = null;

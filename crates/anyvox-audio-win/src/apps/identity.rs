@@ -64,6 +64,18 @@ pub(crate) fn path_from_session_identifier(identifier: &str) -> Option<&str> {
     (image.contains('\\') && !image.ends_with('\\')).then_some(image)
 }
 
+/// Whether two paths name files of the same name (a session identifier
+/// holds a device path, the process a drive path).
+pub(crate) fn same_file_name(a: &str, b: &str) -> bool {
+    let name = |path: &str| {
+        path.rsplit(['\\', '/'])
+            .next()
+            .unwrap_or(path)
+            .to_lowercase()
+    };
+    name(a) == name(b)
+}
+
 /// A session display name worth showing: set by the application and not an
 /// indirect resource string (`@dll,-id`), which would need resolving.
 pub(crate) fn usable_session_name(name: &str) -> Option<&str> {

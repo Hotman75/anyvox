@@ -10,10 +10,10 @@ import "./speak.css";
 
 interface RecordingDoneProps {
   durationMs: number;
+  /** A "Save as" window is open (here or elsewhere): nothing else meanwhile. */
+  saving: boolean;
   /** Saved under `fileName` (the engine has let the recording go). */
   onSaved: (fileName: string) => void;
-  /** Saved or deleted: the engine's recording changed without an event. */
-  onChanged: () => void;
 }
 
 /**
@@ -21,13 +21,14 @@ interface RecordingDoneProps {
  * and "Delete", which asks first. Cancelling the save or a failed write
  * keeps the recording.
  */
-export function RecordingDone({ durationMs, onSaved, onChanged }: RecordingDoneProps) {
+export function RecordingDone({ durationMs, saving, onSaved }: RecordingDoneProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const askId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [asking, setAsking] = useState(false);
+  const locked = busy || saving;
   const keep = useRef<HTMLButtonElement>(null);
   const discardButton = useRef<HTMLButtonElement>(null);
 
@@ -40,10 +41,7 @@ export function RecordingDone({ durationMs, onSaved, onChanged }: RecordingDoneP
     setError(null);
     saveRecording()
       .then((result) => {
-        if (result.outcome === "saved") {
-          onSaved(result.fileName);
-          onChanged();
-        }
+        if (result.outcome === "saved") onSaved(result.fileName);
       })
       .catch((e: unknown) => setError(errorCode(e)))
       .finally(() => setBusy(false));
@@ -53,10 +51,7 @@ export function RecordingDone({ durationMs, onSaved, onChanged }: RecordingDoneP
     setBusy(true);
     setError(null);
     discardRecording()
-      .then(() => {
-        setAsking(false);
-        onChanged();
-      })
+      .then(() => setAsking(false))
       .catch((e: unknown) => setError(errorCode(e)))
       .finally(() => setBusy(false));
   };
@@ -92,20 +87,20 @@ export function RecordingDone({ durationMs, onSaved, onChanged }: RecordingDoneP
           <button ref={keep} type="button" className="btn sec" onClick={cancelAsk}>
             {t("recording.keep")}
           </button>
-          <button type="button" className="btn" disabled={busy} onClick={discard}>
+          <button type="button" className="btn" disabled={locked} onClick={discard}>
             {t("recording.discardAction")}
           </button>
         </div>
       ) : (
         <div className="recdone-a">
-          <button type="button" className="btn" disabled={busy} onClick={save}>
+          <button type="button" className="btn" disabled={locked} onClick={save}>
             {t("recording.saveAs")}
           </button>
           <button
             ref={discardButton}
             type="button"
             className="btn sec"
-            disabled={busy}
+            disabled={locked}
             onClick={() => setAsking(true)}
           >
             <Icon name="trash" />

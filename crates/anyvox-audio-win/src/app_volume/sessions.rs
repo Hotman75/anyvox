@@ -11,9 +11,9 @@ use windows::Win32::Media::Audio::{
     AudioSessionStateExpired, IAudioSessionControl2, IAudioSessionManager2, ISimpleAudioVolume,
 };
 use windows::Win32::System::Com::{CLSCTX_ALL, CoTaskMemFree};
-use windows::core::Interface;
+use windows::core::{Interface, PWSTR};
 
-use crate::apps::{ProcessHandle, app_id_from_path};
+use crate::apps::{ProcessHandle, app_id_from_path, path_from_session_identifier, same_file_name};
 use crate::devices::endpoints::enumerator;
 
 /// Volume control of one live session of an application.
@@ -74,6 +74,17 @@ fn volume_of(session: &Option<IAudioSessionControl2>, app: &AppId) -> Option<Ses
     if &app_id_from_path(&path) != app {
         return None;
     }
+    // A session outliving its process, whose id now belongs to `app`, is
+    // another executable's: left alone.
+    // SAFETY: plain COM call on a live session.
+    let identifier = unsafe { session.GetSessionIdentifier() }
+        .ok()
+        .and_then(owned_string);
+    if let Some(recorded) = identifier.as_deref().and_then(path_from_session_identifier)
+        && !same_file_name(recorded, &path)
+    {
+        return None;
+    }
     Some(SessionVolume {
         id: instance_id(session),
         volume: session.cast().ok()?,
@@ -82,19 +93,23 @@ fn volume_of(session: &Option<IAudioSessionControl2>, app: &AppId) -> Option<Ses
 
 /// The session's instance identifier, `None` if the system gives none.
 fn instance_id(session: &IAudioSessionControl2) -> Option<String> {
-    // SAFETY: plain COM call on a live session; the string it returns is
-    // ours to free with `CoTaskMemFree`, done below once copied.
-    let raw = unsafe { session.GetSessionInstanceIdentifier() }.ok()?;
+    // SAFETY: plain COM call on a live session.
+    owned_string(unsafe { session.GetSessionInstanceIdentifier() }.ok()?)
+}
+
+/// Copies then frees a string the system allocated for us; `None` if null
+/// or empty.
+fn owned_string(raw: PWSTR) -> Option<String> {
     if raw.is_null() {
         return None;
     }
     // SAFETY: `raw` is a non-null, NUL-terminated wide string from the
     // system, still allocated.
-    let id = unsafe { raw.to_string() }.ok();
-    // SAFETY: `raw` was allocated by the system for us and is not used
-    // after this.
+    let text = unsafe { raw.to_string() }.ok();
+    // SAFETY: `raw` was allocated by the system for us (`CoTaskMemAlloc`)
+    // and is not used after this.
     unsafe { CoTaskMemFree(Some(raw.0 as *const _)) };
-    id.filter(|id| !id.is_empty())
+    text.filter(|text| !text.is_empty())
 }
 
 /// Levels of the sessions, `None` without session. A session without
@@ -123,12 +138,40 @@ pub(crate) fn read_levels(volumes: &[SessionVolume]) -> Result<Option<AppLevels>
     }))
 }
 
+/// What [`write_levels`] did.
+#[derive(Debug, Default)]
+pub(crate) struct Written {
+    /// Sessions set.
+    pub(crate) count: usize,
+    /// Level set on each identified session set, one entry per identifier.
+    pub(crate) sessions: Vec<SessionLevel>,
+    /// First failure, if a session could not be set (the others were).
+    pub(crate) error: Option<ErrorCode>,
+}
+
+impl Written {
+    /// The levels set, `fallback` for sessions without identifier; `None`
+    /// if nothing was set.
+    pub(crate) fn levels(&self, fallback: f32) -> Option<AppLevels> {
+        (self.count > 0).then(|| AppLevels {
+            fallback,
+            sessions: self.sessions.clone(),
+        })
+    }
+
+    /// `true` if a session was set, the first failure otherwise.
+    pub(crate) fn into_result(self) -> Result<bool, ErrorCode> {
+        match self.error {
+            Some(code) => Err(code),
+            None => Ok(self.count > 0),
+        }
+    }
+}
+
 /// Sets every session to its own level in `levels` (the fallback for a
-/// session not listed); `false` without session.
-pub(crate) fn write_levels(
-    volumes: &[SessionVolume],
-    levels: &AppLevels,
-) -> Result<bool, ErrorCode> {
+/// session not listed), each tried even if another fails.
+pub(crate) fn write_levels(volumes: &[SessionVolume], levels: &AppLevels) -> Written {
+    let mut written = Written::default();
     for session in volumes {
         let level = session
             .id
@@ -137,8 +180,18 @@ pub(crate) fn write_levels(
             .clamp(0.0, 1.0);
         // SAFETY: plain COM call on a live volume control, from the MTA; no
         // event context.
-        unsafe { session.volume.SetMasterVolume(level, std::ptr::null()) }
-            .map_err(|_| ErrorCode::AppVolumeUnavailable)?;
+        if unsafe { session.volume.SetMasterVolume(level, std::ptr::null()) }.is_err() {
+            written.error = written.error.or(Some(ErrorCode::AppVolumeUnavailable));
+            continue;
+        }
+        written.count += 1;
+        let Some(id) = &session.id else { continue };
+        if !written.sessions.iter().any(|s| &s.session == id) {
+            written.sessions.push(SessionLevel {
+                session: id.clone(),
+                level,
+            });
+        }
     }
-    Ok(!volumes.is_empty())
+    written
 }

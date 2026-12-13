@@ -16,7 +16,7 @@ import "./listen.css";
 
 interface ListenPanelProps {
   snapshot: Snapshot;
-  /** Translating: the application is locked until it stops. */
+  /** Translation on (`translationEnabled`): the application is locked until it stops. */
   live: boolean;
   lastError: ErrorCode | null;
   onError: (e: unknown) => void;

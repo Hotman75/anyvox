@@ -50,6 +50,27 @@ describe("engine store", () => {
     stop();
   });
 
+  it("updates the recording in place, without reading the snapshot", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    invokeMock.mockImplementation(() => Promise.resolve(snapshot()));
+    const stop = useEngine.getState().connect();
+    await flush();
+    const reads = invokeMock.mock.calls.length;
+    emit({ type: "recordingChanged", data: { state: "ready", durationMs: 4000, saving: true } });
+    await flush();
+    expect(invokeMock.mock.calls.length).toBe(reads);
+    expect(useEngine.getState().snapshot?.recording).toEqual({
+      state: "ready",
+      durationMs: 4000,
+      saving: true,
+    });
+    stop();
+  });
+
   it("applies only answers newer than the last one applied", async () => {
     let emit: (event: EngineEvent) => void = () => {};
     listenMock.mockImplementation((_channel, handler) => {

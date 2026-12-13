@@ -1,13 +1,20 @@
 //! Writing a WAV file through a temporary file, never over an existing file
-//! unless asked.
+//! unless asked. The name is checked before anything is created; samples
+//! are converted and written block by block, with no copy of the whole
+//! recording.
 
 use std::fs;
-use std::io::{self, BufWriter, Write};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::io::{self, Write};
+use std::path::Path;
 
 use crate::error::{RecordingError, RecordingErrorCode};
+use crate::publish::{create_temp, publish, remove_temp, temp_path};
+use crate::taken::is_taken;
+use crate::target_name::check_target;
 use crate::wav_format::{MAX_DATA_LEN, f32_to_i16, wav_header};
+
+/// Samples converted per write to the disk (64 KiB of bytes).
+const BLOCK_SAMPLES: usize = 32 * 1024;
 
 /// What to do when the destination file already exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,7 +32,27 @@ pub fn write_wav_i16(
     sample_rate: u32,
     policy: OverwritePolicy,
 ) -> Result<(), RecordingError> {
-    write(path, samples.len(), sample_rate, policy, |i| samples[i])
+    write_wav_chunks(path, &[samples], sample_rate, policy)
+}
+
+/// Saves 16-bit samples held in several pieces (written in order, as one
+/// recording) as a mono WAV file at `path`, without joining them first.
+pub fn write_wav_chunks(
+    path: &Path,
+    chunks: &[&[i16]],
+    sample_rate: u32,
+    policy: OverwritePolicy,
+) -> Result<(), RecordingError> {
+    let count = chunks.iter().map(|chunk| chunk.len()).sum();
+    write(path, count, sample_rate, policy, |out| {
+        let mut block = Vec::with_capacity(BLOCK_SAMPLES * 2);
+        for chunk in chunks {
+            for part in chunk.chunks(BLOCK_SAMPLES) {
+                write_block(out, &mut block, part.iter().copied())?;
+            }
+        }
+        Ok(())
+    })
 }
 
 /// Saves float samples (-1.0..=1.0, saturated beyond) as a 16-bit mono WAV file.
@@ -35,9 +62,27 @@ pub fn write_wav_f32(
     sample_rate: u32,
     policy: OverwritePolicy,
 ) -> Result<(), RecordingError> {
-    write(path, samples.len(), sample_rate, policy, |i| {
-        f32_to_i16(samples[i])
+    write(path, samples.len(), sample_rate, policy, |out| {
+        let mut block = Vec::with_capacity(BLOCK_SAMPLES * 2);
+        for part in samples.chunks(BLOCK_SAMPLES) {
+            write_block(out, &mut block, part.iter().copied().map(f32_to_i16))?;
+        }
+        Ok(())
     })
+}
+
+/// Converts `samples` to little-endian bytes in `block`, then writes them
+/// at once.
+fn write_block(
+    out: &mut fs::File,
+    block: &mut Vec<u8>,
+    samples: impl Iterator<Item = i16>,
+) -> io::Result<()> {
+    block.clear();
+    for sample in samples {
+        block.extend_from_slice(&sample.to_le_bytes());
+    }
+    out.write_all(block)
 }
 
 fn write(
@@ -45,8 +90,9 @@ fn write(
     count: usize,
     sample_rate: u32,
     policy: OverwritePolicy,
-    sample: impl Fn(usize) -> i16,
+    samples: impl FnOnce(&mut fs::File) -> io::Result<()>,
 ) -> Result<(), RecordingError> {
+    check_target(path)?;
     if sample_rate == 0 {
         return Err(RecordingError::new(RecordingErrorCode::InvalidSampleRate));
     }
@@ -54,74 +100,30 @@ fn write(
     if data_len > MAX_DATA_LEN {
         return Err(RecordingError::new(RecordingErrorCode::TooLong));
     }
-    if policy == OverwritePolicy::Refuse && path.try_exists().unwrap_or(false) {
+    // Early answer only: the publication refuses an existing file anyway.
+    if policy == OverwritePolicy::Refuse && is_taken(path) {
         return Err(RecordingError::new(RecordingErrorCode::Exists));
     }
 
     let temp = temp_path(path);
-    // `create_new`: a file already at the temporary name is never touched.
-    let file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&temp)?;
-    let result = fill_and_publish(file, &temp, path, policy, sample_rate, count, sample);
-    if result.is_err() {
-        let _ = fs::remove_file(&temp);
-    }
-    result
-}
-
-fn fill_and_publish(
-    file: fs::File,
-    temp: &Path,
-    path: &Path,
-    policy: OverwritePolicy,
-    sample_rate: u32,
-    count: usize,
-    sample: impl Fn(usize) -> i16,
-) -> Result<(), RecordingError> {
-    let mut out = BufWriter::with_capacity(64 * 1024, file);
-    out.write_all(&wav_header(sample_rate, (count * 2) as u32))?;
-    for i in 0..count {
-        out.write_all(&sample(i).to_le_bytes())?;
-    }
-    let file = out.into_inner().map_err(|e| e.into_error())?;
-    file.sync_all()?;
+    let mut file = create_temp(&temp)?;
+    let filled = fill(&mut file, sample_rate, data_len as u32, samples);
+    // Closed before it moves or is removed (Windows keeps an open file).
     drop(file);
-    match policy {
-        OverwritePolicy::Replace => fs::rename(temp, path)?,
-        OverwritePolicy::Refuse => publish_without_replacing(temp, path)?,
+    let result = filled.and_then(|()| publish(&temp, path, policy));
+    if result.is_err() {
+        remove_temp(&temp);
     }
-    Ok(())
+    Ok(result?)
 }
 
-/// Puts `temp` at `path` failing if `path` appeared meanwhile: a hard link is
-/// refused when the target exists, then the temporary name is dropped. On a
-/// file system without links, falls back to a plain rename (which also
-/// refuses an existing target on Windows).
-fn publish_without_replacing(temp: &Path, path: &Path) -> io::Result<()> {
-    match fs::hard_link(temp, path) {
-        Ok(()) => {
-            let _ = fs::remove_file(temp);
-            Ok(())
-        }
-        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Err(err),
-        Err(_) => {
-            if path.try_exists().unwrap_or(false) {
-                return Err(io::ErrorKind::AlreadyExists.into());
-            }
-            fs::rename(temp, path)
-        }
-    }
-}
-
-static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-/// Hidden temporary file next to `path`, unique to this process and write.
-fn temp_path(path: &Path) -> PathBuf {
-    let mut name = std::ffi::OsString::from(".");
-    name.push(path.file_name().unwrap_or_default());
-    let serial = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    name.push(format!(".{}.{serial}.tmp", std::process::id()));
-    path.with_file_name(name)
+fn fill(
+    file: &mut fs::File,
+    sample_rate: u32,
+    data_len: u32,
+    samples: impl FnOnce(&mut fs::File) -> io::Result<()>,
+) -> io::Result<()> {
+    file.write_all(&wav_header(sample_rate, data_len))?;
+    samples(file)?;
+    file.sync_all()
 }

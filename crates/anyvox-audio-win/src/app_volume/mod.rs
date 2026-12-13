@@ -5,7 +5,8 @@
 //! and restoring levels look the application's sessions up afresh (an
 //! expired session is never taken for a restored one, a new one is never
 //! missed) and the caller waits at most [`REPLY_TIMEOUT`]. Ramp steps do not
-//! wait: their outcome is picked up at the next step.
+//! wait: their outcome is picked up at the next step, and none is sent once
+//! the user is known to have taken the volume over.
 
 mod sessions;
 mod worker;
@@ -59,6 +60,15 @@ impl WasapiAppVolume {
             .recv_timeout(REPLY_TIMEOUT)
             .unwrap_or(Err(ErrorCode::AppVolumeUnavailable))
     }
+
+    /// Outcome of the ramp steps done for `app` since the last pick-up
+    /// (those of another application are dropped).
+    fn take_outcome(&self, app: &AppId) -> RampOutcome {
+        match lock(&self.outcome).take() {
+            Some((done, outcome)) if &done == app => outcome,
+            _ => RampOutcome::Pending,
+        }
+    }
 }
 
 impl AppVolume for WasapiAppVolume {
@@ -71,18 +81,25 @@ impl AppVolume for WasapiAppVolume {
     }
 
     fn ramp(&self, app: &AppId, expected: Option<&AppLevels>, levels: &AppLevels) -> RampOutcome {
+        let first = expected.is_none();
+        // Picked up before sending: no step goes out over the user's level.
+        // A first step starts anew: what earlier steps found is dropped.
+        let before = self.take_outcome(app);
+        if !first && before == RampOutcome::TakenOver {
+            return before;
+        }
         let request = Request::Ramp {
             app: app.clone(),
-            first: expected.is_none(),
+            first,
             levels: levels.clone(),
         };
         if self.requests.send(request).is_err() {
             return RampOutcome::Failed(ErrorCode::AppVolumeUnavailable);
         }
-        match lock(&self.outcome).take() {
-            Some((done, outcome)) if &done == app => outcome,
-            _ => RampOutcome::Pending,
+        if first {
+            return RampOutcome::Pending;
         }
+        before.merge(self.take_outcome(app))
     }
 
     fn restore(&self, app: &AppId, original: &AppLevels) -> Result<RestoreOutcome, ErrorCode> {

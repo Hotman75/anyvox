@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use crate::taken::is_taken;
+
 /// Local date and time of the recording, given by the caller (no clock here).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RecordingStamp {
@@ -38,8 +40,7 @@ pub fn unique_file_name(dir: &Path, stamp: RecordingStamp) -> String {
 }
 
 fn taken(dir: &Path, name: &str) -> bool {
-    // An unreadable folder counts as free: the save itself reports the error.
-    dir.join(name).try_exists().unwrap_or(false)
+    is_taken(&dir.join(name))
 }
 
 #[cfg(test)]

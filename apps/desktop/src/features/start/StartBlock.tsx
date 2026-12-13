@@ -18,6 +18,10 @@ interface StartBlockProps {
   delayMs?: number | null;
   /** The two languages are the same (said instead of the hint). */
   sameLanguage?: boolean;
+  /** Starting is held back for now (a recording is being saved). */
+  disabled?: boolean;
+  /** Translation on while the mode cannot run (e.g. unsupported): offers to stop. */
+  on?: boolean;
   onToggle: () => void;
 }
 
@@ -33,6 +37,8 @@ export function StartBlock({
   elapsedMs,
   delayMs = null,
   sameLanguage = false,
+  disabled = false,
+  on = false,
   onToggle,
 }: StartBlockProps) {
   const { t, i18n } = useTranslation();
@@ -113,11 +119,29 @@ export function StartBlock({
         : view.kind === "unsupported"
           ? "start.unsupported"
           : null;
+  if (on && !ready) {
+    // On, though the mode cannot run (e.g. unsupported): only a way to stop.
+    return (
+      <div className="start-block off">
+        <div className="start-row">
+          <PowerButton compact on onToggle={onToggle} />
+          <div className="start-tx">
+            <div className="start-l">{t("start.stop")}</div>
+            {waiting && <div className="start-s">{t(waiting)}</div>}
+          </div>
+          <div className="start-status" role="status">
+            <i className="pt warn" />
+            {t("start.notReady")}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="start-block off">
       {notes}
       <div className="start-row">
-        <PowerButton compact on={false} onToggle={onToggle} disabled={!ready} />
+        <PowerButton compact on={false} onToggle={onToggle} disabled={!ready || disabled} />
         <div className="start-tx">
           <div className="start-l">{t("start.start")}</div>
           <div className="start-s">

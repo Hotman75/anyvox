@@ -108,7 +108,8 @@ describe("BubbleWindow", () => {
       snapshot((s) => {
         s.mode = "speak";
         s.assembly.listen = null;
-        s.recording = { state: "ready", durationMs: 4000 };
+        s.settings.speakOutput = { kind: "file" };
+        s.recording = { state: "ready", durationMs: 4000, saving: false };
       }),
     );
     expect(screen.getByRole("status").getAttribute("title")).toBe(

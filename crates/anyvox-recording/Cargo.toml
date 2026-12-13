@@ -1,12 +1,26 @@
 [package]
 name = "anyvox-recording"
-description = "Writes recorded call audio to a PCM 16-bit mono WAV file, safely and without dependency."
+description = "Writes recorded call audio to a PCM 16-bit mono WAV file, safely."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[dependencies]
+# Same version as the other crates of the workspace. Only codes, never a
+# path, reach the log.
+log = "=0.4.35"
+
+[target.'cfg(windows)'.dependencies]
+# Publishing the file without replacing an existing one (`MoveFileExW`
+# without `MOVEFILE_REPLACE_EXISTING`) and the hidden temporary file. Same
+# version as the other crates of the workspace: no second copy in the build.
+windows = { version = "=0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+] }
 
 [lints]
 workspace = true
