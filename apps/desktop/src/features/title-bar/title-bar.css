@@ -57,15 +57,19 @@
 }
 .tb button.gear,
 .tb button.flottant {
-  width: 36px;
+  width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 50%;
   margin-right: 4px;
   color: var(--text2);
 }
 /* The floating-mode button sits between the gear and the system buttons. */
 .tb button.gear + button.flottant {
   margin-left: -6px;
+}
+.tb button.gear:focus-visible,
+.tb button.flottant:focus-visible {
+  border-radius: 50%;
 }
 .tb button.gear:hover,
 .tb button.flottant:hover {

@@ -99,16 +99,16 @@ describe("Onboarding", () => {
     expect(button(/My language/).getAttribute("aria-describedby")).toBe("onb-mine-suggested");
     expect(screen.getByText("Suggested from your Windows")).toBeTruthy();
     // No language for the other person by default.
-    expect(button(/Their language/).textContent).toContain("Choose");
+    expect(button(/Other language/).textContent).toContain("Choose");
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
 
-    await userEvent.click(button(/Their language/));
+    await userEvent.click(button(/Other language/));
     const english = screen
       .getAllByRole("option")
       .find((o) => o.querySelector("span")?.textContent === "English");
     if (!english) throw new Error("English is not offered");
     await userEvent.click(english);
-    expect(button(/Their language/).textContent).toContain("English");
+    expect(button(/Other language/).textContent).toContain("English");
 
     await userEvent.click(button("Continue"));
     expect(calls("set_languages")).toEqual([{ languages: { mine: "de", theirs: "en" } }]);
@@ -121,7 +121,7 @@ describe("Onboarding", () => {
     show(firstStart((s) => (s.settings.recentLanguages = ["fr", "es"])));
     await userEvent.click(button("Get started"));
     expect(button(/My language/).textContent).toContain("French");
-    expect(button(/Their language/).textContent).toContain("Spanish");
+    expect(button(/Other language/).textContent).toContain("Spanish");
   });
 
   it("follows a newer catalog until a language is chosen", async () => {

@@ -19,11 +19,14 @@
   gap: 12px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: none;
   text-align: left;
   font-size: 13.5px;
   color: var(--text);
+}
+.nav button:focus-visible {
+  border-radius: 10px;
 }
 .nav button:hover {
   background: var(--layer);
@@ -81,7 +84,7 @@
   margin-top: 12px;
 }
 .group {
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid var(--stroke);
   background: var(--layer);
   box-shadow: inset 0 1px 0 var(--hl);
@@ -215,9 +218,10 @@
 .guide {
   margin-top: 12px;
   padding: 2px 16px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid var(--stroke);
   background: var(--layer);
+  box-shadow: inset 0 1px 0 var(--hl);
 }
 .assistant {
   max-width: 460px;
@@ -227,7 +231,7 @@
   width: 100%;
   height: 36px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--layer);
   border: 1px solid var(--field);
   border-bottom-color: var(--text3);

@@ -1,7 +1,8 @@
 // Icon set of the mock-ups: 24-unit grid, 1.7 stroke, round ends. Constant
 // markup only (never user data).
 export const ICONS = {
-  gear: '<circle cx="12" cy="12" r="8.2" stroke-width="3.2" stroke-dasharray="2.7 3.58" stroke-dashoffset="1.35"/><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="12" r="2.4"/>',
+  /** Settings: a toothed gear with a round hub. */
+  gear: '<path d="M10.1 5.9L10.4 3.3h3.2l.3 2.6a6.4 6.4 0 0 1 2.4 1.4l2.4-1 1.6 2.8-2.1 1.5a6.4 6.4 0 0 1 0 2.8l2.1 1.5-1.6 2.8-2.4-1a6.4 6.4 0 0 1 -2.4 1.4l-.3 2.6h-3.2l-.3-2.6a6.4 6.4 0 0 1 -2.4-1.4l-2.4 1-1.6-2.8 2.1-1.5a6.4 6.4 0 0 1 0-2.8l-2.1-1.5 1.6-2.8 2.4 1a6.4 6.4 0 0 1 2.4-1.4z"/><circle cx="12" cy="12" r="2.8"/>',
   swap: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   arrow: '<path d="M4 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
   back: '<path d="M20 12H5M10 6.5L4.5 12l5.5 5.5"/>',
@@ -29,8 +30,8 @@ export const ICONS = {
   cable: '<path d="M7 3.5v4M11 3.5v4"/><rect x="5" y="7.5" width="8" height="5" rx="1.5"/><path d="M9 12.5v2.5a4.5 4.5 0 0 0 9 0V8"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
-  /** Floating mode: a small window over a big one. */
-  float: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><rect x="11.5" y="11.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/>',
+  /** Floating mode: a pill bubble in the foreground, in front of a window. */
+  float: '<path d="M5.2 16.5a2 2 0 0 1 -2-2V6.2a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3.8"/><rect x="8.3" y="13.2" width="12.5" height="6.6" rx="3.3"/><circle cx="17.5" cy="16.5" r="1.2" fill="currentColor" stroke="none"/>',
   ext: '<path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10"/>',
   drag: '<circle cx="9.5" cy="7" r="1.1" fill="currentColor"/><circle cx="14.5" cy="7" r="1.1" fill="currentColor"/><circle cx="9.5" cy="12" r="1.1" fill="currentColor"/><circle cx="14.5" cy="12" r="1.1" fill="currentColor"/><circle cx="9.5" cy="17" r="1.1" fill="currentColor"/><circle cx="14.5" cy="17" r="1.1" fill="currentColor"/>',
 } as const;
