@@ -66,6 +66,16 @@ pub fn set_theme(shell: &Shell, theme: ThemeDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetTheme(theme.into()))
 }
 
+/// Marks the first-use walkthrough as finished, or to be shown again.
+pub fn set_onboarding_done(shell: &Shell, done: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetOnboardingDone(done))
+}
+
+/// Records whether the user accepted the consent notice.
+pub fn set_consent_accepted(shell: &Shell, accepted: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetConsentAccepted(accepted))
+}
+
 /// Tauri wrappers.
 pub mod ipc {
     use tauri::State;
@@ -137,5 +147,15 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_theme(shell: State<'_, Shell>, theme: ThemeDto) -> Result<(), ShellError> {
         super::set_theme(&shell, theme)
+    }
+
+    #[tauri::command]
+    pub fn set_onboarding_done(shell: State<'_, Shell>, done: bool) -> Result<(), ShellError> {
+        super::set_onboarding_done(&shell, done)
+    }
+
+    #[tauri::command]
+    pub fn set_consent_accepted(shell: State<'_, Shell>, accepted: bool) -> Result<(), ShellError> {
+        super::set_consent_accepted(&shell, accepted)
     }
 }

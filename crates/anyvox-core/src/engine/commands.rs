@@ -77,6 +77,12 @@ impl Engine {
             EngineCommand::SetTheme(theme) => {
                 self.edit_settings(|s| s.theme = theme);
             }
+            EngineCommand::SetOnboardingDone(done) => {
+                self.edit_settings(|s| s.onboarding_done = done);
+            }
+            EngineCommand::SetConsentAccepted(accepted) => {
+                self.edit_settings(|s| s.consent_accepted = accepted);
+            }
             EngineCommand::SetApiKey(key) => {
                 if let Err(code) = self.store_key(&key) {
                     self.events.push_back(EngineEvent::Error {

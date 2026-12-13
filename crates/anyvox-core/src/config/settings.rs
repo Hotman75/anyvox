@@ -47,6 +47,12 @@ pub struct Settings {
     pub hear_own_translation: bool,
     /// Colour theme of the windows.
     pub theme: Theme,
+    /// Whether the first-use walkthrough was finished (or skipped). Set
+    /// back to `false` to show it again.
+    pub onboarding_done: bool,
+    /// Whether the user accepted to tell the people in a call that their
+    /// voice is translated, and to translate only with their agreement.
+    pub consent_accepted: bool,
 }
 
 impl Settings {
@@ -74,6 +80,8 @@ impl Default for Settings {
             translation_volume: Volume::default(),
             hear_own_translation: false,
             theme: Theme::System,
+            onboarding_done: false,
+            consent_accepted: false,
         }
     }
 }

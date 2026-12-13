@@ -1,0 +1,217 @@
+/* First use, as in the validated mock-up (premiere-utilisation). */
+.onb-corps,
+.onb-accueil {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 20px 20px;
+}
+
+/* Welcome */
+.onb-accueil {
+  align-items: center;
+  text-align: center;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+.onb-logo {
+  margin-top: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.onb-logo-ic {
+  width: 44px;
+  height: 44px;
+}
+.onb-logo-nom {
+  height: 26px;
+  width: auto;
+}
+.onb-accueil h1 {
+  margin: 40px 0 8px;
+  font: 600 24px/1.2 var(--f-disp);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.onb-accueil p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text2);
+  max-width: 32ch;
+}
+.onb-accueil .btn {
+  margin-top: auto;
+}
+.onb-accueil small {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.btn.lg {
+  height: 40px;
+  width: 100%;
+}
+
+/* Steps */
+.onb-steps {
+  display: flex;
+  align-items: flex-start;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  flex: none;
+}
+.onb-st {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  font-size: 11.5px;
+  color: var(--text2);
+  text-align: center;
+  line-height: 1.25;
+}
+.onb-st + .onb-st::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 16px);
+  width: calc(100% - 32px);
+  height: 1.5px;
+  background: var(--stroke-hi);
+}
+.onb-st.fait + .onb-st::before {
+  background: var(--accent);
+}
+.onb-st i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1.5px solid var(--stroke-hi);
+  background: var(--layer);
+}
+.onb-st i .i {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.onb-st.on {
+  color: var(--text);
+  font-weight: 600;
+}
+.onb-st.on i {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.onb-st.fait i {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* One step */
+.onb-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.onb-defile {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.onb-page h2 {
+  margin: 22px 0 4px;
+  font: 600 20px/1.2 var(--f-disp);
+  letter-spacing: -0.005em;
+}
+.onb h1:focus,
+.onb h2:focus {
+  outline: none;
+}
+.onb-intro {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.onb-lang {
+  position: relative;
+}
+.onb-lang + .onb-lang {
+  margin-top: 16px;
+}
+.onb-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.onb-hint .i {
+  width: 13px;
+  height: 13px;
+}
+.onb-page .note {
+  margin-top: 12px;
+}
+
+/* Consent */
+.accord {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--layer);
+  border: 1px solid var(--stroke);
+}
+.accord h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.chk {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.chk input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* Footer */
+.onb-erreur {
+  flex: none;
+  margin-top: 12px;
+}
+.onb-pied {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding-top: 14px;
+}
+.onb-pied .btn {
+  height: 40px;
+}
+.onb-pied .btn:not(.sec),
+.onb-pied .btn.onb-passer {
+  flex: 1;
+}

@@ -66,6 +66,8 @@ pub fn run() {
             settings::ipc::set_translation_volume,
             settings::ipc::set_hear_own_translation,
             settings::ipc::set_theme,
+            settings::ipc::set_onboarding_done,
+            settings::ipc::set_consent_accepted,
             devices::ipc::select_microphone,
             devices::ipc::select_headphones,
             devices::ipc::select_call_app,

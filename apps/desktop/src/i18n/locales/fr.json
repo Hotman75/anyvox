@@ -128,7 +128,11 @@
       "theme": "Thème",
       "themeSystem": "Comme Windows",
       "themeLight": "Clair",
-      "themeDark": "Sombre"
+      "themeDark": "Sombre",
+      "replay": "Première utilisation",
+      "replayHint": "Revois les étapes du début : langues, connexion, essai de ta voix",
+      "replayBusy": "Arrête d'abord la traduction ou l'essai de ta voix",
+      "replayAction": "Revoir la première utilisation"
     }
   },
   "tryVoice": {
@@ -253,6 +257,45 @@
   "startup": {
     "title": "Anyvox",
     "failed": "Anyvox n'a pas pu démarrer. Les journaux sont dans {{folder}}."
+  },
+  "onboarding": {
+    "welcome": {
+      "title": "Parle dans ta langue, l'autre entend la sienne",
+      "text": "Anyvox traduit ta voix et celle de l'autre pendant tes appels, en direct.",
+      "start": "Commencer",
+      "duration": "Trois étapes, environ deux minutes"
+    },
+    "steps": {
+      "label": "Étapes",
+      "languages": "Langues",
+      "connection": "Connexion",
+      "tryVoice": "Essai de ta voix",
+      "done": "étape terminée"
+    },
+    "languages": {
+      "title": "Tes langues",
+      "intro": "Tu pourras les changer à tout moment.",
+      "suggested": "Proposée d'après ton Windows"
+    },
+    "connection": {
+      "title": "Connecte Anyvox à Google",
+      "readyTitle": "C'est prêt",
+      "readyIntro": "Ta clé fonctionne. Encore une chose avant ton premier appel."
+    },
+    "consent": {
+      "title": "Préviens les personnes de l'appel",
+      "accept": "Je dirai aux personnes de l'appel que leur voix est traduite, et je ne traduis que si elles sont d'accord."
+    },
+    "tryVoice": {
+      "title": "Essaie ta voix",
+      "intro": "Entends ce que l'autre entendra."
+    },
+    "actions": {
+      "back": "Retour",
+      "next": "Continuer",
+      "skip": "Passer",
+      "finish": "Terminer"
+    }
   },
   "errors": {
     "api_key_missing": "Aucune clé API n'est enregistrée.",

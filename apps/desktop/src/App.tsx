@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { BubbleWindow } from "./features/bubble/BubbleWindow";
-import { CallWindow } from "./features/call/CallWindow";
 import { SettingsWindow } from "./features/settings/SettingsWindow";
 import { applyUiLanguage } from "./i18n";
 import { useEngine } from "./state/engine";
+import { MainWindow } from "./MainWindow";
 import { useTheme } from "./theme/useTheme";
 
 /** The window to draw, chosen by the URL the shell opened (`?view=`). */
@@ -30,5 +30,5 @@ export function App() {
 
   if (view === "settings") return <SettingsWindow initial={section} />;
   if (view === "bubble") return <BubbleWindow />;
-  return <CallWindow />;
+  return <MainWindow />;
 }

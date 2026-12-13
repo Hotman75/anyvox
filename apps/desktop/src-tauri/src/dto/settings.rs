@@ -117,6 +117,10 @@ pub struct SettingsDto {
     pub hear_own_translation: bool,
     /// Colour theme of the windows.
     pub theme: ThemeDto,
+    /// Whether the first-use walkthrough was finished or skipped.
+    pub onboarding_done: bool,
+    /// Whether the user accepted the consent notice.
+    pub consent_accepted: bool,
 }
 
 impl From<&Settings> for SettingsDto {
@@ -148,6 +152,8 @@ impl From<&Settings> for SettingsDto {
             translation_volume: settings.translation_volume.percent(),
             hear_own_translation: settings.hear_own_translation,
             theme: settings.theme.into(),
+            onboarding_done: settings.onboarding_done,
+            consent_accepted: settings.consent_accepted,
         }
     }
 }
@@ -179,6 +185,17 @@ mod tests {
         assert_eq!(dto.languages, None);
         assert_eq!(dto.translation_volume, 100);
         assert_eq!(dto.theme, ThemeDto::System);
+    }
+
+    #[test]
+    fn first_use_flags_are_sent_in_camel_case() {
+        let settings = Settings {
+            onboarding_done: true,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsDto::from(&settings)).unwrap();
+        assert_eq!(json["onboardingDone"], json!(true));
+        assert_eq!(json["consentAccepted"], json!(false));
     }
 
     #[test]

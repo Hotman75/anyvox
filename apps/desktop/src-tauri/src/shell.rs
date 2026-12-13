@@ -1,5 +1,5 @@
-//! State shared by the commands, the tray and the window: the engine handle
-//! and the level subscriptions. Knows no Tauri type, so tests build it
+//! State shared by the commands, the tray and the window: the engine handle,
+//! the level subscriptions and the window running "try my voice". Knows no Tauri type, so tests build it
 //! around an engine running on fakes.
 
 use std::sync::Arc;
@@ -9,19 +9,25 @@ use anyvox_core::engine::handle::EngineHandle;
 
 use crate::bridge::levels::LevelSubscriptions;
 use crate::error::ShellError;
+use crate::try_voice_owner::TryVoiceOwner;
 
 /// What every entry point (window, tray) needs to drive the engine.
 #[derive(Clone, Debug)]
 pub struct Shell {
     engine: EngineHandle,
     levels: Arc<LevelSubscriptions>,
+    try_voice: Arc<TryVoiceOwner>,
 }
 
 impl Shell {
     /// Shell around a running engine.
     pub fn new(engine: EngineHandle) -> Self {
         let levels = Arc::new(LevelSubscriptions::new(engine.clone()));
-        Self { engine, levels }
+        Self {
+            engine,
+            levels,
+            try_voice: Arc::new(TryVoiceOwner::new()),
+        }
     }
 
     /// The engine handle.
@@ -32,6 +38,11 @@ impl Shell {
     /// Windows subscribed to the level meters.
     pub fn levels(&self) -> &Arc<LevelSubscriptions> {
         &self.levels
+    }
+
+    /// The window whose "try my voice" is running.
+    pub fn try_voice(&self) -> &TryVoiceOwner {
+        &self.try_voice
     }
 
     /// Queues `command`; fails once the engine has stopped.

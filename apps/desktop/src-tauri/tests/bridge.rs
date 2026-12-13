@@ -141,18 +141,26 @@ fn try_voice_mode_is_reported() {
     ));
 }
 
-/// Closing the settings window leaves "try my voice", even when the
-/// switch was asked and not confirmed yet; in the call mode it changes
-/// nothing.
+/// Closing the window that started "try my voice" leaves it, even when the
+/// switch was asked and not confirmed yet; closing it in the call mode, or
+/// closing another window, changes nothing.
 #[test]
-fn closing_the_settings_leaves_try_voice() {
+fn closing_the_window_that_started_try_voice_leaves_it() {
     let rig = Rig::start(Key::Stored);
-    mode::settings_closed(&rig.shell).expect("sent");
+    mode::window_closed(&rig.shell, "settings").expect("sent");
     std::thread::sleep(Duration::from_millis(200));
     assert!(!has_event(&rig, |e| matches!(e, EventDto::ModeChanged(_))));
 
-    mode::set_mode(&rig.shell, ModeDto::TryVoice).expect("sent");
-    mode::settings_closed(&rig.shell).expect("sent");
+    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::ModeChanged(ModeDto::TryVoice)
+    })));
+    // The main window did not start it: closing it keeps it going.
+    mode::window_closed(&rig.shell, "main").expect("sent");
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::TryVoice);
+
+    mode::window_closed(&rig.shell, "settings").expect("sent");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ModeChanged(ModeDto::Call)
     })));

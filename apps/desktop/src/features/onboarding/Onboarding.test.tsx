@@ -1,0 +1,272 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import i18n from "../../i18n";
+import type { Snapshot } from "../../ipc/types";
+import { EMBEDDED_CATALOG } from "../../lib/languageCatalog";
+import { useEngine } from "../../state/engine";
+import { useLanguageCatalogStore } from "../../state/languageCatalog";
+import { snapshot } from "../../test/snapshot";
+import { calls, invokeMock } from "../../test/tauri";
+import { MainWindow } from "../../MainWindow";
+
+/** A first start: nothing chosen yet, walkthrough not done. */
+const firstStart = (change: (s: Snapshot) => void = () => {}) =>
+  snapshot((s) => {
+    s.settings.onboardingDone = false;
+    s.settings.consentAccepted = false;
+    s.settings.languages = null;
+    change(s);
+  });
+
+const show = (s: Snapshot | null) =>
+  act(() => useEngine.setState({ snapshot: s, lastError: null }));
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const heading = () => screen.getByRole("heading", { level: 2 });
+
+/** Moves from the welcome screen to the connection step (languages kept). */
+async function toConnection() {
+  await userEvent.click(button("Get started"));
+  await userEvent.click(button("Continue"));
+  await screen.findByRole("heading", { level: 2, name: /Connect Anyvox|all set/ });
+}
+
+let languages: MockInstance;
+
+// jsdom lays nothing out: the language menu scrolls its active option.
+Element.prototype.scrollIntoView = () => {};
+
+describe("Onboarding", () => {
+  beforeEach(() => {
+    void i18n.changeLanguage("en");
+    invokeMock.mockImplementation(() => Promise.resolve());
+    languages = vi.spyOn(Navigator.prototype, "languages", "get").mockReturnValue(["en-US"]);
+  });
+  afterEach(() => {
+    languages.mockRestore();
+    show(null);
+  });
+
+  it("waits for the engine, then shows the walkthrough, then the call", () => {
+    render(<MainWindow />);
+    // Neither screen before the engine answers.
+    expect(screen.queryByText("Speak your language, they hear theirs")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
+    show(firstStart());
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Speak your language, they hear theirs",
+    );
+    show(snapshot());
+    expect(screen.queryByText("Speak your language, they hear theirs")).toBeNull();
+    expect(button("Start translating")).toBeTruthy();
+  });
+
+  it("goes through the steps, back and forth, focusing each title", async () => {
+    render(<MainWindow />);
+    show(firstStart((s) => (s.settings.languages = { mine: "fr", theirs: "en" })));
+    expect(screen.queryByRole("list", { name: "Steps" })).toBeNull();
+
+    await userEvent.click(button("Get started"));
+    expect(heading().textContent).toBe("Your languages");
+    expect(document.activeElement).toBe(heading());
+    const current = screen
+      .getByRole("list", { name: "Steps" })
+      .querySelector("[aria-current=step]");
+    expect(current?.textContent).toBe("1Languages");
+
+    await userEvent.click(button("Continue"));
+    // The pair did not change: nothing to save.
+    expect(calls("set_languages")).toEqual([]);
+    expect(heading().textContent).toBe("You're all set");
+    expect(document.activeElement).toBe(heading());
+    expect(screen.getByText(/step done/)).toBeTruthy();
+
+    await userEvent.click(button("Back"));
+    expect(heading().textContent).toBe("Your languages");
+    await userEvent.click(button("Back"));
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+  });
+
+  it("suggests my language from Windows and saves the pair on Continue", async () => {
+    languages.mockReturnValue(["de-DE", "en-US"]);
+    render(<MainWindow />);
+    show(firstStart());
+    await userEvent.click(button("Get started"));
+
+    expect(button(/My language/).textContent).toContain("German");
+    expect(button(/My language/).getAttribute("aria-describedby")).toBe("onb-mine-suggested");
+    expect(screen.getByText("Suggested from your Windows")).toBeTruthy();
+    // No language for the other person by default.
+    expect(button(/Their language/).textContent).toContain("Choose");
+    expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
+
+    await userEvent.click(button(/Their language/));
+    const english = screen
+      .getAllByRole("option")
+      .find((o) => o.querySelector("span")?.textContent === "English");
+    if (!english) throw new Error("English is not offered");
+    await userEvent.click(english);
+    expect(button(/Their language/).textContent).toContain("English");
+
+    await userEvent.click(button("Continue"));
+    expect(calls("set_languages")).toEqual([{ languages: { mine: "de", theirs: "en" } }]);
+    expect(heading().textContent).toBe("You're all set");
+  });
+
+  it("never suggests the other person's language to be mine", async () => {
+    languages.mockReturnValue(["fr-FR"]);
+    render(<MainWindow />);
+    show(firstStart((s) => (s.settings.recentLanguages = ["fr", "es"])));
+    await userEvent.click(button("Get started"));
+    expect(button(/My language/).textContent).toContain("French");
+    expect(button(/Their language/).textContent).toContain("Spanish");
+  });
+
+  it("follows a newer catalog until a language is chosen", async () => {
+    languages.mockReturnValue(["de-DE"]);
+    useLanguageCatalogStore.setState({ catalog: { ...EMBEDDED_CATALOG, languages: ["en", "fr"] } });
+    try {
+      render(<MainWindow />);
+      show(firstStart());
+      await userEvent.click(button("Get started"));
+      expect(button(/My language/).textContent).toContain("Choose");
+      act(() => useLanguageCatalogStore.setState({ catalog: EMBEDDED_CATALOG }));
+      expect(button(/My language/).textContent).toContain("German");
+    } finally {
+      useLanguageCatalogStore.setState({ catalog: EMBEDDED_CATALOG });
+    }
+  });
+
+  it("moves the focus to the consent once the key is accepted", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = false;
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    await toConnection();
+    await userEvent.type(screen.getByLabelText("Gemini key"), "AIza-test");
+    await userEvent.click(button("Check and save"));
+    await userEvent.click(await screen.findByRole("button", { name: "Done" }));
+    expect(heading().textContent).toBe("You're all set");
+    expect(document.activeElement).toBe(heading());
+    expect(screen.getByRole("checkbox")).toBeTruthy();
+  });
+
+  it("keeps Continue off without a key", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.apiKeyPresent = false;
+        s.settings.languages = { mine: "fr", theirs: "en" };
+      }),
+    );
+    await toConnection();
+    expect(heading().textContent).toBe("Connect Anyvox to Google");
+    expect(button("Check and save")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("keeps Continue off until the consent is given, then saves it", async () => {
+    render(<MainWindow />);
+    show(firstStart((s) => (s.settings.languages = { mine: "fr", theirs: "en" })));
+    await toConnection();
+    expect(screen.getByText("Tell the people in the call")).toBeTruthy();
+    const consent = screen.getByRole("checkbox", { name: /their voice is translated/ });
+    expect((consent as HTMLInputElement).checked).toBe(false);
+    expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
+
+    await userEvent.click(consent);
+    await userEvent.click(button("Continue"));
+    expect(calls("set_consent_accepted")).toEqual([{ accepted: true }]);
+    expect(heading().textContent).toBe("Try your voice");
+  });
+
+  it("remembers a consent already given", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.settings.consentAccepted = true;
+      }),
+    );
+    await toConnection();
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(button("Continue"));
+    expect(calls("set_consent_accepted")).toEqual([]);
+    expect(heading().textContent).toBe("Try your voice");
+  });
+
+  it("finishes the walkthrough with Skip", async () => {
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.settings.consentAccepted = true;
+      }),
+    );
+    await toConnection();
+    await userEvent.click(button("Continue"));
+    expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
+    await userEvent.click(button("Skip"));
+    expect(calls("set_onboarding_done")).toEqual([{ done: true }]);
+    // Nothing tried: the mode is left alone.
+    expect(calls("set_mode")).toEqual([]);
+  });
+
+  it("offers Finish once a sentence was heard, and goes back to the call mode", async () => {
+    render(<MainWindow />);
+    const ready = (change: (s: Snapshot) => void = () => {}) =>
+      firstStart((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.settings.consentAccepted = true;
+        change(s);
+      });
+    show(ready());
+    await toConnection();
+    await userEvent.click(button("Continue"));
+
+    await userEvent.click(button("Speak"));
+    expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }]);
+    show(
+      ready((s) => {
+        s.mode = "tryVoice";
+        s.tryVoice.phase = "playing";
+      }),
+    );
+    await userEvent.click(button("Finish"));
+    expect(calls("set_onboarding_done")).toEqual([{ done: true }]);
+
+    show(snapshot((s) => (s.mode = "tryVoice")));
+    await waitFor(() =>
+      expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }, { mode: "call" }]),
+    );
+  });
+
+  it("shows no raw translation key in French", async () => {
+    await act(() => i18n.changeLanguage("fr"));
+    render(<MainWindow />);
+    show(
+      firstStart((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.apiKeyPresent = true;
+      }),
+    );
+    const raw = /\b(onboarding|settings|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
+    const texts = [document.body.textContent];
+    await userEvent.click(button("Commencer"));
+    texts.push(document.body.textContent);
+    await userEvent.click(button("Continuer"));
+    texts.push(document.body.textContent);
+    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(button("Continuer"));
+    texts.push(document.body.textContent);
+    expect(heading().textContent).toBe("Essaie ta voix");
+    for (const text of texts) expect(text).not.toMatch(raw);
+    expect(texts.join(" ")).toContain("Préviens les personnes de l'appel");
+  });
+});

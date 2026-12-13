@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
-import { setTheme, setUiLanguage } from "../../ipc/settings";
+import { setOnboardingDone, setTheme, setUiLanguage } from "../../ipc/settings";
 import type { Settings, Theme } from "../../ipc/types";
+import { showMainWindow } from "../../ipc/window";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
 import { Row } from "./Row";
@@ -11,8 +12,17 @@ import { useReportError } from "./useReportError";
 
 const SYSTEM = "system";
 
-/** Start-up mode, interface language and theme. */
-export function GeneralSection({ settings }: { settings: Settings }) {
+interface GeneralSectionProps {
+  settings: Settings;
+  /**
+   * A translation or "try my voice" is running: the first use is not shown
+   * again under it.
+   */
+  replayBlocked?: boolean;
+}
+
+/** Start-up mode, interface language, theme and first use shown again. */
+export function GeneralSection({ settings, replayBlocked = false }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
   const { error, clear, run } = useReportError();
 
@@ -22,6 +32,9 @@ export function GeneralSection({ settings }: { settings: Settings }) {
     { value: SYSTEM, label: t("settings.general.uiSystem", { language: system }) },
     ...Object.keys(resources).map((code) => ({ value: code, label: languageName(code, code) })),
   ];
+
+  // The main window shows the walkthrough again and comes to the front.
+  const replay = () => run(Promise.resolve(setOnboardingDone(false)).then(() => showMainWindow()));
 
   return (
     <section aria-labelledby="general-title">
@@ -61,6 +74,22 @@ export function GeneralSection({ settings }: { settings: Settings }) {
               { value: "dark", label: t("settings.general.themeDark") },
             ]}
           />
+        </Row>
+        <Row
+          id="g-replay"
+          title={t("settings.general.replay")}
+          hint={t(replayBlocked ? "settings.general.replayBusy" : "settings.general.replayHint")}
+          hintId="g-replay-hint"
+        >
+          <button
+            type="button"
+            className="btn sec"
+            aria-describedby="g-replay-hint"
+            disabled={replayBlocked}
+            onClick={replay}
+          >
+            {t("settings.general.replayAction")}
+          </button>
         </Row>
       </div>
       <SectionError code={error} onDismiss={clear} />

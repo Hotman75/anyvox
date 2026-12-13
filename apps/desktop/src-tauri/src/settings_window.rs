@@ -78,7 +78,7 @@ pub fn open(app: &AppHandle, requests: &SettingsRequests, section: &str) {
             window.on_window_event(move |event| {
                 if matches!(event, WindowEvent::Destroyed)
                     && let Some(shell) = &shell
-                    && mode::settings_closed(shell).is_err()
+                    && mode::window_closed(shell, SETTINGS).is_err()
                 {
                     log::warn!("settings window closed: mode not reset");
                 }

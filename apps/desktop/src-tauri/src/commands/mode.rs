@@ -11,22 +11,40 @@ pub fn set_mode(shell: &Shell, mode: ModeDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetMode(mode.into()))
 }
 
-/// Settings window closed: "try my voice" lives in it, so the engine goes
-/// back to the call mode (nothing happens if it is already there).
-pub fn settings_closed(shell: &Shell) -> Result<(), ShellError> {
-    set_mode(shell, ModeDto::Call)
+/// Switches mode at the request of `window` (its label), which then owns
+/// "try my voice" until it asks for the call mode or is closed.
+pub fn set_mode_from(shell: &Shell, window: &str, mode: ModeDto) -> Result<(), ShellError> {
+    set_mode(shell, mode)?;
+    shell.try_voice().asked(window, mode);
+    Ok(())
+}
+
+/// `window` was closed: if its "try my voice" (settings section or first-use
+/// walkthrough) is the one running, the engine goes back to the call mode;
+/// otherwise nothing changes, so neither a call nor the "try my voice" of
+/// another window is cut.
+pub fn window_closed(shell: &Shell, window: &str) -> Result<(), ShellError> {
+    if shell.try_voice().closed(window) {
+        set_mode(shell, ModeDto::Call)
+    } else {
+        Ok(())
+    }
 }
 
 /// Tauri wrappers.
 pub mod ipc {
-    use tauri::State;
+    use tauri::{State, WebviewWindow};
 
     use crate::dto::mode::ModeDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
 
     #[tauri::command]
-    pub fn set_mode(shell: State<'_, Shell>, mode: ModeDto) -> Result<(), ShellError> {
-        super::set_mode(&shell, mode)
+    pub fn set_mode(
+        shell: State<'_, Shell>,
+        window: WebviewWindow,
+        mode: ModeDto,
+    ) -> Result<(), ShellError> {
+        super::set_mode_from(&shell, window.label(), mode)
     }
 }

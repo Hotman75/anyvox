@@ -4,11 +4,10 @@ import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { setLanguages } from "../../ipc/settings";
 import type { LanguagePair } from "../../ipc/types";
-import { flagUrl } from "../../lib/flags";
-import { languageOptions, optionFor, supportedCode } from "../../lib/languages";
+import { languageOptions, supportedCode } from "../../lib/languages";
 import { useEngine } from "../../state/engine";
 import { useLanguageCatalog } from "../../state/languageCatalog";
-import { LanguageFlag } from "./LanguageFlag";
+import { LanguageButton } from "./LanguageButton";
 import { LanguageMenu } from "./LanguageMenu";
 import "./languages.css";
 
@@ -87,53 +86,19 @@ export function LanguagePicker({ pair, recent, openTheirs = 0 }: LanguagePickerP
     if (!root.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
   };
 
-  const field = (side: Side, labelKey: string) => {
-    const code = current[side] ?? null;
-    const option = code ? optionFor(options, code, i18n.language) : undefined;
-    const labelId = `lang-${side}-label`;
-    const valueId = `lang-${side}-value`;
-    return (
-      <div className="field">
-        <span className="lbl" id={labelId}>
-          {t(labelKey)}
-        </span>
-        <button
-          ref={(el) => {
-            buttons.current[side] = el;
-          }}
-          type="button"
-          className={open === side ? "sel open" : "sel"}
-          aria-labelledby={`${labelId} ${valueId}`}
-          aria-haspopup="listbox"
-          aria-expanded={open === side}
-          aria-controls={`lang-${side}-list`}
-          onClick={() => setOpen(open === side ? null : side)}
-        >
-          {option ? (
-            <>
-              <LanguageFlag code={option.code} region={option.region} />
-              {/* The flag already tells the language; the short code only
-                  stands in for it when there is none, to leave room for the
-                  whole name. */}
-              {!(option.region && flagUrl(option.region)) && (
-                <b className="code" aria-hidden="true">
-                  {option.badge}
-                </b>
-              )}
-              <span className="nom" id={valueId} title={option.name}>
-                {option.name}
-              </span>
-            </>
-          ) : (
-            <span className="placeholder" id={valueId}>
-              {t("languages.choose")}
-            </span>
-          )}
-          <Icon name="chev" />
-        </button>
-      </div>
-    );
-  };
+  const field = (side: Side, labelKey: string) => (
+    <LanguageButton
+      idPrefix={`lang-${side}`}
+      label={t(labelKey)}
+      code={current[side] ?? null}
+      options={options}
+      open={open === side}
+      buttonRef={(el) => {
+        buttons.current[side] = el;
+      }}
+      onClick={() => setOpen(open === side ? null : side)}
+    />
+  );
 
   const canonical = (code: string | undefined) =>
     code === undefined ? undefined : (supportedCode(code, catalog) ?? code);

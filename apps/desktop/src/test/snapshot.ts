@@ -14,7 +14,10 @@ const direction = (): DirectionSnapshot => ({
 
 const totals = { inputTokens: 0, outputTokens: 0, sentAudioMs: 0, costUsdMicros: 0 };
 
-/** A ready engine: key stored, French to English, translation off. */
+/**
+ * A ready engine: key stored, French to English, translation off, first use
+ * done.
+ */
 export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
   const s: Snapshot = {
     mode: "call",
@@ -40,6 +43,8 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       translationVolume: 100,
       hearOwnTranslation: false,
       theme: "system",
+      onboardingDone: true,
+      consentAccepted: true,
     },
     devices: {
       capture: [],

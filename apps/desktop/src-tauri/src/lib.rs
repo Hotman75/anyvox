@@ -21,6 +21,7 @@ pub mod settings_window;
 pub mod shell;
 pub mod startup_dialog;
 pub mod tray;
+pub mod try_voice_owner;
 pub mod ui_sink;
 pub mod window;
 pub mod wiring;

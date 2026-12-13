@@ -110,6 +110,8 @@ mod tests {
             translation_volume: Volume::from_percent(70),
             hear_own_translation: true,
             theme: Theme::Dark,
+            onboarding_done: true,
+            consent_accepted: true,
         }
     }
 

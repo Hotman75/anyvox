@@ -5,6 +5,7 @@ import { openApiKeyPage, verifyAndStoreApiKey } from "../../ipc/apiKey";
 import { errorCode } from "../../ipc/errors";
 import type { ErrorCode } from "../../ipc/types";
 import { KeyHowTo } from "./KeyHowTo";
+import "./settings.css";
 
 type Step = { kind: "idle" } | { kind: "checking" } | { kind: "failed"; code: ErrorCode } | { kind: "ok" };
 

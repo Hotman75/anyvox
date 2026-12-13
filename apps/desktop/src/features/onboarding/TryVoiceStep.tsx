@@ -1,0 +1,78 @@
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { setMode } from "../../ipc/engine";
+import type { Snapshot } from "../../ipc/types";
+import { TryVoicePanel } from "../try-voice/TryVoicePanel";
+import { StepFooter } from "./StepFooter";
+import type { Attempt } from "./useStepAction";
+
+interface TryVoiceStepProps {
+  snapshot: Snapshot;
+  headingRef: Ref<HTMLHeadingElement>;
+  attempt: Attempt;
+  /** Error of the last command, shown above the buttons. */
+  alert: ReactNode;
+  onBack: () => void;
+  onFinish: () => void;
+}
+
+/**
+ * Step 3: "try my voice", which can be skipped. "Skip" becomes "Finish" once
+ * a translated sentence was heard. Leaving the step, whatever the way,
+ * switches the engine back to the call mode if a try was asked.
+ */
+export function TryVoiceStep({
+  snapshot,
+  headingRef,
+  attempt,
+  alert,
+  onBack,
+  onFinish,
+}: TryVoiceStepProps) {
+  const { t } = useTranslation();
+  const requested = useRef(false);
+  const [tried, setTried] = useState(false);
+  const playing = snapshot.mode === "tryVoice" && snapshot.tryVoice.phase === "playing";
+
+  useEffect(() => {
+    if (playing) setTried(true);
+  }, [playing]);
+
+  useEffect(
+    () => () => {
+      if (!requested.current) return;
+      requested.current = false;
+      void Promise.resolve(setMode("call")).catch(() => {});
+    },
+    [],
+  );
+
+  return (
+    <section className="onb-page" aria-labelledby="onb-try-title">
+      <div className="onb-defile">
+        <h2 id="onb-try-title" ref={headingRef} tabIndex={-1}>
+          {t("onboarding.tryVoice.title")}
+        </h2>
+        <p className="onb-intro">{t("onboarding.tryVoice.intro")}</p>
+        <TryVoicePanel
+          snapshot={snapshot}
+          run={(action) => attempt(action)}
+          onSwitch={(mode) => {
+            if (mode === "tryVoice") requested.current = true;
+          }}
+        />
+      </div>
+      <StepFooter onBack={onBack} alert={alert}>
+        {tried ? (
+          <button type="button" className="btn" onClick={onFinish}>
+            {t("onboarding.actions.finish")}
+          </button>
+        ) : (
+          <button type="button" className="btn sec onb-passer" onClick={onFinish}>
+            {t("onboarding.actions.skip")}
+          </button>
+        )}
+      </StepFooter>
+    </section>
+  );
+}

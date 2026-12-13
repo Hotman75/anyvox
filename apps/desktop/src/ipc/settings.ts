@@ -15,3 +15,7 @@ export const setTranslationVolume = (percent: number) =>
 export const setTheme = (theme: Theme) => invoke<void>("set_theme", { theme });
 export const setHearOwnTranslation = (enabled: boolean) =>
   invoke<void>("set_hear_own_translation", { enabled });
+/** `false` shows the first-use walkthrough again in the main window. */
+export const setOnboardingDone = (done: boolean) => invoke<void>("set_onboarding_done", { done });
+export const setConsentAccepted = (accepted: boolean) =>
+  invoke<void>("set_consent_accepted", { accepted });

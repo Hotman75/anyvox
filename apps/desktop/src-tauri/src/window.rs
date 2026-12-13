@@ -3,6 +3,7 @@
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use crate::commands::mode;
 use crate::shell::Shell;
 
 /// Label of the main window.
@@ -35,10 +36,14 @@ pub fn open(app: &AppHandle) {
     match built {
         Ok(window) => {
             log::info!("window opened");
-            // A destroyed window can no longer unsubscribe by itself.
+            // A destroyed window can no longer unsubscribe by itself, nor
+            // stop the walkthrough's "try my voice".
             window.on_window_event(move |event| {
                 if matches!(event, WindowEvent::Destroyed) {
                     let _ = shell.levels().unsubscribe(MAIN);
+                    if mode::window_closed(&shell, MAIN).is_err() {
+                        log::warn!("window destroyed: mode not reset");
+                    }
                     log::info!("window destroyed");
                 }
             });

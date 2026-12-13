@@ -56,6 +56,10 @@ pub enum EngineCommand {
     SetHearOwnTranslation(bool),
     /// Sets the colour theme of the windows.
     SetTheme(Theme),
+    /// Marks the first-use walkthrough as finished, or to be shown again.
+    SetOnboardingDone(bool),
+    /// Records whether the user accepted the consent notice.
+    SetConsentAccepted(bool),
     /// Stores the API key. It never comes back out of the engine.
     SetApiKey(ApiKey),
     /// Stores the API key and answers on `reply` once the credential store

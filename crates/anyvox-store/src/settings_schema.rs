@@ -48,6 +48,10 @@ pub(crate) struct SettingsV1 {
     translation_volume_percent: u8,
     hear_own_translation: bool,
     theme: String,
+    // Added after version 1 shipped: a file without them reads as `false`
+    // (`#[serde(default)]` above), so no new schema version is needed.
+    onboarding_done: bool,
+    consent_accepted: bool,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -104,6 +108,8 @@ impl From<&Settings> for SettingsV1 {
             translation_volume_percent: s.translation_volume.percent(),
             hear_own_translation: s.hear_own_translation,
             theme: theme_name(s.theme).to_owned(),
+            onboarding_done: s.onboarding_done,
+            consent_accepted: s.consent_accepted,
         }
     }
 }
@@ -145,6 +151,8 @@ impl SettingsV1 {
             translation_volume: Volume::from_percent(self.translation_volume_percent),
             hear_own_translation: self.hear_own_translation,
             theme: parse_theme(&self.theme).unwrap_or(defaults.theme),
+            onboarding_done: self.onboarding_done,
+            consent_accepted: self.consent_accepted,
         }
     }
 }
@@ -219,6 +227,38 @@ mod tests {
             settings.recent_languages,
             vec![LanguageCode::new("en").unwrap()]
         );
+    }
+
+    #[test]
+    fn file_without_first_use_fields_reads_them_as_not_done() {
+        // A version 1 file written before these fields existed.
+        let json = r#"{
+            "version": 1,
+            "languages": { "mine": "fr", "theirs": "en" },
+            "theme": "dark"
+        }"#;
+        let settings = serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert!(!settings.onboarding_done);
+        assert!(!settings.consent_accepted);
+        assert_eq!(settings.theme, Theme::Dark, "the rest is kept");
+    }
+
+    #[test]
+    fn first_use_fields_are_written_under_their_names() {
+        let settings = Settings {
+            onboarding_done: true,
+            consent_accepted: true,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(json["onboarding_done"], true);
+        assert_eq!(json["consent_accepted"], true);
+        let back = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(back, settings);
     }
 
     #[test]

@@ -4,6 +4,7 @@ export const ICONS = {
   gear: '<circle cx="12" cy="12" r="8.2" stroke-width="3.2" stroke-dasharray="2.7 3.58" stroke-dashoffset="1.35"/><circle cx="12" cy="12" r="6.3"/><circle cx="12" cy="12" r="2.4"/>',
   swap: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   arrow: '<path d="M4 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
+  back: '<path d="M20 12H5M10 6.5L4.5 12l5.5 5.5"/>',
   chev: '<path d="M6 9l6 6 6-6"/>',
   power: '<path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',

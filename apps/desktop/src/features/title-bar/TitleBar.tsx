@@ -12,17 +12,22 @@ import {
 import "./title-bar.css";
 
 interface TitleBarProps {
-  /** `main`: name, gear, floating mode, minimise and close. `settings`: title and close. */
-  variant: "main" | "settings";
+  /**
+   * `main`: name, gear, floating mode, minimise and close. `settings`: title
+   * and close. `simple` (first use): name, minimise and close.
+   */
+  variant: "main" | "settings" | "simple";
+  /** Icon and name shown (hidden on the welcome screen, whose logo is centred). */
+  brand?: boolean;
 }
 
 /** Title bar drawn by the interface (the windows have no system frame). */
-export function TitleBar({ variant }: TitleBarProps) {
+export function TitleBar({ variant, brand = true }: TitleBarProps) {
   const { t } = useTranslation();
   return (
     <header className="tb" data-tauri-drag-region>
-      <img className="tb-ic" src={appIcon} alt="" data-tauri-drag-region />
-      {variant === "main" ? (
+      {brand && <img className="tb-ic" src={appIcon} alt="" data-tauri-drag-region />}
+      {!brand ? null : variant !== "settings" ? (
         <>
           <img className="tb-nom only-dark" src={wordmarkDark} alt="Anyvox" data-tauri-drag-region />
           <img className="tb-nom only-light" src={wordmarkLight} alt="Anyvox" data-tauri-drag-region />
@@ -55,7 +60,7 @@ export function TitleBar({ variant }: TitleBarProps) {
           <Icon name="float" />
         </button>
       )}
-      {variant === "main" && (
+      {variant !== "settings" && (
         <button
           type="button"
           aria-label={t("titleBar.minimize")}

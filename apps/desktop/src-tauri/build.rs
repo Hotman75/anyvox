@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "set_translation_volume",
     "set_hear_own_translation",
     "set_theme",
+    "set_onboarding_done",
+    "set_consent_accepted",
     "select_microphone",
     "select_headphones",
     "select_call_app",

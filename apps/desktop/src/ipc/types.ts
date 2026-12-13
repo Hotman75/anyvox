@@ -63,6 +63,10 @@ export interface Settings {
   translationVolume: number;
   hearOwnTranslation: boolean;
   theme: Theme;
+  /** The first-use walkthrough was finished or skipped. */
+  onboardingDone: boolean;
+  /** The user accepted to tell the people in a call that their voice is translated. */
+  consentAccepted: boolean;
 }
 
 export interface Device {

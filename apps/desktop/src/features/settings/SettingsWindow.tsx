@@ -25,7 +25,12 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
         <SettingsNav current={section} onSelect={setSection} />
         <main className="contenu">
           <SectionError code={lastError} onDismiss={() => setError(null)} />
-          {snapshot && section === "general" && <GeneralSection settings={snapshot.settings} />}
+          {snapshot && section === "general" && (
+            <GeneralSection
+              settings={snapshot.settings}
+              replayBlocked={snapshot.translationEnabled || snapshot.mode === "tryVoice"}
+            />
+          )}
           {snapshot && section === "tryVoice" && <TryVoiceSection snapshot={snapshot} />}
           {snapshot && section === "audio" && <AudioSection snapshot={snapshot} />}
           {snapshot && section === "key" && <ApiKeySection present={snapshot.apiKeyPresent} />}

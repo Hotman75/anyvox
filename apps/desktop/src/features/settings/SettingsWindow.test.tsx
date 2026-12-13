@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
@@ -37,5 +37,32 @@ describe("SettingsWindow", () => {
     await userEvent.click(screen.getByRole("button", { name: "Usage" }));
     act(() => {});
     expect(calls("set_mode")).toEqual([]);
+  });
+
+  it("shows the first use again in the main window", async () => {
+    section = "general";
+    render(<SettingsWindow initial="general" />);
+    await userEvent.click(screen.getByRole("button", { name: "Show first use again" }));
+    expect(calls("set_onboarding_done")).toEqual([{ done: false }]);
+    await waitFor(() => expect(calls("show_main_window")).toEqual([undefined]));
+  });
+
+  it("does not show the first use again during a translation or a voice try", async () => {
+    section = "general";
+    useEngine.setState({ snapshot: snapshot((s) => (s.translationEnabled = true)) });
+    render(<SettingsWindow initial="general" />);
+    const replay = screen.getByRole("button", { name: "Show first use again" });
+    expect((replay as HTMLButtonElement).disabled).toBe(true);
+    const hint = document.getElementById(replay.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("Stop translating or trying your voice first");
+
+    act(() => useEngine.setState({ snapshot: snapshot((s) => (s.mode = "tryVoice")) }));
+    expect((replay as HTMLButtonElement).disabled).toBe(true);
+
+    act(() => useEngine.setState({ snapshot: snapshot() }));
+    expect((replay as HTMLButtonElement).disabled).toBe(false);
+    expect(hint?.textContent).toBe(
+      "Go through the first steps again: languages, connection, trying your voice",
+    );
   });
 });
