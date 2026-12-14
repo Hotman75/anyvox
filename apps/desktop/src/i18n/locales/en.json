@@ -24,6 +24,7 @@
     "close": "Close"
   },
   "modes": {
+    "lockedWhileOn": "Stop the translation to change mode",
     "label": "Mode",
     "call": "Call",
     "listen": "Listen",
@@ -481,6 +482,8 @@
     "usedInstead": "In use: {{name}}"
   },
   "start": {
+    "busy": "Already on",
+    "busyIn": "Translation already running in the {{mode}} tab",
     "start": "Start",
     "stop": "Stop",
     "ready": "Ready",

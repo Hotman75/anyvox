@@ -24,6 +24,7 @@
     "close": "Fermer"
   },
   "modes": {
+    "lockedWhileOn": "Arrête la traduction pour changer de mode",
     "label": "Mode",
     "call": "Appel",
     "listen": "Écouter",
@@ -481,6 +482,8 @@
     "usedInstead": "Utilisé : {{name}}"
   },
   "start": {
+    "busy": "Déjà en cours",
+    "busyIn": "Traduction déjà en cours dans l'onglet {{mode}}",
     "start": "Démarrer",
     "stop": "Arrêter",
     "ready": "Prêt",

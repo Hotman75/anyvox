@@ -126,6 +126,11 @@ fn only_the_settings_window_sets_what_closing_does() {
 }
 
 #[test]
+fn only_the_settings_window_leaves_its_try_my_voice() {
+    granted_only_in("settings.json", &["allow-leave-try-voice"]);
+}
+
+#[test]
 fn no_window_is_granted_the_dialog_or_file_plugins() {
     for file in FILES {
         for permission in all_permissions(file) {

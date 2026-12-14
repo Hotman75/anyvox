@@ -76,6 +76,22 @@ describe("BubbleWindow", () => {
     expect(calls("set_call_scope")).toEqual([{ scope: "mine" }]);
   });
 
+  it("locks the other modes while translating, saying why", async () => {
+    render(<BubbleWindow />);
+    show(
+      snapshot((s) => {
+        s.translationEnabled = true;
+      }),
+    );
+    const modes = screen.getByRole("group", { name: "Mode" });
+    const speak = within(modes).getByRole("button", { name: "Speak" });
+    expect(speak.getAttribute("aria-disabled")).toBe("true");
+    expect(speak.getAttribute("title")).toBe("Speak · Stop the translation to change mode");
+    await userEvent.click(speak);
+    expect(calls("set_mode")).toEqual([]);
+    expect(within(modes).getByRole("button", { name: "Call" }).getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("shows the scope only in a call, and only my voice without app capture", () => {
     render(<BubbleWindow />);
     show(snapshot((s) => void (s.devices.appCaptureSupported = false)));

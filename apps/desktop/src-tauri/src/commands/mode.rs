@@ -24,6 +24,20 @@ pub fn set_mode_from(shell: &Shell, window: &str, mode: ModeDto) -> Result<(), S
 /// otherwise nothing changes, so neither a call nor the "try my voice" of
 /// another window is cut.
 pub fn window_closed(shell: &Shell, window: &str) -> Result<(), ShellError> {
+    end_try_voice_of(shell, window)
+}
+
+/// `window` stopped showing "try my voice" (the settings window left its
+/// section): as when it is closed, the engine goes back to the call mode
+/// only if that window's "try my voice" is the one running. Merely visiting
+/// the section and leaving it changes nothing, so a translation going on in
+/// another mode is never cut.
+pub fn try_voice_left(shell: &Shell, window: &str) -> Result<(), ShellError> {
+    end_try_voice_of(shell, window)
+}
+
+/// Back to the call mode if `window` owns the running "try my voice".
+fn end_try_voice_of(shell: &Shell, window: &str) -> Result<(), ShellError> {
     if shell.try_voice().closed(window) {
         set_mode(shell, ModeDto::Call)
     } else {
@@ -46,5 +60,14 @@ pub mod ipc {
         mode: ModeDto,
     ) -> Result<(), ShellError> {
         super::set_mode_from(&shell, window.label(), mode)
+    }
+
+    /// The calling window left its "try my voice" without being closed.
+    #[tauri::command]
+    pub fn leave_try_voice(
+        shell: State<'_, Shell>,
+        window: WebviewWindow,
+    ) -> Result<(), ShellError> {
+        super::try_voice_left(&shell, window.label())
     }
 }

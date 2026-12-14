@@ -65,6 +65,7 @@ pub fn run() {
             engine::ipc::toggle_translation,
             engine::ipc::set_call_scope,
             mode::ipc::set_mode,
+            mode::ipc::leave_try_voice,
             settings::ipc::set_languages,
             settings::ipc::set_voice,
             settings::ipc::set_monthly_cap,

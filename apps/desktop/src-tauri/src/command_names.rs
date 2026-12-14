@@ -14,6 +14,7 @@ pub const COMMANDS: &[&str] = &[
     "toggle_translation",
     "set_call_scope",
     "set_mode",
+    "leave_try_voice",
     "set_languages",
     "set_voice",
     "set_monthly_cap",

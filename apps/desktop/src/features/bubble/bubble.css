@@ -186,7 +186,7 @@ html.view-bubble body {
   place-items: center;
   color: var(--text2);
 }
-.bulle .mini button:hover:not(:disabled) {
+.bulle .mini button:hover:not(:disabled):not([aria-disabled="true"]) {
   color: var(--text);
   background: var(--layer);
 }
@@ -204,7 +204,8 @@ html.view-bubble body {
 .bulle .mini .i.back {
   transform: scaleX(-1);
 }
-.bulle .mini button:disabled {
+.bulle .mini button:disabled,
+.bulle .mini button[aria-disabled="true"] {
   opacity: 0.4;
 }
 .bulle .pb {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setMode } from "../../ipc/engine";
+import { leaveTryVoice } from "../../ipc/engine";
 import {
   onSettingsSection,
   requestedSettingsSection,
@@ -9,9 +9,11 @@ import { visibleSection } from "./sections";
 
 /**
  * Section shown by the settings window, from `initial` then from the
- * requests the main window sends. Leaving "try my voice" switches the
- * engine back to the call mode, even if the switch to it was asked and not
- * confirmed yet; closing the window does the same on the Rust side.
+ * requests the main window sends. Leaving "try my voice" ends the one this
+ * window started (even if the switch to it was asked and not confirmed
+ * yet), as closing the window does; Rust knows which window started it, so
+ * merely visiting the section never changes the mode nor stops a
+ * translation going on.
  */
 export function useSettingsSection(initial: string | null) {
   const [section, setSection] = useState<SettingsSection>(() => visibleSection(initial));
@@ -19,7 +21,7 @@ export function useSettingsSection(initial: string | null) {
 
   const go = useCallback((next: SettingsSection) => {
     if (current.current === "tryVoice" && next !== "tryVoice") {
-      void Promise.resolve(setMode("call")).catch(() => {});
+      void Promise.resolve(leaveTryVoice()).catch(() => {});
     }
     current.current = next;
     setSection(next);

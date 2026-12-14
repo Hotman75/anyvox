@@ -1,6 +1,7 @@
-import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { useDismiss } from "./useDismiss";
 
 export interface SelectOption {
   value: string;
@@ -47,19 +48,17 @@ export function Select({
   const current = options.find((o) => o.value === value);
   const optionId = (i: number) => `${listId}-${i}`;
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
   const close = () => {
     setOpen(false);
     button.current?.focus();
   };
+
+  // A press elsewhere closes the list; Escape too, focus back on the button.
+  useDismiss(
+    open,
+    (target) => root.current?.contains(target) ?? false,
+    (reason) => (reason === "escape" ? close() : setOpen(false)),
+  );
 
   const choose = (v: string) => {
     close();

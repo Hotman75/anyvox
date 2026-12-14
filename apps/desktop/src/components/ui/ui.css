@@ -434,6 +434,8 @@
 }
 .dialogue {
   width: min(520px, 100%);
+  /* Never wider than the window, whatever its buttons say. */
+  min-width: 0;
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;

@@ -122,8 +122,12 @@ mod tests {
         let own = std::process::id();
         let path = image_path(own).expect("own path");
         let exe = std::env::current_exe().expect("current exe");
-        assert!(
-            path.eq_ignore_ascii_case(&exe.to_string_lossy()),
+        // Windows gives the resolved path; `current_exe` may go through a
+        // junction (a build folder moved to another drive).
+        let resolved = |p: &std::path::Path| std::fs::canonicalize(p).expect("resolves");
+        assert_eq!(
+            resolved(std::path::Path::new(&path)),
+            resolved(&exe),
             "{path} vs {}",
             exe.display()
         );

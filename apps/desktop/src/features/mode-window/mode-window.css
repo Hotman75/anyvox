@@ -14,8 +14,8 @@
 }
 
 /* One mode (ModeWindow.tsx): tabs, languages and the settings of the
-   mode, then the warnings, then the start area at the bottom. One
-   scrolling page when it all does not fit: no inner scrolling frame. */
+   mode, then the warnings, then the start area centred in the room left
+   under them. One scrolling page when it all does not fit: no inner scrolling frame. */
 .mode-body {
   padding-bottom: 14px;
   gap: 12px;
@@ -37,10 +37,11 @@
 .mode-alerts:empty {
   display: none;
 }
-/* Pushed down while there is room; scrolls with the rest otherwise. */
+/* Centred in the room left under the settings and warnings; scrolls with
+   the rest when there is none (the auto margins then come to nothing). */
 .mode-act {
   flex: none;
-  margin-top: auto;
+  margin-block: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;

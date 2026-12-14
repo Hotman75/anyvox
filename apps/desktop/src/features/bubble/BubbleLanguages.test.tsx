@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
 import type { Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
+import { stopMouseDownOnDragRegions } from "../../test/dragRegion";
 import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock } from "../../test/tauri";
 import { BubbleWindow } from "./BubbleWindow";
@@ -76,6 +77,31 @@ describe("BubbleWindow languages", () => {
     await userEvent.click(mine);
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(calls("set_languages")).toEqual([]);
+  });
+
+  it("closes on a press on the bubble's drag area, the window back to its size", async () => {
+    invokeMock.mockImplementation((command: string) =>
+      Promise.resolve(command === "bubble_room" ? { above: 800, below: 0 } : undefined),
+    );
+    // As in the app: a press there starts moving the window, its mousedown
+    // never reaches the page and the focus stays in the menu.
+    const restore = stopMouseDownOnDragRegions();
+    try {
+      render(<BubbleWindow />);
+      show(snapshot());
+      const toolbar = screen.getByRole("toolbar");
+      const stack = toolbar.parentElement!;
+      await userEvent.click(screen.getByRole("button", { name: MINE }));
+      await waitFor(() => expect(stack.classList.contains("haut")).toBe(true));
+      await userEvent.click(toolbar);
+      expect(screen.queryByRole("listbox")).toBeNull();
+      // Closed as by Escape: the panel is gone, the bubble back down.
+      expect(stack.querySelector(".bulle-panneau")).toBeNull();
+      expect(stack.classList.contains("haut")).toBe(false);
+      expect(calls("set_languages")).toEqual([]);
+    } finally {
+      restore();
+    }
   });
 
   it("closes when the window loses the focus", async () => {

@@ -1,4 +1,5 @@
-import { type FocusEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FocusEvent, type ReactNode, useRef, useState } from "react";
+import { useDismiss } from "../../components/ui/useDismiss";
 import type { LanguageOption } from "../../lib/languages";
 import { LanguageButton } from "../languages/LanguageButton";
 import { LanguageMenu } from "../languages/LanguageMenu";
@@ -42,19 +43,17 @@ export function LanguageField({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
   const closeMenu = () => {
     setOpen(false);
     button.current?.focus();
   };
+
+  // A press elsewhere closes the menu; Escape too, focus back on the button.
+  useDismiss(
+    open,
+    (target) => root.current?.contains(target) ?? false,
+    (reason) => (reason === "escape" ? closeMenu() : setOpen(false)),
+  );
 
   // The menu closes when the focus leaves the field (Tab, a click elsewhere).
   const onBlur = (e: FocusEvent) => {

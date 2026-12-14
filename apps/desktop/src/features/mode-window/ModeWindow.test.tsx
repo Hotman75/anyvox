@@ -7,7 +7,6 @@ import { useEngine } from "../../state/engine";
 import { CALL_MINE, CALL_OTHER, LISTEN_ONLY, VOICE } from "../../test/assembly";
 import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock } from "../../test/tauri";
-import { ModeTabs } from "../mode-tabs/ModeTabs";
 import { ModeWindow } from "./ModeWindow";
 
 // jsdom does not scroll: the menu keeps its active line in view.
@@ -415,16 +414,68 @@ describe("ModeTabs", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
   afterEach(() => useEngine.setState({ snapshot: null, lastError: null }));
 
+  const selected = (name: string) =>
+    screen.getByRole("tab", { name }).getAttribute("aria-selected");
+
   it("switches between Call, Listen and Speak", async () => {
-    render(<ModeTabs />);
+    render(<Bound />);
     show(snapshot());
-    expect(screen.getByRole("tab", { name: "Call" }).getAttribute("aria-selected")).toBe("true");
+    expect(selected("Call")).toBe("true");
     await userEvent.click(screen.getByRole("tab", { name: "Speak" }));
     expect(calls("set_mode")).toEqual([{ mode: "speak" }]);
-    show(snapshot((s) => (s.mode = "speak")));
-    expect(screen.getByRole("tab", { name: "Speak" }).getAttribute("aria-selected")).toBe("true");
+    show(speaking());
+    expect(selected("Speak")).toBe("true");
     await userEvent.click(screen.getByRole("tab", { name: "Listen" }));
     expect(calls("set_mode")).toEqual([{ mode: "speak" }, { mode: "listen" }]);
   });
-});
 
+  it("only looks at another tab while translating, Start greyed", async () => {
+    render(<Bound />);
+    show(snapshot(live));
+    await userEvent.click(screen.getByRole("tab", { name: "Speak" }));
+    expect(calls("set_mode")).toEqual([]);
+    expect(calls("set_translation_enabled")).toEqual([]);
+    expect(selected("Speak")).toBe("true");
+    expect(screen.getByText("Translation already running in the Call tab")).toBeTruthy();
+    const start = screen.getByRole("button", { name: "Start translating" });
+    expect((start as HTMLButtonElement).disabled).toBe(true);
+    // Back to the running tab: its controls again.
+    await userEvent.click(screen.getByRole("tab", { name: "Call" }));
+    expect(screen.queryByText("Translation already running in the Call tab")).toBeNull();
+    expect(calls("set_mode")).toEqual([]);
+  });
+
+  it("follows the tab on screen once translation stops", async () => {
+    render(<Bound />);
+    show(snapshot(live));
+    await userEvent.click(screen.getByRole("tab", { name: "Listen" }));
+    show(snapshot());
+    await waitFor(() => expect(calls("set_mode")).toEqual([{ mode: "listen" }]));
+    show(listening());
+    expect(selected("Listen")).toBe("true");
+  });
+
+  it("stays on the running mode when its stop leaves an error or a recording", async () => {
+    render(<Bound />);
+    show(speaking(live));
+    await userEvent.click(screen.getByRole("tab", { name: "Call" }));
+    show(speaking((s) => (s.recording = { state: "ready", durationMs: 5_000, saving: false })));
+    expect(selected("Speak")).toBe("true");
+    await userEvent.click(screen.getByRole("tab", { name: "Listen" }));
+    expect(calls("set_mode")).toEqual([{ mode: "listen" }]);
+
+    show(snapshot(live));
+    await userEvent.click(screen.getByRole("tab", { name: "Listen" }));
+    show(snapshot(), "network");
+    expect(selected("Call")).toBe("true");
+  });
+
+  it("lets a mode changed elsewhere win over the tab looked at", async () => {
+    render(<Bound />);
+    show(snapshot(live));
+    await userEvent.click(screen.getByRole("tab", { name: "Listen" }));
+    show(speaking());
+    expect(selected("Speak")).toBe("true");
+    expect(calls("set_mode")).toEqual([]);
+  });
+});

@@ -120,6 +120,7 @@ export function BubbleWindow() {
             mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}
             scope={snapshot.settings.callScope}
             appCapture={snapshot.devices.appCaptureSupported}
+            translating={snapshot.translationEnabled}
           />
           {opensMain ? (
             <button

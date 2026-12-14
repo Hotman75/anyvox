@@ -246,6 +246,43 @@ fn closing_the_window_that_started_try_voice_leaves_it() {
     assert_eq!(snapshot.sentence.phase, "idle");
 }
 
+/// Leaving the settings' "try my voice" section only ends a "try my voice"
+/// that window started: merely visiting it while translating in another
+/// mode, or after another window took the engine elsewhere, cuts nothing.
+#[test]
+fn leaving_try_voice_ends_only_the_one_that_window_started() {
+    let rig = Rig::start(Key::Stored);
+    mode::set_mode_from(&rig.shell, "main", ModeDto::Listen).expect("sent");
+    assert!(wait_for(WAIT, || {
+        engine::get_snapshot(&rig.shell).mode == ModeDto::Listen
+    }));
+    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::Listen);
+
+    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    mode::set_mode_from(&rig.shell, "main", ModeDto::Listen).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::ModeChanged(ModeDto::TryVoice)
+    })));
+    assert!(wait_for(WAIT, || {
+        engine::get_snapshot(&rig.shell).mode == ModeDto::Listen
+    }));
+    // The main window took the engine elsewhere: leaving the section keeps it.
+    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::Listen);
+
+    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    assert!(wait_for(WAIT, || {
+        engine::get_snapshot(&rig.shell).mode == ModeDto::TryVoice
+    }));
+    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    assert!(wait_for(WAIT, || {
+        engine::get_snapshot(&rig.shell).mode == ModeDto::Call
+    }));
+}
+
 /// No level frame without a subscribed window; about 30 per second with
 /// one; none again once the last window is gone (destroyed).
 #[test]

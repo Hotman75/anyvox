@@ -1,5 +1,6 @@
-import { type FocusEvent, type RefObject, useCallback, useEffect, useMemo } from "react";
+import { type FocusEvent, type RefObject, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useDismiss } from "../../components/ui/useDismiss";
 import { languageNameInSentence, languageOptions, supportedCode } from "../../lib/languages";
 import { errorCode } from "../../ipc/errors";
 import { useEngine } from "../../state/engine";
@@ -46,20 +47,15 @@ export function BubbleLanguagePanel({
   const options = useMemo(() => languageOptions(i18n.language, catalog), [i18n.language, catalog]);
   const { open, pending, current, close, isButton } = languages;
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (!panel.current?.contains(target) && !isButton(target)) close(false);
-    };
-    const leave = () => close(false);
-    document.addEventListener("mousedown", outside);
-    window.addEventListener("blur", leave);
-    return () => {
-      document.removeEventListener("mousedown", outside);
-      window.removeEventListener("blur", leave);
-    };
-  }, [open, close, isButton, panel]);
+  // A press elsewhere (the bubble's drag area included) closes the menu, as
+  // do Escape and leaving the window. Same closing as any other: the panel
+  // goes and the window fits the bubble alone again.
+  useDismiss(
+    open !== null,
+    (target) => (panel.current?.contains(target) ?? false) || isButton(target),
+    (reason) => close(reason === "escape"),
+    { windowBlur: true },
+  );
 
   // Tab out of the menu closes it (a click outside is handled above).
   const onBlur = (e: FocusEvent) => {

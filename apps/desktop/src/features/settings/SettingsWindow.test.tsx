@@ -25,9 +25,31 @@ describe("SettingsWindow", () => {
     render(<SettingsWindow initial="tryVoice" />);
     await userEvent.click(screen.getByRole("button", { name: "Speak" }));
     expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }]);
-    // The engine has not confirmed the switch yet: leaving still stops it.
+    // The engine has not confirmed the switch yet: leaving still stops it
+    // (Rust knows this window asked for it, and switches back to the call).
     await userEvent.click(screen.getByRole("button", { name: "Audio" }));
-    expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }, { mode: "call" }]);
+    expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }]);
+    expect(calls("leave_try_voice")).toEqual([undefined]);
+  });
+
+  it("never switches the mode when try my voice is only visited during a translation", async () => {
+    // Listening to an application, then the settings opened and browsed:
+    // the section left must not take the engine back to the call mode,
+    // which would stop the translation.
+    section = "general";
+    useEngine.setState({
+      snapshot: snapshot((s) => {
+        s.mode = "listen";
+        s.translationEnabled = true;
+      }),
+    });
+    render(<SettingsWindow initial="general" />);
+    await userEvent.click(screen.getByRole("button", { name: "Try my voice" }));
+    await userEvent.click(screen.getByRole("button", { name: "Audio" }));
+    await userEvent.click(screen.getByRole("button", { name: "Usage" }));
+    act(() => {});
+    expect(calls("set_mode")).toEqual([]);
+    expect(calls("set_translation_enabled")).toEqual([]);
   });
 
   it("does not touch the mode when moving between other sections", async () => {

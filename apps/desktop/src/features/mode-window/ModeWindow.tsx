@@ -16,6 +16,7 @@ import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { ModeTabs } from "../mode-tabs/ModeTabs";
+import { useModeTabs } from "../mode-tabs/useModeTabs";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { ScopeSelector } from "../scope/ScopeSelector";
 import { RecordingArea } from "../speak/RecordingArea";
@@ -55,6 +56,9 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const [startOver, setStartOver] = useState(false);
   const [pickingApp, setPickingApp] = useState(false);
   const report = (e: unknown) => setError(errorCode(e));
+  const tabs = useModeTabs(snapshot);
+  // Another tab looked at while this mode translates: settings only.
+  const busyIn = tabs.busyIn;
 
   const { assembly, settings, devices } = snapshot;
   const trying = snapshot.mode === "tryVoice";
@@ -72,6 +76,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const appRole = launchAppRole(snapshot);
   // The voice goes to the virtual cable, which is missing.
   const cableMissing =
+    busyIn === null &&
     assembly.voice?.output.kind === "cable" && devices.virtualMic.status !== "ready";
 
   // Started elsewhere (the bubble) or no application to ask for any more:
@@ -135,7 +140,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
       <div className={classes}>
         <TitleBar variant="main" />
         <main className="body mode-body" aria-label={t("tryVoice.inProgress")}>
-          <ModeTabs />
+          <ModeTabs value={tabs.shown} onChange={tabs.pick} />
           <Note>
             <p>{t("tryVoice.inProgress")}</p>
           </Note>
@@ -147,8 +152,8 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div className={classes}>
       <TitleBar variant="main" />
-      <main className="body mode-body" aria-label={t(`modes.${snapshot.mode}`)}>
-        <ModeTabs />
+      <main className="body mode-body" aria-label={t(`modes.${tabs.shown}`)}>
+        <ModeTabs value={tabs.shown} onChange={tabs.pick} />
         <LanguagePicker
           pair={pair}
           recent={settings.recentLanguages}
@@ -157,10 +162,10 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
           confirmChanges={snapshot.translationEnabled}
         />
         <div className="mode-cfg">
-          {snapshot.mode === "speak" && (
+          {tabs.shown === "speak" && (
             <RecordingArea recording={snapshot.recording} onError={report} />
           )}
-          {snapshot.mode === "call" && (
+          {tabs.shown === "call" && (
             <ScopeSelector
               value={settings.callScope}
               appCapture={devices.appCaptureSupported}
@@ -178,7 +183,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
           )}
         </div>
         <div className="mode-act">
-          {live && (
+          {live && busyIn === null && (
             <ModeLanes
               pair={pair}
               voice={assembly.voice !== null}
@@ -192,10 +197,11 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             elapsedMs={snapshot.translationElapsedMs}
             delayMs={delayOf(snapshot)}
             sameLanguage={sameLanguage}
-            disabled={snapshot.recording.saving}
+            disabled={snapshot.recording.saving || tabs.syncing}
             on={snapshot.translationEnabled}
             onToggle={toggle}
             onAction={act}
+            busyIn={busyIn}
           />
         </div>
       </main>

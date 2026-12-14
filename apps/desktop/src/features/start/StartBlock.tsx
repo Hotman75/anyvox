@@ -27,6 +27,8 @@ interface StartBlockProps {
   onToggle: () => void;
   /** Fixes what holds translation back (e.g. opens the key settings). */
   onAction: (action: CauseAction) => void;
+  /** Another tab is looked at while this mode translates: Start is greyed. */
+  busyIn?: "call" | "listen" | "speak" | null;
 }
 
 /**
@@ -47,8 +49,27 @@ export function StartBlock({
   on = false,
   onToggle,
   onAction,
+  busyIn = null,
 }: StartBlockProps) {
   const { t, i18n } = useTranslation();
+
+  if (busyIn) {
+    return (
+      <div className="start-block off">
+        <div className="start-main">
+          <PowerButton compact on={false} onToggle={onToggle} disabled />
+          <div className="start-tx">
+            <div className="start-l muted">{t("start.start")}</div>
+            <div className="start-s">{t("start.busyIn", { mode: t(`modes.${busyIn}`) })}</div>
+          </div>
+          <div className="start-status" role="status">
+            <i className="pt warn" />
+            {t("start.busy")}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const notes = (view.kind === "off" || view.kind === "live") && view.notes.length > 0 && (
     <ul className="start-notes">

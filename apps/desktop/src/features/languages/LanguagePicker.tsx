@@ -1,6 +1,7 @@
 import { type FocusEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import { useDismiss } from "../../components/ui/useDismiss";
 import { errorCode } from "../../ipc/errors";
 import { setLanguages } from "../../ipc/settings";
 import type { LanguagePair } from "../../ipc/types";
@@ -79,19 +80,20 @@ export function LanguagePicker({
     setChosen((c) => (c && c.mine !== undefined && c.theirs !== undefined ? null : c));
   }, [pair?.mine, pair?.theirs]);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(null);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
   const closeMenu = (side: Side) => {
     setOpen(null);
     buttons.current[side]?.focus();
   };
+
+  // A press elsewhere closes the menu; Escape too, focus back on its button.
+  useDismiss(
+    open !== null,
+    (target) => root.current?.contains(target) ?? false,
+    (reason) => {
+      if (reason === "escape" && open) closeMenu(open);
+      else setOpen(null);
+    },
+  );
 
   const send = (next: LanguagePair, before: Partial<LanguagePair> | null) => {
     setChosen(next);
