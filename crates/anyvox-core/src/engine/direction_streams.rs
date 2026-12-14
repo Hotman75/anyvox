@@ -125,6 +125,11 @@ impl OutboundDirection {
         self.sink.forget_reported();
     }
 
+    /// Whether either stream is open (the direction hears or plays).
+    pub fn any_stream_open(&self) -> bool {
+        self.source.is_open() || self.sink.is_open()
+    }
+
     /// Whether both streams are open.
     pub fn streams_complete(&self) -> bool {
         self.source.is_open() && self.sink.is_open()

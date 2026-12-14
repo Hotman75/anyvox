@@ -38,7 +38,7 @@ fn blocked_by_rejected_key() -> Harness {
         .set_open_behavior(OpenBehavior::Fail(CloseReason::KeyRejected));
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run(&speech(0.5));
-    h.run(&signals::silence(RATE, Duration::from_millis(500)));
+    h.run(&signals::silence(RATE, Duration::from_millis(1_000)));
     assert_eq!(
         h.snapshot().outbound.state,
         SessionState::Blocked(BlockCause::KeyRejected)

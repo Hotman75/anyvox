@@ -33,12 +33,16 @@
 //! the playback); once it is over, the supervisor and the sink catch up with
 //! the speech state.
 //!
+//! Each block also feeds the direction's sound traces ([`EnvelopeTrace`]),
+//! handed out by [`OutboundDirection::take_envelope`].
+//!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
 //! `direction_cadence.rs`, each block in `direction_block.rs`.
 
 use std::collections::VecDeque;
 
+use crate::api::envelope::EnvelopeBatch;
 use crate::api::event::EngineEvent;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::block::AudioBlock;
@@ -52,10 +56,12 @@ use crate::engine::outbound_state::{OutboundState, TranslationSink};
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::listen::compensation::Compensation;
+use crate::metrics::envelope_trace::EnvelopeTrace;
 use crate::metrics::latency::{DEFAULT_WINDOW, LatencyTracker};
 use crate::pipeline::inbound::inbound_chain;
 use crate::pipeline::outbound::{Outbound, OutboundConfig};
 use crate::pipeline::recording::{Recording, RecordingConfig};
+use crate::pipeline::send_gating::SendGating;
 use crate::pipeline::uplink::UplinkRoute;
 use crate::pipeline::whole_sentence::{WholeSentence, WholeSentenceConfig};
 use crate::ports::clock::Timestamp;
@@ -75,6 +81,7 @@ pub const ECHO_FLOOR: f32 = 0.003;
 pub fn outbound_config(policy: &Policy) -> OutboundConfig {
     let mut config = OutboundConfig::default();
     config.uplink.speech_tail = policy.speech_tail;
+    config.uplink.burst_factor = policy.burst_factor;
     config.downlink.audible_floor = policy.audible_floor;
     config
 }
@@ -122,6 +129,8 @@ pub struct OutboundDirection {
     /// Gain undoing the lowering of the listened application on what is
     /// heard ("listen" mode; unity otherwise).
     pub(super) compensation: Compensation,
+    /// Sound traces: heard, sent and played, per 20 ms window.
+    pub(super) envelope: EnvelopeTrace,
 }
 
 impl OutboundDirection {
@@ -177,6 +186,7 @@ impl OutboundDirection {
             mic_gate: MicGate::default(),
             echo_blocks: 0,
             compensation: Compensation::new(),
+            envelope: EnvelopeTrace::new(),
         }
     }
 
@@ -218,6 +228,20 @@ impl OutboundDirection {
         }
     }
 
+    /// Sends speech only or continuously (the "listen" mode), from the next
+    /// block: the uplink lets every block through and the supervisor keeps
+    /// the stream open through pauses. What the supervisor does about it
+    /// (a stream opened at once) is applied at once while active.
+    pub fn set_gating(&mut self, gating: SendGating, events: &mut Events) {
+        self.outbound.uplink_mut().set_gating(gating);
+        if let Some(supervisor) = self.supervisor.as_mut() {
+            supervisor.set_gating(gating);
+        }
+        if self.active {
+            self.settle(events);
+        }
+    }
+
     /// Volume of what this direction plays (the translation, inbound).
     pub fn set_volume(&mut self, volume: Volume) {
         self.outbound.set_output_gain(volume.gain());
@@ -233,6 +257,17 @@ impl OutboundDirection {
     /// The source is back at its own level: unity gain on what is heard.
     pub fn clear_compensation(&mut self) {
         self.compensation.clear();
+    }
+
+    /// Sound trace windows changed since the last call, if any.
+    pub fn take_envelope(&mut self) -> Option<EnvelopeBatch> {
+        self.envelope.take_batch()
+    }
+
+    /// Drops the sound trace windows changed since the last batch, without
+    /// allocating one (nobody listens).
+    pub fn clear_envelope(&mut self) {
+        self.envelope.clear_changed();
     }
 
     /// Blocks heard that were replaced with silence as echo so far.
@@ -312,6 +347,7 @@ impl OutboundDirection {
         if let Some(cause) = carried {
             supervisor.restore_block(cause);
         }
+        supervisor.set_gating(self.outbound.uplink().gating());
         self.relayed_speaking = self.outbound.uplink().is_speaking();
         if self.relayed_speaking {
             supervisor.speech_started();
@@ -410,6 +446,9 @@ impl OutboundDirection {
             return;
         };
         supervisor.poll();
+        // Silence sent to a replaced session finishing is billed too.
+        self.state
+            .add_sent_chunks(supervisor.take_drain_chunks_sent());
         let sink = match (self.sentence.as_mut(), self.recording.as_mut()) {
             (Some(sentence), _) => TranslationSink::Sentence(sentence),
             (None, Some(recording)) => TranslationSink::Memory(recording),

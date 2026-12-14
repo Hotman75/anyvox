@@ -114,21 +114,24 @@ fn held_back_end_is_not_retried_on_a_closing_session() {
 
 /// Session A, replaced after a language change, sends sound once its drain
 /// has run past its limit: that sound is passed on before A is let go, not
-/// dropped as coming from a session no longer played.
+/// dropped as coming from a session no longer played. A, fed silence
+/// during its drain, has its stream ended only then.
 #[test]
 fn audio_ending_a_drain_is_played() {
     let mut s = speaking();
     let a = s.service.last().expect("opened");
+    let a_route = s.sup.route();
     s.sup.speech_ended();
     s.sup.set_config(config("de"));
     for _ in 0..500 {
         s.wait(STEP);
-        if s.service.opened() == 2 && !a.audio_stream_ends().is_empty() {
+        if s.service.opened() == 2 && s.sup.route() != a_route {
             break;
         }
     }
     assert_eq!(s.service.opened(), 2, "replacement opened");
-    assert!(!a.audio_stream_ends().is_empty(), "switched to B");
+    assert_ne!(s.sup.route(), a_route, "switched to B");
+    assert!(a.audio_stream_ends().is_empty(), "A fed during its drain");
     s.outputs();
 
     s.clock
@@ -141,4 +144,70 @@ fn audio_ending_a_drain_is_played() {
         .filter(|o| matches!(o, SupervisorOutput::Translated(_)))
         .count();
     assert_eq!(translated, 1, "A's last sound played");
+    assert_eq!(a.audio_stream_ends().len(), 1, "A's stream ended at last");
+}
+
+/// The played session changes when A's drain ends and B is played: the
+/// engine is told, so B's first sound starts a new response (no hole
+/// counted against A's, B's leading zeros not kept as a pause).
+#[test]
+fn a_change_of_played_session_is_announced() {
+    let mut s = speaking();
+    let announced = |outputs: &[SupervisorOutput]| {
+        outputs
+            .iter()
+            .filter(|o| matches!(o, SupervisorOutput::PlayedSessionChanged))
+            .count()
+    };
+    assert_eq!(announced(&s.outputs()), 1, "the first session is played");
+    s.sup.speech_ended();
+    s.sup.set_config(config("de"));
+    let mut seen = 0;
+    for _ in 0..1_500 {
+        s.wait(STEP);
+        seen += announced(&s.outputs());
+        if s.service.opened() == 2 && seen > 0 {
+            break;
+        }
+    }
+    assert_eq!(s.service.opened(), 2, "replacement opened");
+    assert_eq!(seen, 1, "B played once A is done");
+}
+
+/// A language change during speech: B takes the audio at once, A is sent
+/// silence at real time (one 100 ms chunk per 100 ms) so that it finishes
+/// its translation, then its stream is ended once, and nothing is sent to
+/// it afterwards.
+#[test]
+fn a_replaced_session_is_fed_silence_at_real_time() {
+    let mut s = speaking();
+    let a = s.service.last().expect("opened");
+    let a_route = s.sup.route();
+    s.sup.set_config(config("de"));
+    for _ in 0..500 {
+        s.wait(STEP);
+        if s.service.opened() == 2 && s.sup.route() != a_route {
+            break;
+        }
+    }
+    assert!(
+        matches!(s.sup.route(), SendRoute::Send(_)),
+        "B takes the audio during speech"
+    );
+    assert_ne!(s.sup.route(), a_route);
+    let before = a.sent_chunks().len();
+    s.wait(Duration::from_secs(1));
+    let fed = &a.sent_chunks()[before..];
+    assert!((9..=11).contains(&fed.len()), "{} chunks in 1 s", fed.len());
+    assert!(fed.iter().flatten().all(|sample| *sample == 0), "silence");
+    assert!(a.audio_stream_ends().is_empty(), "A still fed");
+
+    s.wait(Policy::default().drain_wait + Duration::from_secs(1));
+    assert_eq!(a.audio_stream_ends().len(), 1, "A's stream ended once");
+    assert!(a.closed_by_client(), "A closed after its drain");
+    let end = a.audio_stream_ends()[0];
+    assert!(
+        a.sent_log().iter().all(|chunk| chunk.at <= end),
+        "nothing sent to A after its end"
+    );
 }

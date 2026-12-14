@@ -1,14 +1,15 @@
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import type { LanguagePair, OutputRoute } from "../../ipc/types";
+import type { Direction, LanguagePair, OutputRoute } from "../../ipc/types";
 import { languageBadge, languageName } from "../../lib/languages";
 import { LanguageFlag } from "../languages/LanguageFlag";
-import { useGlassWave } from "./useGlassWave";
-import type { WaveVariant } from "./wave";
+import { SoundTrace } from "../sound-trace/SoundTrace";
 import "./wave.css";
 
-const SPEAK: readonly WaveVariant[] = ["speak"];
+const OUTBOUND: readonly Direction[] = ["outbound"];
+/** History shown in a lane, seconds. */
+const LANE_SECONDS = 6;
 
 interface SpeakLaneProps {
   pair: LanguagePair | null;
@@ -18,15 +19,12 @@ interface SpeakLaneProps {
 }
 
 /**
- * "I speak" lane: a glass wave fed by the real microphone levels, drawn
- * outside React. Level frames are only sent while this lane is shown.
+ * "I speak" lane: traces of the sound sent to the translation and of the
+ * translation played, drawn outside React. Sound frames are only sent while
+ * this lane is shown.
  */
 export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
   const { t, i18n } = useTranslation();
-  const canvas = useRef<HTMLCanvasElement>(null);
-
-  useGlassWave(canvas, "lane", SPEAK);
-
   const direction = pair
     ? t("call.direction", {
         from: languageName(pair.mine, i18n.language),
@@ -41,7 +39,12 @@ export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
           <Icon name="mic" />
           {t("call.iSpeak")}
         </span>
-        <canvas ref={canvas} aria-hidden="true" />
+        <SoundTrace
+          directions={OUTBOUND}
+          seconds={LANE_SECONDS}
+          aria-hidden="true"
+          title={t("call.traceLegend")}
+        />
         {pair && (
           <span className="lane-d">
             <span aria-hidden="true" className="lane-d-badges">

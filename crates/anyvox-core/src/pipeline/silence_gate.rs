@@ -3,8 +3,8 @@
 //! The service keeps sending blocks of zeros after the end of a stream and
 //! while nothing is sent. Those are dropped, but the pauses inside a
 //! translated response are part of it and are kept: silence is admitted
-//! once a packet with sound has arrived, until a run of silence longer than
-//! the longest pause ends the response.
+//! once a packet with sound has arrived, until a run of silence reaching
+//! the longest pause ends the response (that last packet is still kept).
 
 /// Tracks whether translated audio is inside a response.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +36,12 @@ impl SilenceGate {
             return true;
         }
         if self.in_response && self.silent_run < self.pause_max {
-            self.silent_run += samples;
+            self.silent_run = self.silent_run.saturating_add(samples);
+            if self.silent_run >= self.pause_max {
+                // This pause reaches the longest one: the response is over,
+                // what comes next starts another.
+                self.in_response = false;
+            }
             return true;
         }
         self.in_response = false;
@@ -75,6 +80,10 @@ mod tests {
         assert!(gate.admit(true, 400), "speech resumes");
         assert!(gate.admit(false, 600));
         assert!(gate.admit(false, 600), "admitted while under the limit");
+        assert!(
+            !gate.in_response(),
+            "over once the longest pause is reached"
+        );
         assert!(!gate.admit(false, 600), "response over");
         assert!(!gate.in_response());
         assert!(!gate.admit(false, 600), "endless zeros dropped");

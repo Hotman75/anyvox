@@ -37,6 +37,21 @@ impl Scenario {
         scenario
     }
 
+    /// Each output block delayed by a random 0..=`max` (same seed, same
+    /// delays); blocks stay in order.
+    pub fn jitter(max: Duration) -> Self {
+        let mut scenario = Self::normal();
+        scenario.translate.pacing.jitter = max;
+        scenario
+    }
+
+    /// Like [`Scenario::jitter`], with the seed chosen.
+    pub fn jitter_seeded(max: Duration, seed: u64) -> Self {
+        let mut scenario = Self::jitter(max);
+        scenario.translate.pacing.seed = seed;
+        scenario
+    }
+
     /// `goAway` with the observed timing, then `1008` if the client stays.
     pub fn goaway_then_cut() -> Self {
         Self {

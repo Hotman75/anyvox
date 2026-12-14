@@ -4,12 +4,14 @@
 //! direction carries the voice chain, the inbound one the listening chain.
 
 use crate::api::assembly::{Assembly, MicClosing, OriginalVoice, VoiceOutput, VoicePlayback};
+use crate::config::mode::Mode;
 use crate::echo::mic_gate::GateMode;
 use crate::engine::assembly::assemble;
 use crate::engine::device_watch::{resolve_cable, resolve_headphones};
 use crate::engine::engine::Engine;
 use crate::engine::source_target::SourceTarget;
 use crate::error::ErrorCode;
+use crate::pipeline::send_gating::SendGating;
 use crate::ports::devices::DeviceId;
 
 impl Engine {
@@ -31,8 +33,12 @@ impl Engine {
     /// lasts runs at once, the others with the global switch; the
     /// listening chain also needs an application. The
     /// listened application is set back to its own level as soon as the
-    /// voice-over stops.
+    /// voice-over stops. The "listen" mode sends its application's sound
+    /// continuously (a session opens at once and its stream stays open
+    /// through the speaker's pauses); every other chain sends speech only.
     pub(super) fn apply_activity(&mut self) {
+        let gating = self.listen_gating();
+        self.inbound.set_gating(gating, &mut self.events);
         let on = self.toggle.is_on();
         let voice = self
             .assembly
@@ -57,6 +63,17 @@ impl Engine {
             self.restore_listen_volume();
         }
         self.sync_recording();
+    }
+
+    /// How the listening chain sends: continuously in the "listen" mode
+    /// (decided on 14/12/2026: pauses of a talk or a video are part of the
+    /// speech), speech only in a call.
+    fn listen_gating(&self) -> SendGating {
+        if self.snapshot.mode == Mode::Listen {
+            SendGating::Continuous
+        } else {
+            SendGating::Speech
+        }
     }
 
     /// Where the listening chain listens: its application, once chosen.

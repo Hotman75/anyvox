@@ -9,7 +9,9 @@
 //! 3. a block is voiced when its level is at least 10 dB above the floor and
 //!    above an absolute gate of −50 dBFS;
 //! 4. speech starts after 2 voiced blocks in a row (20 ms, ignores clicks)
-//!    and ends 200 ms after the last voiced block (bridges syllable gaps).
+//!    and ends 600 ms after the last voiced block (bridges syllable gaps
+//!    and the short breaths between phrases, so a brief pause never ends
+//!    the speech and its stream).
 //!
 //! Blocks of missing audio ([`VoiceDetector::detect_missing`]) count as
 //! unvoiced but leave the floor alone.
@@ -51,7 +53,9 @@ impl Default for EnergyVadConfig {
             gate_dbfs: -50.0,
             floor_window: Duration::from_millis(1_500),
             attack_blocks: 2,
-            release: Duration::from_millis(200),
+            // 600 ms (200 ms until 14/12/2026): a short pause between
+            // phrases no longer ends the speech; +400 ms of tail at most.
+            release: Duration::from_millis(600),
         }
     }
 }
@@ -73,7 +77,9 @@ pub struct EnergyVad {
 impl EnergyVad {
     /// A detector with the given thresholds.
     pub fn new(config: EnergyVadConfig) -> Self {
-        let blocks = |d: Duration| (d.as_nanos() / BLOCK_DURATION.as_nanos()) as usize;
+        let blocks = |d: Duration| {
+            usize::try_from(d.as_nanos() / BLOCK_DURATION.as_nanos()).unwrap_or(usize::MAX)
+        };
         Self {
             config,
             history: [FLOOR_MIN_DBFS; MAX_FLOOR_BLOCKS],
@@ -81,7 +87,7 @@ impl EnergyVad {
             filled: 0,
             next: 0,
             voiced_run: 0,
-            release_blocks: blocks(config.release) as u32,
+            release_blocks: u32::try_from(blocks(config.release)).unwrap_or(u32::MAX),
             release_left: 0,
             active: false,
         }
@@ -184,8 +190,8 @@ mod tests {
         }
         assert!(!vad.detect(&block(0.1)));
         assert!(vad.detect(&block(0.1)));
-        // 200 ms release: 20 quiet blocks still count as speech.
-        assert!((0..20).all(|_| vad.detect(&AudioBlock::silence())));
+        // 600 ms release: 60 quiet blocks still count as speech.
+        assert!((0..60).all(|_| vad.detect(&AudioBlock::silence())));
         assert!(!vad.detect(&AudioBlock::silence()));
     }
 
@@ -210,10 +216,29 @@ mod tests {
         let floor = vad.noise_floor();
         assert!(!vad.detect(&block(0.3)), "attack");
         assert!((0..10).all(|_| vad.detect(&block(0.3))));
-        assert!((0..20).all(|_| vad.detect_missing()));
+        assert!((0..60).all(|_| vad.detect_missing()));
         assert!(!vad.detect_missing(), "speech ended");
         assert_eq!(vad.noise_floor(), floor);
         assert!((0..300).all(|_| !vad.detect(&block(0.01))));
+    }
+
+    /// A 500 ms pause between two phrases is not the end of speech.
+    #[test]
+    fn a_half_second_pause_does_not_end_speech() {
+        let mut vad = EnergyVad::default();
+        for _ in 0..50 {
+            vad.detect(&AudioBlock::silence());
+        }
+        assert!(!vad.detect(&block(0.1)), "attack");
+        assert!((0..30).all(|_| vad.detect(&block(0.1))));
+        assert!(
+            (0..50).all(|_| vad.detect(&AudioBlock::silence())),
+            "500 ms pause"
+        );
+        assert!(
+            vad.detect(&block(0.1)),
+            "speech resumes without a new onset"
+        );
     }
 
     #[test]

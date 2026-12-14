@@ -134,9 +134,9 @@ fn pre_roll_keeps_the_attack_of_the_first_word() {
     let sent = run.sent();
     let onset = first_onset(&sent, ONSET).expect("speech was sent");
     let lead = Duration::from_secs_f64(onset as f64 / UPLINK_SAMPLE_RATE as f64);
-    // 500 ms of pre-roll, minus at most 100 ms of detection latency.
+    // 800 ms of pre-roll, minus at most 100 ms of detection latency.
     assert!(
-        lead >= Duration::from_millis(390) && lead <= Duration::from_millis(520),
+        lead >= Duration::from_millis(690) && lead <= Duration::from_millis(820),
         "the sent audio starts {lead:?} before the onset"
     );
 }
@@ -174,9 +174,9 @@ fn sending_stops_two_seconds_after_speech() {
     let block = run.tail_end_block().expect("the tail ended");
     let ended_at = (block + 1) * BLOCK_SAMPLES;
     let after = Duration::from_secs_f64((ended_at - speech_end) as f64 / RATE as f64);
-    // 2 s of tail after the detector's 200 ms release.
+    // 2 s of tail after the detector's 600 ms release.
     assert!(
-        after >= Duration::from_secs(2) && after <= Duration::from_millis(2_300),
+        after >= Duration::from_secs(2) && after <= Duration::from_millis(2_700),
         "sending stopped {after:?} after speech"
     );
     assert!(
@@ -185,7 +185,7 @@ fn sending_stops_two_seconds_after_speech() {
     );
     // Speech, pre-roll, release, tail and the padded last chunk, no more.
     let sent = Duration::from_secs_f64(run.sent().len() as f64 / UPLINK_SAMPLE_RATE as f64);
-    assert!(sent <= Duration::from_millis(2_000 + 500 + 200 + 2_000 + 100 + 100));
+    assert!(sent <= Duration::from_millis(2_000 + 800 + 600 + 2_000 + 100 + 100));
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn held_audio_goes_out_in_a_burst_of_at_most_four_times_real_time() {
     for chunk in &log {
         total += chunk.samples.len();
         let elapsed = chunk.at.saturating_duration_since(start).as_secs_f64();
-        let pre_roll = UPLINK_SAMPLE_RATE as usize / 2 + UPLINK_CHUNK_SAMPLES;
+        let pre_roll = UPLINK_SAMPLE_RATE as usize * 8 / 10 + UPLINK_CHUNK_SAMPLES;
         let allowed = pre_roll as f64 + 4.0 * UPLINK_SAMPLE_RATE as f64 * (elapsed + 0.01);
         assert!(
             total as f64 <= allowed,

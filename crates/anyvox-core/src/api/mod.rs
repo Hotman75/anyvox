@@ -5,6 +5,7 @@ pub mod api_keys;
 pub mod assembly;
 pub mod command;
 pub mod connection;
+pub mod envelope;
 pub mod event;
 pub mod levels;
 pub mod recording;

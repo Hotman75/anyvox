@@ -8,6 +8,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
+use anyvox_core::audio::playback_stats::PlaybackStats;
+
 use crate::sentences::{Pairing, SentenceMeasure};
 
 /// Everything measured during one `run`.
@@ -17,6 +19,10 @@ pub struct RunMetrics {
     pub target: &'static str,
     /// Latency injected by the fake server.
     pub injected_latency: Option<Duration>,
+    /// Largest random delay of each answer block injected by the fake server.
+    pub injected_jitter: Option<Duration>,
+    /// Whether the real service answered (`--free-key`).
+    pub real_service: bool,
     /// Length of the input file, in seconds.
     pub input_seconds: f64,
     /// Length of what was heard, in seconds.
@@ -37,6 +43,8 @@ pub struct RunMetrics {
     pub dropped_outgoing: u64,
     /// Blocks the session refused (sent again later).
     pub send_errors: u64,
+    /// Holes and stream ends of the playback, as counted by the engine.
+    pub playback: PlaybackStats,
     /// Samples the recording sink played as silence (file target only).
     pub underrun_samples: Option<u64>,
     /// Samples the cable capture lost (cable target only).
@@ -55,6 +63,12 @@ impl RunMetrics {
             "injected_latency_ms",
             &optional(self.injected_latency.map(|d| d.as_millis() as f64)),
         );
+        field(
+            &mut out,
+            "injected_jitter_ms",
+            &optional(self.injected_jitter.map(|d| d.as_millis() as f64)),
+        );
+        field(&mut out, "real_service", &self.real_service.to_string());
         field(&mut out, "input_seconds", &number(self.input_seconds));
         field(&mut out, "output_seconds", &number(self.output_seconds));
         field(&mut out, "sessions", &self.sessions.to_string());
@@ -87,6 +101,7 @@ impl RunMetrics {
             &self.dropped_outgoing.to_string(),
         );
         field(&mut out, "send_errors", &self.send_errors.to_string());
+        field(&mut out, "playback", &playback(&self.playback));
         field(
             &mut out,
             "underrun_samples",
@@ -139,6 +154,13 @@ pub(crate) fn sentence(measure: &SentenceMeasure) -> String {
     )
 }
 
+fn playback(stats: &PlaybackStats) -> String {
+    format!(
+        "{{ \"gaps\": {}, \"gap_ms\": {}, \"stream_ends\": {}, \"early_stream_ends\": {} }}",
+        stats.gaps, stats.gap_ms, stats.stream_ends, stats.early_stream_ends
+    )
+}
+
 /// A finite number with three decimals; `null` otherwise.
 pub(crate) fn number(value: f64) -> String {
     if value.is_finite() {
@@ -161,6 +183,8 @@ mod tests {
         RunMetrics {
             target: "file",
             injected_latency: Some(Duration::from_millis(300)),
+            injected_jitter: Some(Duration::from_millis(150)),
+            real_service: false,
             input_seconds: 12.5,
             output_seconds: 16.0,
             sessions: 1,
@@ -171,6 +195,12 @@ mod tests {
             dropped_translation: 0,
             dropped_outgoing: 0,
             send_errors: 2,
+            playback: PlaybackStats {
+                gaps: 3,
+                gap_ms: 240,
+                stream_ends: 4,
+                early_stream_ends: 1,
+            },
             underrun_samples: None,
             capture_glitched_samples: Some(0),
             pairing: Pairing {
@@ -209,6 +239,8 @@ mod tests {
             "\"underrun_samples\": null",
             "\"capture_glitched_samples\": 0.000",
             "\"send_errors\": 2",
+            "\"injected_jitter_ms\": 150.000",
+            "\"playback\": { \"gaps\": 3, \"gap_ms\": 240, \"stream_ends\": 4, \"early_stream_ends\": 1 }",
             "\"start_to_first_ms\": 400.000",
             "\"end_to_last_ms\": 450.000",
             "\"completeness\": 1.050",

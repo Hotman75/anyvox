@@ -5,6 +5,11 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
+use crate::behavior::prng::SplitMix64;
+
+/// Seed used when a scenario does not choose one.
+pub const DEFAULT_SEED: u64 = 0x414E_5956_4F58;
+
 /// Output pacing (scenario time).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pacing {
@@ -14,6 +19,11 @@ pub struct Pacing {
     pub burst_blocks: usize,
     /// Delay between input and its translated output.
     pub latency: Duration,
+    /// Largest random extra delay added to each block's delivery (each block
+    /// gets 0..=`jitter`); blocks still leave in order. Zero: no jitter.
+    pub jitter: Duration,
+    /// Seed of the jitter generator: the same seed gives the same delays.
+    pub seed: u64,
 }
 
 impl Default for Pacing {
@@ -22,6 +32,8 @@ impl Default for Pacing {
             block: Duration::from_millis(250),
             burst_blocks: 1,
             latency: Duration::ZERO,
+            jitter: Duration::ZERO,
+            seed: DEFAULT_SEED,
         }
     }
 }
@@ -33,6 +45,11 @@ pub(crate) struct Pacer {
     burst: usize,
     queue: VecDeque<(Instant, Vec<i16>)>,
     next_slot: Option<Instant>,
+    /// Largest extra delay per block (wall time); zero disables the jitter.
+    jitter: Duration,
+    rng: SplitMix64,
+    /// Release time of the last queued block, so order is kept.
+    last_ready: Option<Instant>,
 }
 
 impl Pacer {
@@ -43,10 +60,30 @@ impl Pacer {
             burst: burst.max(1),
             queue: VecDeque::new(),
             next_slot: None,
+            jitter: Duration::ZERO,
+            rng: SplitMix64::new(DEFAULT_SEED),
+            last_ready: None,
         }
     }
 
+    /// Adds a random delay of 0..=`max` (wall time) to each block, drawn
+    /// from `seed`.
+    pub(crate) fn with_jitter(mut self, max: Duration, seed: u64) -> Self {
+        self.jitter = max;
+        self.rng = SplitMix64::new(seed);
+        self
+    }
+
     pub(crate) fn push(&mut self, ready_at: Instant, block: Vec<i16>) {
+        let mut ready_at = ready_at;
+        if !self.jitter.is_zero() {
+            let max = u64::try_from(self.jitter.as_nanos()).unwrap_or(u64::MAX);
+            ready_at += Duration::from_nanos(self.rng.up_to(max));
+            if let Some(last) = self.last_ready {
+                ready_at = ready_at.max(last);
+            }
+            self.last_ready = Some(ready_at);
+        }
         self.queue.push_back((ready_at, block));
     }
 
@@ -114,5 +151,45 @@ mod tests {
         assert_eq!(pacer.take_due(t0).len(), 4);
         assert_eq!(pacer.next_due(), Some(t0 + block * 4));
         assert_eq!(pacer.take_due(t0 + block * 4).len(), 2);
+    }
+
+    fn due_times(pacer: &mut Pacer, t0: Instant, count: usize) -> Vec<Duration> {
+        for _ in 0..count {
+            pacer.push(t0, vec![0; 4]);
+        }
+        let mut times = Vec::new();
+        while let Some(due) = pacer.next_due() {
+            assert_eq!(pacer.take_due(due).len(), 1);
+            times.push(due - t0);
+        }
+        times
+    }
+
+    #[tokio::test]
+    async fn same_seed_same_instants() {
+        let t0 = Instant::now();
+        let block = Duration::from_millis(250);
+        let jitter = Duration::from_millis(150);
+        let first = due_times(&mut Pacer::new(block, 1).with_jitter(jitter, 42), t0, 12);
+        let second = due_times(&mut Pacer::new(block, 1).with_jitter(jitter, 42), t0, 12);
+        let other = due_times(&mut Pacer::new(block, 1).with_jitter(jitter, 43), t0, 12);
+        assert_eq!(first, second);
+        assert_ne!(first, other);
+        assert!(first.windows(2).all(|w| w[0] <= w[1]));
+    }
+
+    #[tokio::test]
+    async fn zero_jitter_keeps_the_plain_instants() {
+        let t0 = Instant::now();
+        let block = Duration::from_millis(250);
+        let plain = due_times(&mut Pacer::new(block, 1), t0, 6);
+        let zero = due_times(
+            &mut Pacer::new(block, 1).with_jitter(Duration::ZERO, 42),
+            t0,
+            6,
+        );
+        assert_eq!(plain, zero);
+        let expected: Vec<Duration> = (0..6).map(|i| block * i).collect();
+        assert_eq!(plain, expected);
     }
 }

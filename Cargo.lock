@@ -108,6 +108,7 @@ dependencies = [
 name = "anyvox-fake-gemini"
 version = "0.0.0"
 dependencies = [
+ "anyvox-core",
  "base64 0.23.1",
  "futures-util",
  "serde_json",

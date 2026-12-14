@@ -44,6 +44,11 @@ mod listen;
 
 pub use listen::ListenArgs;
 
+#[path = "args_word_loss.rs"]
+mod word_loss;
+
+pub use word_loss::WordLossArgs;
+
 /// A parsed command line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -67,6 +72,8 @@ pub enum Command {
     Speak(SpeakArgs),
     /// Set back what a killed `listen` left lowered.
     RestoreVolumes(PathBuf),
+    /// Count the words a transcription lost against a reference text.
+    WordLoss(WordLossArgs),
 }
 
 /// Why the command line was refused.
@@ -106,6 +113,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
         Some("speak") => speak::parse(args).map(Command::Speak),
         Some("listen") => listen::parse(args).map(Command::Listen),
         Some("restore-volumes") => parse_restore_volumes(args).map(Command::RestoreVolumes),
+        Some("word-loss") => word_loss::parse(args).map(Command::WordLoss),
         Some(other) => Err(error(format!("unknown command: {other}"))),
     }
 }
@@ -145,6 +153,23 @@ mod tests {
         assert_eq!(run.tail, Duration::from_secs(2));
         assert_eq!(run.latency, Some(Duration::from_millis(300)));
         assert_eq!(run.metrics_json, None);
+    }
+
+    #[test]
+    fn parses_the_tail_limit_and_the_burst_factor() {
+        let Ok(Command::Run(run)) = parse_str(
+            "run --input a.wav --output b.wav --languages fr:en --max-tail-secs 12 --burst-factor 2",
+        ) else {
+            panic!("run expected");
+        };
+        assert_eq!(run.max_tail, Duration::from_secs(12));
+        assert_eq!(run.burst_factor, Some(2));
+        let Ok(Command::Run(run)) = parse_str("run --input a.wav --output b.wav --languages fr:en")
+        else {
+            panic!("run expected");
+        };
+        assert_eq!(run.max_tail, Duration::from_secs(30));
+        assert_eq!(run.burst_factor, None);
     }
 
     #[test]
@@ -225,6 +250,36 @@ mod tests {
         assert_eq!(run.target, Target::File);
         assert_eq!(run.tail, DEFAULT_TAIL);
         assert_eq!(run.latency, None);
+    }
+
+    #[test]
+    fn parses_the_quality_bench_options() {
+        let Ok(Command::Run(run)) =
+            parse_str("run --input a.wav --output b.wav --languages fr:en --jitter-ms 150")
+        else {
+            panic!("run expected");
+        };
+        assert!(!run.free_key);
+        assert_eq!(run.jitter, Some(Duration::from_millis(150)));
+        let Ok(Command::Run(run)) =
+            parse_str("run --input a.wav --output b.wav --languages fr:en --free-key")
+        else {
+            panic!("run expected");
+        };
+        assert!(run.free_key);
+        // The delays belong to the fake server.
+        assert!(
+            parse_str(
+                "run --input a.wav --output b.wav --languages fr:en --free-key --latency-ms 5"
+            )
+            .is_err()
+        );
+        let Ok(Command::WordLoss(loss)) = parse_str("word-loss --reference r.txt --heard h.txt")
+        else {
+            panic!("word-loss expected");
+        };
+        assert_eq!(loss.reference, PathBuf::from("r.txt"));
+        assert!(parse_str("word-loss --reference r.txt").is_err());
     }
 
     #[test]

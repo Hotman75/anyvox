@@ -11,10 +11,11 @@ use anyvox_core::metrics::usage::TokenUsage;
 use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::session::action::SendRoute;
 use anyvox_core::session::close_reason::CloseReason;
+use anyvox_core::session::policy::Policy;
 use anyvox_core::session::state::{BlockCause, SessionState};
 use anyvox_core::session::supervisor::SupervisorOutput;
 use anyvox_testkit::fake_session::OpenBehavior;
-use session_support::{MINUTE, Sim, conversation};
+use session_support::{MINUTE, Sim, config, conversation};
 
 fn errors(outputs: &[SupervisorOutput]) -> Vec<ErrorCode> {
     outputs
@@ -51,15 +52,17 @@ fn speech_connects_streams_then_idles_and_closes() {
     let mut sim = Sim::new(1);
     sim.dirs[0].sup.enable();
     let script = |_: usize, now: u64| (1_000..6_000).contains(&now);
-    sim.run_until(7_900, &script);
-    assert_eq!(sim.dirs[0].sup.state(), SessionState::Streaming);
+    // The last answer comes at 6.1 s: the stream ends once it has been
+    // quiet for `tail_quiet` (2 s).
     sim.run_until(8_000, &script);
+    assert_eq!(sim.dirs[0].sup.state(), SessionState::Streaming);
+    sim.run_until(8_100, &script);
     assert_eq!(sim.dirs[0].sup.state(), SessionState::Idle);
     let session = sim.service.session(1);
     assert_eq!(session.audio_stream_ends().len(), 1);
-    sim.run_until(97_900, &script);
-    assert_eq!(sim.dirs[0].sup.open_sessions(), 1);
     sim.run_until(98_000, &script);
+    assert_eq!(sim.dirs[0].sup.open_sessions(), 1);
+    sim.run_until(98_100, &script);
     assert!(session.closed_by_client());
     assert_eq!(sim.dirs[0].sup.state(), SessionState::Dormant);
 
@@ -219,5 +222,49 @@ fn early_go_away_renews_at_once() {
     assert_eq!(dir.translating_sessions(), [1, 2]);
     assert!(sim.service.session(1).closed_by_client());
     dir.assert_complete();
-    assert!(dir.longest_gap() <= 300);
+    // Switched during speech: B's translation, already heard, waits for
+    // A's final quiet (`drain_successor_quiet`).
+    // 1.5 s (a gap is better than a cut), plus one 100 ms tick.
+    assert!(Policy::default().drain_successor_quiet <= Duration::from_millis(1_500));
+    assert!(
+        dir.longest_gap() <= 1_600,
+        "gap of {} ms",
+        dir.longest_gap()
+    );
+}
+
+/// A language change while speaking: the replaced session, fed silence
+/// while it finishes, has that silence counted for the usage; cut by the
+/// service meanwhile, its end is not reported as a connection loss.
+#[test]
+fn a_draining_session_is_billed_and_its_cut_is_not_a_connection_loss() {
+    let mut sim = Sim::new(1);
+    sim.dirs[0].sup.enable();
+    sim.run_until(1_000, &|_, _| true);
+    let SendRoute::Send(first) = sim.dirs[0].sup.route() else {
+        panic!("streaming");
+    };
+    sim.dirs[0].sup.set_config(config("fr"));
+    while sim.dirs[0].sup.route() == SendRoute::Send(first) {
+        assert!(sim.now < 10_000, "switched");
+        sim.step(&|_, _| true);
+    }
+    sim.run_until(sim.now + 200, &|_, _| true);
+    assert!(sim.dirs[0].sup.take_drain_chunks_sent() > 0, "silence fed");
+    let before = sim.dirs[0].outputs.len();
+    assert!(
+        sim.service
+            .session(1)
+            .emit(SessionEvent::Closed(CloseReason::Deadline)),
+        "still draining"
+    );
+    sim.run_until(sim.now + 500, &|_, _| true);
+    assert!(
+        !sim.dirs[0].outputs[before..]
+            .iter()
+            .any(|o| matches!(o, SupervisorOutput::Closed(_))),
+        "{:?}",
+        &sim.dirs[0].outputs[before..]
+    );
+    assert_eq!(sim.dirs[0].sup.state(), SessionState::Streaming);
 }

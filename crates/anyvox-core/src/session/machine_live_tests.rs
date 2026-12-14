@@ -40,8 +40,8 @@ fn tail_stretches_while_the_translation_has_sound() {
         );
     }
     assert_eq!(rig.state(), SessionState::Streaming);
-    assert!(rig.tick_to(4_500).is_empty(), "quiet for less than 750 ms");
-    let actions = rig.tick_to(4_600);
+    assert!(rig.tick_to(5_800).is_empty(), "quiet for less than 2 s");
+    let actions = rig.tick_to(5_900);
     assert_eq!(
         actions,
         [
@@ -58,21 +58,21 @@ fn tail_stretches_while_the_translation_has_sound() {
 fn tail_ends_at_the_limit_whatever_the_sound() {
     let mut rig = Rig::streaming();
     rig.at(1_000, MachineEvent::SpeechEnded);
-    rig.tick_to(4_100);
+    rig.tick_to(4_900);
     rig.send(MachineEvent::AudibleOutput(s(9)));
-    assert!(has(&rig.tick_to(4_200), Action::EndAudioStream(s(1))));
+    assert!(has(&rig.tick_to(5_000), Action::EndAudioStream(s(1))));
 
     let mut rig = Rig::streaming();
     rig.at(1_000, MachineEvent::SpeechEnded);
     let mut ended = None;
-    while rig.now < 8_000 && ended.is_none() {
+    while rig.now < 22_000 && ended.is_none() {
         let actions = rig.tick_to(rig.now + 100);
         if has(&actions, Action::EndAudioStream(s(1))) {
             ended = Some(rig.now);
         }
         rig.send(MachineEvent::AudibleOutput(s(1)));
     }
-    assert_eq!(ended, Some(7_000), "6 s after the end of speech");
+    assert_eq!(ended, Some(21_000), "20 s after the end of speech");
 }
 
 #[test]

@@ -60,6 +60,9 @@ pub struct OutboundReport {
     pub output: Level,
     /// Samples of translation taken from the playback buffer.
     pub translation_samples: usize,
+    /// Peak of the translation as played (after the playback buffer's
+    /// fades, the route and the gain), linear; the original voice left out.
+    pub played: f32,
 }
 
 /// The whole outbound direction, block by block.
@@ -227,10 +230,22 @@ impl Outbound {
         if self.original_muted {
             self.processed = AudioBlock::silence();
         }
+        let original_before = self.router.original_gain();
+        let translation_before = self.router.translation_gain();
         self.router.mix(&self.processed, &self.translation, out);
         self.post_effects.process(out);
         self.output_gain.process(out);
         report.output = Level::measure(out.samples());
+        let original_heard =
+            !self.original_muted && (original_before > 0.0 || self.router.original_gain() > 0.0);
+        report.played = if original_heard {
+            // Mixed with the original voice: the translation's own share.
+            let gain = translation_before.max(self.router.translation_gain());
+            Level::measure(self.translation.samples()).peak * gain * self.output_gain.gain()
+        } else {
+            // Only the translation is played: what went out, exactly.
+            report.output.peak
+        };
     }
 
     /// Queues translated audio (PCM16 at 24 kHz); returns whether it
@@ -247,6 +262,12 @@ impl Outbound {
     /// Output route selected.
     pub fn output(&self) -> OutputRoute {
         self.router.route()
+    }
+
+    /// The played translation changed session: what is queued plays on,
+    /// the next sound starts a new response.
+    pub fn end_translation_response(&mut self) {
+        self.downlink.end_response();
     }
 
     /// Drops queued translation with a short fade-out.

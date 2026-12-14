@@ -52,7 +52,8 @@ fn switch_in_a_pause_sends_the_tail_to_no_one() {
 /// Switched off and back on after the phrase, without speaking: a
 /// language change then replaces S1 in a pause, and A's drain counts from
 /// the end of its last stream, not from switching back on, so B's
-/// translation is not held back 3 s more.
+/// translation is held back only for A's quiet once B is heard (500 ms),
+/// not `drain_wait` (3 s) after switching back on.
 #[test]
 fn drain_after_switching_back_on_counts_from_the_last_stream() {
     let mut rig = Rig::streaming();
@@ -79,7 +80,16 @@ fn drain_after_switching_back_on_counts_from_the_last_stream() {
         "switched: {actions:?}"
     );
     rig.at(switch + 100, MachineEvent::AudibleOutput(s(2)));
-    let actions = rig.tick_to(switch + 300);
+    let actions = rig.tick_to(switch + 1_400);
+    assert!(
+        !has(&actions, Action::Close(s(1))),
+        "A's quiet: {actions:?}"
+    );
+    assert!(
+        !has(&actions, Action::EndAudioStream(s(1))),
+        "A's stream had already ended: {actions:?}"
+    );
+    let actions = rig.tick_to(switch + 1_500);
     assert!(
         has(&actions, Action::Close(s(1))),
         "A held open after its last stream ended long ago: {actions:?}"

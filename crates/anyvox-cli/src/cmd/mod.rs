@@ -9,6 +9,7 @@ pub mod run;
 pub mod speak;
 pub mod speech;
 pub mod two_way;
+pub mod word_loss;
 
 /// Error of a command, shown to the user (never audio, text or keys).
 pub type CommandError = Box<dyn std::error::Error>;

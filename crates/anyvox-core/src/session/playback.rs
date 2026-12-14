@@ -49,6 +49,11 @@ impl Playback {
         if promoted { kept } else { Vec::new() }
     }
 
+    /// The session whose audio is played now, if any.
+    pub fn current(&self) -> Option<SessionId> {
+        self.route.current
+    }
+
     /// Audio received from `session`: returned if it is to be played now,
     /// kept if it comes from the next session, dropped otherwise. Leading
     /// silence of the next session is not kept, so it adds no delay.

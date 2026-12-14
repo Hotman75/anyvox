@@ -1,4 +1,4 @@
-//! Pre-roll buffer keeping the 500 ms before speech onset.
+//! Pre-roll buffer keeping the 800 ms before speech onset.
 //!
 //! While nobody speaks, the uplink keeps the most recent audio here (PCM16
 //! mono at 16 kHz, after resampling); when speech starts, it is sent first,
@@ -10,8 +10,9 @@ use std::time::Duration;
 
 use crate::audio::format::{UPLINK_SAMPLE_RATE, samples_in};
 
-/// Default pre-roll length.
-pub const DEFAULT_PRE_ROLL: Duration = Duration::from_millis(500);
+/// Default pre-roll length (500 ms until 14/12/2026: the detector may
+/// confirm a soft first word late, and its attack was lost).
+pub const DEFAULT_PRE_ROLL: Duration = Duration::from_millis(800);
 
 /// Ring of the most recent uplink samples.
 pub struct PreRoll {
@@ -108,8 +109,8 @@ mod tests {
     }
 
     #[test]
-    fn default_keeps_500_ms() {
-        assert_eq!(PreRoll::default().capacity(), 8_000);
+    fn default_keeps_800_ms() {
+        assert_eq!(PreRoll::default().capacity(), 12_800);
     }
 
     #[test]

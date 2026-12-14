@@ -77,6 +77,13 @@ impl OutboundDirection {
         }
         let backlog = self.outbound.downlink().playback().backlog();
         self.state.set_backlog(backlog);
+        let ends = self
+            .supervisor
+            .as_ref()
+            .map(|supervisor| supervisor.stream_end_stats())
+            .unwrap_or_default();
+        let stats = self.outbound.downlink().playback().stats();
+        self.state.set_playback_stats(stats.with_stream_ends(&ends));
         // Audio held while a session opens, then flushed, piles up by
         // design: only a queue growing while sending live counts.
         let live = self.supervisor.as_ref().is_some_and(|supervisor| {
@@ -166,11 +173,11 @@ impl OutboundDirection {
         self.stood_in_until = Some(*cursor);
         let count = count.min(MAX_BLOCKS_PER_RUN);
         for index in 0..count {
+            let start = before(now, BLOCK_DURATION * (count - index));
             if to_uplink {
-                let start = before(now, BLOCK_DURATION * (count - index));
                 self.process_missing(now, start, events);
             } else {
-                self.process_gap(now, events);
+                self.process_gap(now, start, events);
             }
         }
         count

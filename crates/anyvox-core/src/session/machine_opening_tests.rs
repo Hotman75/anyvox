@@ -85,8 +85,8 @@ fn ready_after_speech_is_over_sends_held_audio_then_ends_the_stream() {
     // keeps receiving (unconfirmed hypothesis): the tail counts from the
     // end of the flush, and waits for the phrase's first answer.
     assert!(rig.send(MachineEvent::HeldAudioSent).is_empty());
-    assert!(rig.tick_to(6_100).is_empty(), "tail after the flush");
-    let actions = rig.tick_to(6_200);
+    assert!(rig.tick_to(6_900).is_empty(), "tail after the flush");
+    let actions = rig.tick_to(7_000);
     assert_eq!(
         actions,
         [
@@ -106,8 +106,8 @@ fn held_audio_never_confirmed_ends_the_stream_after_the_flush_limit() {
     rig.at(2_600, MachineEvent::SessionReady(s(1)));
     // The flush gives up at 5.6 s; the tail counts from there, waiting
     // `first_audio_wait` for an answer that never comes.
-    assert!(rig.tick_to(8_700).is_empty());
-    let actions = rig.tick_to(8_800);
+    assert!(rig.tick_to(9_500).is_empty());
+    let actions = rig.tick_to(9_600);
     assert!(has(&actions, Action::EndAudioStream(s(1))));
     assert_eq!(rig.state(), SessionState::Idle);
 }

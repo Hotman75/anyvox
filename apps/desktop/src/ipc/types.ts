@@ -296,3 +296,27 @@ export interface Levels {
   outbound: DirectionLevels;
   inbound: DirectionLevels;
 }
+
+/**
+ * Sound of one direction in consecutive 20 ms windows, sent in batches about
+ * 20 times a second while levels are subscribed. Window `firstSeq + i` is the
+ * `i`-th entry of every array; a window sent again replaces the former one.
+ * Levels are bytes: 0..255 for -60..0 dBFS.
+ */
+export interface EnvelopeBatch {
+  firstSeq: number;
+  /** Sound entering the direction (microphone, or the call application). */
+  captured: number[];
+  /** Sound actually sent to the translation service. */
+  sent: number[];
+  /** Translation played, after gain. */
+  played: number[];
+  /** The translation ran dry in this window while a reply was playing. */
+  gap: boolean[];
+}
+
+/** Payload of the envelope channel: one batch of one direction. */
+export interface DirectionEnvelope {
+  direction: Direction;
+  batch: EnvelopeBatch;
+}

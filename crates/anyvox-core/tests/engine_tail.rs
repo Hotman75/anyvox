@@ -23,12 +23,13 @@ fn secs(s: f32) -> Duration {
     Duration::from_secs_f32(s)
 }
 
-/// One second of quiet, 4.4 s of speech, then a long pause, as in the
-/// recording that showed the cut (speech from 1.1 to 5.5 s).
+/// One second of quiet, 4.4 s of speech, then a pause longer than the
+/// tail's limit, as in the recording that showed the cut (speech from 1.1
+/// to 5.5 s).
 fn phrase() -> (Vec<f32>, Duration) {
     let quiet = signals::silence(RATE, secs(1.0));
     let speech = signals::speech_like(RATE, secs(4.4), 21);
-    let pause = signals::silence(RATE, secs(10.0));
+    let pause = signals::silence(RATE, secs(22.0));
     (signals::concat(&[&quiet, &speech, &pause]), secs(5.4))
 }
 
@@ -62,10 +63,11 @@ fn the_end_of_the_sentence_is_translated() {
     echo.starve_on_end = true;
     let (end, last_sent) = run(&mut echo);
     assert_eq!(echo.starved, 0, "answers with sound lost at the end");
-    // Cost: the latency, the detector's release and `tail_quiet`, no more.
+    // Cost: the latency, the detector's release (600 ms) and `tail_quiet`
+    // (2 s), no more.
     let tail = after_speech(end);
     assert!(
-        tail >= Duration::from_secs(2) && tail <= Duration::from_millis(3_900),
+        tail >= Duration::from_secs(2) && tail <= Duration::from_millis(5_300),
         "stream ended {tail:?} after speech"
     );
     // The session hears silence up to the end of the stream, not a stop
@@ -78,16 +80,16 @@ fn the_end_of_the_sentence_is_translated() {
 }
 
 /// A translation that never falls quiet does not keep the stream open for
-/// ever: the tail stops 6 s after the end of speech.
+/// ever: the tail stops 20 s after the end of speech.
 #[test]
 fn endless_sound_stops_the_tail_at_its_limit() {
     let mut echo = Echo::new(Duration::from_millis(400), vec![0.5]);
     echo.answer_silence = true;
     let (end, _) = run(&mut echo);
     let tail = after_speech(end);
-    // The machine counts from the detector's release (up to 200 ms late).
+    // The machine counts from the detector's release (up to 600 ms late).
     assert!(
-        tail >= Duration::from_secs(6) && tail <= Duration::from_millis(6_400),
+        tail >= Duration::from_secs(20) && tail <= Duration::from_millis(20_800),
         "stream ended {tail:?} after speech"
     );
 }

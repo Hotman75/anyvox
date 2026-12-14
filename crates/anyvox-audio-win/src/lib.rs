@@ -26,7 +26,7 @@ pub mod virtual_mic;
 
 pub use app_capture::{AppCapture, AppCaptureStatus};
 pub use app_volume::WasapiAppVolume;
-pub use apps::WasapiAppCatalog;
+pub use apps::{WasapiAppCatalog, set_own_process_roots};
 pub use capture::EndpointCapture;
 pub use devices::WasapiDeviceCatalog;
 pub use render::EndpointRender;

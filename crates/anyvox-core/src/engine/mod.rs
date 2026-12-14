@@ -20,6 +20,7 @@ mod keys;
 mod live_lock;
 pub mod outbound_state;
 mod publish;
+mod publish_envelope;
 mod quota_share;
 pub mod source_target;
 mod speak;

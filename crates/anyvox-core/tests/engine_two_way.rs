@@ -155,11 +155,16 @@ fn targets(h: &Harness, from: usize) -> Vec<String> {
 
 /// The user's language changed while the call is being translated: the
 /// call's translation moves to a session in the new language, with no gap
-/// over 300 ms in the headphones, and the outbound direction is untouched.
+/// in the headphones over 1.6 s (the old session's final quiet,
+/// `drain_successor_quiet`, 1.5 s: a gap is better than a cut, plus a
+/// margin), and the outbound direction is untouched.
 #[test]
 fn changing_my_language_while_the_call_is_translated_has_no_gap() {
     let mut h = Harness::two_way(Policy::default());
     let mut echo = Echo::new(Duration::from_millis(300), vec![0.3, 0.5]);
+    // Silence is answered with silence, as the service does: the old
+    // session, fed silence after the switch, falls quiet.
+    echo.answer_silence = false;
     h.command(EngineCommand::SetTranslationEnabled(true));
     let speech = signals::speech_like(RATE, Duration::from_secs(8), 9);
     let after = signals::silence(RATE, Duration::from_secs(3));
@@ -182,23 +187,27 @@ fn changing_my_language_while_the_call_is_translated_has_no_gap() {
     let new = &h.service.sessions()[1];
     assert!(!new.sent_samples().is_empty(), "the call went on to it");
     let gap = longest_gap(&h.heard());
-    assert!(gap <= 30, "{} ms without translation", gap * 10);
+    // Measured: 1.19 s.
+    assert!(gap <= 160, "{} ms without translation", gap * 10);
     let peaks = block_peaks(&h.heard());
     assert!(
         peaks.iter().any(|p| (*p - 0.5).abs() < 0.03),
         "the new language is heard"
     );
     assert!(block_peaks(&h.played()).iter().all(|p| *p < 1e-3));
-    assert_eq!(echo.lost, 0, "answers refused by a closed session");
+    assert_eq!(echo.lost_sound, 0, "answers refused by a closed session");
 }
 
 /// Both languages swapped while both people talk: each direction moves to
 /// a session in its new language, one renewal at a time, never more than
-/// three sessions, and both translations go on without a gap over 300 ms.
+/// three sessions, and both translations go on without a gap over 1.6 s
+/// (the old session's final quiet, `drain_successor_quiet`, 1.5 s: a gap
+/// is better than a cut, plus a margin).
 #[test]
 fn swapping_the_two_languages_mid_call() {
     let mut h = Harness::two_way(Policy::default());
     let mut echo = Echo::new(Duration::from_millis(300), vec![0.3, 0.3, 0.5, 0.5]);
+    echo.answer_silence = false;
     h.events.clear();
     h.command(EngineCommand::SetTranslationEnabled(true));
     let mine = signals::speech_like(RATE, Duration::from_secs(10), 11);
@@ -230,7 +239,8 @@ fn swapping_the_two_languages_mid_call() {
     }
     for (side, output) in [("headphones", h.heard()), ("cable", h.played())] {
         let gap = longest_gap(&output);
-        assert!(gap <= 30, "{side}: {} ms without translation", gap * 10);
+        // Measured: 1.19 s on both sides.
+        assert!(gap <= 160, "{side}: {} ms without translation", gap * 10);
         assert!(
             block_peaks(&output).iter().any(|p| (*p - 0.5).abs() < 0.03),
             "{side}: the new session is heard"
@@ -242,5 +252,5 @@ fn swapping_the_two_languages_mid_call() {
         .filter(|e| matches!(e, EngineEvent::Error { .. }))
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
-    assert_eq!(echo.lost, 0, "answers refused by a closed session");
+    assert_eq!(echo.lost_sound, 0, "answers refused by a closed session");
 }

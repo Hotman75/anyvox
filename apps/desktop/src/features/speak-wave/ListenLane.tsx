@@ -1,30 +1,27 @@
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import type { LanguagePair } from "../../ipc/types";
+import type { Direction, LanguagePair } from "../../ipc/types";
 import { languageBadge, languageName } from "../../lib/languages";
 import { LanguageFlag } from "../languages/LanguageFlag";
-import { useGlassWave } from "./useGlassWave";
-import type { WaveVariant } from "./wave";
+import { SoundTrace } from "../sound-trace/SoundTrace";
 import "./wave.css";
 
-const LISTEN: readonly WaveVariant[] = ["listen"];
+const INBOUND: readonly Direction[] = ["inbound"];
+/** History shown in a lane, seconds. */
+const LANE_SECONDS = 6;
 
 interface ListenLaneProps {
   pair: LanguagePair | null;
 }
 
 /**
- * "I listen" lane (inbound direction): a glass wave fed by the call
- * application's sound and by the translation played, drawn outside React.
+ * "I listen" lane (inbound direction): traces of the call application's
+ * sound sent to the translation and of the translation played, drawn
+ * outside React.
  * Goes inside the lanes group of `SpeakLane`.
  */
 export function ListenLane({ pair }: ListenLaneProps) {
   const { t, i18n } = useTranslation();
-  const canvas = useRef<HTMLCanvasElement>(null);
-
-  useGlassWave(canvas, "lane", LISTEN);
-
   const direction = pair
     ? t("call.direction", {
         from: languageName(pair.theirs, i18n.language),
@@ -38,7 +35,12 @@ export function ListenLane({ pair }: ListenLaneProps) {
         <Icon name="head" />
         {t("call.iListen")}
       </span>
-      <canvas ref={canvas} aria-hidden="true" />
+      <SoundTrace
+        directions={INBOUND}
+        seconds={LANE_SECONDS}
+        aria-hidden="true"
+        title={t("call.traceLegend")}
+      />
       {pair && (
         <span className="lane-d">
           {/* Same order as "I speak" (mine first), the arrow turned back. */}

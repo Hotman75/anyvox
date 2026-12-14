@@ -7,9 +7,9 @@
 //! application) into two files; `anyvox-cli listen` drives the "listen"
 //! mode on a real application and checks its volume is set back;
 //! `anyvox-cli speak` drives the "speak" mode to the cable, a device or a
-//! WAV file; see
-//! [`args::USAGE`] for the commands. The real Gemini service is never
-//! contacted.
+//! WAV file; `anyvox-cli word-loss` compares a reference text with a
+//! transcription; see [`args::USAGE`] for the commands. The real Gemini
+//! service is contacted only by `run --free-key`.
 
 mod analysis;
 mod app_lookup;
@@ -26,8 +26,10 @@ mod listen_levels;
 mod listen_loudness;
 mod listen_metrics;
 mod metrics_json;
+mod real_service;
 mod replay_gate;
 mod report;
+mod run_service;
 mod sentences;
 mod service;
 mod speak_save;
@@ -37,6 +39,7 @@ mod two_way_catalog;
 mod two_way_measure;
 mod two_way_metrics;
 mod volume_journal;
+mod word_loss;
 
 use std::process::ExitCode;
 
@@ -64,6 +67,7 @@ fn main() -> ExitCode {
         Command::Speak(speak) => cmd::speak::run(&speak),
         Command::Listen(listen) => cmd::listen::run(&listen),
         Command::RestoreVolumes(dir) => cmd::restore_volumes::run(&dir),
+        Command::WordLoss(args) => cmd::word_loss::run(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

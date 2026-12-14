@@ -69,7 +69,8 @@
     "activity": "Translation activity",
     "iSpeak": "I speak",
     "iListen": "I listen",
-    "direction": "Translation: {{from}} to {{to}}"
+    "direction": "Translation: {{from}} to {{to}}",
+    "traceLegend": "Top: the sound sent for translation (grey: heard but not sent). Bottom: the translation played (amber: a gap)."
   },
   "causes": {
     "noKey": {

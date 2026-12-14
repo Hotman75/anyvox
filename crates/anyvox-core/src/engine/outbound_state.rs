@@ -10,6 +10,7 @@ use crate::api::event::EngineEvent;
 use crate::api::levels::DirectionLevels;
 use crate::api::snapshot::DirectionSnapshot;
 use crate::audio::format::UPLINK_CHUNK_DURATION;
+use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::engine::direction::Events;
 use crate::error::ErrorCode;
@@ -212,6 +213,11 @@ impl OutboundState {
                         code,
                     });
                 }
+                SupervisorOutput::PlayedSessionChanged => {
+                    if matches!(sink, TranslationSink::Chain) {
+                        outbound.end_translation_response();
+                    }
+                }
                 SupervisorOutput::Usage(delta) => {
                     self.usage.tokens = self.usage.tokens.saturating_add(delta);
                     self.usage_changed = true;
@@ -277,13 +283,24 @@ impl OutboundState {
         }
     }
 
+    /// Records the playback counters (holes and ends of stream).
+    pub fn set_playback_stats(&mut self, stats: PlaybackStats) {
+        if stats != self.snapshot.playback {
+            self.snapshot.playback = stats;
+            self.changed = true;
+        }
+    }
+
     /// Counts uplink chunks sent to the service.
     pub fn add_sent_chunks(&mut self, chunks: usize) {
         if chunks == 0 {
             return;
         }
         let chunks = u32::try_from(chunks).unwrap_or(u32::MAX);
-        self.usage.sent_audio += UPLINK_CHUNK_DURATION * chunks;
+        let sent = UPLINK_CHUNK_DURATION
+            .checked_mul(chunks)
+            .unwrap_or(Duration::MAX);
+        self.usage.sent_audio = self.usage.sent_audio.saturating_add(sent);
         self.usage_changed = true;
     }
 
@@ -319,6 +336,18 @@ mod tests {
         assert!(state.take_changed());
         state.set_backlog(Duration::from_millis(39));
         assert!(!state.take_changed(), "same step");
+    }
+
+    #[test]
+    fn playback_stats_are_published_once_changed() {
+        let mut state = OutboundState::new();
+        let mut stats = PlaybackStats::default();
+        state.set_playback_stats(stats);
+        assert!(!state.take_changed());
+        stats.record_gap(40);
+        state.set_playback_stats(stats);
+        assert!(state.take_changed());
+        assert_eq!(state.snapshot().playback.gap_ms, 40);
     }
 
     #[test]

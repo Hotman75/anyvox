@@ -1,17 +1,17 @@
-//! Process queries: executable path, parent links, and whether a process
-//! is still running. Only the limited query right is asked for, which
+//! Process queries: executable path, start time, parent links, and whether
+//! a process is still running. Only the limited query right is asked for, which
 //! works on other users' and elevated processes too.
 #![allow(unsafe_code)]
 
 use std::fmt;
 
-use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-    QueryFullProcessImageNameW, WaitForSingleObject,
+    GetProcessTimes, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW, WaitForSingleObject,
 };
 use windows::core::PWSTR;
 
@@ -64,6 +64,28 @@ impl ProcessHandle {
         String::from_utf16(&buffer[..len]).ok()
     }
 
+    /// When the process started, in 100 ns units since 1601 (only compared,
+    /// never shown).
+    pub(crate) fn start_time(&self) -> Option<u64> {
+        let mut created = FILETIME::default();
+        let mut exited = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        // SAFETY: `self.handle` is a live process handle opened with the
+        // limited query right; the four times are writable locals.
+        unsafe {
+            GetProcessTimes(
+                self.handle,
+                &mut created,
+                &mut exited,
+                &mut kernel,
+                &mut user,
+            )
+        }
+        .ok()?;
+        Some((u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
+    }
+
     /// Whether the process has ended (a handle keeps its id from being
     /// reused, so this never sees another process).
     pub(crate) fn has_exited(&self) -> bool {
@@ -89,6 +111,12 @@ impl fmt::Debug for ProcessHandle {
 /// Path of the executable of `pid`, if it can be queried.
 pub(crate) fn image_path(pid: u32) -> Option<String> {
     ProcessHandle::open(pid)?.image_path()
+}
+
+/// When `pid` started, if it can be queried (see
+/// [`ProcessHandle::start_time`]).
+pub(crate) fn start_time(pid: u32) -> Option<u64> {
+    ProcessHandle::open(pid)?.start_time()
 }
 
 /// Parent of every running process, from a system snapshot.
@@ -133,6 +161,7 @@ mod tests {
         );
         let handle = ProcessHandle::open(own).expect("opens itself");
         assert!(!handle.has_exited());
+        assert!(handle.start_time().is_some_and(|t| t > 0));
         let parents = parent_map().expect("snapshot");
         assert!(parents.contains_key(&own));
     }

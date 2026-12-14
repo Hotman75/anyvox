@@ -283,14 +283,16 @@ fn leaving_try_voice_ends_only_the_one_that_window_started() {
     }));
 }
 
-/// No level frame without a subscribed window; about 30 per second with
-/// one; none again once the last window is gone (destroyed).
+/// No level frame nor sound trace without a subscribed window; about 30
+/// frames and 20 traces per second with one; none again once the last
+/// window is gone (destroyed).
 #[test]
 fn levels_flow_only_while_a_window_listens() {
     let rig = Rig::start(Key::Stored);
     let _speech = rig.speak();
     std::thread::sleep(Duration::from_millis(300));
     assert!(rig.sink.level_times().is_empty(), "levels without a window");
+    assert!(rig.sink.envelopes().is_empty(), "traces without a window");
 
     window::set_levels_subscribed(&rig.shell, "main", true).expect("subscribed");
     window::set_levels_subscribed(&rig.shell, "pill", true).expect("subscribed");
@@ -310,6 +312,8 @@ fn levels_flow_only_while_a_window_listens() {
         shortest >= MIN_LEVELS_INTERVAL - Duration::from_millis(2),
         "{shortest:?} between two frames"
     );
+    let traces = rig.sink.envelopes().len();
+    assert!((5..=30).contains(&traces), "{traces} traces in one second");
 
     // One window left: frames keep coming.
     window::set_levels_subscribed(&rig.shell, "main", false).expect("unsubscribed");
@@ -334,6 +338,10 @@ fn levels_flow_only_while_a_window_listens() {
     assert!(
         rig.sink.level_times().is_empty(),
         "levels after the last window"
+    );
+    assert!(
+        rig.sink.envelopes().is_empty(),
+        "traces after the last window"
     );
 }
 

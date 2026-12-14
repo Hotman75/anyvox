@@ -32,12 +32,16 @@ pub struct LocalService {
 impl LocalService {
     /// Starts the fake server, adding `latency` to its answers if set.
     pub fn start(latency: Option<Duration>) -> io::Result<Self> {
+        Self::start_scenario(latency.map_or_else(Scenario::normal, Scenario::latency))
+    }
+
+    /// Starts the fake server playing `scenario`.
+    pub fn start_scenario(scenario: Scenario) -> io::Result<Self> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .thread_name("anyvox-service")
             .enable_all()
             .build()?;
-        let scenario = latency.map_or_else(Scenario::normal, Scenario::latency);
         let fake = runtime.block_on(FakeGemini::start(
             FakeConfig::new(LOCAL_KEY).with_scenario(scenario),
         ))?;

@@ -16,6 +16,8 @@ tokio = { version = "=1.54.2", features = ["rt", "net", "time", "sync", "macros"
 tokio-tungstenite = "=0.30.0"
 
 [dev-dependencies]
+# Plays the fake's jittered output through the real playback buffer (jitter test).
+anyvox-core = { path = "../anyvox-core" }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 
 [lints]

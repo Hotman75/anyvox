@@ -132,7 +132,9 @@ fn microphone_stalled_for_good_ends_the_speech() {
     h.run(&speech);
     let session = h.service.last().expect("session opened");
     assert!(session.audio_stream_ends().is_empty(), "still speaking");
-    for _ in 0..400 {
+    // Half a second stalled, the speech release, then the tail of the
+    // phrase (at most `first_audio_wait` while unanswered).
+    for _ in 0..700 {
         h.step(&[]);
     }
     assert_eq!(session.audio_stream_ends().len(), 1, "stream ended");

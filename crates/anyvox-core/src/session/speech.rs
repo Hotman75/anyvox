@@ -25,6 +25,11 @@ impl Speech {
         }
     }
 
+    /// When the last speech ended, if any did.
+    pub fn ended_at(&self) -> Option<Timestamp> {
+        self.ended_at
+    }
+
     /// Whether speech is in progress.
     pub fn is_active(&self) -> bool {
         self.active

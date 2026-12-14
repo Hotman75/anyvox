@@ -79,15 +79,17 @@ impl Downlink {
     pub fn push(&mut self, pcm: &[i16]) -> bool {
         let audible = self.is_audible(pcm);
         if !self.gate.admit(audible, pcm.len()) {
+            self.playback.set_in_response(false);
             self.silent_packets += 1;
             return false;
         }
+        self.playback.set_in_response(self.gate.in_response());
         let mut float = [0.0_f32; STEP];
         let mut resampled = [0.0_f32; 2 * STEP];
         for piece in pcm.chunks(STEP) {
             let n = pcm16_to_f32(piece, &mut float);
             let m = self.interpolator.process(&float[..n], &mut resampled);
-            self.playback.push(&resampled[..m]);
+            self.playback.push_packet(&resampled[..m], audible);
         }
         audible
     }
@@ -102,8 +104,17 @@ impl Downlink {
     /// resampler's history (the next audio comes from another utterance).
     pub fn purge(&mut self) {
         self.playback.purge();
+        self.playback.set_in_response(false);
         self.interpolator.reset();
         self.gate.reset();
+    }
+
+    /// Ends the current response without dropping what is queued: the
+    /// translation now comes from another session (or none), so its next
+    /// sound starts a new response, after the full pre-fill.
+    pub fn end_response(&mut self) {
+        self.gate.reset();
+        self.playback.set_in_response(false);
     }
 
     /// The playback buffer (backlog, fill, overflow).
@@ -178,10 +189,22 @@ mod tests {
     }
 
     #[test]
+    fn ending_the_response_keeps_the_queue_and_drops_the_next_zeros() {
+        let mut downlink = Downlink::default();
+        downlink.push(&[1_000; 2_400]);
+        downlink.end_response();
+        assert!(!downlink.in_response());
+        assert_eq!(downlink.playback().queued(), 4_800, "nothing dropped");
+        assert!(!downlink.push(&[0; 2_400]));
+        assert_eq!(downlink.silent_packets(), 1);
+    }
+
+    #[test]
     fn audible_packet_doubles_in_length() {
         let mut downlink = Downlink::default();
-        assert!(downlink.push(&[1_000; 2_400]));
-        assert_eq!(downlink.playback().queued(), 4_800);
+        // 300 ms: the default pre-fill, so playback starts at once.
+        assert!(downlink.push(&[1_000; 7_200]));
+        assert_eq!(downlink.playback().queued(), 14_400);
         let mut block = AudioBlock::default();
         assert_eq!(downlink.pull(&mut block), 480);
     }

@@ -8,6 +8,7 @@ use anyvox_core::api::event::EngineEvent;
 use crate::bridge::UiSink;
 use crate::bridge::journal;
 use crate::bridge::levels::{LevelSubscriptions, LevelThrottle};
+use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 
 /// Forwards every event until the engine stops (the channel closes).
@@ -18,6 +19,13 @@ pub fn pump(events: &Receiver<EngineEvent>, sink: &dyn UiSink, levels: &LevelSub
             EngineEvent::Levels(frame) => {
                 if levels.is_active() && throttle.allow(Instant::now()) {
                     sink.levels(&frame.into());
+                }
+            }
+            EngineEvent::Envelope { direction, batch } => {
+                // Not throttled: each batch carries windows the next one
+                // may not repeat.
+                if levels.is_active() {
+                    sink.envelope(&DirectionEnvelopeDto::new(direction, batch));
                 }
             }
             other => {

@@ -1,7 +1,9 @@
 //! J1-15: during a renewal both sessions feed the single playback buffer of
 //! the outbound chain, and the cable hears session A to its end, then B.
 //! J1-8: a switch made in a pause leaves B untouched until the next speech;
-//! a language change made while speaking plays B with no gap over 300 ms.
+//! a language change made while speaking plays B once A has been quiet for
+//! `drain_successor_quiet` (1.5 s: a gap is better than a cut), with no gap
+//! over that quiet and a margin.
 
 mod engine_support;
 
@@ -51,6 +53,9 @@ fn cable_plays_each_session_after_the_previous_one() {
     };
     let mut h = Harness::with_policy(policy);
     let mut echo = Echo::new(Duration::from_millis(500), LEVELS.to_vec());
+    // Silence is answered with silence, as the service does: A, fed
+    // silence after the switch, falls quiet.
+    echo.answer_silence = false;
     h.command(EngineCommand::SetTranslationEnabled(true));
     let speech = signals::speech_like(RATE, Duration::from_secs(14), 11);
     let after = signals::silence(RATE, Duration::from_secs(4));
@@ -127,8 +132,8 @@ fn late_last_sentence_of_a_is_played() {
     );
 }
 
-/// Phrases with short pauses: the switch happens on a 300 ms pause (550 ms
-/// of silence, 200 ms of it still speech for the detector's release),
+/// Phrases with short pauses: the switch happens on a 300 ms pause (950 ms
+/// of silence, 600 ms of it still speech for the detector's release),
 /// speech resumes at once and B has sound waiting before A's last sentence,
 /// which the service finishes a second after A's stream ended. A is not
 /// closed on the first quiet: its end is played, before any of B, and
@@ -145,7 +150,7 @@ fn fast_successor_does_not_cut_a_after_a_short_pause() {
     echo.answer_silence = false;
     echo.final_delay = Some(Duration::from_secs(1));
     h.command(EngineCommand::SetTranslationEnabled(true));
-    let pause = signals::silence(RATE, Duration::from_millis(550));
+    let pause = signals::silence(RATE, Duration::from_millis(950));
     let mut parts = vec![signals::silence(RATE, Duration::from_millis(500))];
     for seed in 0..6 {
         parts.push(signals::speech_like(
@@ -216,12 +221,18 @@ fn switch_in_a_pause_sends_nothing_to_b() {
 }
 
 /// Language changed while speaking: B takes over at once, its translation
-/// plays as soon as A's has ended, not `drain_wait` (3 s) later, and the
-/// output has no gap over 300 ms from A's first answer to B's last.
+/// plays as soon as A's has been quiet for `drain_successor_quiet` (1.5 s,
+/// fed silence meanwhile so that its last sentence is not cut: a gap is
+/// better than a cut), not `drain_wait` (3 s) later; the output has no gap
+/// over that quiet and a margin from A's first answer to B's last, and
+/// nothing is lost.
 #[test]
 fn language_change_while_speaking_plays_b_without_a_gap() {
     let mut h = Harness::new();
     let mut echo = Echo::new(Duration::from_millis(500), LEVELS.to_vec());
+    // Silence is answered with silence, as the service does: A, fed
+    // silence after the switch, falls quiet.
+    echo.answer_silence = false;
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run_with(
         &signals::speech_like(RATE, Duration::from_secs(3), 51),
@@ -244,8 +255,10 @@ fn language_change_while_speaking_plays_b_without_a_gap() {
     let (Some(first_a), Some(first_b), Some(last_b)) = (first_a, first_b, last_b) else {
         panic!("A and B both played");
     };
+    // Measured: 2.44 s (the echo's 500 ms latency, A's last answers, then
+    // its 1.5 s quiet); bound with a margin, below `drain_wait` after them.
     assert!(
-        first_b < change + 200,
+        first_b < change + 270,
         "B played {} ms after the change",
         (first_b - change) * 10
     );
@@ -254,6 +267,10 @@ fn language_change_while_speaking_plays_b_without_a_gap() {
         .map(<[f32]>::len)
         .max()
         .unwrap_or(0);
-    assert!(longest_gap <= 30, "{} ms gap", longest_gap * 10);
-    assert_eq!(echo.lost, 0, "answers refused by a closed session");
+    // A's quiet (1.5 s) heard as a gap at most (measured: 1.19 s, the
+    // playback buffer absorbing part of it), plus one 100 ms margin.
+    assert!(longest_gap <= 160, "{} ms gap", longest_gap * 10);
+    // Only answers of zeros to the silence fed to A at the very end of its
+    // drain may come after it closed.
+    assert_eq!(echo.lost_sound, 0, "answers refused by a closed session");
 }

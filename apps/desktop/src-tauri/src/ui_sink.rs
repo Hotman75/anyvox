@@ -6,12 +6,13 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
 use crate::bridge::levels::LevelSubscriptions;
-use crate::bridge::{EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
+use crate::bridge::{ENVELOPE_CHANNEL, EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
+use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
 
 /// [`UiSink`] emitting engine events to every webview of the application,
-/// and level frames to the subscribed windows only. Without a window,
+/// and level frames and sound trace batches to the subscribed windows only. Without a window,
 /// emitting does nothing.
 pub struct TauriSink {
     app: AppHandle,
@@ -41,6 +42,14 @@ impl UiSink for TauriSink {
     fn levels(&self, levels: &LevelsDto) {
         for window in self.levels.windows() {
             let _ = self.app.emit_to(window.as_str(), LEVELS_CHANNEL, levels);
+        }
+    }
+
+    fn envelope(&self, envelope: &DirectionEnvelopeDto) {
+        for window in self.levels.windows() {
+            let _ = self
+                .app
+                .emit_to(window.as_str(), ENVELOPE_CHANNEL, envelope);
         }
     }
 }

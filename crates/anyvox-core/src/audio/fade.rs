@@ -65,6 +65,11 @@ impl Ramp {
         self.target
     }
 
+    /// Samples left before the gain reaches its target.
+    pub fn remaining(&self) -> usize {
+        self.remaining
+    }
+
     /// Whether the gain has reached its target.
     pub fn is_settled(&self) -> bool {
         self.remaining == 0

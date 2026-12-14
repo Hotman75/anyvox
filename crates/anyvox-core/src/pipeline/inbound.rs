@@ -66,7 +66,8 @@ mod tests {
         for _ in 0..10 {
             chain.process(&silence, UplinkRoute::Discard, None, &mut out);
         }
-        chain.push_translation(&[16_384; 2_400]);
+        // 300 ms: the default pre-fill, so playback starts at once.
+        chain.push_translation(&[16_384; 7_200]);
         let mut peak = 0.0_f32;
         for _ in 0..5 {
             chain.process(&silence, UplinkRoute::Discard, None, &mut out);

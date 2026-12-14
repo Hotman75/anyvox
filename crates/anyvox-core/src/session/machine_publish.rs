@@ -33,7 +33,12 @@ impl Machine {
                     next: None,
                 },
             },
-            _ => PlayRoute::default(),
+            // A replaced session finishing after its replacement was lost
+            // is still heard while the direction waits for a new session.
+            _ => PlayRoute {
+                current: self.orphan_heard().map(|drain| drain.session),
+                next: None,
+            },
         };
         if play != self.play {
             self.play = play;
@@ -42,6 +47,7 @@ impl Machine {
 
         let output = match self.phase {
             Phase::Off | Phase::Warm { .. } | Phase::Blocked => OutputRoute::Original,
+            _ if self.orphan_heard().is_some() => OutputRoute::Translation,
             Phase::Dormant => OutputRoute::Silence,
             Phase::AwaitingRoom | Phase::Connecting { .. } | Phase::Backoff { .. } => {
                 let since = self.waiting_since.unwrap_or(now);

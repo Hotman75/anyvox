@@ -128,8 +128,9 @@ fn no_session_until_languages_are_chosen() {
     assert_eq!(h.service.opened(), 0);
     assert_eq!(h.snapshot().outbound.state, SessionState::Off);
     assert_eq!(h.snapshot().outbound.output, OutputRoute::Original);
-    // Silent again: choosing languages mid-speech would connect at once.
-    h.run(&signals::silence(RATE, secs(0.5)));
+    // Silent again (longer than the speech release): choosing languages
+    // mid-speech would connect at once.
+    h.run(&signals::silence(RATE, secs(1.0)));
 
     h.command(EngineCommand::SetLanguages(
         settings_with_languages().languages.expect("set"),
@@ -151,7 +152,7 @@ fn leading_quiet_ms(samples: &[i16]) -> u64 {
     onset as u64 * 1_000 / 16_000
 }
 
-/// The 500 ms pre-roll reaches the session ahead of every utterance: the
+/// The 800 ms pre-roll reaches the session ahead of every utterance: the
 /// first one (session opened by the speech) and the next one on the same
 /// session, gone idle in between.
 #[test]
@@ -160,8 +161,9 @@ fn pre_roll_is_sent_before_each_utterance() {
     h.command(EngineCommand::SetTranslationEnabled(true));
     let quiet = signals::silence(RATE, secs(1.0));
     let first = signals::speech_like(RATE, secs(1.5), 21);
-    // Longer than the tail of an unanswered phrase (`first_audio_wait`).
-    let pause = signals::silence(RATE, secs(4.0));
+    // Longer than the speech release and the tail of an unanswered
+    // phrase (`first_audio_wait`).
+    let pause = signals::silence(RATE, secs(6.0));
     let second = signals::speech_like(RATE, secs(1.5), 22);
     h.run(&signals::concat(&[&quiet, &first, &pause, &second, &pause]));
 
@@ -182,7 +184,7 @@ fn pre_roll_is_sent_before_each_utterance() {
     {
         let lead = leading_quiet_ms(samples);
         assert!(
-            (400..=520).contains(&lead),
+            (700..=820).contains(&lead),
             "utterance {index}: {lead} ms sent before the speech"
         );
     }

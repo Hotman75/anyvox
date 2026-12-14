@@ -5,6 +5,7 @@ pub mod backoff;
 pub mod close_reason;
 mod closing;
 mod debounce;
+mod drain_feed;
 pub mod event;
 pub mod gate;
 pub mod id;

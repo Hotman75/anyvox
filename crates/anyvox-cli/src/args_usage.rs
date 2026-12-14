@@ -18,17 +18,36 @@ Usage:
         --secs  recording length (default 10).
 
   anyvox-cli run --input <in.wav> --output <out.wav> --languages <mine>:<theirs>
-                 [--to file|cable] [--tail-secs <n>] [--latency-ms <n>]
-                 [--metrics-json <metrics.json>]
+                 [--to file|cable] [--tail-secs <n>] [--max-tail-secs <n>]
+                 [--burst-factor <n>] [--latency-ms <n>]
+                 [--metrics-json <metrics.json>] [--jitter-ms <n>] [--free-key]
       Play a mono or stereo 48 kHz WAV file as the microphone, translate it
-      through a local fake Gemini server (never the real service), and save
-      what the call would hear into <out.wav>.
+      through a local fake Gemini server (the real service only with
+      --free-key), and save what the call would hear into <out.wav>.
         --to file    (default) record the engine output directly.
         --to cable   play into the virtual cable and record its recording end.
-        --tail-secs  keep running after the input ends (default 4).
+        --tail-secs  least time kept running after the input ends (default 4);
+                     the run then goes on until the engine is at rest and
+                     its playback buffer empty.
+        --max-tail-secs  most time kept running after the input ends
+                     (default 30).
+        --burst-factor  fastest pace of the audio held while a session
+                     opens, as a multiple of real time (default: the
+                     engine's).
         --latency-ms latency injected by the fake server (default none).
+        --jitter-ms  largest random delay of each answer block of the fake
+                     server (default none).
+        --free-key   use the real Gemini service with the free key stored in
+                     the Windows Credential Manager (target
+                     anyvox-dev/gemini-free-key); sends the file's audio to
+                     the service. Not with --latency-ms or --jitter-ms.
         --metrics-json  write the measurements (per-sentence latencies,
                      completeness, sessions, errors) to this JSON file.
+
+  anyvox-cli word-loss --reference <ref.txt> --heard <heard.txt>
+      Align the words of a transcription on a reference text and print, as
+      JSON numbers: reference words, lost, inserted, substituted, losses per
+      third (begin, middle, end) and in the first and last sentence.
 
   anyvox-cli speech --output <speech.wav> [--sentences <s,s,...>]
                     [--gap-ms <n>] [--seed <n>] [--lead-ms <n>]

@@ -29,14 +29,28 @@ pub const UPLINK_CHUNK_SAMPLES: usize = samples_in(UPLINK_SAMPLE_RATE, UPLINK_CH
 /// Bytes in one uplink chunk (PCM16, two bytes per sample).
 pub const UPLINK_CHUNK_BYTES: usize = UPLINK_CHUNK_SAMPLES * 2;
 
-/// Number of whole samples covering `duration` at `sample_rate` (rounded down).
+/// Number of whole samples covering `duration` at `sample_rate` (rounded
+/// down), at most `usize::MAX`.
 pub const fn samples_in(sample_rate: u32, duration: Duration) -> usize {
-    (sample_rate as u128 * duration.as_nanos() / 1_000_000_000) as usize
+    // `u128::from` and `usize::try_from` are not const: widened by `as`
+    // (lossless), narrowed only below the ceiling.
+    let samples = sample_rate as u128 * duration.as_nanos() / 1_000_000_000;
+    if samples > usize::MAX as u128 {
+        usize::MAX
+    } else {
+        samples as usize
+    }
 }
 
-/// Duration covered by `samples` at `sample_rate`.
+/// Duration covered by `samples` at `sample_rate`, at most `u64::MAX`
+/// nanoseconds (a sample rate of zero covers no time).
 pub fn duration_of(sample_rate: u32, samples: usize) -> Duration {
-    Duration::from_nanos((samples as u128 * 1_000_000_000 / u128::from(sample_rate)) as u64)
+    let Some(rate) = std::num::NonZeroU32::new(sample_rate) else {
+        return Duration::ZERO;
+    };
+    let samples = u128::try_from(samples).unwrap_or(u128::MAX);
+    let nanos = samples.saturating_mul(1_000_000_000) / u128::from(rate.get());
+    Duration::from_nanos(u64::try_from(nanos).unwrap_or(u64::MAX))
 }
 
 #[cfg(test)]

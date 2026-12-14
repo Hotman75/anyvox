@@ -4,7 +4,8 @@
 //! has stopped reading. The channel holds [`CHANNEL_CAPACITY`] events. When
 //! it is full:
 //! - level frames ([`EngineEvent::Levels`]) are dropped: the next frame
-//!   replaces them anyway;
+//!   replaces them anyway; so are sound trace batches
+//!   ([`EngineEvent::Envelope`]): their windows stay empty on screen;
 //! - every other event (state, errors, measurements) waits in a backlog of
 //!   at most [`BACKLOG_CAPACITY`] events, sent first as soon as the channel
 //!   has room again, in order. If even the backlog is full, its oldest event
@@ -112,7 +113,7 @@ impl EventOutbox {
     }
 
     fn hold(&mut self, event: EngineEvent) {
-        if matches!(event, EngineEvent::Levels(_)) {
+        if matches!(event, EngineEvent::Levels(_) | EngineEvent::Envelope { .. }) {
             self.count_dropped();
             return;
         }
@@ -156,6 +157,20 @@ mod tests {
         assert_eq!(outbox.dropped(), 10);
         assert!(outbox.take_dropped_changed());
         assert!(!outbox.take_dropped_changed());
+        assert_eq!(outbox.backlog_len(), 0);
+        assert_eq!(receiver.try_iter().count(), CHANNEL_CAPACITY);
+    }
+
+    #[test]
+    fn envelopes_are_dropped_when_the_channel_is_full() {
+        let (mut outbox, receiver) = EventOutbox::channel();
+        for _ in 0..CHANNEL_CAPACITY + 3 {
+            outbox.send(EngineEvent::Envelope {
+                direction: crate::config::direction::Direction::Inbound,
+                batch: crate::api::envelope::EnvelopeBatch::default(),
+            });
+        }
+        assert_eq!(outbox.dropped(), 3);
         assert_eq!(outbox.backlog_len(), 0);
         assert_eq!(receiver.try_iter().count(), CHANNEL_CAPACITY);
     }

@@ -17,6 +17,10 @@
 //!
 //! A closed session stays listed (and polled) until it reports its end, so
 //! sessions still closing count towards the sessions open at once.
+//!
+//! A replaced session whose stream was open is sent silence at real time
+//! on each poll while it finishes its translation (`drain_feed.rs`); the
+//! machine then ends its stream and closes it.
 
 use std::collections::VecDeque;
 use std::fmt;
@@ -24,12 +28,15 @@ use std::sync::Arc;
 
 use crate::api::snapshot::OutputRoute;
 use crate::audio::format::{DOWNLINK_SAMPLE_RATE, samples_in};
+use crate::audio::playback_stats::{PlaybackStats, StreamEndTally};
 use crate::metrics::usage::TokenUsage;
+use crate::pipeline::send_gating::SendGating;
 use crate::ports::clock::Clock;
 use crate::ports::notify::Notify;
 use crate::ports::translation::{SessionConfig, SessionEvent, SessionTx, TranslationConnector};
 use crate::session::action::SendRoute;
 use crate::session::close_reason::CloseReason;
+use crate::session::drain_feed::{DrainFeed, SILENCE};
 use crate::session::event::MachineEvent;
 use crate::session::gate::{RenewalGate, RenewalSlot};
 use crate::session::id::SessionId;
@@ -68,6 +75,16 @@ pub struct Supervisor {
     state: SessionState,
     /// Translated blocks dropped by adapters, sessions gone included.
     dropped_received: u64,
+    /// Ends of stream sent, against what was audible (counting only).
+    stream_ends: StreamEndTally<SessionId>,
+    /// Pace of the silence sent to a replaced session finishing.
+    drain_feed: DrainFeed,
+    /// Chunks of silence sent to replaced sessions finishing, not yet
+    /// taken for the usage (see [`Supervisor::take_drain_chunks_sent`]).
+    drain_chunks_sent: usize,
+    /// The machine runs a switch off asked by the user (an end of stream
+    /// then is never early).
+    disabling: bool,
 }
 
 impl Supervisor {
@@ -95,6 +112,20 @@ impl Supervisor {
             outputs: VecDeque::new(),
             state: SessionState::Off,
             dropped_received: 0,
+            stream_ends: StreamEndTally::default(),
+            drain_feed: DrainFeed::default(),
+            drain_chunks_sent: 0,
+            disabling: false,
+        }
+    }
+
+    /// Sends speech only (the default) or continuously (the "listen"
+    /// mode): continuous, a session opens as soon as translation is on and
+    /// its stream stays open through pauses (see [`Machine::set_gating`]).
+    pub fn set_gating(&mut self, gating: SendGating) {
+        if gating != self.machine.gating() {
+            self.machine.set_gating(gating, self.clock.now());
+            self.run(MachineEvent::Tick);
         }
     }
 
@@ -105,7 +136,9 @@ impl Supervisor {
 
     /// Switches translation off (the session is kept warm for a while).
     pub fn disable(&mut self) {
+        self.disabling = true;
         self.run(MachineEvent::Disable);
+        self.disabling = false;
     }
 
     /// Speech detection reported the start of speech.
@@ -210,7 +243,7 @@ impl Supervisor {
             session.end_stream();
         }
         for session in &mut self.sessions {
-            self.dropped_received += session.take_dropped();
+            self.dropped_received = self.dropped_received.saturating_add(session.take_dropped());
         }
         let ids: Vec<SessionId> = self.sessions.iter().map(|s| s.id).collect();
         for id in ids {
@@ -225,6 +258,32 @@ impl Supervisor {
             }
         }
         self.run(MachineEvent::Tick);
+        self.feed_drain();
+    }
+
+    /// Sends the silence due to the replaced session still finishing its
+    /// translation, if any. A refused chunk is not retried: the pace goes on.
+    fn feed_drain(&mut self) {
+        let session = self.machine.drain_feed();
+        let due = self.drain_feed.due(session, self.clock.now());
+        if let Some(id) = session
+            && let Some(open) = self.session_mut(id)
+        {
+            let mut sent = 0_usize;
+            for _ in 0..due {
+                if open.pair.tx.send_audio(&SILENCE).is_err() {
+                    break;
+                }
+                sent += 1;
+            }
+            self.drain_chunks_sent = self.drain_chunks_sent.saturating_add(sent);
+        }
+    }
+
+    /// Chunks of silence sent to replaced sessions finishing since the
+    /// last call: billed like any audio sent, they count in the usage.
+    pub fn take_drain_chunks_sent(&mut self) -> usize {
+        std::mem::take(&mut self.drain_chunks_sent)
     }
 
     /// Next output to pass on, oldest first.
@@ -270,7 +329,13 @@ impl Supervisor {
     /// by a session adapter whose receive queue was full, or by the renewal
     /// when the replacement's kept audio grew too large.
     pub fn dropped_translation(&self) -> u64 {
-        self.dropped_received + self.playback.dropped()
+        self.dropped_received
+            .saturating_add(self.playback.dropped())
+    }
+
+    /// Counters of the streams ended so far (only the stream-end fields).
+    pub fn stream_end_stats(&self) -> PlaybackStats {
+        self.stream_ends.counts()
     }
 
     fn on_session_event(&mut self, id: SessionId, event: SessionEvent) {
@@ -286,6 +351,7 @@ impl Supervisor {
                         .push_back(SupervisorOutput::Translated(samples));
                 }
                 if audible {
+                    self.stream_ends.heard(id, self.clock.now());
                     self.run(MachineEvent::AudibleOutput(id));
                 }
             }
@@ -300,8 +366,14 @@ impl Supervisor {
             }
             SessionEvent::Closed(reason) => {
                 if let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) {
-                    self.dropped_received += session.take_dropped();
-                    if !session.closing && reason != CloseReason::Local {
+                    self.dropped_received =
+                        self.dropped_received.saturating_add(session.take_dropped());
+                    // A replaced session cut while it drained (its
+                    // deadline) says nothing of the connection.
+                    if !session.closing
+                        && reason != CloseReason::Local
+                        && !self.machine.is_draining(id)
+                    {
                         self.outputs.push_back(SupervisorOutput::Closed(reason));
                     }
                 }

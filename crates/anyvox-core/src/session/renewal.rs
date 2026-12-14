@@ -6,18 +6,27 @@
 //! translation is played to the end, then A is closed. These are the pure
 //! decisions; the state machine sequences them.
 //!
+//! The service says only as much as it is sent: if A's stream was open at
+//! the switch, A keeps receiving silence at real time (the supervisor's
+//! drain feed, `session/drain_feed.rs`) until its translation falls quiet,
+//! and only then is its stream ended and A closed.
+//!
 //! When A is done is a guess: the service is not known to mark the end of
 //! its output for this model (`turnComplete` and `generationComplete` are
-//! unconfirmed). After a switch made in a pause, A is judged finished on
-//! quiet only once `drain_wait` has passed since its last audio was sent,
-//! which covers the latency measured on the service (1.6 to 2.1 s at
-//! worst): its last sentence may come after a quiet spell, while B already
-//! has sound waiting. The price: B's translation, kept until A is closed,
-//! may start up to that long late, in a pause, once per renewal. A switch
-//! made while the user speaks (language change, or the deadline forcing it)
-//! keeps the short quiet rule, so the output has no gap over 300 ms in the
-//! middle of speech (validated criterion); a late last sentence of A may
-//! still be cut there.
+//! unconfirmed). Until B has produced sound, A is judged finished once
+//! quiet for `drain_wait` (holding A open then delays nothing). Once B has
+//! sound waiting, B's translation is held until A is closed, so A's quiet
+//! is shortened to `drain_successor_quiet` (1.5 s, heard as a gap, longer
+//! than the model's pauses inside a translation: a gap is better than a
+//! cut): a late last sentence of A after a longer pause may then be cut. After a
+//! switch made in a pause, A is moreover not closed on quiet before
+//! `drain_wait` has passed since its last audio was sent, which covers the
+//! latency measured on the service (1.6 to 2.1 s at worst); B may then
+//! start up to that long late, in a pause, once per renewal. A stream fed
+//! silence (sending continuously) counts that wait from the end of speech,
+//! and drops it once B has sound waiting. In any case A
+//! is closed `drain_max` after the switch, and `drain_deadline_margin`
+//! before its own deadline, so that the service never cuts it.
 
 use crate::ports::clock::Timestamp;
 use crate::session::id::SessionId;
@@ -108,11 +117,16 @@ impl Replacement {
 pub(crate) struct Drain {
     pub session: SessionId,
     pub switched_at: Timestamp,
+    /// A's deadline: it is closed `drain_deadline_margin` before.
+    pub deadline: Timestamp,
     /// A is not closed on quiet before this instant (see [`Drain::new`]).
     pub wait_until: Timestamp,
     pub last_audible: Option<Timestamp>,
     /// The replacement B has produced sound, now waiting behind A's.
     pub successor_heard: bool,
+    /// A's stream was open at the switch: it is sent silence until done,
+    /// then its stream is ended before it is closed.
+    pub feeding: bool,
 }
 
 impl Drain {
@@ -120,9 +134,11 @@ impl Drain {
     /// A open on quiet until `drain_wait` after `last_sent`, the last audio
     /// sent to A (the switch itself if A was still streaming, otherwise the
     /// end of its last stream); a switch made during speech does not.
+    /// `deadline`: A's own deadline.
     pub fn new(
         session: SessionId,
         now: Timestamp,
+        deadline: Timestamp,
         policy: &Policy,
         in_pause: bool,
         last_sent: Timestamp,
@@ -135,9 +151,11 @@ impl Drain {
         Self {
             session,
             switched_at: now,
+            deadline,
             wait_until,
             last_audible: None,
             successor_heard: false,
+            feeding: false,
         }
     }
 
@@ -152,22 +170,28 @@ impl Drain {
     }
 
     /// Whether A has finished, or drained for the longest allowed time
-    /// (`drain_max`). Finished means quiet since the switch for
-    /// `drain_quiet` once B has sound waiting, `drain_wait` before (holding
-    /// A open then delays nothing); and in any case not before
-    /// `wait_until`, since A's last sentence may come that late even when
-    /// B answers at once.
+    /// (`drain_max`, and never closer than `drain_deadline_margin` to A's
+    /// deadline). Finished means quiet since the switch for
+    /// `drain_successor_quiet` once B has sound waiting, `drain_wait` (at
+    /// least `drain_quiet`) before, holding A open then delays nothing; and
+    /// in any case not before `wait_until`, since A's last sentence may
+    /// come that late even when B answers at once; except for a stream
+    /// fed silence (`feeding`, sending continuously): A then answers all
+    /// it was sent, and once B has sound waiting, A's quiet alone counts.
     pub fn done(&self, policy: &Policy, now: Timestamp) -> bool {
         let quiet_since = self
             .last_audible
             .map_or(self.switched_at, |heard| heard.max(self.switched_at));
         let quiet = if self.successor_heard {
-            policy.drain_quiet
+            policy.drain_successor_quiet
         } else {
             policy.drain_wait.max(policy.drain_quiet)
         };
-        let finished = now >= quiet_since + quiet && now >= self.wait_until;
-        finished || now >= self.switched_at + policy.drain_max
+        let waited = now >= self.wait_until || (self.feeding && self.successor_heard);
+        let finished = now >= quiet_since + quiet && waited;
+        finished
+            || now >= self.switched_at + policy.drain_max
+            || now + policy.drain_deadline_margin >= self.deadline
     }
 }
 

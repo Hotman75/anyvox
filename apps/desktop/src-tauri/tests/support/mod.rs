@@ -23,6 +23,7 @@ use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_desktop::bridge::{self, UiSink};
+use anyvox_desktop::dto::envelope::DirectionEnvelopeDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::levels::LevelsDto;
 use anyvox_desktop::shell::Shell;
@@ -43,11 +44,13 @@ pub const MIC: &str = "mic";
 /// Playback end of the virtual cable.
 pub const CABLE: &str = "cable";
 
-/// What the bridge delivered, with the instant of each level frame.
+/// What the bridge delivered, with the instant of each level frame, and the
+/// sound trace batches.
 #[derive(Debug, Default)]
 pub struct RecordingSink {
     events: Mutex<Vec<EventDto>>,
     levels: Mutex<Vec<(Instant, LevelsDto)>>,
+    envelopes: Mutex<Vec<DirectionEnvelopeDto>>,
 }
 
 impl UiSink for RecordingSink {
@@ -57,6 +60,10 @@ impl UiSink for RecordingSink {
 
     fn levels(&self, levels: &LevelsDto) {
         lock(&self.levels).push((Instant::now(), *levels));
+    }
+
+    fn envelope(&self, envelope: &DirectionEnvelopeDto) {
+        lock(&self.envelopes).push(envelope.clone());
     }
 }
 
@@ -71,9 +78,15 @@ impl RecordingSink {
         lock(&self.levels).iter().map(|(at, _)| *at).collect()
     }
 
-    /// Forgets the level frames delivered so far.
+    /// Forgets the level frames and sound trace batches delivered so far.
     pub fn clear_levels(&self) {
         lock(&self.levels).clear();
+        lock(&self.envelopes).clear();
+    }
+
+    /// Sound trace batches delivered so far.
+    pub fn envelopes(&self) -> Vec<DirectionEnvelopeDto> {
+        lock(&self.envelopes).clone()
     }
 }
 

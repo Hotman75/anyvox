@@ -15,6 +15,10 @@
 //! anyvox-cli run --input speech.wav --output heard.wav --languages fr:en --to cable
 //! ```
 //!
+//! After the input ends the run lasts at least `--tail-secs`, then until the
+//! engine is at rest (no active session, playback buffer empty), at most
+//! `--max-tail-secs`, so the end of the translation is not cut by the bench.
+//!
 //! With `--metrics-json` it also writes, per sentence of the input, when the
 //! translated sound was heard against when it was spoken (both on the wall
 //! clock), plus sessions and error codes, for `scripts/e2e-vm.ps1`.
@@ -39,6 +43,7 @@ use anyvox_core::ports::devices::DeviceCatalog;
 use anyvox_core::ports::virtual_mic::VirtualMic;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
+use anyvox_core::session::state::SessionState;
 use anyvox_fake_gemini::ConnectionRecord;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
 use anyvox_testkit::wav::{read_wav, write_wav};
@@ -48,16 +53,52 @@ use crate::args::{RunArgs, Target};
 use crate::cable_recorder::CableRecorder;
 use crate::catalog::{RunCatalog, RunVirtualMic};
 use crate::cmd::CommandError;
+use crate::console;
 use crate::file_audio::Recording;
 use crate::metrics_json::RunMetrics;
 use crate::replay_gate::ReplayGate;
 use crate::report::Report;
+use crate::run_service::RunService;
 use crate::sentences::Pairing;
-use crate::service::LocalService;
 use crate::timeline::{Timeline, samples_to_seconds};
 
 /// Longest wait for the engine to report translation on.
 const SWITCH_ON_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Interval between two checks that the engine is at rest.
+const REST_POLL: Duration = Duration::from_millis(250);
+
+/// Consecutive checks at rest needed to end the run.
+const AT_REST_POLLS: u32 = 2;
+
+/// Whether the direction has finished: no active session (stream ended, or
+/// nothing ever opened) and no translated audio waiting to be played.
+fn is_at_rest(outbound: &DirectionSnapshot) -> bool {
+    matches!(
+        outbound.state,
+        SessionState::Idle
+            | SessionState::Dormant
+            | SessionState::Off
+            | SessionState::Warm
+            | SessionState::Blocked(_)
+    ) && outbound.playback_backlog.is_zero()
+}
+
+/// Records events until `deadline`.
+fn record_until(
+    events: &Receiver<EngineEvent>,
+    report: &mut Report,
+    deadline: Instant,
+) -> Result<(), CommandError> {
+    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+        match events.recv_timeout(left) {
+            Ok(event) => report.record(&event),
+            Err(RecvTimeoutError::Timeout) => break,
+            Err(RecvTimeoutError::Disconnected) => return Err("the engine stopped".into()),
+        }
+    }
+    Ok(())
+}
 
 /// Where the heard audio is collected.
 enum Heard {
@@ -151,7 +192,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     let input_duration =
         Duration::from_secs_f64(input_samples as f64 / f64::from(INTERNAL_SAMPLE_RATE));
 
-    let service = LocalService::start(args.latency)?;
+    let service = RunService::start(args)?;
     let gate = ReplayGate::new();
     let RunDevices {
         catalog,
@@ -175,18 +216,34 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         volume_restore: Arc::new(NoVolumeRestore),
     };
 
-    let (handle, events, worker) = worker::spawn(deps, Policy::default())?;
+    let mut policy = Policy::default();
+    if let Some(factor) = args.burst_factor {
+        policy.burst_factor = factor;
+    }
+    let (handle, events, worker) = worker::spawn(deps, policy)?;
     handle.send(EngineCommand::SetTranslationEnabled(true));
     let mut report = Report::default();
     wait_for_translation(&events, &mut report)?;
     gate.open();
-    let deadline = Instant::now() + input_duration + args.tail;
-    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
-        match events.recv_timeout(left) {
-            Ok(event) => report.record(&event),
-            Err(RecvTimeoutError::Timeout) => break,
-            Err(RecvTimeoutError::Disconnected) => return Err("the engine stopped".into()),
+    let started = Instant::now();
+    record_until(&events, &mut report, started + input_duration + args.tail)?;
+    // Past the least tail, wait for the engine to finish (not a fixed time:
+    // the product's tail stretches while the translation has sound).
+    let limit = started + input_duration + args.max_tail.max(args.tail);
+    let mut at_rest = 0;
+    while Instant::now() < limit && at_rest < AT_REST_POLLS {
+        record_until(&events, &mut report, Instant::now() + REST_POLL)?;
+        if is_at_rest(&handle.snapshot().outbound) {
+            at_rest += 1;
+        } else {
+            at_rest = 0;
         }
+    }
+    if at_rest < AT_REST_POLLS {
+        console::err(format_args!(
+            "warning: the engine was still busy {} s after the input ended; stopped there",
+            args.max_tail.max(args.tail).as_secs()
+        ));
     }
     let outbound = handle.snapshot().outbound;
     // Shuts the engine down (sessions closed) before collecting the output.
@@ -213,7 +270,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         };
         measured.metrics(args).write(path)?;
     }
-    if connections.is_empty() {
+    if service.counts_connections() && connections.is_empty() {
         return Err("no session reached the local server".into());
     }
     if report.has_errors() {
@@ -250,6 +307,8 @@ impl Measured<'_> {
                 Target::Cable => "cable",
             },
             injected_latency: args.latency,
+            injected_jitter: args.jitter,
+            real_service: args.free_key,
             input_seconds: samples_to_seconds(self.input.len()),
             output_seconds: samples_to_seconds(self.heard.samples.len()),
             sessions: self.connections.len(),
@@ -260,6 +319,7 @@ impl Measured<'_> {
             dropped_translation: self.outbound.dropped_translation,
             dropped_outgoing: self.outbound.dropped_outgoing,
             send_errors: self.outbound.send_errors,
+            playback: self.outbound.playback,
             underrun_samples: self.heard.underrun,
             capture_glitched_samples: self.heard.capture_glitched,
             pairing,

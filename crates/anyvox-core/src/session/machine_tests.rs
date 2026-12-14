@@ -116,3 +116,6 @@ mod tail;
 
 #[path = "machine_quota_tests.rs"]
 mod quota;
+
+#[path = "machine_continuous_tests.rs"]
+mod continuous;

@@ -2,7 +2,10 @@
 //! dormant, waiting for room, connecting and backing off, and the opening
 //! of a main session.
 
+use std::time::Duration;
+
 use super::{Live, Machine, Main, Phase, Slot};
+use crate::pipeline::send_gating::SendGating;
 use crate::ports::clock::Timestamp;
 use crate::session::action::{Action, SendRoute};
 use crate::session::close_reason::CloseReason;
@@ -20,7 +23,9 @@ impl Machine {
         self.failures = 0;
         match event {
             MachineEvent::Enable if self.block.is_some() => Phase::Blocked,
-            MachineEvent::Enable if self.speech.is_active() => self.connect(now, out),
+            MachineEvent::Enable if self.speech.is_active() || self.sends_continuously() => {
+                self.connect(now, out)
+            }
             MachineEvent::Enable => Phase::Dormant,
             MachineEvent::Block(cause) => {
                 self.latch(cause, out);
@@ -40,6 +45,8 @@ impl Machine {
             MachineEvent::Disable => Phase::Off,
             MachineEvent::Block(cause) => self.blocked_by(cause, out),
             MachineEvent::SpeechStarted => self.connect(now, out),
+            // Continuous sending chosen while on.
+            _ if self.continuous_wanted(now) => self.connect(now, out),
             _ => Phase::Dormant,
         }
     }
@@ -100,6 +107,7 @@ impl Machine {
                     renew_failures: 0,
                     flush_until: Some(now + self.policy.flush_max),
                     tail: Tail::default(),
+                    stream_since: now,
                 };
                 self.progress(live, now, out)
             }
@@ -167,9 +175,11 @@ impl Machine {
     }
 
     /// Whether a main session may open now: one session per direction, a
-    /// second one only with the shared slot; closing sessions count.
+    /// second one only with the shared slot; closing sessions count, and
+    /// so does a replaced session still draining (see `machine_orphan.rs`).
     fn has_room(&self) -> bool {
-        self.closing.len() < 1 + usize::from(self.slot == Slot::Held)
+        let busy = self.closing.len() + usize::from(self.orphan.is_some());
+        busy < 1 + usize::from(self.slot == Slot::Held)
     }
 
     pub(super) fn enter_backoff(&mut self, now: Timestamp) -> Phase {
@@ -186,8 +196,69 @@ impl Machine {
         }
     }
 
-    /// Whether speech still needs a session (in progress or within its tail).
+    /// Whether speech still needs a session (in progress or within its
+    /// tail, or within the continuous idle time).
     pub(super) fn wants_session(&self, now: Timestamp) -> bool {
-        self.speech.within_tail(now, self.policy.speech_tail)
+        self.speech.within_tail(now, self.policy.speech_tail) || self.continuous_wanted(now)
+    }
+
+    /// Whether audio is sent continuously (the "listen" mode).
+    pub(super) fn is_continuous(&self) -> bool {
+        self.gating == SendGating::Continuous
+    }
+
+    /// Whether the stream follows the continuous rules now: continuous
+    /// sending chosen and not stopped by its ceiling (see
+    /// [`Policy::continuous_silence_max`]); stopped, speech opens and ends
+    /// streams as when sending speech only.
+    ///
+    /// [`Policy::continuous_silence_max`]: crate::session::policy::Policy::continuous_silence_max
+    pub(super) fn sends_continuously(&self) -> bool {
+        self.is_continuous() && self.continuous_capped.is_none()
+    }
+
+    /// Continuous sending stopped by its ceiling resumes once a speech
+    /// begun since is translated with sound (`session`, the main session,
+    /// produced audible output at `now`); the ceiling then counts again
+    /// from `now`. Detections without translation (music) never resume it.
+    pub(super) fn rearm_continuous(&mut self, session: SessionId, now: Timestamp) {
+        let Some(capped_at) = self.continuous_capped else {
+            return;
+        };
+        if !self.speech_since.is_some_and(|since| since >= capped_at) {
+            return;
+        }
+        if let Phase::Live(live) = &mut self.phase
+            && live.main.session == session
+        {
+            self.continuous_capped = None;
+            live.stream_since = now;
+        }
+    }
+
+    /// How long nobody has spoken at `now`, counted from the end of speech
+    /// or the switch on, whichever is later; `None` while speaking.
+    pub(super) fn quiet_for(&self, now: Timestamp) -> Option<Duration> {
+        let pause = self.speech.paused_for(now)?;
+        let since_on = self
+            .enabled_at
+            .map_or(Duration::MAX, |at| now.saturating_duration_since(at));
+        Some(pause.min(since_on))
+    }
+
+    /// Whether continuous sending still wants a session: on, not stopped
+    /// for a long time without translated sound (see
+    /// [`Policy::continuous_silence_max`]), and somebody spoke (or
+    /// translation was switched on) less than [`Policy::continuous_idle`]
+    /// ago.
+    ///
+    /// [`Policy::continuous_idle`]: crate::session::policy::Policy::continuous_idle
+    /// [`Policy::continuous_silence_max`]: crate::session::policy::Policy::continuous_silence_max
+    pub(super) fn continuous_wanted(&self, now: Timestamp) -> bool {
+        self.sends_continuously()
+            && self.enabled_at.is_some()
+            && self
+                .quiet_for(now)
+                .is_none_or(|quiet| quiet < self.policy.continuous_idle)
     }
 }

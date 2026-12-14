@@ -7,6 +7,7 @@ use crate::api::assembly::Assembly;
 use crate::api::connection::ConnectionQuality;
 use crate::api::recording::RecordingSnapshot;
 use crate::api::try_voice::TryVoiceSnapshot;
+use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::config::settings::Settings;
@@ -46,6 +47,8 @@ pub struct DirectionSnapshot {
     pub median_latency: Option<Duration>,
     /// Translated audio waiting to be played (shown when large).
     pub playback_backlog: Duration,
+    /// Holes in the played translation and ends of stream sent (counting only).
+    pub playback: PlaybackStats,
     /// Translated audio blocks lost before playback so far (receive queue
     /// or renewal buffer full); non-zero means the translation had holes.
     pub dropped_translation: u64,

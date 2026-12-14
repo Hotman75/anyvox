@@ -21,6 +21,10 @@ impl Supervisor {
                 None => return Some(MachineEvent::SessionClosed(id, CloseReason::Local)),
             },
             Action::EndAudioStream(id) => {
+                if self.session_mut(id).is_some() {
+                    let now = self.clock.now();
+                    self.stream_ends.ended(id, now, self.disabling);
+                }
                 if let Some(session) = self.session_mut(id) {
                     session.end_stream();
                 }
@@ -34,6 +38,10 @@ impl Supervisor {
             }
             Action::Route(_) => {}
             Action::Play(route) => {
+                if self.playback.current() != route.current {
+                    self.outputs
+                        .push_back(SupervisorOutput::PlayedSessionChanged);
+                }
                 for samples in self.playback.set_route(route) {
                     self.outputs
                         .push_back(SupervisorOutput::Translated(samples));

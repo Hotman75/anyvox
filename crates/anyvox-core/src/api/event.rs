@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::connection::ConnectionQuality;
+use crate::api::envelope::EnvelopeBatch;
 use crate::api::levels::LevelsFrame;
 use crate::api::recording::RecordingSnapshot;
 use crate::api::snapshot::OutputRoute;
@@ -73,6 +74,14 @@ pub enum EngineEvent {
     },
     /// New audio levels (only while levels are subscribed).
     Levels(LevelsFrame),
+    /// Sound traces of one direction: its windows changed since the last
+    /// batch (only while levels are subscribed, about 20 times a second).
+    Envelope {
+        /// Direction concerned.
+        direction: Direction,
+        /// Its windows.
+        batch: EnvelopeBatch,
+    },
     /// The engine switched to another mode.
     ModeChanged(Mode),
     /// The "try my voice" state changed.

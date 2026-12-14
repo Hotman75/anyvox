@@ -21,6 +21,9 @@ pub enum SupervisorOutput {
     Error(ErrorCode),
     /// Translated audio to play, PCM16 mono at 24 kHz, in playing order.
     Translated(Vec<i16>),
+    /// The session whose translation is played changed (or closed): the
+    /// next translated audio starts a new response.
+    PlayedSessionChanged,
     /// Tokens reported since the previous usage output.
     Usage(TokenUsage),
     /// A session ended (or failed to open) without Anyvox asking: feeds the
@@ -38,6 +41,7 @@ impl fmt::Debug for SupervisorOutput {
                 .debug_struct("Translated")
                 .field("samples", &samples.len())
                 .finish(),
+            Self::PlayedSessionChanged => f.write_str("PlayedSessionChanged"),
             Self::Usage(usage) => f.debug_tuple("Usage").field(usage).finish(),
             Self::Closed(reason) => f.debug_tuple("Closed").field(reason).finish(),
         }

@@ -5,6 +5,7 @@
 //! the supervisor to execute. One machine drives one direction.
 
 use crate::api::snapshot::OutputRoute;
+use crate::pipeline::send_gating::SendGating;
 use crate::ports::clock::Timestamp;
 use crate::session::action::{Action, PlayRoute, SendRoute};
 use crate::session::closing::Closing;
@@ -45,6 +46,23 @@ pub struct Machine {
     /// A session is being opened past a quota block (see
     /// [`Policy::quota_retry`]): a new quota refusal blocks again silently.
     quota_retrying: bool,
+    /// Speech only, or continuous sending (the "listen" mode).
+    gating: SendGating,
+    /// When translation was last switched on (or continuous sending
+    /// chosen while on); `None` while off.
+    enabled_at: Option<Timestamp>,
+    /// A replaced session still finishing its translation after its
+    /// replacement was lost: it drains to its end whatever the phase (see
+    /// `machine_orphan.rs`).
+    orphan: Option<Drain>,
+    /// When continuous sending stopped after
+    /// [`Policy::continuous_silence_max`] without translated sound: until
+    /// a speech begun since is translated with sound (or translation is
+    /// switched on, or the gating chosen again), audio is sent as for
+    /// speech only.
+    continuous_capped: Option<Timestamp>,
+    /// When the current (or last) speech began.
+    speech_since: Option<Timestamp>,
 }
 
 /// Use of the renewal slot shared by both directions.
@@ -81,9 +99,19 @@ struct Live {
     flush_until: Option<Timestamp>,
     /// What decides when the main session's stream may end after speech.
     tail: Tail,
+    /// When the current stream began (or, across a switch, the last sound
+    /// of the replaced session): with continuous sending, the stream ends
+    /// once no translated sound has come for
+    /// [`Policy::continuous_silence_max`] since the later of this and the
+    /// tail's last sound.
+    stream_since: Timestamp,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "one machine per direction, copied by value through each transition; boxing Live would lose Copy"
+)]
 enum Phase {
     Off,
     Dormant,
@@ -127,7 +155,55 @@ impl Machine {
             config: ConfigDebounce::default(),
             blocked_since: None,
             quota_retrying: false,
+            gating: SendGating::Speech,
+            enabled_at: None,
+            orphan: None,
+            continuous_capped: None,
+            speech_since: None,
         }
+    }
+
+    /// Sends speech only (the default) or continuously. Continuous, a
+    /// session opens as soon as translation is on, its stream stays open
+    /// through pauses and ends only after [`Policy::continuous_idle`]
+    /// without speech once the translation is quiet. Chosen at `now` while
+    /// on, it counts as switching on again. Applied from the next event.
+    pub fn set_gating(&mut self, gating: SendGating, now: Timestamp) {
+        if gating != self.gating {
+            self.gating = gating;
+            self.continuous_capped = None;
+            if self.enabled_at.is_some() {
+                self.enabled_at = Some(now);
+            }
+        }
+    }
+
+    /// Current gating.
+    pub fn gating(&self) -> SendGating {
+        self.gating
+    }
+
+    /// The replaced session being sent silence while it finishes its
+    /// translation, if any (see `session/drain_feed.rs`).
+    pub fn drain_feed(&self) -> Option<SessionId> {
+        let drain = match self.phase {
+            Phase::Live(live) => live.drain,
+            _ => self.orphan_heard(),
+        };
+        drain.filter(|d| d.feeding).map(|d| d.session)
+    }
+
+    /// Whether `session` is a replaced session finishing its translation:
+    /// its end, even cut by the service, says nothing of the connection.
+    pub fn is_draining(&self, session: SessionId) -> bool {
+        let live_drain = match self.phase {
+            Phase::Live(live) => live.drain,
+            _ => None,
+        };
+        [live_drain, self.orphan]
+            .iter()
+            .flatten()
+            .any(|drain| drain.session == session)
     }
 
     /// Thresholds in use.
@@ -165,7 +241,7 @@ impl Machine {
             }
             _ => 0,
         };
-        active + self.closing.len()
+        active + usize::from(self.orphan.is_some()) + self.closing.len()
     }
 
     /// Whether the held audio's flush is still awaited (see
@@ -210,7 +286,12 @@ impl Machine {
         let mut out = Vec::new();
         let mut event = event;
         match event {
-            MachineEvent::SpeechStarted => self.speech.start(),
+            MachineEvent::SpeechStarted => {
+                if !self.speech.is_active() {
+                    self.speech_since = Some(now);
+                }
+                self.speech.start();
+            }
             MachineEvent::SpeechEnded => self.speech.end(now),
             MachineEvent::RenewalSlotGranted => {
                 if self.slot == Slot::Requested {
@@ -219,7 +300,19 @@ impl Machine {
                     out.push(Action::ReleaseRenewalSlot);
                 }
             }
-            MachineEvent::Unblock => self.block = None,
+            MachineEvent::Unblock => {
+                self.block = None;
+                // Counts as switching on again: continuous sending wants a
+                // session as after `Enable`.
+                if self.enabled_at.is_some() {
+                    self.enabled_at = Some(now);
+                }
+            }
+            MachineEvent::Enable => {
+                self.enabled_at = Some(now);
+                self.continuous_capped = None;
+            }
+            MachineEvent::Disable => self.enabled_at = None,
             MachineEvent::ConfigChanged => {
                 // Applied once the burst settles, in place of a tick.
                 self.config.changed(now, self.policy.config_debounce);
@@ -234,6 +327,12 @@ impl Machine {
         self.closing.expire(now, self.policy.close_timeout);
         if event == MachineEvent::Tick && self.config.take_due(now) {
             event = MachineEvent::ConfigChanged;
+        }
+        if let MachineEvent::AudibleOutput(id) = event {
+            self.rearm_continuous(id, now);
+        }
+        if self.orphan_event(event, now) {
+            event = MachineEvent::Tick;
         }
         self.phase = match self.phase {
             Phase::Off => self.off(event, now, &mut out),
@@ -251,6 +350,7 @@ impl Machine {
             } => self.warm(main, since, last_sent, event, now, &mut out),
             Phase::Blocked => self.blocked(event, now, &mut out),
         };
+        self.settle_orphan(now, &mut out);
         if self.phase == Phase::Blocked {
             self.blocked_since.get_or_insert(now);
         } else {
@@ -275,6 +375,9 @@ mod block;
 
 #[path = "machine_publish.rs"]
 mod publish;
+
+#[path = "machine_orphan.rs"]
+mod orphan;
 
 #[cfg(test)]
 #[path = "machine_tests.rs"]

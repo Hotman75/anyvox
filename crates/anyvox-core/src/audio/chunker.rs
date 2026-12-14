@@ -59,6 +59,11 @@ impl Chunker {
         self.len
     }
 
+    /// The samples waiting for a full chunk, oldest first.
+    pub fn pending_samples(&self) -> &[i16] {
+        &self.buffer[..self.len]
+    }
+
     /// Drops the partial chunk.
     pub fn clear(&mut self) {
         self.len = 0;

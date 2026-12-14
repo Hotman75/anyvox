@@ -336,6 +336,9 @@ pub struct Echo {
     pub starved: usize,
     /// Answers refused because their session was already closed.
     pub lost: usize,
+    /// Of `lost`, the answers that had sound (a session fed silence to
+    /// the end of its drain loses only the answers of zeros to it).
+    pub lost_sound: usize,
     /// Answers with a speech-like voice (syllables, pauses, varying pitch)
     /// instead of a steady tone, as a real translation sounds.
     pub speech: bool,
@@ -355,6 +358,7 @@ impl Echo {
             starve_on_end: false,
             starved: 0,
             lost: 0,
+            lost_sound: 0,
             speech: false,
             voice: Vec::new(),
             voice_at: 0,
@@ -428,8 +432,10 @@ impl Echo {
             .take_while(|(at, _, _)| *at <= now)
             .count();
         for (_, index, pcm) in self.queue.drain(..due) {
+            let sound = pcm.iter().any(|s| *s != 0);
             if !sessions[index].emit(SessionEvent::Audio(pcm)) {
                 self.lost += 1;
+                self.lost_sound += usize::from(sound);
             }
         }
     }

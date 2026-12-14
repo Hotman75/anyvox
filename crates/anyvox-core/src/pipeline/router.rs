@@ -53,6 +53,16 @@ impl Router {
         self.route
     }
 
+    /// Gain of the original the next sample starts from.
+    pub fn original_gain(&self) -> f32 {
+        self.original.gain()
+    }
+
+    /// Gain of the translation the next sample starts from.
+    pub fn translation_gain(&self) -> f32 {
+        self.translation.gain()
+    }
+
     /// Whether no fade is in progress.
     pub fn is_settled(&self) -> bool {
         self.original.is_settled() && self.translation.is_settled()

@@ -10,6 +10,7 @@ pub mod assembly;
 pub mod call_scope;
 pub mod connection;
 pub mod devices;
+pub mod envelope;
 pub mod event;
 pub mod input;
 pub mod language_catalog;

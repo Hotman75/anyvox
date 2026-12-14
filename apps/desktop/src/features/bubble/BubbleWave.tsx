@@ -1,21 +1,22 @@
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useGlassWave } from "../speak-wave/useGlassWave";
-import type { WaveVariant } from "../speak-wave/wave";
+import type { Direction } from "../../ipc/types";
+import { SoundTrace } from "../sound-trace/SoundTrace";
 
-const VOICES: readonly WaveVariant[] = ["speak", "listen"];
+const DIRECTIONS: readonly Direction[] = ["outbound", "inbound"];
+/** History shown in the bubble, seconds. */
+const BUBBLE_SECONDS = 3;
 
 /**
- * The bubble's mini wave ("I speak" thread, "I listen" ribbon). Level
- * frames are asked for only while it is shown.
+ * The bubble's sound traces (both directions overlaid: sound sent on top,
+ * translation played below). Sound frames are asked for only while it is
+ * shown.
  */
 export function BubbleWave() {
   const { t } = useTranslation();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useGlassWave(canvas, "pill", VOICES);
   return (
-    <canvas
-      ref={canvas}
+    <SoundTrace
+      directions={DIRECTIONS}
+      seconds={BUBBLE_SECONDS}
       className="bulle-onde"
       role="img"
       aria-label={t("bubble.activity")}

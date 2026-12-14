@@ -69,7 +69,8 @@
     "activity": "Activité de la traduction",
     "iSpeak": "Je parle",
     "iListen": "J'écoute",
-    "direction": "Traduction : {{from}} vers {{to}}"
+    "direction": "Traduction : {{from}} vers {{to}}",
+    "traceLegend": "En haut : le son envoyé à la traduction (gris : entendu mais non envoyé). En bas : la traduction jouée (ambre : un trou)."
   },
   "causes": {
     "noKey": {

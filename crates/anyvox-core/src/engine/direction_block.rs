@@ -9,12 +9,17 @@
 //! - a late microphone block whose time silence already filled on the
 //!   cable: detected and sent only, so the cable stays in real time and the
 //!   translation is not pulled twice for the same 10 ms.
+//!
+//! Each block also feeds the direction's sound traces ([`EnvelopeTrace`]):
+//! what was heard once analysed, what went to the session once sent, what
+//! was played once written, with the playback buffer's holes.
 
 use crate::api::event::EngineEvent;
 use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
 use crate::audio::level::Level;
 use crate::engine::direction::{Events, OutboundDirection, before, uplink_route};
+use crate::metrics::envelope_trace::EnvelopeTrace;
 use crate::pipeline::outbound::OutboundReport;
 use crate::pipeline::whole_sentence::WholeSentence;
 use crate::ports::clock::Timestamp;
@@ -33,6 +38,7 @@ impl OutboundDirection {
     ) {
         self.hold_tail();
         let report = self.outbound.detect(block);
+        self.trace_heard(start, &report);
         self.play_block(now, start, report, events);
     }
 
@@ -46,6 +52,7 @@ impl OutboundDirection {
     ) {
         self.hold_tail();
         let report = self.outbound.detect_missing();
+        self.trace_heard(start, &report);
         self.play_block(now, start, report, events);
     }
 
@@ -59,6 +66,7 @@ impl OutboundDirection {
     ) {
         self.hold_tail();
         let mut report = self.outbound.detect(block);
+        self.trace_heard(start, &report);
         self.report_speech(start, &report);
         let route = self.send_route();
         let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
@@ -67,10 +75,11 @@ impl OutboundDirection {
         self.after_send(route, &report, events);
     }
 
-    /// Plays one block of silence standing in for a late microphone, at
-    /// `now`: the cable, timers and latency go on and held audio keeps
-    /// going out (or is dropped if the route says so); nothing is analysed.
-    pub(super) fn process_gap(&mut self, now: Timestamp, events: &mut Events) {
+    /// Plays one block of silence standing in for a late microphone, for
+    /// the time from `start`, at `now`: the cable, timers and latency go on
+    /// and held audio keeps going out (or is dropped if the route says so);
+    /// nothing is analysed.
+    pub(super) fn process_gap(&mut self, now: Timestamp, start: Timestamp, events: &mut Events) {
         let mut report = OutboundReport::default();
         let route = self.send_route();
         let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
@@ -79,7 +88,7 @@ impl OutboundDirection {
             self.outbound.play_gap(&mut report, &mut self.out);
         }
         self.after_send(route, &report, events);
-        self.write_block(now, &report, events);
+        self.write_block(now, start, &report, events);
     }
 
     /// Sends, mixes and writes a detected block. In the "try my voice" mode
@@ -101,7 +110,13 @@ impl OutboundDirection {
                 .finish(&mut report, uplink_route(route), tx, &mut self.out);
         }
         self.after_send(route, &report, events);
-        self.write_block(now, &report, events);
+        self.write_block(now, start, &report, events);
+    }
+
+    /// Traces the block just analysed, captured from `start`, as heard.
+    fn trace_heard(&mut self, start: Timestamp, report: &OutboundReport) {
+        let ordinal = self.outbound.uplink().analysed_blocks().saturating_sub(1);
+        self.envelope.captured(start, ordinal, report.input.peak);
     }
 
     /// Passes a speech change of the block captured from `start` to the
@@ -170,7 +185,10 @@ impl OutboundDirection {
 
     /// Keeps the uplink's send tail open while audio goes to a session: the
     /// state machine, not the uplink, decides when the stream ends (once
-    /// the translation is quiet, see `session/tail.rs`).
+    /// the translation is quiet, see `session/tail.rs`), and the session
+    /// goes on receiving the captured silence at real time meanwhile. With
+    /// continuous sending the uplink also lets audio through while it is
+    /// held for a session opening.
     fn hold_tail(&mut self) {
         let open = matches!(self.send_route(), SendRoute::Send(_));
         self.outbound.uplink_mut().keep_tail_open(open);
@@ -201,6 +219,10 @@ impl OutboundDirection {
         {
             supervisor.held_audio_sent();
         }
+        let envelope: &mut EnvelopeTrace = &mut self.envelope;
+        self.outbound
+            .uplink_mut()
+            .take_sent(|ordinal, peak| envelope.sent(ordinal, peak));
         self.settle(events);
         self.state.add_sent_chunks(report.uplink.sent_chunks);
         self.state.record_sending(
@@ -209,11 +231,18 @@ impl OutboundDirection {
         );
     }
 
-    /// Measures latency and levels, then writes the block to the output. In
-    /// the "try my voice" mode the block is the sentence sink's, never the
-    /// original voice.
-    fn write_block(&mut self, now: Timestamp, report: &OutboundReport, events: &mut Events) {
+    /// Measures latency and levels, then writes the block for the time from
+    /// `slot` to the output. In the "try my voice" mode the block is the
+    /// sentence sink's, never the original voice.
+    fn write_block(
+        &mut self,
+        now: Timestamp,
+        slot: Timestamp,
+        report: &OutboundReport,
+        events: &mut Events,
+    ) {
         let mut output_peak = report.output.peak;
+        let mut played = report.played;
         let mut sentence_over = false;
         let mut sentence_started = false;
         if let Some(sentence) = self.sentence.as_mut() {
@@ -222,7 +251,11 @@ impl OutboundDirection {
             sentence_over = was_playing && !sentence.is_playing();
             sentence_started = !was_playing && sentence.is_playing();
             output_peak = Level::measure(self.out.samples()).peak;
+            played = output_peak;
         }
+        self.envelope.played(slot, played);
+        self.envelope
+            .playback(self.outbound.downlink().playback().stats());
         let translated =
             report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
         if let Some(latency) = self.latency.block_written(now, translated) {

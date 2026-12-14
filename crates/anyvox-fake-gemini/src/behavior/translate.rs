@@ -72,7 +72,8 @@ impl Translator {
             .resumption_updates
             .then(|| scale.to_wall(Duration::from_secs(1)));
         Self {
-            pacer: Pacer::new(block, behavior.pacing.burst_blocks),
+            pacer: Pacer::new(block, behavior.pacing.burst_blocks)
+                .with_jitter(scale.to_wall(behavior.pacing.jitter), behavior.pacing.seed),
             latency: scale.to_wall(behavior.pacing.latency),
             block,
             output_block_samples: INPUT_PER_BLOCK * 3 / 2,

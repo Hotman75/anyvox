@@ -7,19 +7,33 @@ use anyvox_core::ports::app_audio::AppId;
 use super::browsers::registered_browsers;
 use super::grouping::{AppGroup, group_sessions};
 use super::identity::{app_id_from_path, own_app_id};
+use super::own_process::own_processes;
 use super::process::{image_path, parent_map};
 use super::process_tree::capture_target;
 use super::sessions::render_sessions;
 
 /// Applications with an audio session, grouped and sorted, browsers
-/// marked.
+/// marked. Anyvox is left out twice: the sessions of its own processes
+/// (itself and its web view's tree, see [`own_processes`]), and any session
+/// of its executable.
 pub(crate) fn list_groups() -> Result<Vec<AppGroup>, ErrorCode> {
-    let sessions = render_sessions()?;
+    let mut sessions = render_sessions()?;
+    let own = own_processes();
+    sessions.retain(|session| !own.contains(&session.pid));
     Ok(group_sessions(
         &sessions,
-        own_app_id().as_ref(),
+        own_executable().as_ref(),
         &registered_browsers(),
     ))
+}
+
+/// Identifier of Anyvox's own executable as the system reports it (the path
+/// sessions are matched by: a junction in the launch path is resolved),
+/// else as the program was launched.
+fn own_executable() -> Option<AppId> {
+    image_path(std::process::id())
+        .map(|path| app_id_from_path(&path))
+        .or_else(own_app_id)
 }
 
 /// Process to capture for `app` now: the topmost process of the same

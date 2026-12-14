@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::commands::mode;
 use crate::shell::Shell;
-use crate::{main_close, main_placement};
+use crate::{main_close, main_placement, webview_process};
 
 /// Label of the main window.
 pub const MAIN: &str = "main";
@@ -42,6 +42,8 @@ pub fn open(app: &AppHandle) {
     match built {
         Ok(window) => {
             log::info!("window opened");
+            // Its web view's browser process is Anyvox's own sound.
+            webview_process::declare_own(&window);
             main_placement::restore(app, &window);
             // Listening before it shows: no event of the shown window is missed.
             let events = app.clone();
