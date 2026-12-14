@@ -1,10 +1,13 @@
 //! Main window lifecycle: closing destroys it (the engine keeps running),
-//! opening recreates it. A new window reads the snapshot, then listens.
+//! or quits if the user chose so (see [`crate::main_close`]); opening
+//! recreates it where it last was (see [`crate::main_placement`]). A new
+//! window reads the snapshot, then listens.
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::commands::mode;
 use crate::shell::Shell;
+use crate::{main_close, main_placement};
 
 /// Label of the main window.
 pub const MAIN: &str = "main";
@@ -32,21 +35,41 @@ pub fn open(app: &AppHandle) {
         .min_inner_size(MAIN_WIDTH, MAIN_MIN_HEIGHT)
         // The interface draws its own title bar.
         .decorations(false)
+        // Placed below, once built: hidden until then, so it never shows
+        // at the default place first.
+        .visible(false)
         .build();
     match built {
         Ok(window) => {
             log::info!("window opened");
-            // A destroyed window can no longer unsubscribe by itself, nor
-            // stop the walkthrough's "try my voice".
-            window.on_window_event(move |event| {
-                if matches!(event, WindowEvent::Destroyed) {
+            main_placement::restore(app, &window);
+            // Listening before it shows: no event of the shown window is missed.
+            let events = app.clone();
+            window.on_window_event(move |event| match event {
+                WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                    if let Some(main) = events.get_webview_window(MAIN) {
+                        main_placement::remember(&main);
+                    }
+                }
+                WindowEvent::CloseRequested { api, .. } => {
+                    if let Some(main) = events.get_webview_window(MAIN) {
+                        main_placement::remember(&main);
+                    }
+                    main_close::on_close_requested(&events, api);
+                }
+                // A destroyed window can no longer unsubscribe by itself,
+                // nor stop the walkthrough's "try my voice".
+                WindowEvent::Destroyed => {
                     let _ = shell.levels().unsubscribe(MAIN);
                     if mode::window_closed(&shell, MAIN).is_err() {
                         log::warn!("window destroyed: mode not reset");
                     }
                     log::info!("window destroyed");
                 }
+                _ => {}
             });
+            let _ = window.show();
+            let _ = window.set_focus();
         }
         Err(error) => log::error!("window creation failed: {error}"),
     }

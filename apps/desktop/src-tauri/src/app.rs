@@ -1,5 +1,6 @@
 //! Application: start-up, plugins, commands, and the rule that only "Quit"
-//! exits (closing the window does not).
+//! exits (closing the window does not, unless the user chose so: then it
+//! goes through "Quit" too, see [`crate::main_close`]).
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -9,6 +10,7 @@ use anyvox_store::{DataDir, LanguageCatalogCache};
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::bridge;
+use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, devices, engine, external, languages, listen, mode, recording, settings, speak,
@@ -18,6 +20,7 @@ use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
+use crate::main_placement::MainPlacement;
 use crate::settings_window::SettingsRequests;
 use crate::shell::Shell;
 use crate::startup_dialog;
@@ -54,6 +57,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
+        .manage(BubbleLift::default())
+        .manage(MainPlacement::default())
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
@@ -66,6 +71,8 @@ pub fn run() {
             settings::ipc::set_currency,
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
+            settings::ipc::set_favorite_languages,
+            settings::ipc::set_close_action,
             settings::ipc::set_speaker_mode,
             settings::ipc::set_translation_volume,
             settings::ipc::set_hear_own_translation,
@@ -91,6 +98,8 @@ pub fn run() {
             window_cmd::ipc::settings_section,
             window_cmd::ipc::show_bubble_window,
             window_cmd::ipc::show_main_window,
+            window_cmd::ipc::fit_bubble,
+            window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
             languages::ipc::language_catalog,
         ])

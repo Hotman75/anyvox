@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { formatSeconds } from "../../lib/duration";
 import type { ModeView } from "../../lib/modeView";
+import { CallErrorCard } from "../call-error/CallErrorCard";
+import type { CauseAction } from "../call-error/causes";
 import { LiveChips } from "../live-status/LiveChips";
 import { LiveTimer } from "../live-status/LiveTimer";
 import { PowerButton } from "../power/PowerButton";
@@ -23,13 +25,17 @@ interface StartBlockProps {
   /** Translation on while the mode cannot run (e.g. unsupported): offers to stop. */
   on?: boolean;
   onToggle: () => void;
+  /** Fixes what holds translation back (e.g. opens the key settings). */
+  onAction: (action: CauseAction) => void;
 }
 
 /**
- * The start bar shared by the modes, at the bottom of the window: the round
- * button, what pressing it does, and whether it can. While translating: the
- * timer, the state of the connection and the delay. The settings of the
- * mode stay above it, in view.
+ * The start area shared by the modes, at the bottom of the window: the round
+ * button, centred, with what pressing it does and whether it can under it.
+ * When translation is impossible (no key…), the button stays in place,
+ * greyed, with the reason in red under it. While translating: the timer on
+ * the left, the connection on the right, the delay above. The settings of
+ * the mode stay above it, in view.
  */
 export function StartBlock({
   mode,
@@ -40,6 +46,7 @@ export function StartBlock({
   disabled = false,
   on = false,
   onToggle,
+  onAction,
 }: StartBlockProps) {
   const { t, i18n } = useTranslation();
 
@@ -82,11 +89,11 @@ export function StartBlock({
           </div>
         )}
         <div className="start-row">
-          <PowerButton compact on onToggle={onToggle} />
           <div className="start-tx">
             <LiveTimer elapsedMs={elapsedMs} />
             <div className="start-s">{t("call.pressToStop")}</div>
           </div>
+          <PowerButton compact on onToggle={onToggle} />
           <LiveChips connection={view.connection} />
         </div>
       </div>
@@ -95,22 +102,21 @@ export function StartBlock({
 
   if (view.kind === "impossible") {
     return (
-      <div className="start-block off">
-        <div className="start-row">
+      <div className="start-block off impossible">
+        <div className="start-main">
           <PowerButton compact on={view.on} onToggle={onToggle} disabled={!view.on} />
           <div className="start-tx">
             <div className="start-l muted">{t(view.on ? "start.stop" : "start.start")}</div>
           </div>
-          <div className="start-status" role="status">
-            <i className="pt err" />
-            {t("start.unavailable")}
-          </div>
+          <CallErrorCard cause={view.cause} onAction={onAction} inline />
         </div>
       </div>
     );
   }
 
-  const ready = view.kind === "off";
+  // An application still to choose does not hold Start back: pressing it
+  // asks which one (the main window's AppPicker).
+  const ready = view.kind === "off" || view.kind === "needsApp";
   const waiting =
     view.kind === "needsLanguages"
       ? "start.needsLanguages"
@@ -123,7 +129,7 @@ export function StartBlock({
     // On, though the mode cannot run (e.g. unsupported): only a way to stop.
     return (
       <div className="start-block off">
-        <div className="start-row">
+        <div className="start-main">
           <PowerButton compact on onToggle={onToggle} />
           <div className="start-tx">
             <div className="start-l">{t("start.stop")}</div>
@@ -140,7 +146,7 @@ export function StartBlock({
   return (
     <div className="start-block off">
       {notes}
-      <div className="start-row">
+      <div className="start-main">
         <PowerButton compact on={false} onToggle={onToggle} disabled={!ready || disabled} />
         <div className="start-tx">
           <div className="start-l">{t("start.start")}</div>

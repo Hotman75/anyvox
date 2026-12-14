@@ -1,25 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
+import { selectCallApp } from "../../ipc/devices";
 import { discardRecording } from "../../ipc/recording";
 import { setCallScope, setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
+import { selectListenApp } from "../../ipc/listen";
 import type { Snapshot } from "../../ipc/types";
 import { openSettingsWindow } from "../../ipc/window";
 import { laneInputOf } from "../../lib/laneView";
+import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp";
 import { modeShowsError, modeView } from "../../lib/modeView";
 import { useEngine } from "../../state/engine";
+import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
-import { CallErrorCard } from "../call-error/CallErrorCard";
 import { LanguagePicker } from "../languages/LanguagePicker";
-import { ListenPanel } from "../listen/ListenPanel";
 import { ModeTabs } from "../mode-tabs/ModeTabs";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { ScopeSelector } from "../scope/ScopeSelector";
 import { RecordingArea } from "../speak/RecordingArea";
 import { StartBlock, type StartMode } from "../start/StartBlock";
 import { TitleBar } from "../title-bar/TitleBar";
-import { VoicePanel } from "../voice/VoicePanel";
+import { CableMissingNote } from "./CableMissingNote";
 import { ModeLanes } from "./ModeLanes";
 import { StartOverConfirm } from "./StartOverConfirm";
 import "./mode-window.css";
@@ -40,9 +42,10 @@ function startMode(snapshot: Snapshot): StartMode {
 }
 
 /**
- * Main window of every mode, composed from the chains the mode runs
- * (`snapshot.assembly`): "My voice" for the voice chain, "The other person"
- * or "What you listen to" for the listening one, and the start bar.
+ * Main window of every mode, kept light: the tabs, the languages, who a
+ * call translates, the recording of "speak", what goes wrong, and the start
+ * bar. Devices and volumes live in Settings > Audio; the application to
+ * translate is asked when Start is pressed (`AppPicker`).
  */
 export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
@@ -50,15 +53,13 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const setError = useEngine((s) => s.setError);
   const [openTheirs, setOpenTheirs] = useState(0);
   const [startOver, setStartOver] = useState(false);
+  const [pickingApp, setPickingApp] = useState(false);
   const report = (e: unknown) => setError(errorCode(e));
 
   const { assembly, settings, devices } = snapshot;
   const trying = snapshot.mode === "tryVoice";
   const view = modeView(assembly, laneInputOf(snapshot));
   const live = view.kind === "live";
-  // What cannot change while translating stays locked as long as it is on,
-  // even when the session waits, retries or cannot run.
-  const locked = snapshot.translationEnabled;
   const pair = settings.languages;
   const sameLanguage = pair !== null && pair.mine === pair.theirs;
   // Only a recording to a file holds the next start back (`recording_pending`).
@@ -67,19 +68,51 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
     settings.speakOutput.kind === "file" &&
     snapshot.recording.state === "ready";
 
-  const start = () => setTranslationEnabled(true).catch(report);
+  // The mode translates an application: Start asks which one first.
+  const appRole = launchAppRole(snapshot);
+  // The voice goes to the virtual cable, which is missing.
+  const cableMissing =
+    assembly.voice?.output.kind === "cable" && devices.virtualMic.status !== "ready";
+
+  // Started elsewhere (the bubble) or no application to ask for any more:
+  // the question is dropped, not shown again later.
+  useEffect(() => {
+    if (snapshot.translationEnabled || !appRole) setPickingApp(false);
+  }, [snapshot.translationEnabled, appRole]);
+
+  const begin = () => {
+    if (appRole) setPickingApp(true);
+    else setTranslationEnabled(true).catch(report);
+  };
   const toggle = () => {
     if (snapshot.translationEnabled) setTranslationEnabled(false).catch(report);
     // The engine refuses to start over a recording not saved yet: ask
     // first, then delete it explicitly.
     else if (recordingReady) setStartOver(true);
-    else start();
+    else begin();
   };
   const dropAndStart = () => {
     setStartOver(false);
     discardRecording()
+      .then(() => {
+        if (appRole) setPickingApp(true);
+        else return setTranslationEnabled(true);
+      })
+      .catch(report);
+  };
+  const launch = (id: string) => {
+    setPickingApp(false);
+    const select = appRole === "listen" ? selectListenApp : selectCallApp;
+    select(id)
       .then(() => setTranslationEnabled(true))
       .catch(report);
+  };
+
+  // My voice alone: no call app, the other person's voice waits for one.
+  const launchWithout = () => {
+    setPickingApp(false);
+    const cleared = settings.callApp === null ? Promise.resolve() : selectCallApp(null);
+    cleared.then(() => setTranslationEnabled(true)).catch(report);
   };
 
   const act = (action: CauseAction) => {
@@ -119,17 +152,11 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
         <LanguagePicker
           pair={pair}
           recent={settings.recentLanguages}
+          favorites={settings.favoriteLanguages}
           openTheirs={openTheirs}
           confirmChanges={snapshot.translationEnabled}
         />
         <div className="mode-cfg">
-          {sameLanguage && !live && <SameLanguageNote />}
-          {view.kind === "impossible" && <CallErrorCard cause={view.cause} onAction={act} />}
-          {lastError && !modeShowsError(view, lastError) && (
-            <Note tone="err" role="alert" onDismiss={() => setError(null)}>
-              <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
-            </Note>
-          )}
           {snapshot.mode === "speak" && (
             <RecordingArea recording={snapshot.recording} onError={report} />
           )}
@@ -140,11 +167,14 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
               onChange={(scope) => setCallScope(scope).catch(report)}
             />
           )}
-          {assembly.voice && (
-            <VoicePanel snapshot={snapshot} live={locked} onError={report} onOpenAudio={openAudio} />
-          )}
-          {assembly.listen && (
-            <ListenPanel snapshot={snapshot} live={locked} lastError={lastError} onError={report} />
+        </div>
+        <div className="mode-alerts">
+          {sameLanguage && !live && <SameLanguageNote />}
+          {cableMissing && <CableMissingNote onSetUp={openAudio} />}
+          {lastError && !modeShowsError(view, lastError) && (
+            <Note tone="err" role="alert" onDismiss={() => setError(null)}>
+              <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
+            </Note>
           )}
         </div>
         <div className="mode-act">
@@ -165,11 +195,25 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             disabled={snapshot.recording.saving}
             on={snapshot.translationEnabled}
             onToggle={toggle}
+            onAction={act}
           />
         </div>
       </main>
       {startOver && (
         <StartOverConfirm onConfirm={dropAndStart} onCancel={() => setStartOver(false)} />
+      )}
+      {/* Gone once the mode needs no application or translation is on
+          (started from the bubble meanwhile). */}
+      {pickingApp && appRole && !snapshot.translationEnabled && (
+        <AppPicker
+          title={t("apps.pick")}
+          apps={devices.apps}
+          value={savedApp(snapshot, appRole)}
+          emptyText={t(appRole === "call" ? "audio.callAppEmpty" : "listen.empty")}
+          onLaunch={launch}
+          onLaunchWithout={canStartWithoutApp(snapshot, appRole) ? launchWithout : undefined}
+          onCancel={() => setPickingApp(false)}
+        />
       )}
     </div>
   );

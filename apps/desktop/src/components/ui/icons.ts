@@ -30,6 +30,7 @@ export const ICONS = {
   cable: '<path d="M7 3.5v4M11 3.5v4"/><rect x="5" y="7.5" width="8" height="5" rx="1.5"/><path d="M9 12.5v2.5a4.5 4.5 0 0 0 9 0V8"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
+  star: '<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
   /** Floating mode: an arrow folding down into the pill-shaped bubble. */
   float: '<path d="M3.5 4l6 6"/><path d="M9.5 5.5V10H5"/><rect x="8" y="13.5" width="12.5" height="6.5" rx="3.25"/>',

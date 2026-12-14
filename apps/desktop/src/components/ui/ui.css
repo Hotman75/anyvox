@@ -486,27 +486,39 @@
   flex: none;
 }
 .curseur input {
+  /* Size of the thumb: its centre goes from half of it to the width less
+     half of it, and the fill stops right under that centre. */
+  --thumb: 16px;
+  --fill: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--ratio, 0));
   width: 170px;
   height: 20px;
   margin: 0;
+  padding: 0;
   background: none;
   appearance: none;
 }
+/* The outline is a shadow, not a border: a border shrinks the box the
+   thumb moves in (it would stop short of each end) and repeats the fill's
+   first colour in its last pixel. */
 .curseur input::-webkit-slider-runnable-track {
   height: 6px;
+  border: 0;
   border-radius: 9999px;
   background: linear-gradient(
     90deg,
-    var(--accent) 0 var(--fill, 0%),
-    var(--layer-in) var(--fill, 0%) 100%
+    var(--accent) 0 var(--fill),
+    var(--layer-in) var(--fill) 100%
   );
-  border: 1px solid var(--stroke);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--stroke);
 }
 .curseur input::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: -6px;
+  /* Border included: the thumb is --thumb wide, as the fill assumes. */
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid var(--on-accent);

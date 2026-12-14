@@ -2,6 +2,7 @@
 //! Anything malformed is refused with [`ShellError::InvalidArgument`].
 
 use anyvox_core::config::currency::CurrencyCode;
+use anyvox_core::config::favorite_languages::MAX_FAVORITE_LANGUAGES;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 
@@ -19,6 +20,15 @@ pub fn languages(pair: LanguagePairDto) -> Result<LanguagePair, ShellError> {
         mine: language(pair.mine)?,
         theirs: language(pair.theirs)?,
     })
+}
+
+/// A list of favourite languages: every code well formed, and not more
+/// than the list keeps (repeats are dropped by the engine).
+pub fn favorite_languages(codes: Vec<String>) -> Result<Vec<LanguageCode>, ShellError> {
+    if codes.len() > MAX_FAVORITE_LANGUAGES {
+        return Err(ShellError::InvalidArgument);
+    }
+    codes.into_iter().map(language).collect()
 }
 
 /// A voice choice.
@@ -52,6 +62,15 @@ mod tests {
         };
         assert_eq!(voice(blank), Err(ShellError::InvalidArgument));
         assert_eq!(currency("EURO"), Err(ShellError::InvalidArgument));
+        assert_eq!(
+            favorite_languages(vec!["fr".to_owned(), "pt BR".to_owned()]),
+            Err(ShellError::InvalidArgument)
+        );
+        let too_many = vec!["fr".to_owned(); MAX_FAVORITE_LANGUAGES + 1];
+        assert_eq!(
+            favorite_languages(too_many),
+            Err(ShellError::InvalidArgument)
+        );
     }
 
     #[test]
@@ -62,5 +81,8 @@ mod tests {
         };
         assert_eq!(languages(pair).unwrap().theirs.as_str(), "en");
         assert_eq!(currency("eur").unwrap().as_str(), "EUR");
+        let favorites = favorite_languages(vec!["pt-BR".to_owned(), "fr".to_owned()]).unwrap();
+        assert_eq!(favorites[0].as_str(), "pt-BR");
+        assert!(favorite_languages(Vec::new()).unwrap().is_empty());
     }
 }

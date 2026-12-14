@@ -6,6 +6,7 @@ import { Switch } from "../../components/ui/Switch";
 import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
 import { setOriginalVolume } from "../../ipc/listen";
 import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
+import { setSpeakEchoGuard, setSpeakOutput, setSpeakPlayback } from "../../ipc/speak";
 import type { Snapshot } from "../../ipc/types";
 import { translates } from "../../lib/callScope";
 import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "../devices/deviceOptions";
@@ -16,14 +17,16 @@ import { HeadphonesRow } from "./HeadphonesRow";
 import { ListenVolumeRow } from "./ListenVolumeRow";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
+import { SpeakOutputRows } from "./SpeakOutputRows";
 import { TranslationVolumeRow } from "./TranslationVolumeRow";
 import { useReportError } from "./useReportError";
 
 /**
  * Microphone, headphones (each named, the Windows default included),
- * virtual cable state; the Call mode's application and speaker mode; the
- * volumes of the translation and of the original. Who is translated is
- * chosen in the main window and the bubble.
+ * virtual cable state; the Call mode's application (offered first when
+ * Start asks which one) and speaker mode; where the Speak mode's
+ * translation goes; the volumes of the translation and of the original.
+ * Who is translated is chosen in the main window and the bubble.
  */
 export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
@@ -107,6 +110,16 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
         </Row>
       </div>
       <CallAppNotes supported={appCapture} inboundEnabled={theirs} />
+
+      <h2>{t("audio.speakMode")}</h2>
+      <SpeakOutputRows
+        settings={settings}
+        devices={devices}
+        locked={snapshot.mode === "speak" && snapshot.translationEnabled}
+        onOutput={(output) => run(setSpeakOutput(output))}
+        onPlayback={(playback) => run(setSpeakPlayback(playback))}
+        onEchoGuard={(on) => run(setSpeakEchoGuard(on))}
+      />
 
       <h2>{t("audio.volumes")}</h2>
       <div className="group">

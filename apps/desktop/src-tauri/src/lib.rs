@@ -8,6 +8,7 @@
 
 pub mod app;
 pub mod bridge;
+pub mod bubble_fit;
 pub mod bubble_window;
 pub mod command_names;
 pub mod commands;
@@ -19,8 +20,12 @@ pub mod key_generations;
 pub mod labels;
 pub mod language_catalog;
 pub mod logging;
+pub mod main_close;
+pub mod main_placement;
+pub mod placement;
 pub mod quit;
 pub mod recording;
+pub mod settings_placement;
 pub mod settings_window;
 pub mod shell;
 pub mod startup_dialog;

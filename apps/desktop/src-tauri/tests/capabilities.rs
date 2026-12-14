@@ -86,21 +86,43 @@ fn all_permissions(file: &str) -> Vec<String> {
 
 const FILES: [&str; 3] = ["default.json", "settings.json", "bubble.json"];
 
-#[test]
-fn only_the_main_window_handles_the_speak_mode_and_its_recording() {
-    for command in [
-        "allow-set-speak-output",
-        "allow-set-speak-playback",
-        "allow-set-speak-echo-guard",
-        "allow-save-recording",
-        "allow-discard-recording",
-        "allow-open-recording-folder",
-    ] {
+/// Asserts that each of `commands` is granted in `owner` and nowhere else.
+fn granted_only_in(owner: &str, commands: &[&str]) {
+    for command in commands {
         for file in FILES {
             let granted = all_permissions(file).iter().any(|p| p == command);
-            assert_eq!(granted, file == "default.json", "{file}: {command}");
+            assert_eq!(granted, file == owner, "{file}: {command}");
         }
     }
+}
+
+#[test]
+fn only_the_settings_window_sets_the_speak_mode_up() {
+    granted_only_in(
+        "settings.json",
+        &[
+            "allow-set-speak-output",
+            "allow-set-speak-playback",
+            "allow-set-speak-echo-guard",
+        ],
+    );
+}
+
+#[test]
+fn only_the_main_window_handles_the_recording() {
+    granted_only_in(
+        "default.json",
+        &[
+            "allow-save-recording",
+            "allow-discard-recording",
+            "allow-open-recording-folder",
+        ],
+    );
+}
+
+#[test]
+fn only_the_settings_window_sets_what_closing_does() {
+    granted_only_in("settings.json", &["allow-set-close-action"]);
 }
 
 #[test]
@@ -116,9 +138,16 @@ fn no_window_is_granted_the_dialog_or_file_plugins() {
 }
 
 #[test]
-fn the_bubble_switches_mode_and_call_scope() {
+fn the_bubble_switches_mode_call_scope_and_languages() {
     let bubble = all_permissions("bubble.json");
-    for command in ["allow-set-mode", "allow-set-call-scope"] {
+    for command in [
+        "allow-set-mode",
+        "allow-set-call-scope",
+        "allow-set-languages",
+        "allow-set-favorite-languages",
+        "allow-fit-bubble",
+        "allow-bubble-room",
+    ] {
         assert!(bubble.iter().any(|p| p == command), "bubble: {command}");
     }
 }

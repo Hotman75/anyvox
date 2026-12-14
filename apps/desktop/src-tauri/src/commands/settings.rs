@@ -5,7 +5,7 @@ use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::cost::UsdMicros;
 
 use crate::dto::input;
-use crate::dto::settings::{LanguagePairDto, ThemeDto, VoiceDto};
+use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto, VoiceDto};
 use crate::error::ShellError;
 use crate::shell::Shell;
 
@@ -39,6 +39,18 @@ pub fn set_ui_language(shell: &Shell, language: Option<String>) -> Result<(), Sh
 /// Shows or hides the floating pill while translating.
 pub fn set_pill_visible(shell: &Shell, visible: bool) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetPillVisible(visible))
+}
+
+/// Replaces the favourite languages, in the user's order.
+pub fn set_favorite_languages(shell: &Shell, codes: Vec<String>) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetFavoriteLanguages(
+        input::favorite_languages(codes)?,
+    ))
+}
+
+/// Chooses what closing the main window does.
+pub fn set_close_action(shell: &Shell, action: CloseActionDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetCloseAction(action.into()))
 }
 
 /// Switches speaker mode on or off.
@@ -80,7 +92,7 @@ pub fn set_consent_accepted(shell: &Shell, accepted: bool) -> Result<(), ShellEr
 pub mod ipc {
     use tauri::State;
 
-    use crate::dto::settings::{LanguagePairDto, ThemeDto, VoiceDto};
+    use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto, VoiceDto};
     use crate::error::ShellError;
     use crate::shell::Shell;
 
@@ -124,6 +136,22 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_pill_visible(shell: State<'_, Shell>, visible: bool) -> Result<(), ShellError> {
         super::set_pill_visible(&shell, visible)
+    }
+
+    #[tauri::command]
+    pub fn set_favorite_languages(
+        shell: State<'_, Shell>,
+        codes: Vec<String>,
+    ) -> Result<(), ShellError> {
+        super::set_favorite_languages(&shell, codes)
+    }
+
+    #[tauri::command]
+    pub fn set_close_action(
+        shell: State<'_, Shell>,
+        action: CloseActionDto,
+    ) -> Result<(), ShellError> {
+        super::set_close_action(&shell, action)
     }
 
     #[tauri::command]

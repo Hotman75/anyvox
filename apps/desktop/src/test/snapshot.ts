@@ -51,6 +51,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       currency: null,
       uiLanguage: null,
       recentLanguages: [],
+      favoriteLanguages: [],
       pillVisible: true,
       speakerMode: false,
       translationVolume: 100,
@@ -63,6 +64,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       speakPlayback: "continuous",
       speakEchoGuard: true,
       recordingFolder: null,
+      closeAction: "tray",
     },
     devices: {
       capture: [],

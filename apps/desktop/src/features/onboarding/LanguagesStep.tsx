@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useMemo, useState } from "react";
+import { type ReactNode, type Ref, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { setLanguages } from "../../ipc/settings";
@@ -6,6 +6,7 @@ import type { Settings } from "../../ipc/types";
 import { languageOptions, supportedCode } from "../../lib/languages";
 import type { LanguageCatalog } from "../../lib/languageCatalog";
 import { useLanguageCatalog } from "../../state/languageCatalog";
+import { useFavoriteLanguages } from "../languages/useFavoriteLanguages";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { LanguageField } from "./LanguageField";
 import { StepFooter } from "./StepFooter";
@@ -69,6 +70,12 @@ export function LanguagesStep({
   const proposed = useMemo(() => proposal(settings, catalog), [settings, catalog]);
   const [chosen, setChosen] = useState<Choice | null>(null);
   const choice = chosen ?? proposed;
+  // A refused star is told like the step's other commands.
+  const reportFavorite = useCallback((e: unknown) => attempt(Promise.reject(e)), [attempt]);
+  const { favorites, toggle: toggleFavorite } = useFavoriteLanguages(
+    settings.favoriteLanguages,
+    reportFavorite,
+  );
   const { mine, theirs } = choice;
 
   const next = () => {
@@ -91,6 +98,8 @@ export function LanguagesStep({
           code={mine}
           options={options}
           recent={settings.recentLanguages}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
           describedBy={choice.suggested ? SUGGESTED_ID : undefined}
           onChoose={(code) => setChosen({ ...choice, mine: code, suggested: false })}
         >
@@ -107,6 +116,8 @@ export function LanguagesStep({
           code={theirs}
           options={options}
           recent={settings.recentLanguages}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
           onChoose={(code) => setChosen({ ...choice, theirs: code })}
         />
         {mine !== null && mine === theirs && <SameLanguageNote />}

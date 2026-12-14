@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Slider } from "../../components/ui/Slider";
-import { ORIGINAL_VOLUME_FLOOR } from "../listen/OriginalVolume";
 import { Row } from "./Row";
+
+/** Lowest "volume of the original" the engine accepts, in percent. */
+export const ORIGINAL_VOLUME_FLOOR = 5;
 
 interface ListenVolumeRowProps {
   /** Saved volume, in percent of the application's own level. */

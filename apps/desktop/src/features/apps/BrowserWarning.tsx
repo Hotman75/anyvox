@@ -8,7 +8,7 @@ import { Note } from "../../components/ui/Note";
 export function BrowserWarning() {
   const { t } = useTranslation();
   return (
-    <Note tone="warn" className="listen-note">
+    <Note tone="warn" className="apps-browser">
       <p>
         <b>{t("listen.browserWarningTitle")}</b> {t("listen.browserWarning")}
       </p>

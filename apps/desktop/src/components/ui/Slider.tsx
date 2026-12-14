@@ -35,7 +35,9 @@ export function Slider({
   const commit = () => {
     if (draft !== value) onCommit(draft);
   };
-  const fill = ((draft - min) / (max - min)) * 100;
+  // Share of the way along the track; the CSS turns it into the thumb's
+  // centre, which only travels between half a thumb from each end.
+  const ratio = max > min ? Math.min(1, Math.max(0, (draft - min) / (max - min))) : 0;
 
   return (
     <span className="curseur">
@@ -48,7 +50,7 @@ export function Slider({
         disabled={disabled}
         aria-labelledby={labelledBy}
         aria-valuetext={valueText(draft)}
-        style={{ "--fill": `${fill}%` } as CSSProperties}
+        style={{ "--ratio": ratio } as CSSProperties}
         onChange={(e) => setDraft(Number(e.target.value))}
         onPointerUp={commit}
         onKeyUp={commit}

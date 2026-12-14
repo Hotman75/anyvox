@@ -6,12 +6,16 @@
 //! once it listens, as the event sent meanwhile reached nobody.
 //!
 //! "Try my voice" is a section of this window: closing the window ends it.
+//!
+//! A new window opens over the application's window (see
+//! [`crate::settings_placement`]); one already open stays where it is.
 
 use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::commands::mode;
+use crate::settings_placement;
 use crate::shell::Shell;
 
 /// Label of the settings window.
@@ -70,10 +74,15 @@ pub fn open(app: &AppHandle, requests: &SettingsRequests, section: &str) {
         .inner_size(WIDTH, HEIGHT)
         .min_inner_size(MIN_WIDTH, MIN_HEIGHT)
         .decorations(false)
+        // Placed below, once built: hidden until then, so it never shows
+        // at the default place first.
+        .visible(false)
         .build();
     match built {
         Ok(window) => {
             log::info!("settings window opened");
+            settings_placement::place_over_app(app, &window, (WIDTH, HEIGHT));
+            // Listening before it shows: no event of the shown window is missed.
             let shell = app.try_state::<Shell>().map(|shell| shell.inner().clone());
             window.on_window_event(move |event| {
                 if matches!(event, WindowEvent::Destroyed)
@@ -83,6 +92,8 @@ pub fn open(app: &AppHandle, requests: &SettingsRequests, section: &str) {
                     log::warn!("settings window closed: mode not reset");
                 }
             });
+            let _ = window.show();
+            let _ = window.set_focus();
         }
         Err(error) => log::error!("settings window creation failed: {error}"),
     }

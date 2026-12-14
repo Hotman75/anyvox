@@ -30,6 +30,21 @@ describe("Slider", () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 
+  it("hands the share of the track to the CSS, from 0 at the floor to 1 at the top", () => {
+    const onCommit = vi.fn();
+    const view = render(
+      <>
+        <span id="lbl">Volume</span>
+        <Slider labelledBy="lbl" value={5} min={5} valueText={(v) => `${v}%`} onCommit={onCommit} />
+      </>,
+    );
+    const input = screen.getByRole("slider", { name: "Volume" });
+    expect(input.style.getPropertyValue("--ratio")).toBe("0");
+    fireEvent.change(input, { target: { value: "100" } });
+    expect(input.style.getPropertyValue("--ratio")).toBe("1");
+    view.unmount();
+  });
+
   it("takes a new saved value", () => {
     const { view, input } = setup(50);
     view.rerender(

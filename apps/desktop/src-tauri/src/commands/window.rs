@@ -31,6 +31,7 @@ pub fn settings_section(section: Option<String>) -> Result<String, ShellError> {
 pub mod ipc {
     use tauri::{AppHandle, State, WebviewWindow};
 
+    use crate::bubble_fit::{self, BubbleRoom};
     use crate::error::ShellError;
     use crate::floating;
     use crate::settings_window;
@@ -47,6 +48,25 @@ pub mod ipc {
     #[tauri::command]
     pub async fn show_main_window(app: AppHandle) {
         floating::to_main(&app);
+    }
+
+    /// Sizes the bubble window, raised `lift` above the bubble (logical
+    /// pixels) while its language panel shows above it.
+    #[tauri::command]
+    pub fn fit_bubble(
+        app: AppHandle,
+        window: WebviewWindow,
+        width: f64,
+        height: f64,
+        lift: f64,
+    ) -> Result<(), ShellError> {
+        bubble_fit::fit(&app, &window, width, height, lift)
+    }
+
+    /// Room above and below the bubble on its screen; `None` if unknown.
+    #[tauri::command]
+    pub fn bubble_room(app: AppHandle, window: WebviewWindow) -> Option<BubbleRoom> {
+        bubble_fit::room(&app, &window)
     }
 
     /// Opens the settings window on `section` (`general` when absent).

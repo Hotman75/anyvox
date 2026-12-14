@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode), Google's API key page and showing the first-use walkthrough again in the main window.",
+  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (favourite languages, what closing the main window does, audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode, \"speak\" output, playback and echo guard), Google's API key page and showing the first-use walkthrough again in the main window.",
   "windows": ["settings"],
   "permissions": [
     "core:event:allow-listen",
@@ -12,6 +12,8 @@
     "allow-set-call-scope",
     "allow-set-mode",
     "allow-set-languages",
+    "allow-set-favorite-languages",
+    "allow-set-close-action",
     "allow-set-ui-language",
     "allow-set-theme",
     "allow-set-onboarding-done",
@@ -22,6 +24,9 @@
     "allow-set-translation-volume",
     "allow-set-original-volume",
     "allow-set-speaker-mode",
+    "allow-set-speak-output",
+    "allow-set-speak-playback",
+    "allow-set-speak-echo-guard",
     "allow-verify-and-store-api-key",
     "allow-clear-api-key",
     "allow-select-api-key",

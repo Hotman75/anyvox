@@ -67,6 +67,7 @@ impl SettingsStore for JsonSettingsStore {
 mod tests {
     use super::*;
     use anyvox_core::config::call_scope::CallScope;
+    use anyvox_core::config::close_action::CloseAction;
     use anyvox_core::config::currency::CurrencyCode;
     use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
@@ -122,6 +123,8 @@ mod tests {
             speak_playback: SpeakPlayback::BySentence,
             speak_echo_guard: false,
             recording_folder: Some(PathBuf::from("C:\\Recordings")),
+            favorite_languages: vec![lang("en"), lang("pt-BR")],
+            close_action: CloseAction::Quit,
         }
     }
 

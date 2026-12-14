@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::api::reply::Reply;
 use crate::config::call_scope::CallScope;
+use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
@@ -59,6 +60,10 @@ pub enum EngineCommand {
     SetUiLanguage(Option<LanguageCode>),
     /// Shows or hides the floating pill while translating.
     SetPillVisible(bool),
+    /// Replaces the favourite languages (repeats dropped, list bounded).
+    SetFavoriteLanguages(Vec<LanguageCode>),
+    /// Chooses what closing the main window does.
+    SetCloseAction(CloseAction),
     /// Switches speaker mode on or off.
     SetSpeakerMode(bool),
     /// Sets the volume of the translation played to the user.

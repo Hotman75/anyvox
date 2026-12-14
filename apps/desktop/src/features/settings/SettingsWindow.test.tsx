@@ -39,6 +39,28 @@ describe("SettingsWindow", () => {
     expect(calls("set_mode")).toEqual([]);
   });
 
+  it("opens each section at its top, whatever the scroll of the one left", async () => {
+    section = "general";
+    render(<SettingsWindow initial="general" />);
+    const content = document.querySelector("main.contenu") as HTMLElement;
+    content.scrollTop = 240;
+    await userEvent.click(screen.getByRole("button", { name: "Audio" }));
+    expect(content.scrollTop).toBe(0);
+    content.scrollTop = 120;
+    await userEvent.click(screen.getByRole("button", { name: "Usage" }));
+    expect(content.scrollTop).toBe(0);
+  });
+
+  it("asks what closing the window does, and saves the choice", async () => {
+    section = "general";
+    render(<SettingsWindow initial="general" />);
+    const group = screen.getByRole("radiogroup", { name: "When I close the window" });
+    expect(screen.getByRole("radio", { name: "Minimize to the notification area" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Quit Anyvox" }));
+    expect(group).toBeTruthy();
+    expect(calls("set_close_action")).toEqual([{ action: "quit" }]);
+  });
+
   it("shows the first use again in the main window", async () => {
     section = "general";
     render(<SettingsWindow initial="general" />);

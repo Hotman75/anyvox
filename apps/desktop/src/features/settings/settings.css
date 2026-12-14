@@ -325,6 +325,18 @@
 .ligne .seg.deux {
   width: 220px;
 }
+/* What closing the window does (GeneralSection.tsx): a long choice and a
+   short one, on two lines if they must. */
+.seg.fermeture {
+  grid-template-columns: 3fr 2fr;
+}
+.ligne .seg.fermeture button {
+  height: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  line-height: 1.2;
+  border-radius: 16px;
+}
 .choix-cle {
   margin-bottom: 14px;
 }

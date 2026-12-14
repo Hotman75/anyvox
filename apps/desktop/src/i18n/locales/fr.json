@@ -38,7 +38,12 @@
     "search": "Rechercher une langue",
     "noMatch": "Aucune langue ne correspond",
     "recent": "Récentes",
-    "all": "Toutes les langues"
+    "all": "Toutes les langues",
+    "favorites": "Favoris",
+    "favorite": "{{name}}, favori",
+    "favoriteAdd": "Ajouter aux favoris (*)",
+    "favoriteRemove": "Retirer des favoris (*)",
+    "favoriteHint": "{{key}} : ajouter aux favoris"
   },
   "call": {
     "live": "Traduction active",
@@ -150,7 +155,10 @@
       "replay": "Première utilisation",
       "replayHint": "Revois les étapes du début : langues, connexion, essai de ta voix",
       "replayBusy": "Arrête d'abord la traduction ou l'essai de ta voix",
-      "replayAction": "Revoir la première utilisation"
+      "replayAction": "Revoir la première utilisation",
+      "closeAction": "Quand je ferme la fenêtre",
+      "closeTray": "Réduire dans la zone de notification",
+      "closeQuit": "Quitter Anyvox"
     }
   },
   "tryVoice": {
@@ -203,15 +211,15 @@
     "percent": "{{value}} %",
     "speakerMode": "Mode haut-parleurs",
     "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre",
-    "volumes": "Volumes"
+    "volumes": "Volumes",
+    "speakMode": "Mode Parler"
   },
   "listen": {
     "empty": "Lance ta vidéo ou ton podcast : les applications qui jouent du son apparaissent ici",
     "originalVolume": "Volume de l'original pendant la traduction",
     "originalVolumeHint": "Les effets et la musique restent audibles",
     "browserWarningTitle": "Tout le navigateur sera baissé.",
-    "browserWarning": "Garde un seul onglet qui joue du son.",
-    "unsupported": "Ton Windows ne sait pas capter le son d'une seule application : le mode Écouter demande Windows 11."
+    "browserWarning": "Garde un seul onglet qui joue du son."
   },
   "apiKey": {
     "stored": "Clé enregistrée",
@@ -359,7 +367,12 @@
     "activity": "Activité des voix",
     "impossibleDetail": "{{cause}}. {{hint}}",
     "needsApp": "Application à choisir",
-    "recordingWaits": "Un enregistrement attend dans la fenêtre principale"
+    "recordingWaits": "Un enregistrement attend dans la fenêtre principale",
+    "languages": "Langues",
+    "changeMine": "Changer ma langue ({{language}})",
+    "changeTheirs": "Changer l'autre langue ({{language}})",
+    "chooseMine": "Choisir ma langue",
+    "chooseTheirs": "Choisir l'autre langue"
   },
   "startup": {
     "title": "Anyvox",
@@ -405,6 +418,7 @@
     }
   },
   "errors": {
+    "favorites_full": "Trop de langues favorites : retires-en une avant d'en ajouter une autre.",
     "api_key_missing": "Aucune clé API n'est enregistrée.",
     "api_key_rejected": "Cette clé API a été refusée.",
     "quota_exceeded": "Le quota du service est épuisé.",
@@ -455,26 +469,15 @@
     "otherHint": "Seule la voix de l'autre est traduite, pour toi"
   },
   "apps": {
-    "call": "Application d'appel",
-    "listened": "Application écoutée",
-    "change": "Changer",
-    "changeAria": "Changer : {{label}}",
-    "none": "Aucune choisie",
-    "noneName": "Aucune application",
-    "chosen": "Application choisie",
-    "playing": "Joue du son",
     "muted": "Muette pour l'instant",
-    "absent": "Introuvable : est-elle encore lancée ?",
-    "pick": "Quelle application traduire ?"
+    "pick": "Quelle application traduire ?",
+    "launch": "Lancer",
+    "launchWithout": "Lancer sans l'application"
   },
   "devices": {
-    "output": "Sortie du son",
     "windowsDefault": "Par défaut de Windows",
     "windowsDefaultNamed": "Par défaut de Windows · {{name}}",
-    "inputMissing": "Micro choisi non branché",
     "outputMissing": "Sortie choisie non branchée",
-    "microphone": "Micro",
-    "headphones": "Casque",
     "usedInstead": "Utilisé : {{name}}"
   },
   "start": {
@@ -482,9 +485,8 @@
     "stop": "Arrêter",
     "ready": "Prêt",
     "notReady": "Pas prêt",
-    "unavailable": "Indisponible",
     "needsLanguages": "Choisis les deux langues pour démarrer",
-    "needsApp": "Choisis d'abord une application",
+    "needsApp": "Tu choisiras l'application en démarrant",
     "unsupported": "Ton Windows ne sait pas capter le son d'une seule application : il faut Windows 11",
     "sameLanguage": "Même langue des deux côtés",
     "hint": {
@@ -494,12 +496,9 @@
       "speakFile": "Appuie, puis parle : la traduction est gardée pour le fichier"
     },
     "notes": {
-      "listenWaitsForApp": "Ta voix est traduite ; celle de l'autre le sera quand tu auras choisi l'application d'appel.",
+      "listenWaitsForApp": "Ta voix est traduite ; celle de l'autre le sera quand tu lanceras avec l'application d'appel.",
       "listenUnsupported": "Ta voix est traduite ; celle de l'autre ne peut pas l'être (il faut Windows 11)."
     }
-  },
-  "lock": {
-    "stopToChange": "Arrête pour changer"
   },
   "languageChange": {
     "title": "Passer en {{language}} ?",
@@ -551,14 +550,7 @@
     "kept": "L'enregistrement est gardé : réessaie.",
     "startOverAction": "Supprimer et démarrer"
   },
-  "panels": {
-    "voice": "Ma voix",
-    "theirs": "L'autre personne",
-    "listen": "Ce que tu écoutes"
-  },
   "voice": {
-    "cable": "{{name}} (câble virtuel)",
-    "cableUnnamed": "Câble virtuel",
     "cableMissing": "Le câble virtuel n'est pas installé : l'autre ne peut pas entendre ta traduction.",
     "cableSetUp": "L'installer"
   }

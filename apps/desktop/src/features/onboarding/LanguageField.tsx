@@ -9,6 +9,13 @@ interface LanguageFieldProps {
   code: string | null;
   options: LanguageOption[];
   recent: string[];
+  /**
+   * Favorite languages, listed first in the menu. Required with the star:
+   * a star toggled over a missing list would replace the saved one.
+   */
+  favorites: string[];
+  /** Stars or unstars a language of the menu. */
+  onToggleFavorite: (code: string) => void;
   onChoose: (code: string) => void;
   describedBy?: string;
   /** Shown under the button (a hint). */
@@ -25,6 +32,8 @@ export function LanguageField({
   code,
   options,
   recent,
+  favorites,
+  onToggleFavorite,
   onChoose,
   describedBy,
   children,
@@ -72,6 +81,8 @@ export function LanguageField({
           label={label}
           options={options}
           recent={recent}
+          favorites={favorites}
+          onToggleFavorite={onToggleFavorite}
           selected={code}
           onChoose={(chosen) => {
             closeMenu();

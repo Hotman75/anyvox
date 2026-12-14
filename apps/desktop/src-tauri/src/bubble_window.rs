@@ -3,12 +3,14 @@
 //! window to the bubble; it is moved by dragging it.
 //!
 //! Its last position is kept in memory for the rest of the run (not saved
-//! across restarts).
+//! across restarts): the bubble's own, even while the window is raised to
+//! show the language panel above it (see [`crate::bubble_fit`]).
 
 use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
+use crate::bubble_fit;
 use crate::shell::Shell;
 use crate::window::MAIN;
 
@@ -71,6 +73,7 @@ pub fn open(app: &AppHandle) -> bool {
         }
     };
     log::info!("bubble opened");
+    bubble_fit::reset(app);
     if let Some(position) = start_position(app) {
         let _ = window.set_position(position);
     }
@@ -79,12 +82,13 @@ pub fn open(app: &AppHandle) -> bool {
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(position) => {
             if let Some(memory) = positions.try_state::<BubblePosition>() {
-                memory.set(*position);
+                memory.set(bubble_fit::bubble_place(&positions, *position));
             }
         }
         // A destroyed window can no longer unsubscribe by itself.
         WindowEvent::Destroyed => {
             let _ = shell.levels().unsubscribe(BUBBLE);
+            bubble_fit::reset(&positions);
             log::info!("bubble closed");
         }
         _ => {}
@@ -98,7 +102,7 @@ pub fn close(app: &AppHandle) {
         if let (Ok(position), Some(memory)) =
             (window.outer_position(), app.try_state::<BubblePosition>())
         {
-            memory.set(position);
+            memory.set(bubble_fit::bubble_place(app, position));
         }
         let _ = window.destroy();
     }

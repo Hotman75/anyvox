@@ -1,26 +1,4 @@
-/* "Speak" mode parts (SpeakOutputField, EchoGuardSwitch, RecordingArea). */
-.echo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: none;
-}
-.echo-r {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.echo-l {
-  font-size: 13px;
-  font-weight: 600;
-}
-.echo-n,
-.speak-n {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text2);
-}
+/* "Speak" mode parts (RecordingArea, RecordingDone). */
 .reclive {
   display: flex;
   align-items: center;

@@ -1,0 +1,80 @@
+/* Languages of the bubble: their buttons in the bubble, and the panel
+   under it (BubbleLanguageButtons.tsx, BubbleLanguagePanel.tsx). */
+
+/* The bubble and its panel, measured together: the window fits both. */
+.bulle-pile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* Same as PANEL_GAP in BubbleWindow.tsx. */
+  gap: 6px;
+}
+/* No room under the bubble: the panel opens above it, the bubble keeps
+   the window's bottom edge (the window grows upwards). */
+.bulle-pile.haut {
+  flex-direction: column-reverse;
+}
+.bulle-page.haut {
+  align-items: flex-end;
+}
+/* The panel while it is measured to be placed: out of the flow (the
+   window does not grow yet) and unseen. */
+.bulle-panneau.mesure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+html.view-bubble,
+html.view-bubble body {
+  overflow: hidden;
+}
+.bulle .lp-fl {
+  display: grid;
+  place-items: center;
+}
+/* The arrow's container is the drag target, not the drawing. */
+.bulle .lp-fl .i {
+  pointer-events: none;
+}
+.bulle .lb {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bulle .lb:hover,
+.bulle .lb[aria-expanded="true"] {
+  background: var(--layer-h);
+}
+.bulle .lb .lb-vide {
+  width: 14px;
+  height: 14px;
+  color: var(--text2);
+}
+/* Opaque panel on a see-through window: as readable as the main window. */
+.bulle-panneau {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bulle-panneau .menu {
+  /* In the flow, so that the window grows to hold it. */
+  position: static;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.bulle-panneau .langconfirm {
+  background: var(--menu-bg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}

@@ -2,6 +2,7 @@
 
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
+use crate::config::favorite_languages::normalize_favorites;
 use crate::config::mode::Mode;
 use crate::config::original_volume::floored;
 use crate::engine::engine::Engine;
@@ -69,6 +70,13 @@ impl Engine {
             }
             EngineCommand::SetPillVisible(visible) => {
                 self.edit_settings(|s| s.pill_visible = visible);
+            }
+            EngineCommand::SetFavoriteLanguages(codes) => {
+                let favorites = normalize_favorites(codes);
+                self.edit_settings(|s| s.favorite_languages = favorites);
+            }
+            EngineCommand::SetCloseAction(action) => {
+                self.edit_settings(|s| s.close_action = action);
             }
             EngineCommand::SetSpeakerMode(on) => {
                 if self.edit_settings(|s| s.speaker_mode = on) {

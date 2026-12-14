@@ -52,7 +52,11 @@ export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
 
   return (
     <div className="essai">
-      <LanguagePicker pair={pair} recent={snapshot.settings.recentLanguages} />
+      <LanguagePicker
+        pair={pair}
+        recent={snapshot.settings.recentLanguages}
+        favorites={snapshot.settings.favoriteLanguages}
+      />
       <div className="essai-scene">
         {view.kind === "ready" ? (
           <button

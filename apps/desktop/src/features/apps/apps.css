@@ -1,80 +1,4 @@
-/* One chosen application (AppLine.tsx), in the glass style of the app. */
-.appline-w {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: none;
-}
-.appline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--stroke);
-  background: var(--layer);
-  box-shadow: inset 0 1px 0 var(--hl);
-}
-.appline.off {
-  opacity: 0.7;
-}
-.appline .ico {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.appline .ico.web {
-  color: #fff;
-  background: linear-gradient(160deg, #4f8dff, #2a5fd6);
-}
-.appline .ico .i {
-  width: 16px;
-  height: 16px;
-}
-.appline .tx {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.appline .tx b {
-  font-weight: 600;
-  font-size: 13.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.appline .tx small {
-  font-size: 12px;
-  color: var(--text2);
-}
-.appline .tx .cap {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text3);
-}
-.appline .tx .st.warn {
-  color: var(--warn);
-}
-.appline .btn {
-  height: 30px;
-  padding: 0 14px;
-}
-.appline-n {
-  padding-left: 4px;
-  font-size: 12px;
-  color: var(--text3);
-}
-
-/* Choice of the application (AppPicker.tsx), in a dialog. */
+/* Choice of the application when starting (AppPicker.tsx), in a dialog. */
 .apppick {
   border-radius: 8px;
   border: 1px solid var(--stroke);
@@ -114,10 +38,6 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
-.apppick .ico.none {
-  background: var(--layer-in);
-  color: var(--text2);
-}
 .apppick .ico.web {
   color: #fff;
   background: linear-gradient(160deg, #4f8dff, #2a5fd6);
@@ -155,7 +75,16 @@
   background: var(--on-accent);
 }
 .apppick-empty {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--text2);
+}
+.apps-browser {
+  margin-top: 12px;
+}
+.apppick-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
 }

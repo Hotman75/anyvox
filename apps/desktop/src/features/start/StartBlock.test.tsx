@@ -7,11 +7,21 @@ import { StartBlock } from "./StartBlock";
 
 const show = (view: ModeView, extra: Partial<Parameters<typeof StartBlock>[0]> = {}) => {
   const onToggle = vi.fn();
-  render(<StartBlock mode="call" view={view} elapsedMs={65_000} onToggle={onToggle} {...extra} />);
+  render(
+    <StartBlock
+      mode="call"
+      view={view}
+      elapsedMs={65_000}
+      onToggle={onToggle}
+      onAction={() => {}}
+      {...extra}
+    />,
+  );
   return onToggle;
 };
 
-const power = () => screen.getByRole("button") as HTMLButtonElement;
+const power = () =>
+  screen.getByRole("button", { name: /translating/ }) as HTMLButtonElement;
 
 describe("StartBlock", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
@@ -31,7 +41,6 @@ describe("StartBlock", () => {
 
   it.each([
     [{ kind: "needsLanguages" }, "Choose both languages to start"],
-    [{ kind: "needsApp" }, "Choose an app first"],
     [{ kind: "unsupported" }, /Windows 11 is needed/],
   ] as const)("cannot start while %o", (view, text) => {
     show(view as ModeView);
@@ -40,9 +49,16 @@ describe("StartBlock", () => {
     expect(screen.getByText("Not ready")).toBeTruthy();
   });
 
+  it("starts while the app is still to choose: pressing Start asks which one", () => {
+    show({ kind: "needsApp" });
+    expect(power().disabled).toBe(false);
+    expect(screen.getByText("You'll choose the app when you start")).toBeTruthy();
+    expect(screen.getByText("Ready")).toBeTruthy();
+  });
+
   it("shows the notes of a lane that waits", () => {
     show({ kind: "off", notes: ["listenWaitsForApp"] });
-    expect(screen.getByText(/once you choose the call app/)).toBeTruthy();
+    expect(screen.getByText(/once you start with the call app/)).toBeTruthy();
     expect(power().disabled).toBe(false);
   });
 
@@ -65,6 +81,7 @@ describe("StartBlock", () => {
         view={{ kind: "live", connection: "weak", retry: null, notes: [] }}
         elapsedMs={0}
         onToggle={() => {}}
+        onAction={() => {}}
       />,
     );
     expect(screen.getByText("The translation may fall behind")).toBeTruthy();
@@ -75,6 +92,7 @@ describe("StartBlock", () => {
         view={{ kind: "live", connection: "connecting", retry: null, notes: [] }}
         elapsedMs={0}
         onToggle={() => {}}
+        onAction={() => {}}
       />,
     );
     expect(screen.getByText("Connecting…")).toBeTruthy();
@@ -85,22 +103,27 @@ describe("StartBlock", () => {
         view={{ kind: "live", connection: "weak", retry: "internet", notes: [] }}
         elapsedMs={0}
         onToggle={() => {}}
+        onAction={() => {}}
       />,
     );
     expect(screen.getByText("No Internet connection: trying again")).toBeTruthy();
   });
 
-  it("shows impossible as unavailable, stoppable only when on", async () => {
+  it("greys Start out when impossible, with the reason and its fix under it", async () => {
+    const onAction = vi.fn();
     const { unmount } = render(
       <StartBlock
         mode="call"
         view={{ kind: "impossible", cause: "noKey", on: false }}
         elapsedMs={0}
         onToggle={() => {}}
+        onAction={onAction}
       />,
     );
-    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain("No key saved");
     expect(power().disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Add my key" }));
+    expect(onAction).toHaveBeenCalledWith({ kind: "settings", section: "key" });
     unmount();
     const onToggle = vi.fn();
     render(
@@ -109,6 +132,7 @@ describe("StartBlock", () => {
         view={{ kind: "impossible", cause: "quota", on: true }}
         elapsedMs={0}
         onToggle={onToggle}
+        onAction={() => {}}
       />,
     );
     await userEvent.click(power());

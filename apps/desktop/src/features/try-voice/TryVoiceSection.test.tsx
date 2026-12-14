@@ -21,6 +21,19 @@ const phase = (p: TryVoice["phase"], tooLong = false): TryVoice => ({
 describe("Try my voice", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
 
+  it("adds a star to the saved favorites, never over an empty list", async () => {
+    // jsdom does not scroll: the menu keeps its active line in view.
+    Element.prototype.scrollIntoView = () => {};
+    render(
+      <TryVoiceSection snapshot={snapshot((s) => void (s.settings.favoriteLanguages = ["ja"]))} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /My language/ }));
+    expect(screen.getByRole("group", { name: "Favorites" })).toBeTruthy();
+    const german = screen.getAllByRole("option", { name: /German/ })[0]!;
+    await userEvent.click(german.querySelector<HTMLButtonElement>("button.star")!);
+    expect(calls("set_favorite_languages")).toEqual([{ codes: ["ja", "de"] }]);
+  });
+
   it("starts the mode from the speak button", async () => {
     render(<TryVoiceSection snapshot={snapshot()} />);
     expect(screen.getByText("Press, then say a sentence")).toBeTruthy();

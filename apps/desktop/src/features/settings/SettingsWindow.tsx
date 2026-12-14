@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useEngine } from "../../state/engine";
 import { TitleBar } from "../title-bar/TitleBar";
 import { ApiKeySection } from "./ApiKeySection";
@@ -18,13 +19,20 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
   const lastError = useEngine((s) => s.lastError);
   const setError = useEngine((s) => s.setError);
   const [section, setSection] = useSettingsSection(initial);
+  const content = useRef<HTMLElement>(null);
+
+  // Each section opens at its top: the scroll of the one left behind does
+  // not carry over (before paint, so it never shows mid-way).
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [section]);
 
   return (
     <div className="win reg">
       <TitleBar variant="settings" />
       <div className="cadre">
         <SettingsNav current={section} onSelect={setSection} />
-        <main className="contenu">
+        <main className="contenu" ref={content}>
           <SectionError code={lastError} onDismiss={() => setError(null)} />
           {snapshot && section === "general" && (
             <GeneralSection

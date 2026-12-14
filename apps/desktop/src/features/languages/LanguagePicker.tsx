@@ -1,4 +1,4 @@
-import { type FocusEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
@@ -10,6 +10,7 @@ import { useLanguageCatalog } from "../../state/languageCatalog";
 import { LanguageButton } from "./LanguageButton";
 import { LanguageChangeConfirm } from "./LanguageChangeConfirm";
 import { LanguageMenu } from "./LanguageMenu";
+import { useFavoriteLanguages } from "./useFavoriteLanguages";
 import "./languages.css";
 
 type Side = "mine" | "theirs";
@@ -17,6 +18,11 @@ type Side = "mine" | "theirs";
 interface LanguagePickerProps {
   pair: LanguagePair | null;
   recent: string[];
+  /**
+   * Saved favorite languages, listed first in the menus. Required: a star
+   * toggled over a missing list would replace the saved one.
+   */
+  favorites: string[];
   /** Incremented to open the other person's language menu from outside. */
   openTheirs?: number;
   /**
@@ -43,11 +49,14 @@ interface Pending {
 export function LanguagePicker({
   pair,
   recent,
+  favorites: savedFavorites,
   openTheirs = 0,
   confirmChanges = false,
 }: LanguagePickerProps) {
   const { t, i18n } = useTranslation();
   const setError = useEngine((s) => s.setError);
+  const reportFavorite = useCallback((e: unknown) => setError(errorCode(e)), [setError]);
+  const { favorites, toggle: toggleFavorite } = useFavoriteLanguages(savedFavorites, reportFavorite);
   const [open, setOpen] = useState<Side | null>(null);
   // What the user chose and the engine has not shown back yet: the first
   // language of a new pair, or a pair on its way. Shown over `pair`, so a
@@ -188,6 +197,8 @@ export function LanguagePicker({
             label={t(open === "mine" ? "languages.mine" : "languages.theirs")}
             options={options}
             recent={recent}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
             selected={canonical(current[open]) ?? null}
             onChoose={(code) => choose(open, code)}
             onClose={() => closeMenu(open)}

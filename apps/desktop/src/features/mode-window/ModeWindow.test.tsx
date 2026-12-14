@@ -6,9 +6,12 @@ import type { App, Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
 import { CALL_MINE, CALL_OTHER, LISTEN_ONLY, VOICE } from "../../test/assembly";
 import { snapshot } from "../../test/snapshot";
-import { calls } from "../../test/tauri";
+import { calls, invokeMock } from "../../test/tauri";
 import { ModeTabs } from "../mode-tabs/ModeTabs";
 import { ModeWindow } from "./ModeWindow";
+
+// jsdom does not scroll: the menu keeps its active line in view.
+Element.prototype.scrollIntoView = () => {};
 
 const PLAYER: App = { id: "player", displayName: "Video player", isBrowser: false };
 const BROWSER: App = { id: "web", displayName: "Web browser", isBrowser: true };
@@ -46,44 +49,31 @@ const speaking = (change: (s: Snapshot) => void = () => {}) =>
     change(s);
   });
 
-const panel = (name: string) => screen.getByRole("region", { name });
-
 describe("ModeWindow", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
   afterEach(() => useEngine.setState({ snapshot: null, lastError: null }));
 
   describe("composition", () => {
-    it("shows both panels for a call translating both voices", () => {
+    it("chooses who a call translates, with no device in the window", () => {
       render(<Bound />);
       show(snapshot());
-      expect(panel("My voice")).toBeTruthy();
-      expect(panel("The other person")).toBeTruthy();
       expect(screen.getByRole("radiogroup", { name: "Who is translated?" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Microphone/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Headphones/ })).toBeNull();
+      expect(screen.queryByRole("slider")).toBeNull();
     });
 
-    it("follows the assembly of the call scope", () => {
-      render(<Bound />);
-      show(snapshot((s) => (s.assembly = CALL_MINE)));
-      expect(panel("My voice")).toBeTruthy();
-      expect(screen.queryByRole("region", { name: "The other person" })).toBeNull();
-      show(snapshot((s) => (s.assembly = CALL_OTHER)));
-      expect(screen.queryByRole("region", { name: "My voice" })).toBeNull();
-      expect(panel("The other person")).toBeTruthy();
-    });
-
-    it("shows only the listening panel in Listen mode, without the scope", () => {
+    it("has no scope in Listen mode", () => {
       render(<Bound />);
       show(listening());
-      expect(panel("What you listen to")).toBeTruthy();
-      expect(screen.queryByRole("region", { name: "My voice" })).toBeNull();
       expect(screen.queryByRole("radiogroup", { name: "Who is translated?" })).toBeNull();
     });
 
-    it("shows the voice panel with the output choice in Speak mode", () => {
+    it("leaves the Speak output to the settings", () => {
       render(<Bound />);
       show(speaking());
-      expect(within(panel("My voice")).getByRole("radiogroup", { name: "Output" })).toBeTruthy();
-      expect(screen.queryByRole("region", { name: "What you listen to" })).toBeNull();
+      expect(screen.queryByRole("radiogroup", { name: "Output" })).toBeNull();
+      expect(screen.queryByRole("switch")).toBeNull();
     });
 
     it("changes who is translated, even while translating", async () => {
@@ -94,44 +84,7 @@ describe("ModeWindow", () => {
     });
   });
 
-  describe("devices", () => {
-    it("names the devices, Windows' by default, and the one in use", async () => {
-      render(<Bound />);
-      show(
-        snapshot((s) => {
-          s.devices.capture = [
-            { id: "rt", name: "Realtek mic", flow: "capture", kind: "physical", isDefault: true },
-            { id: "usb", name: "USB mic", flow: "capture", kind: "physical", isDefault: false },
-          ];
-          s.devices.virtualMic = {
-            status: "ready",
-            renderDevice: "cable-in",
-            isDefaultMicrophone: false,
-          };
-          s.devices.render = [
-            { id: "cable-in", name: "CABLE Input", flow: "render", kind: "virtual", isDefault: false },
-          ];
-        }),
-      );
-      const voice = panel("My voice");
-      expect(within(voice).getByRole("button", { name: /Microphone/ }).textContent).toBe(
-        "Windows default · Realtek mic",
-      );
-      expect(within(voice).getByText("CABLE Input (virtual cable)")).toBeTruthy();
-      await userEvent.click(within(voice).getByRole("button", { name: /Microphone/ }));
-      await userEvent.click(screen.getByRole("option", { name: "USB mic" }));
-      expect(calls("select_microphone")).toEqual([{ id: "usb" }]);
-
-      show(
-        snapshot((s) => {
-          live(s);
-          s.settings.microphone = "usb";
-          s.devices.inUse.microphone = { id: "rt", name: "Realtek mic" };
-        }),
-      );
-      expect(screen.getByText("In use: Realtek mic")).toBeTruthy();
-    });
-
+  describe("virtual cable", () => {
     it("says when the virtual cable is missing and leads to its set-up", async () => {
       render(<Bound />);
       show(snapshot());
@@ -140,98 +93,161 @@ describe("ModeWindow", () => {
       expect(calls("open_settings_window")).toEqual([{ section: "audio" }]);
     });
 
-    it("keeps the devices changeable while translating", () => {
+    it("says nothing once the cable is ready, or when the call sends no voice", () => {
       render(<Bound />);
-      show(snapshot(live));
-      expect(
-        (screen.getByRole("button", { name: /Microphone/ }) as HTMLButtonElement).disabled,
-      ).toBe(false);
-      expect(
-        (screen.getByRole("button", { name: /Headphones/ }) as HTMLButtonElement).disabled,
-      ).toBe(false);
+      show(
+        snapshot((s) => {
+          s.devices.virtualMic = { status: "ready", renderDevice: "cable-in", isDefaultMicrophone: false };
+        }),
+      );
+      expect(screen.queryByText(/The virtual cable is not installed/)).toBeNull();
+      show(snapshot((s) => (s.assembly = CALL_OTHER)));
+      expect(screen.queryByText(/The virtual cable is not installed/)).toBeNull();
     });
   });
 
-  describe("applications", () => {
-    it("chooses the listened application in a list", async () => {
+  describe("application asked at start", () => {
+    const pick = () => screen.getByRole("dialog", { name: "Which app to translate?" });
+    const launchButton = () =>
+      within(pick()).getByRole("button", { name: "Start" }) as HTMLButtonElement;
+
+    it("asks which app to listen to, then starts with it", async () => {
       render(<Bound />);
       show(listening());
-      expect(screen.getByText("Choose an app first")).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Change: Listened app" }));
-      const dialog = screen.getByRole("dialog", { name: "Which app to translate?" });
-      const names = within(dialog)
+      expect(screen.getByText("You'll choose the app when you start")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      const names = within(pick())
         .getAllByRole("radio")
         .map((r) => r.textContent);
-      expect(names).toEqual(["No app", "Web browser", "Video player"]);
-      await userEvent.click(within(dialog).getByRole("radio", { name: "Video player" }));
+      expect(names).toEqual(["Web browser", "Video player"]);
+      expect(launchButton().disabled).toBe(true);
+      await userEvent.click(within(pick()).getByRole("radio", { name: "Video player" }));
+      await userEvent.click(launchButton());
+      await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
       expect(calls("select_listen_app")).toEqual([{ id: "player" }]);
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("chooses the call application in a call", async () => {
+    it("offers the last app chosen while it still runs", async () => {
+      render(<Bound />);
+      show(listening((s) => (s.settings.listenApp = "player")));
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(
+        within(pick()).getByRole("radio", { name: "Video player" }).getAttribute("aria-checked"),
+      ).toBe("true");
+      expect(launchButton().disabled).toBe(false);
+    });
+
+    it("offers the last app chosen while it plays no sound, ticked", async () => {
+      render(<Bound />);
+      show(listening((s) => (s.settings.listenApp = "c:\\apps\\podcast.exe")));
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      const silent = within(pick()).getAllByRole("radio")[0]!;
+      expect(silent.textContent).toBe("podcastSilent for now");
+      expect(silent.getAttribute("aria-checked")).toBe("true");
+      expect(launchButton().disabled).toBe(false);
+      await userEvent.click(launchButton());
+      await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
+      expect(calls("select_listen_app")).toEqual([{ id: "c:\\apps\\podcast.exe" }]);
+    });
+
+    it("warns that a browser is turned down whole", async () => {
+      render(<Bound />);
+      show(listening());
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(screen.queryByText("The whole browser will be turned down.")).toBeNull();
+      await userEvent.click(within(pick()).getByRole("radio", { name: "Web browser" }));
+      expect(screen.getByText("The whole browser will be turned down.")).toBeTruthy();
+    });
+
+    it("says when no app plays sound", async () => {
+      render(<Bound />);
+      show(listening((s) => (s.devices.apps = [])));
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(within(pick()).getByText(/Play your video or podcast/)).toBeTruthy();
+      expect(launchButton().disabled).toBe(true);
+    });
+
+    it("starts nothing when cancelled", async () => {
+      render(<Bound />);
+      show(listening());
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      await userEvent.click(within(pick()).getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(calls("set_translation_enabled")).toEqual([]);
+      expect(calls("select_listen_app")).toEqual([]);
+    });
+
+    it("chooses the call app when a call translates the other person", async () => {
       render(<Bound />);
       show(snapshot((s) => (s.devices.apps = [PLAYER])));
-      await userEvent.click(screen.getByRole("button", { name: "Change: Call app" }));
-      await userEvent.click(screen.getByRole("radio", { name: "Video player" }));
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      await userEvent.click(within(pick()).getByRole("radio", { name: "Video player" }));
+      await userEvent.click(launchButton());
+      await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
       expect(calls("select_call_app")).toEqual([{ id: "player" }]);
     });
 
-    it("locks the application while translating", () => {
+    it("starts my voice alone without the call app when a call translates both", async () => {
       render(<Bound />);
       show(
-        listening((s) => {
-          s.settings.listenApp = "player";
-          s.assembly = { voice: null, listen: { app: "player", voiceOver: true } };
-          s.translationEnabled = true;
-          s.inbound.state = { name: "streaming", blockCause: null };
+        snapshot((s) => {
+          s.settings.callScope = "both";
+          s.settings.callApp = "player";
+          s.devices.apps = [PLAYER];
         }),
       );
-      const change = screen.getByRole("button", { name: "Change: Listened app" });
-      expect((change as HTMLButtonElement).disabled).toBe(true);
-      expect(screen.getByText("Stop to change")).toBeTruthy();
-      expect(screen.getByRole("group", { name: "Translation activity" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      await userEvent.click(within(pick()).getByRole("button", { name: "Start without the app" }));
+      await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
+      expect(calls("select_call_app")).toEqual([{ id: null }]);
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("keeps the application locked while on, even when the session cannot run", () => {
+    it("offers no start without the app when only the other person is translated", async () => {
       render(<Bound />);
       show(
-        listening((s) => {
-          s.settings.listenApp = "player";
-          s.assembly = { voice: null, listen: { app: "player", voiceOver: true } };
-          s.translationEnabled = true;
-          s.inbound.state = { name: "blocked", blockCause: "keyRejected" };
+        snapshot((s) => {
+          s.settings.callScope = "other";
+          s.assembly = CALL_OTHER;
+          s.devices.apps = [PLAYER];
         }),
       );
-      const change = screen.getByRole("button", { name: "Change: Listened app" });
-      expect((change as HTMLButtonElement).disabled).toBe(true);
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(within(pick()).queryByRole("button", { name: "Start without the app" })).toBeNull();
     });
 
-    it("warns that a browser is turned down whole, before starting only", () => {
+    it("starts at once when only my voice is translated", async () => {
       render(<Bound />);
-      show(listening((s) => (s.settings.listenApp = "web")));
-      expect(screen.getByText("The whole browser will be turned down.")).toBeTruthy();
+      show(snapshot((s) => (s.assembly = CALL_MINE)));
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]);
+    });
+
+    it("drops the question once translation starts elsewhere", async () => {
+      render(<Bound />);
+      show(listening());
+      await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
+      expect(pick()).toBeTruthy();
+      show(listening((s) => (s.translationEnabled = true)));
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("tells when Windows cannot capture one application", () => {
       render(<Bound />);
       show(listening((s) => (s.devices.appCaptureSupported = false)));
-      expect(screen.getByText(/listen mode needs Windows 11/)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Change: Listened app" })).toBeNull();
-    });
-
-    it("shows the volume of the original, 5 % at least", () => {
-      render(<Bound />);
-      show(listening((s) => (s.settings.originalVolume = 40)));
-      const slider = screen.getByRole("slider", { name: "Original volume during the translation" });
-      expect(slider.getAttribute("min")).toBe("5");
-      expect((slider as HTMLInputElement).value).toBe("40");
+      expect(screen.getByText(/Windows 11 is needed/)).toBeTruthy();
+      expect(
+        (screen.getByRole("button", { name: "Start translating" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
     });
   });
 
   describe("start and stop", () => {
     it("starts and stops translation", async () => {
       render(<Bound />);
-      show(snapshot());
+      show(snapshot((s) => (s.assembly = CALL_MINE)));
       expect(screen.getByText("Ready")).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
       expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]);
@@ -246,7 +262,7 @@ describe("ModeWindow", () => {
       render(<Bound />);
       show(snapshot(live));
       expect(screen.queryByText("I listen")).toBeNull();
-      expect(screen.getByText(/once you choose the call app/)).toBeTruthy();
+      expect(screen.getByText(/once you start with the call app/)).toBeTruthy();
       show(
         snapshot((s) => {
           live(s);
@@ -326,6 +342,35 @@ describe("ModeWindow", () => {
       expect(document.activeElement).toBe(swap);
     });
 
+    it("saves a favorite at once, and takes it back when refused", async () => {
+      invokeMock.mockImplementation((command: string) =>
+        command === "set_favorite_languages" ? Promise.reject("settings_unavailable") : Promise.resolve(),
+      );
+      render(<Bound />);
+      show(snapshot((s) => (s.settings.favoriteLanguages = ["ja"])));
+      await userEvent.click(screen.getByRole("button", { name: /My language/ }));
+      expect(screen.getByRole("group", { name: "Favorites" })).toBeTruthy();
+      const line = screen.getAllByRole("option", { name: "Japanese, favorite" })[0]!;
+      const star = line.querySelector<HTMLButtonElement>("button.star")!;
+      await userEvent.click(star);
+      expect(calls("set_favorite_languages")).toEqual([{ codes: [] }]);
+      await screen.findByText("Settings cannot be read or saved.");
+      expect(screen.getByRole("group", { name: "Favorites" })).toBeTruthy();
+    });
+
+    it("refuses a favorite past the most kept, with its own message", async () => {
+      const full = Array.from({ length: 50 }, (_, i) => `x${i}`);
+      render(<Bound />);
+      show(snapshot((s) => (s.settings.favoriteLanguages = full)));
+      await userEvent.click(screen.getByRole("button", { name: /My language/ }));
+      const german = screen.getAllByRole("option", { name: /German/ })[0]!;
+      await userEvent.click(german.querySelector<HTMLButtonElement>("button.star")!);
+      expect(calls("set_favorite_languages")).toEqual([]);
+      expect(
+        screen.getByText("Too many favorite languages: remove one before adding another."),
+      ).toBeTruthy();
+    });
+
     it("changes at once when not translating", async () => {
       render(<Bound />);
       show(snapshot());
@@ -336,46 +381,6 @@ describe("ModeWindow", () => {
   });
 
   describe("speak", () => {
-    it("locks the output and the playback while translating", () => {
-      render(<Bound />);
-      show(
-        speaking((s) => {
-          s.translationEnabled = true;
-          s.outbound.state = { name: "streaming", blockCause: null };
-        }),
-      );
-      const output = screen.getByRole("radiogroup", { name: "Output" });
-      for (const r of within(output).getAllByRole("radio")) {
-        expect((r as HTMLButtonElement).disabled).toBe(true);
-      }
-      expect(screen.getAllByText(/cannot change while translating/).length).toBeGreaterThan(0);
-      // The headphones switch stays changeable.
-      expect(
-        (screen.getByRole("switch", { name: "I'm listening with headphones" }) as HTMLButtonElement)
-          .disabled,
-      ).toBeFalsy();
-    });
-
-    it("chooses a file, the cable only once installed", async () => {
-      render(<Bound />);
-      show(speaking());
-      const output = screen.getByRole("radiogroup", { name: "Output" });
-      expect((within(output).getByRole("radio", { name: "Cable" }) as HTMLButtonElement).disabled).toBe(
-        true,
-      );
-      await userEvent.click(within(output).getByRole("radio", { name: "File" }));
-      expect(calls("set_speak_output")).toEqual([{ output: { kind: "file" } }]);
-    });
-
-    it("turns 'I'm listening with headphones' on: the echo guard off", async () => {
-      render(<Bound />);
-      show(speaking());
-      const sw = screen.getByRole("switch", { name: "I'm listening with headphones" });
-      expect(sw.getAttribute("aria-checked")).toBe("false");
-      await userEvent.click(sw);
-      expect(calls("set_speak_echo_guard")).toEqual([{ enabled: false }]);
-    });
-
     it("asks before starting again over a recording not saved", async () => {
       render(<Bound />);
       show(

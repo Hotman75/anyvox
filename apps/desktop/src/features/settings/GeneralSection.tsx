@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
-import { setOnboardingDone, setTheme, setUiLanguage } from "../../ipc/settings";
-import type { Settings, Theme } from "../../ipc/types";
+import { setCloseAction, setOnboardingDone, setTheme, setUiLanguage } from "../../ipc/settings";
+import type { CloseAction, Settings, Theme } from "../../ipc/types";
 import { showMainWindow } from "../../ipc/window";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
@@ -21,7 +21,10 @@ interface GeneralSectionProps {
   replayBlocked?: boolean;
 }
 
-/** Start-up mode, interface language, theme and first use shown again. */
+/**
+ * Start-up mode, interface language, theme, what closing the window does
+ * and first use shown again.
+ */
 export function GeneralSection({ settings, replayBlocked = false }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
   const { error, clear, run } = useReportError();
@@ -72,6 +75,19 @@ export function GeneralSection({ settings, replayBlocked = false }: GeneralSecti
               { value: "system", label: t("settings.general.themeSystem") },
               { value: "light", label: t("settings.general.themeLight") },
               { value: "dark", label: t("settings.general.themeDark") },
+            ]}
+          />
+        </Row>
+        <Row id="g-close" title={t("settings.general.closeAction")}>
+          <Segmented<CloseAction>
+            role="radiogroup"
+            labelledBy="g-close"
+            className="fermeture"
+            value={settings.closeAction}
+            onChange={(v) => run(setCloseAction(v))}
+            options={[
+              { value: "tray", label: t("settings.general.closeTray") },
+              { value: "quit", label: t("settings.general.closeQuit") },
             ]}
           />
         </Row>

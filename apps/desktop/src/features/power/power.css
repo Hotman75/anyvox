@@ -83,25 +83,34 @@
   opacity: 0.55;
 }
 .go.go-compact {
-  width: 56px;
-  height: 56px;
+  width: 84px;
+  height: 84px;
   box-shadow:
-    0 0 0 6px var(--accent-soft),
-    0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent),
+    0 0 0 8px var(--accent-soft),
+    0 10px 26px color-mix(in srgb, var(--accent) 32%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 .go.go-compact .i {
+  width: 32px;
+  height: 32px;
+}
+.go.go-compact:focus-visible {
+  outline-offset: 11px;
+}
+.go.go-compact.stop .i {
   width: 24px;
   height: 24px;
 }
-.go.go-compact:focus-visible {
-  outline-offset: 9px;
-}
-.go.go-compact.stop .i {
-  width: 18px;
-  height: 18px;
-}
 .go.go-compact.stop::before,
 .go.go-compact.stop::after {
-  inset: -7px;
+  inset: -9px;
+}
+/* Cannot start (no key, languages missing…): greyed, no glow. */
+.go:disabled {
+  cursor: default;
+  color: var(--text3);
+  background: var(--layer);
+  box-shadow:
+    0 0 0 8px var(--layer),
+    inset 0 0 0 1px var(--stroke);
 }

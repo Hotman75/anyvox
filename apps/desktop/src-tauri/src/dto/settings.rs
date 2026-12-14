@@ -2,6 +2,7 @@
 
 use std::path::{Component, Path, Prefix};
 
+use anyvox_core::config::close_action::CloseAction;
 use anyvox_core::config::languages::LanguagePair;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::theme::Theme;
@@ -87,6 +88,34 @@ impl From<ThemeDto> for Theme {
     }
 }
 
+/// What closing the main window does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CloseActionDto {
+    /// The application keeps running in the notification area.
+    Tray,
+    /// The application quits.
+    Quit,
+}
+
+impl From<CloseAction> for CloseActionDto {
+    fn from(action: CloseAction) -> Self {
+        match action {
+            CloseAction::Tray => Self::Tray,
+            CloseAction::Quit => Self::Quit,
+        }
+    }
+}
+
+impl From<CloseActionDto> for CloseAction {
+    fn from(action: CloseActionDto) -> Self {
+        match action {
+            CloseActionDto::Tray => Self::Tray,
+            CloseActionDto::Quit => Self::Quit,
+        }
+    }
+}
+
 /// User settings, as the interface sees them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -117,6 +146,8 @@ pub struct SettingsDto {
     pub ui_language: Option<String>,
     /// Languages chosen recently, most recent first.
     pub recent_languages: Vec<String>,
+    /// Favourite languages, in the user's order.
+    pub favorite_languages: Vec<String>,
     /// Whether the floating pill is shown while translating.
     pub pill_visible: bool,
     /// Speaker mode.
@@ -144,6 +175,8 @@ pub struct SettingsDto {
     /// only, never the full path, which holds the Windows user name);
     /// `null` until a recording is saved.
     pub recording_folder: Option<String>,
+    /// What closing the main window does.
+    pub close_action: CloseActionDto,
 }
 
 /// What the interface shows of a folder: its own name; for a drive root
@@ -192,6 +225,11 @@ impl From<&Settings> for SettingsDto {
                 .iter()
                 .map(|l| l.as_str().to_owned())
                 .collect(),
+            favorite_languages: settings
+                .favorite_languages
+                .iter()
+                .map(|l| l.as_str().to_owned())
+                .collect(),
             pill_visible: settings.pill_visible,
             speaker_mode: settings.speaker_mode,
             translation_volume: settings.translation_volume.percent(),
@@ -207,6 +245,7 @@ impl From<&Settings> for SettingsDto {
                 .recording_folder
                 .as_deref()
                 .map(folder_display_name),
+            close_action: settings.close_action.into(),
         }
     }
 }
@@ -293,6 +332,15 @@ mod tests {
             folder_display_name(Path::new("\\\\nas-host\\Recordings\\Talks")),
             "Talks"
         );
+    }
+
+    #[test]
+    fn window_settings_are_sent_in_camel_case() {
+        let json = serde_json::to_value(SettingsDto::from(&Settings::default())).unwrap();
+        assert_eq!(json["favoriteLanguages"], json!([]));
+        assert_eq!(json["closeAction"], json!("tray"));
+        let quit: CloseActionDto = serde_json::from_value(json!("quit")).unwrap();
+        assert_eq!(CloseAction::from(quit), CloseAction::Quit);
     }
 
     #[test]

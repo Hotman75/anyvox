@@ -39,3 +39,34 @@
   line-height: 1.45;
   color: var(--text2);
 }
+/* Inline, under the start button: the reason in red, centred. */
+.carte-err.inline {
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+}
+.carte-err.inline .tete {
+  align-items: center;
+  gap: 6px;
+  color: var(--err);
+}
+.carte-err.inline .tete > .i {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.carte-err.inline h2 {
+  font-size: 13px;
+  color: var(--err);
+}
+.carte-err.inline .cause {
+  color: var(--err);
+}
+.carte-err.inline .btn {
+  align-self: center;
+}

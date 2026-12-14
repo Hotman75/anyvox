@@ -4,7 +4,9 @@
 //! explicit migrations. Reading is lenient field by field: a missing or
 //! invalid value falls back to its default instead of losing the whole file.
 
+use anyvox_core::config::close_action::CloseAction;
 use anyvox_core::config::currency::CurrencyCode;
+use anyvox_core::config::favorite_languages::normalize_favorites;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
@@ -85,6 +87,12 @@ pub(crate) struct SettingsV1 {
     /// Folder last used to save a recording; a path that is not valid
     /// Unicode is not kept.
     recording_folder: Option<String>,
+    /// Favourite languages, in the user's order; absent in files written
+    /// before they existed (then none).
+    favorite_languages: Vec<String>,
+    /// `"tray"` or `"quit"`; absent in files written before it existed
+    /// (then `"tray"`).
+    close_action: String,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -163,6 +171,12 @@ impl From<&Settings> for SettingsV1 {
                 .as_ref()
                 .and_then(|path| path.to_str())
                 .map(str::to_owned),
+            favorite_languages: s
+                .favorite_languages
+                .iter()
+                .map(|code| code.as_str().to_owned())
+                .collect(),
+            close_action: close_action_name(s.close_action).to_owned(),
         }
     }
 }
@@ -219,6 +233,12 @@ impl SettingsV1 {
             speak_playback: read_speak_playback(&self.speak_playback),
             speak_echo_guard: self.speak_echo_guard,
             recording_folder: non_empty(self.recording_folder).map(PathBuf::from),
+            favorite_languages: normalize_favorites(
+                self.favorite_languages
+                    .into_iter()
+                    .filter_map(LanguageCode::new),
+            ),
+            close_action: parse_close_action(&self.close_action).unwrap_or(defaults.close_action),
         }
     }
 }
@@ -236,6 +256,21 @@ fn parse_theme(name: &str) -> Option<Theme> {
         "system" => Some(Theme::System),
         "light" => Some(Theme::Light),
         "dark" => Some(Theme::Dark),
+        _ => None,
+    }
+}
+
+fn close_action_name(action: CloseAction) -> &'static str {
+    match action {
+        CloseAction::Tray => "tray",
+        CloseAction::Quit => "quit",
+    }
+}
+
+fn parse_close_action(name: &str) -> Option<CloseAction> {
+    match name {
+        "tray" => Some(CloseAction::Tray),
+        "quit" => Some(CloseAction::Quit),
         _ => None,
     }
 }
@@ -470,6 +505,55 @@ mod tests {
         assert_eq!(read.speak_output, SpeakOutput::default());
         assert!(read.speak_echo_guard);
         assert_eq!(read.recording_folder, None);
+    }
+
+    #[test]
+    fn window_settings_round_trip_and_default_when_absent() {
+        let settings = Settings {
+            favorite_languages: vec![
+                LanguageCode::new("pt-BR").unwrap(),
+                LanguageCode::new("fr").unwrap(),
+            ],
+            close_action: CloseAction::Quit,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert_eq!(
+            json["favorite_languages"],
+            serde_json::json!(["pt-BR", "fr"])
+        );
+        assert_eq!(json["close_action"], "quit");
+        let back = serde_json::from_value::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(back, settings);
+        // Written before they existed: no favourites, closing keeps running.
+        let old = serde_json::from_str::<SettingsV1>(r#"{ "version": 1, "theme": "dark" }"#)
+            .unwrap()
+            .into_settings();
+        assert!(old.favorite_languages.is_empty());
+        assert_eq!(old.close_action, CloseAction::Tray);
+        assert_eq!(old.theme, Theme::Dark, "the rest is kept");
+    }
+
+    #[test]
+    fn favorites_and_close_action_are_read_leniently() {
+        let json = r#"{
+            "version": 1,
+            "favorite_languages": ["fr", "pt BR", "en", "FR", "<b>"],
+            "close_action": "minimise"
+        }"#;
+        let settings = serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings();
+        assert_eq!(
+            settings.favorite_languages,
+            vec![
+                LanguageCode::new("fr").unwrap(),
+                LanguageCode::new("en").unwrap()
+            ]
+        );
+        assert_eq!(settings.close_action, CloseAction::Tray);
     }
 
     #[test]

@@ -7,14 +7,16 @@ import "./call-error.css";
 interface CallErrorCardProps {
   cause: ImpossibleCause;
   onAction: (action: CauseAction) => void;
+  /** Under the start button: red text, centred, without the card around it. */
+  inline?: boolean;
 }
 
 /** "Translation impossible": cause, the action that fixes it (if any), and a hint. */
-export function CallErrorCard({ cause, onAction }: CallErrorCardProps) {
+export function CallErrorCard({ cause, onAction, inline = false }: CallErrorCardProps) {
   const { t } = useTranslation();
   const { icon, action } = CAUSES[cause];
   return (
-    <div className="carte-err" role="alert">
+    <div className={inline ? "carte-err inline" : "carte-err"} role="alert">
       <div className="tete">
         <Icon name="err" />
         <div>

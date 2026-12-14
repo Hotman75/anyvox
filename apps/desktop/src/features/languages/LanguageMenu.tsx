@@ -1,17 +1,25 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import { fold, type LanguageOption, searchLanguages, supportedCode } from "../../lib/languages";
+import { fold, type LanguageOption, searchLanguages } from "../../lib/languages";
 import { LanguageFlag } from "./LanguageFlag";
+import { isFavorite, menuGroups } from "./menuGroups";
+import "./menu.css";
 
-/** Most recent languages listed first. */
-const MAX_RECENT = 5;
+const NO_FAVORITES: string[] = [];
+
+/** Key that stars or unstars the active language from the search field. */
+export const FAVORITE_KEY = "*";
 
 interface LanguageMenuProps {
   id: string;
   label: string;
   options: LanguageOption[];
   recent: string[];
+  /** Saved favorite languages, listed first. */
+  favorites?: string[];
+  /** Stars or unstars a language; no star without it. */
+  onToggleFavorite?: (code: string) => void;
   selected: string | null;
   onChoose: (code: string) => void;
   onClose: () => void;
@@ -33,12 +41,20 @@ function Highlighted({ name, query }: { name: string; query: string }) {
   );
 }
 
-/** Searchable list of languages, with recent ones first. */
+/**
+ * Searchable list of languages: favorites first, then recent ones, then all.
+ * Each line has a star for the mouse (a button of its own, that neither
+ * chooses nor closes); from the search field, `*` stars the active line, as
+ * the hint under the field says. Screen readers hear "<name>, favorite" on
+ * a favorite line; the star itself is hidden from them.
+ */
 export function LanguageMenu({
   id,
   label,
   options,
   recent,
+  favorites = NO_FAVORITES,
+  onToggleFavorite,
   selected,
   onChoose,
   onClose,
@@ -51,20 +67,14 @@ export function LanguageMenu({
 
   useEffect(() => input.current?.focus(), []);
 
-  const recentOptions = useMemo(
-    () =>
-      recent
-        .map((code) => supportedCode(code) ?? code)
-        .filter((code, i, all) => all.indexOf(code) === i)
-        .map((code) => options.find((o) => o.code === code))
-        .filter((o): o is LanguageOption => o !== undefined)
-        .slice(0, MAX_RECENT),
-    [recent, options],
+  const groups = useMemo(
+    () => menuGroups(options, favorites, recent),
+    [options, favorites, recent],
   );
   const matches = useMemo(() => searchLanguages(options, query), [options, query]);
   const searching = query.trim() !== "";
-  const flat = searching ? matches : [...recentOptions, ...options];
-  // A language listed twice (recent and all) is selected once only.
+  const flat = searching ? matches : [...groups.favorites, ...groups.recent, ...options];
+  // A language listed twice (favorite or recent, and all) is selected once only.
   const selectedIndex = flat.findIndex((o) => o.code === selected);
 
   useEffect(() => setActive(0), [query]);
@@ -79,8 +89,34 @@ export function LanguageMenu({
     else if (e.key === "Enter") {
       const option = flat[active];
       if (option) onChoose(option.code);
+    } else if (e.key === FAVORITE_KEY && onToggleFavorite) {
+      const option = flat[active];
+      if (option) onToggleFavorite(option.code);
     } else return;
     e.preventDefault();
+  };
+
+  const star = (o: LanguageOption) => {
+    if (!onToggleFavorite) return null;
+    const on = isFavorite(favorites, o.code);
+    return (
+      <button
+        type="button"
+        className={on ? "star on" : "star"}
+        // For the mouse only: the arrows and Enter stay on the search field,
+        // `*` stars from there, and the line's name tells a favorite.
+        tabIndex={-1}
+        aria-hidden="true"
+        title={t(on ? "languages.favoriteRemove" : "languages.favoriteAdd")}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFavorite(o.code);
+        }}
+      >
+        <Icon name="star" />
+      </button>
+    );
   };
 
   const row = (o: LanguageOption, index: number) => (
@@ -89,6 +125,9 @@ export function LanguageMenu({
       id={`${id}-${index}`}
       role="option"
       aria-selected={index === selectedIndex}
+      aria-label={
+        isFavorite(favorites, o.code) ? t("languages.favorite", { name: o.name }) : undefined
+      }
       className={index === active ? "opt active" : "opt"}
       onMouseEnter={() => setActive(index)}
       onMouseDown={(e) => e.preventDefault()}
@@ -100,6 +139,7 @@ export function LanguageMenu({
         <Highlighted name={o.name} query={query} />
       </span>
       {o.code === selected && <Icon name="check" />}
+      {star(o)}
     </div>
   );
 
@@ -117,8 +157,15 @@ export function LanguageMenu({
           aria-expanded="true"
           aria-controls={id}
           aria-activedescendant={flat[active] ? `${id}-${active}` : undefined}
+          aria-keyshortcuts={onToggleFavorite ? FAVORITE_KEY : undefined}
+          aria-describedby={onToggleFavorite ? `${id}-hint` : undefined}
         />
       </label>
+      {onToggleFavorite && (
+        <p className="menu-hint" id={`${id}-hint`}>
+          {t("languages.favoriteHint", { key: FAVORITE_KEY })}
+        </p>
+      )}
       <div className="list" role="listbox" id={id} aria-label={label} ref={list}>
         {searching ? (
           matches.length ? (
@@ -128,19 +175,27 @@ export function LanguageMenu({
           )
         ) : (
           <>
-            {recentOptions.length > 0 && (
+            {groups.favorites.length > 0 && (
+              <div role="group" aria-labelledby={`${id}-favorites`}>
+                <h4 id={`${id}-favorites`} role="presentation">
+                  {t("languages.favorites")}
+                </h4>
+                {groups.favorites.map(row)}
+              </div>
+            )}
+            {groups.recent.length > 0 && (
               <div role="group" aria-labelledby={`${id}-recent`}>
                 <h4 id={`${id}-recent`} role="presentation">
                   {t("languages.recent")}
                 </h4>
-                {recentOptions.map(row)}
+                {groups.recent.map((o, i) => row(o, groups.favorites.length + i))}
               </div>
             )}
             <div role="group" aria-labelledby={`${id}-all`}>
               <h4 id={`${id}-all`} role="presentation">
                 {t("languages.all")}
               </h4>
-              {options.map((o, i) => row(o, recentOptions.length + i))}
+              {options.map((o, i) => row(o, groups.favorites.length + groups.recent.length + i))}
             </div>
           </>
         )}

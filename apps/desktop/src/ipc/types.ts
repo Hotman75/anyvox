@@ -79,6 +79,9 @@ export type SpeakOutput = { kind: "device"; deviceId: string | null } | { kind: 
 /** How the "speak" mode plays on a device. */
 export type SpeakPlayback = "continuous" | "bySentence";
 
+/** What closing the main window does: keep running in the tray, or quit. */
+export type CloseAction = "tray" | "quit";
+
 export interface Settings {
   languages: LanguagePair | null;
   voice: Voice;
@@ -98,6 +101,8 @@ export interface Settings {
   currency: string | null;
   uiLanguage: string | null;
   recentLanguages: string[];
+  /** The user's favourite languages, in their order (no repeats, 50 at most). */
+  favoriteLanguages: string[];
   pillVisible: boolean;
   speakerMode: boolean;
   translationVolume: number;
@@ -118,6 +123,8 @@ export interface Settings {
    * `null` until one is saved.
    */
   recordingFolder: string | null;
+  /** What closing the main window does. */
+  closeAction: CloseAction;
 }
 
 export interface Device {

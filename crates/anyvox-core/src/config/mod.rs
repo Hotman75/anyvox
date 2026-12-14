@@ -3,8 +3,10 @@
 
 pub mod bcp47;
 pub mod call_scope;
+pub mod close_action;
 pub mod currency;
 pub mod direction;
+pub mod favorite_languages;
 pub mod key_slot;
 pub mod language_catalog;
 pub mod languages;

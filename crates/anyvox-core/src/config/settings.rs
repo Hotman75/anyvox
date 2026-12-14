@@ -1,6 +1,7 @@
 //! Persisted, versioned user settings. The API key is never part of them.
 
 use crate::config::call_scope::CallScope;
+use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
@@ -39,6 +40,9 @@ pub struct Settings {
     pub ui_language: Option<LanguageCode>,
     /// Languages chosen recently, most recent first, listed first in menus.
     pub recent_languages: Vec<LanguageCode>,
+    /// The user's favourite languages, in their order, without repeats and
+    /// at most [`MAX_FAVORITE_LANGUAGES`](crate::config::favorite_languages::MAX_FAVORITE_LANGUAGES).
+    pub favorite_languages: Vec<LanguageCode>,
     /// Whether the floating pill is shown while translating.
     pub pill_visible: bool,
     /// Speaker mode: the microphone is closed to the session while the
@@ -76,6 +80,8 @@ pub struct Settings {
     /// Folder the last recording was saved to, offered first next time.
     /// Never logged nor reported.
     pub recording_folder: Option<PathBuf>,
+    /// What closing the main window does.
+    pub close_action: CloseAction,
 }
 
 impl Settings {
@@ -97,6 +103,7 @@ impl Default for Settings {
             currency: None,
             ui_language: None,
             recent_languages: Vec::new(),
+            favorite_languages: Vec::new(),
             pill_visible: true,
             speaker_mode: false,
             translation_volume: Volume::default(),
@@ -111,6 +118,7 @@ impl Default for Settings {
             speak_playback: SpeakPlayback::default(),
             speak_echo_guard: true,
             recording_folder: None,
+            close_action: CloseAction::Tray,
         }
     }
 }

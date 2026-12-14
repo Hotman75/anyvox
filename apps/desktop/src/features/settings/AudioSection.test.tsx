@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
@@ -99,7 +99,56 @@ describe("AudioSection", () => {
     render(<AudioSection snapshot={snapshot()} />);
     expect(screen.getAllByRole("switch").map((e) => e.getAttribute("aria-labelledby"))).toEqual([
       "a-hp",
+      "a-speak-echo",
     ]);
+  });
+
+  describe("Speak mode", () => {
+    const speakingLive = (s: Snapshot) => {
+      s.mode = "speak";
+      s.translationEnabled = true;
+    };
+
+    it("chooses a file, the cable only once installed", async () => {
+      render(<AudioSection snapshot={snapshot()} />);
+      expect(screen.getByRole("heading", { name: "Speak mode" })).toBeTruthy();
+      const output = screen.getByRole("radiogroup", { name: "Output" });
+      expect((within(output).getByRole("radio", { name: "Cable" }) as HTMLButtonElement).disabled).toBe(
+        true,
+      );
+      await userEvent.click(within(output).getByRole("radio", { name: "File" }));
+      expect(calls("set_speak_output")).toEqual([{ output: { kind: "file" } }]);
+    });
+
+    it("locks the output and the playback while Speak translates", () => {
+      render(<AudioSection snapshot={snapshot(speakingLive)} />);
+      const output = screen.getByRole("radiogroup", { name: "Output" });
+      for (const r of within(output).getAllByRole("radio")) {
+        expect((r as HTMLButtonElement).disabled).toBe(true);
+      }
+      expect(screen.getAllByText(/cannot change while translating/).length).toBeGreaterThan(0);
+      // The headphones switch stays changeable.
+      expect(
+        (screen.getByRole("switch", { name: "I'm listening with headphones" }) as HTMLButtonElement)
+          .disabled,
+      ).toBeFalsy();
+    });
+
+    it("keeps the output changeable while another mode translates", () => {
+      render(<AudioSection snapshot={snapshot((s) => (s.translationEnabled = true))} />);
+      const output = screen.getByRole("radiogroup", { name: "Output" });
+      expect((within(output).getByRole("radio", { name: "File" }) as HTMLButtonElement).disabled).toBe(
+        false,
+      );
+    });
+
+    it("turns 'I'm listening with headphones' on: the echo guard off", async () => {
+      render(<AudioSection snapshot={snapshot()} />);
+      const sw = screen.getByRole("switch", { name: "I'm listening with headphones" });
+      expect(sw.getAttribute("aria-checked")).toBe("false");
+      await userEvent.click(sw);
+      expect(calls("set_speak_echo_guard")).toEqual([{ enabled: false }]);
+    });
   });
 
   it("names the devices behind the Windows default", () => {

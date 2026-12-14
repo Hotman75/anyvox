@@ -13,28 +13,34 @@
   padding: 6px 20px 20px;
 }
 
-/* One mode (ModeWindow.tsx): tabs and languages, the settings of the
-   mode in a scrolling area, the start bar at the bottom. */
+/* One mode (ModeWindow.tsx): tabs, languages and the settings of the
+   mode, then the warnings, then the start area at the bottom. One
+   scrolling page when it all does not fit: no inner scrolling frame. */
 .mode-body {
   padding-bottom: 14px;
   gap: 12px;
+  overflow-y: auto;
 }
 .mode-body > .seg {
   flex: none;
 }
-.mode-cfg {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.mode-cfg,
+.mode-alerts {
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* Room for the focus rings and the scroll bar. */
-  margin: 0 -8px;
-  padding: 2px 8px 4px;
 }
+.mode-alerts {
+  gap: 10px;
+}
+.mode-alerts:empty {
+  display: none;
+}
+/* Pushed down while there is room; scrolls with the rest otherwise. */
 .mode-act {
   flex: none;
+  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -55,4 +61,16 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* The virtual cable is missing (CableMissingNote.tsx). */
+.cable-missing .lien {
+  margin-top: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

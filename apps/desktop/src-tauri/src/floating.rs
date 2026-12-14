@@ -4,6 +4,7 @@
 use tauri::{AppHandle, Manager};
 
 use crate::bubble_window;
+use crate::main_placement;
 use crate::window::{self, MAIN};
 
 /// Shows the bubble, then destroys the main window (kept if the bubble
@@ -13,6 +14,8 @@ pub fn to_bubble(app: &AppHandle) {
         return;
     }
     if let Some(main) = app.get_webview_window(MAIN) {
+        // Reopened exactly there when coming back.
+        main_placement::remember(&main);
         let _ = main.destroy();
     }
 }

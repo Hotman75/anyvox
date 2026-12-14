@@ -20,6 +20,8 @@ pub const COMMANDS: &[&str] = &[
     "set_currency",
     "set_ui_language",
     "set_pill_visible",
+    "set_favorite_languages",
+    "set_close_action",
     "set_speaker_mode",
     "set_translation_volume",
     "set_hear_own_translation",
@@ -45,6 +47,8 @@ pub const COMMANDS: &[&str] = &[
     "settings_section",
     "show_bubble_window",
     "show_main_window",
+    "fit_bubble",
+    "bubble_room",
     "open_api_key_page",
     "language_catalog",
 ];
