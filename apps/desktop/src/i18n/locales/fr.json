@@ -4,6 +4,8 @@
     "open": "Ouvrir Anyvox",
     "quit": "Quitter",
     "quitPending": "Un enregistrement n'a pas été sauvegardé. Quitter et le perdre ?",
+    "quitRecording": "Un enregistrement est en cours. Quitter et le perdre ?",
+    "quitSaving": "Un enregistrement est en cours de sauvegarde. Quitter maintenant risque de laisser un fichier incomplet ?",
     "quitAnyway": "Quitter sans sauvegarder",
     "quitKeep": "Le garder"
   },

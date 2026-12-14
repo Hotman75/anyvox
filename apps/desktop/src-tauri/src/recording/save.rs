@@ -123,7 +123,13 @@ where
     write(&path, &audio, policy)?;
     shell.recordings().saved(&path);
     // Written: released first, whatever happens to the folder setting.
-    shell.send(EngineCommand::DiscardRecordingIf(audio))?;
+    if shell
+        .send(EngineCommand::DiscardRecordingIf(audio))
+        .is_err()
+    {
+        // The file is saved: the answer stays `Saved`.
+        log::warn!("saved recording not released");
+    }
     if let Some(folder) = path
         .parent()
         .filter(|folder| !folder.as_os_str().is_empty())

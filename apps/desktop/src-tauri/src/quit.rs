@@ -1,6 +1,9 @@
-//! "Quit" from the tray: exits at once, unless a "speak" recording waits
-//! unsaved; then Windows asks first (a native dialog: the main window may
-//! be closed), and "Keep it" leaves the application running.
+//! "Quit" from the tray: exits at once, unless a "speak" recording runs,
+//! waits unsaved or is being saved; then Windows asks first (a native
+//! dialog: the main window may be closed), and "Keep it" leaves the
+//! application running. One question at a time.
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyvox_core::api::recording::RecordingState;
 use tauri::{AppHandle, Manager};
@@ -9,15 +12,33 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use crate::labels::TrayLabels;
 use crate::shell::Shell;
 
-/// Exits, or asks first while a recording waits.
+/// Whether a question is already on screen.
+static ASKING: AtomicBool = AtomicBool::new(false);
+
+/// What the engine holds that quitting would lose.
+enum Stake {
+    Recording,
+    Saving,
+    Pending,
+}
+
+/// Exits, or asks first while a recording is at stake.
 pub fn request(app: &AppHandle, labels: &TrayLabels) {
-    if !recording_waits(app) {
+    let Some(stake) = stake(app) else {
         app.exit(0);
         return;
+    };
+    if ASKING.swap(true, Ordering::AcqRel) {
+        return;
     }
+    let message = match stake {
+        Stake::Recording => &labels.quit_recording,
+        Stake::Saving => &labels.quit_saving,
+        Stake::Pending => &labels.quit_pending,
+    };
     let handle = app.clone();
     app.dialog()
-        .message(&labels.quit_pending)
+        .message(message)
         .title(&labels.tooltip)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
@@ -25,15 +46,24 @@ pub fn request(app: &AppHandle, labels: &TrayLabels) {
             labels.quit_keep.clone(),
         ))
         .show(move |quit| {
+            ASKING.store(false, Ordering::Release);
             if quit {
-                log::info!("quit confirmed, unsaved recording dropped");
+                log::info!("quit confirmed, recording dropped");
                 handle.exit(0);
             }
         });
 }
 
-/// Whether the engine keeps a stopped recording not saved yet.
-fn recording_waits(app: &AppHandle) -> bool {
-    app.try_state::<Shell>()
-        .is_some_and(|shell| shell.engine().snapshot().recording.state == RecordingState::Ready)
+/// What a quit would lose now, if anything.
+fn stake(app: &AppHandle) -> Option<Stake> {
+    let recording = app.try_state::<Shell>()?.engine().snapshot().recording;
+    if recording.saving {
+        Some(Stake::Saving)
+    } else {
+        match recording.state {
+            RecordingState::Recording => Some(Stake::Recording),
+            RecordingState::Ready => Some(Stake::Pending),
+            _ => None,
+        }
+    }
 }

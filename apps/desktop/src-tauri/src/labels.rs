@@ -23,6 +23,10 @@ pub struct TrayLabels {
     pub quit: String,
     /// Question asked before quitting while a recording waits unsaved.
     pub quit_pending: String,
+    /// Same question while the recording is still running.
+    pub quit_recording: String,
+    /// Same question while the recording is being written to a file.
+    pub quit_saving: String,
     /// Button that quits all the same.
     pub quit_anyway: String,
     /// Button that keeps the application (and the recording).
@@ -38,6 +42,8 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         open: text(locale, "tray", "open"),
         quit: text(locale, "tray", "quit"),
         quit_pending: text(locale, "tray", "quitPending"),
+        quit_recording: text(locale, "tray", "quitRecording"),
+        quit_saving: text(locale, "tray", "quitSaving"),
         quit_anyway: text(locale, "tray", "quitAnyway"),
         quit_keep: text(locale, "tray", "quitKeep"),
     }
@@ -109,6 +115,8 @@ mod tests {
                 "open",
                 "quit",
                 "quitPending",
+                "quitRecording",
+                "quitSaving",
                 "quitAnyway",
                 "quitKeep",
             ] {

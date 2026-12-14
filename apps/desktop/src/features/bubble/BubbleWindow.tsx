@@ -42,9 +42,12 @@ export function BubbleWindow() {
 
   // The engine refused to start over a recording not saved yet (reported
   // as an event): saving or deleting it happens in the main window.
+  // The error is cleared once handled, so the next refusal triggers again.
   useEffect(() => {
-    if (lastError === "recording_pending") back();
-  }, [lastError]);
+    if (lastError !== "recording_pending") return;
+    setError(null);
+    void showMainWindow().catch((e: unknown) => setError(errorCode(e)));
+  }, [lastError, setError]);
 
   if (!snapshot) {
     return (

@@ -4,6 +4,8 @@
     "open": "Open Anyvox",
     "quit": "Quit",
     "quitPending": "A recording has not been saved. Quit and lose it?",
+    "quitRecording": "A recording is in progress. Quit and lose it?",
+    "quitSaving": "A recording is being saved. Quit now and the file may be incomplete?",
     "quitAnyway": "Quit without saving",
     "quitKeep": "Keep it"
   },

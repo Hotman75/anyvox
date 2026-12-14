@@ -13,7 +13,7 @@ const FORBIDDEN: &[char] = &['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 const RESERVED: &[&str] = &[
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
     "COM9", "COM¹", "COM²", "COM³", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8",
-    "LPT9", "LPT¹", "LPT²", "LPT³",
+    "LPT9", "LPT¹", "LPT²", "LPT³", "CONIN$", "CONOUT$",
 ];
 
 /// Fails with [`RecordingErrorCode::InvalidName`] unless `path` ends with a
@@ -103,6 +103,8 @@ mod tests {
             "com1.wav",
             "LPT9.wav",
             "com¹.wav",
+            "CONIN$",
+            "conout$.wav",
             "nul. ",
             "C:\\folder\\Con.wav",
         ] {

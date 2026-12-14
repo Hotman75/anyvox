@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
@@ -118,6 +118,17 @@ describe("BubbleWindow", () => {
     expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
     expect(calls("show_main_window")).toEqual([undefined]);
+  });
+
+  it("goes back to the main window each time a recording is pending", async () => {
+    render(<BubbleWindow />);
+    show(snapshot());
+    const before = calls("show_main_window").length;
+    for (let i = 1; i <= 2; i++) {
+      act(() => useEngine.getState().setError("recording_pending"));
+      await waitFor(() => expect(calls("show_main_window").length).toBe(before + i));
+      expect(useEngine.getState().lastError).toBeNull();
+    }
   });
 
   it("stays live on a weak connection", () => {

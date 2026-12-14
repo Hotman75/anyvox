@@ -249,6 +249,9 @@ impl Worker {
                     }
                 }
             }
+            // A partial write with no identified session cannot be compared
+            // later: it would look like a takeover by the user.
+            _ if written.error.is_some() && set.sessions.is_empty() => {}
             _ => {
                 self.tracked.insert(app.clone(), Tracked::Applied(set));
             }
