@@ -154,7 +154,7 @@ pub(crate) fn sentence(measure: &SentenceMeasure) -> String {
     )
 }
 
-fn playback(stats: &PlaybackStats) -> String {
+pub(crate) fn playback(stats: &PlaybackStats) -> String {
     format!(
         "{{ \"gaps\": {}, \"gap_ms\": {}, \"stream_ends\": {}, \"early_stream_ends\": {} }}",
         stats.gaps, stats.gap_ms, stats.stream_ends, stats.early_stream_ends

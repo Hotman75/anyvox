@@ -12,7 +12,9 @@ use std::time::Duration;
 
 use crate::listen_levels::LevelAnalysis;
 use crate::listen_loudness::SentenceLoudness;
-use crate::metrics_json::{number, optional};
+use anyvox_core::audio::playback_stats::PlaybackStats;
+
+use crate::metrics_json::{number, optional, playback};
 
 /// Everything measured during one `listen`.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,8 +40,8 @@ pub struct ListenMetrics {
     pub journal_recovered: usize,
     /// What the readings show.
     pub levels: LevelAnalysis,
-    /// Connections the fake server received.
-    pub sessions: usize,
+    /// Connections the fake server received; `None` with the real service.
+    pub sessions: Option<usize>,
     /// Error codes the engine reported (each once).
     pub errors: Vec<&'static str>,
     /// Latencies measured by the engine (inbound).
@@ -50,6 +52,9 @@ pub struct ListenMetrics {
     pub capture_glitched_samples: u64,
     /// Samples the headphones' recording played as silence.
     pub underrun_samples: u64,
+    /// Holes and stream ends of the translation's playback, as counted by
+    /// the engine.
+    pub playback: PlaybackStats,
     /// Loudness of the reference file's sound, dBFS.
     pub reference_db: Option<f64>,
     /// Loudness of each translated sentence.
@@ -105,7 +110,12 @@ impl ListenMetrics {
             "  \"lowered_at_stop\": {},",
             self.levels.lowered_at_stop
         );
-        let _ = writeln!(out, "  \"sessions\": {},", self.sessions);
+        let _ = writeln!(
+            out,
+            "  \"sessions\": {},",
+            self.sessions
+                .map_or_else(|| "null".to_owned(), |count| count.to_string())
+        );
         let errors: Vec<String> = self.errors.iter().map(|c| format!("\"{c}\"")).collect();
         let _ = writeln!(out, "  \"errors\": [{}],", errors.join(", "));
         let latencies: Vec<String> = self
@@ -125,6 +135,7 @@ impl ListenMetrics {
             self.capture_glitched_samples
         );
         let _ = writeln!(out, "  \"underrun_samples\": {},", self.underrun_samples);
+        let _ = writeln!(out, "  \"playback\": {},", playback(&self.playback));
         let _ = writeln!(out, "  \"reference_db\": {},", optional(self.reference_db));
         let sentences: Vec<String> = self.sentences.iter().map(sentence).collect();
         let _ = write!(
@@ -181,12 +192,13 @@ mod tests {
                 at_depth_ratio: Some(1.0),
                 lowered_at_stop: true,
             },
-            sessions: 1,
+            sessions: Some(1),
             errors: vec![],
             engine_latencies: vec![Duration::from_millis(350)],
             capture_opened: 1,
             capture_glitched_samples: 0,
             underrun_samples: 0,
+            playback: PlaybackStats::default(),
             reference_db: Some(-12.0),
             sentences: vec![SentenceLoudness {
                 captured: Span {

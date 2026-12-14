@@ -106,10 +106,10 @@ Usage:
   anyvox-cli listen --app <id or name> --heard <heard.wav> --languages <mine>:<theirs>
                     [--secs <n>] [--listen-volume <percent>] [--latency-ms <n>]
                     [--metrics-json <metrics.json>] [--reference <played.wav>]
-                    [--stop-while-lowered] [--journal <folder>]
+                    [--stop-while-lowered] [--journal <folder>] [--free-key]
       Translate a real application playing sound in the \"listen\" mode
-      through a local fake Gemini server (never the real service): the
-      application is lowered while the translation plays and set back
+      through a local fake Gemini server (the real service only with
+      --free-key): the application is lowered while the translation plays and set back
       afterwards. What the user would hear is saved into <heard.wav>.
         --app        application captured by process, as shown by `apps`
                      (waited for up to 15 s).
@@ -127,6 +127,8 @@ Usage:
         --journal    keep the volume journal in this folder (default in
                      memory): a level a killed run left lowered is set back
                      at the next start, or by `restore-volumes`.
+        --free-key   use the real Gemini service with the free key, as `run`
+                     does; sends the application's sound to the service.
 
   anyvox-cli restore-volumes --journal <folder>
       Set the applications a killed `listen` left lowered back to their own

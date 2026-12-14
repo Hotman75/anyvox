@@ -39,6 +39,9 @@ pub struct ListenArgs {
     /// killed run left lowered is set back at the next start or by
     /// `restore-volumes`.
     pub journal: Option<PathBuf>,
+    /// Translate with the real service and the free key of the credential
+    /// vault instead of the fake server.
+    pub free_key: bool,
 }
 
 pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<ListenArgs, ArgsError> {
@@ -52,9 +55,14 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<ListenArgs
     let mut reference = None;
     let mut stop_while_lowered = false;
     let mut journal = None;
+    let mut free_key = false;
     while let Some(flag) = args.next() {
         if flag == "--stop-while-lowered" {
             stop_while_lowered = true;
+            continue;
+        }
+        if flag == "--free-key" {
+            free_key = true;
             continue;
         }
         let mut value = || {
@@ -84,6 +92,11 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<ListenArgs
             _ => return Err(error(format!("unknown option: {flag}"))),
         }
     }
+    if free_key && latency.is_some() {
+        return Err(error(
+            "--latency-ms applies to the fake server, not to --free-key",
+        ));
+    }
     Ok(ListenArgs {
         app: app.ok_or_else(|| error("--app is required"))?,
         heard: heard.ok_or_else(|| error("--heard is required"))?,
@@ -95,6 +108,7 @@ pub(super) fn parse(mut args: impl Iterator<Item = String>) -> Result<ListenArgs
         reference,
         stop_while_lowered,
         journal,
+        free_key,
     })
 }
 
@@ -134,6 +148,18 @@ mod tests {
         assert_eq!(listen.reference, Some(PathBuf::from("r.wav")));
         assert!(listen.stop_while_lowered);
         assert_eq!(listen.journal, Some(PathBuf::from("j")));
+        assert!(!listen.free_key);
+
+        let Ok(Command::Listen(listen)) =
+            parse_str("listen --app p --heard h.wav --languages fr:en --free-key")
+        else {
+            panic!("listen expected");
+        };
+        assert!(listen.free_key);
+        assert!(
+            parse_str("listen --app p --heard h.wav --languages fr:en --free-key --latency-ms 9")
+                .is_err()
+        );
 
         assert!(parse_str("listen --heard h.wav --languages fr:en").is_err());
         assert!(

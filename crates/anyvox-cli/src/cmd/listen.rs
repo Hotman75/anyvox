@@ -1,6 +1,7 @@
 //! `listen`: translates a real application playing sound in the "listen"
 //! mode, assembled like the app (the system's application capture and
-//! mixer, a restore journal), through the local fake server. What the user
+//! mixer, a restore journal), through the local fake server (the real
+//! service with the free key with `--free-key`). What the user
 //! hears (the headphones) is a recording sink; nothing goes to the cable.
 //!
 //! Meanwhile a second access to the mixer reads the application's level:
@@ -54,7 +55,7 @@ use crate::listen_loudness::{overall_db, per_sentence, segments};
 use crate::listen_metrics::ListenMetrics;
 use crate::replay_gate::ReplayGate;
 use crate::report::Report;
-use crate::service::LocalService;
+use crate::run_service::RunService;
 use crate::timeline::{samples_to_seconds, signed_seconds};
 use crate::two_way_catalog::TwoWayCatalog;
 use crate::volume_journal::{VolumeJournal, recover};
@@ -96,7 +97,7 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
         app.display_name
     ));
 
-    let service = LocalService::start(args.latency)?;
+    let service = RunService::start_plain(args.free_key, args.latency)?;
     let heard = Recording::default();
     let captured = Captured::default();
     let devices = Arc::new(TwoWayCatalog::new(
@@ -157,6 +158,7 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
     wait_for_switch_off(&events, &mut report)?;
     thread::sleep(SETTLE);
     let level_after_stop = read_level(probe_volume.as_ref(), &app.id);
+    let playback = handle.snapshot().inbound.playback;
     // Quits the engine (sessions closed, levels set back) before reading
     // the outputs.
     drop(handle);
@@ -170,11 +172,14 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
 
     let heard_samples = heard.samples();
     write_wav(&args.heard, INTERNAL_SAMPLE_RATE, &heard_samples)?;
-    let connections = service.connections();
+    // The real service counts no connections: its session count is unknown.
+    let sessions = service
+        .counts_connections()
+        .then(|| service.connections().len());
     console::out(format_args!(
         "heard {:.2} s, sessions {}, level after stop {}, after quit {}, journal {}",
         samples_to_seconds(heard_samples.len()),
-        connections.len(),
+        sessions.map_or_else(|| "n/a".to_owned(), |count| count.to_string()),
         shown(level_after_stop),
         shown(level_after_quit),
         journal_after
@@ -224,19 +229,20 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
                 &heard_spans,
                 stop_at,
             ),
-            sessions: connections.len(),
+            sessions,
             errors: codes.clone(),
             engine_latencies: report.latencies_of(Direction::Inbound),
             capture_opened: captured.opened(),
             capture_glitched_samples: captured.glitched(),
             underrun_samples: heard.underrun(),
+            playback,
             reference_db,
             sentences: per_sentence(&captured_segments, &heard_segments),
         };
         metrics.write(path)?;
     }
 
-    if connections.is_empty() {
+    if sessions == Some(0) {
         return Err("no session reached the local server".into());
     }
     if report.has_errors() {

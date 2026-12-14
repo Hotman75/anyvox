@@ -1,5 +1,5 @@
-//! The service `run` translates with: the local fake server, or the real
-//! Gemini service (`--free-key`).
+//! The service `run` and `listen` translate with: the local fake server, or
+//! the real Gemini service (`--free-key`).
 
 use std::sync::Arc;
 
@@ -33,6 +33,19 @@ impl RunService {
             scenario = latency_over(scenario, latency);
         }
         LocalService::start_scenario(scenario).map(Self::Local)
+    }
+
+    /// The real service with the free key if `free_key`, otherwise the
+    /// fake server with `latency` before its answers.
+    pub fn start_plain(
+        free_key: bool,
+        latency: Option<std::time::Duration>,
+    ) -> std::io::Result<Self> {
+        if free_key {
+            RealService::start().map(Self::Real)
+        } else {
+            LocalService::start(latency).map(Self::Local)
+        }
     }
 
     pub fn connector(&self) -> Arc<dyn TranslationConnector> {
