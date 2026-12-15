@@ -11,6 +11,7 @@ import { useLanguageCatalog } from "../../state/languageCatalog";
 import { LanguageButton } from "./LanguageButton";
 import { LanguageChangeConfirm } from "./LanguageChangeConfirm";
 import { LanguageMenu } from "./LanguageMenu";
+import { LANGUAGE_ROLES, type LanguageRoles } from "./languageRoles";
 import { useFavoriteLanguages } from "./useFavoriteLanguages";
 import "./languages.css";
 
@@ -31,6 +32,8 @@ interface LanguagePickerProps {
    * (the session restarts with it).
    */
   confirmChanges?: boolean;
+  /** Labels and order of the languages: a pair, or one mode's direction. */
+  roles?: LanguageRoles;
 }
 
 /** A change shown and waiting for the user's confirmation. */
@@ -46,6 +49,7 @@ interface Pending {
 /**
  * "My language ⇄ the other person's language". While translating, a change
  * asks first (`confirmChanges`): the engine switches through a new session.
+ * `roles` tells which one is heard and which one is produced instead.
  */
 export function LanguagePicker({
   pair,
@@ -53,6 +57,7 @@ export function LanguagePicker({
   favorites: savedFavorites,
   openTheirs = 0,
   confirmChanges = false,
+  roles = "pair",
 }: LanguagePickerProps) {
   const { t, i18n } = useTranslation();
   const setError = useEngine((s) => s.setError);
@@ -156,10 +161,12 @@ export function LanguagePicker({
     if (!root.current?.contains(e.relatedTarget as Node | null)) setOpen(null);
   };
 
-  const field = (side: Side, labelKey: string) => (
+  const { order, labels } = LANGUAGE_ROLES[roles];
+  const field = (side: Side) => (
     <LanguageButton
+      key={side}
       idPrefix={`lang-${side}`}
-      label={t(labelKey)}
+      label={t(labels[side])}
       code={current[side] ?? null}
       options={options}
       open={open === side}
@@ -180,7 +187,7 @@ export function LanguagePicker({
   return (
     <>
       <div className="langs" ref={root} onBlur={onBlur}>
-        {field("mine", "languages.mine")}
+        {field(order[0])}
         <button
           ref={swapButton}
           type="button"
@@ -192,11 +199,11 @@ export function LanguagePicker({
         >
           <Icon name="swap" />
         </button>
-        {field("theirs", "languages.theirs")}
+        {field(order[1])}
         {open && (
           <LanguageMenu
             id={`lang-${open}-list`}
-            label={t(open === "mine" ? "languages.mine" : "languages.theirs")}
+            label={t(labels[open])}
             options={options}
             recent={recent}
             favorites={favorites}

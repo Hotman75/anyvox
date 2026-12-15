@@ -24,11 +24,27 @@ describe("BubbleWindow languages", () => {
   it("shows the pair as buttons, outside the drag region", () => {
     render(<BubbleWindow />);
     show(snapshot());
-    const group = screen.getByRole("group", { name: "Translation: French to English" });
+    const group = screen.getByRole("group", { name: "Languages" });
     const mine = within(group).getByRole("button", { name: MINE });
     expect(mine.hasAttribute("data-tauri-drag-region")).toBe(false);
     expect(mine.getAttribute("aria-expanded")).toBe("false");
     expect(within(group).getByRole("button", { name: THEIRS })).toBeTruthy();
+  });
+
+  it("has no arrow in a call, which may go both ways, but keeps a gap to drag", () => {
+    render(<BubbleWindow />);
+    show(snapshot());
+    const gap = screen.getByRole("group", { name: "Languages" }).querySelector(".lp-fl")!;
+    expect(gap.querySelector("svg")).toBeNull();
+    expect(gap.hasAttribute("data-tauri-drag-region")).toBe(true);
+  });
+
+  it("points the arrow to the other language when speaking", () => {
+    render(<BubbleWindow />);
+    show(snapshot((s) => void (s.mode = "speak")));
+    const group = screen.getByRole("group", { name: "Translation: French to English" });
+    expect(group.querySelector(".lp-fl svg")).toBeTruthy();
+    expect(group.querySelector(".lp-fl .retour")).toBeNull();
   });
 
   it("points the arrow to my language when listening", () => {

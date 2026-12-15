@@ -73,40 +73,66 @@
 .voix-menu {
   left: auto;
   right: 0;
-  width: 340px;
+  width: 360px;
+}
+/* As tall as the window allows: what is left once the title bar, the
+   search, the filters and the messages have their room. Only this list,
+   not the one of the accent filter. */
+.voix-menu > .list {
+  max-height: clamp(180px, calc(100vh - 280px), 420px);
+}
+/* Filters (VoiceFilters.tsx): side by side, on two lines if they must. */
+.voix-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.voix-filtres .accents {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.voix-filtres .accents .sel {
+  height: 34px;
+  font-size: 12px;
+}
+/* Whole names, whatever the width of the button. */
+.voix-filtres .accents .menu {
+  left: auto;
+  min-width: min(100%, 240px);
+  width: max-content;
+  max-width: 340px;
 }
 .voix-menu .seg.genres {
+  flex: 1 1 auto;
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   width: auto;
-  margin-bottom: 6px;
 }
 .voix-menu .seg.genres button {
   height: 26px;
   font-size: 12px;
 }
-.voix-menu .list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
 
 /* One voice (VoiceLine.tsx) */
-.voix-menu li {
+.voix-ligne {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 8px;
   border-radius: 8px;
 }
-.voix-menu li:hover,
-.voix-menu li:focus-within {
+.voix-ligne:hover,
+.voix-ligne:focus-within {
   background: var(--layer-h);
 }
-.voix-choix {
+.voix-nom {
   flex: 1;
   min-width: 0;
+}
+.voix-choix {
+  width: 100%;
   min-height: 44px;
   display: flex;
   align-items: center;

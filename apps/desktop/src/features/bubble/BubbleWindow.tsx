@@ -24,6 +24,14 @@ const MARGIN = 10;
 /** Gap between the bubble and its language panel (CSS pixels, see bubble-languages.css). */
 const PANEL_GAP = 6;
 
+/** The one way each mode translates; in a call, who is translated tells. */
+const DIRECTIONS = {
+  call: null,
+  listen: "inbound",
+  speak: "outbound",
+  tryVoice: "outbound",
+} as const;
+
 /** Class on <html> that makes the page see-through around the bubble. */
 const PAGE_CLASS = "view-bubble";
 
@@ -119,7 +127,7 @@ export function BubbleWindow() {
           <span className="grip" data-tauri-drag-region>
             <Icon name="drag" />
           </span>
-          <BubbleLanguageButtons languages={languages} incoming={snapshot.mode === "listen"} />
+          <BubbleLanguageButtons languages={languages} direction={DIRECTIONS[snapshot.mode]} />
           <BubbleStatus
             view={view}
             elapsedMs={snapshot.translationElapsedMs}

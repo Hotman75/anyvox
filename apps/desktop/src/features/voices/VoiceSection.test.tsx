@@ -83,10 +83,10 @@ describe("VoiceSection", () => {
     expect(menu().getByText("Female · Calm and warm")).toBeTruthy();
     expect(menu().getByRole("button", { name: /^Zoé/, pressed: true })).toBeTruthy();
     await userEvent.click(menu().getByRole("radio", { name: "Male" }));
-    expect(menu().getAllByRole("listitem")).toHaveLength(1);
+    expect(menu().getAllByRole("row")).toHaveLength(1);
     await userEvent.click(menu().getByRole("radio", { name: "All" }));
     await userEvent.type(menu().getByRole("textbox"), "warm");
-    expect(menu().getAllByRole("listitem")).toHaveLength(1);
+    expect(menu().getAllByRole("row")).toHaveLength(1);
     await userEvent.type(menu().getByRole("textbox"), "zzz");
     expect(menu().getByText("No voice matches.")).toBeTruthy();
   });
@@ -103,7 +103,7 @@ describe("VoiceSection", () => {
         s.settings.voiceOutbound = { kind: "prebuilt", name: "gone" };
         s.settings.voiceInbound = { kind: "prebuilt", name: "gone" };
       });
-    const lines = () => menu().getAllByRole("listitem").map((line) => line.textContent);
+    const lines = () => menu().getAllByRole("row").map((line) => line.textContent);
     const pickers = () => screen.getAllByRole("button", { name: /^Chosen voice/ });
     const { rerender } = await show(section(speaking("en")));
     await userEvent.click(pickers()[0]!);
@@ -126,8 +126,8 @@ describe("VoiceSection", () => {
       chosen((s) => (s.settings.favoriteVoices = names));
     const star = (name: string) => menu().getAllByRole("button", { name: `Favorite: ${name}` });
     const favorites = () =>
-      within(menu().getByRole("list", { name: "Favorites" }))
-        .getAllByRole("listitem")
+      within(menu().getByRole("rowgroup", { name: "Favorites" }))
+        .getAllByRole("row")
         .map((line) => line.querySelector("b")?.textContent);
 
     it("stars a voice, listed first at once, without choosing it nor closing", async () => {
@@ -217,11 +217,131 @@ describe("VoiceSection", () => {
     expect(document.activeElement?.textContent).toContain("Zoé");
     await userEvent.keyboard("{ArrowDown}");
     expect(document.activeElement?.textContent).toContain("Bob");
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement?.textContent).toContain("Zoé");
+    await userEvent.keyboard("{End}");
+    const lines = menu().getAllByRole("row");
+    expect(lines[lines.length - 1]?.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{Home}{ArrowUp}");
     expect(document.activeElement).toBe(menu().getByRole("textbox"));
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Chosen voice/ }));
+  });
+
+  describe("keyboard and accents", () => {
+    const focused = () => document.activeElement!;
+    const named = (name: string | RegExp) => menu().getAllByRole("button", { name })[0];
+    const french = (change: (s: Snapshot) => void = () => {}) =>
+      chosen((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        change(s);
+      });
+    const paris = voice("paris", { languageCode: "fr-FR", gender: "female" });
+    const quebec = voice("quebec", { languageCode: "fr-CA", gender: "male" });
+    const boston = voice("boston", { languageCode: "en-US" });
+    const names = () =>
+      menu()
+        .queryAllByRole("row")
+        .map((row) => row.querySelector("b")?.textContent);
+    const accent = () => menu().queryByRole("button", { name: /^Accent/ });
+
+    it("has one tab stop in the list, on the button last used", async () => {
+      await show(section(chosen((s) => (s.settings.favoriteVoices = ["test-bob"]))));
+      await openList();
+      const stops = () => menu().getByRole("grid").querySelectorAll('button[tabindex="0"]');
+      expect(stops()).toHaveLength(1);
+      // The search, then the gender, then the list, then out of it.
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(focused()).toBe(stops()[0]);
+      await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+      expect(stops()).toHaveLength(1);
+      expect(focused()).toBe(stops()[0]);
+      const last = focused();
+      await userEvent.tab({ shift: true });
+      expect(focused().getAttribute("role")).toBe("radio");
+      await userEvent.tab();
+      expect(focused()).toBe(last);
+      await userEvent.tab();
+      expect(screen.queryByRole("grid")?.contains(focused()) ?? false).toBe(false);
+    });
+
+    it("moves between the buttons of a line, and keeps the column between lines", async () => {
+      await show(section(chosen()));
+      await openList();
+      await userEvent.keyboard("{ArrowDown}{ArrowLeft}");
+      expect(focused()).toBe(named("Listen to Zoé"));
+      await userEvent.keyboard("{ArrowLeft}");
+      expect(focused()).toBe(named("Listen to Zoé"));
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+      expect(focused()).toBe(named("Favorite: Zoé"));
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focused().getAttribute("aria-label")).toMatch(/^Favorite: /);
+      expect(focused()).not.toBe(named("Favorite: Zoé"));
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+      expect(menu().getAllByRole("row").at(-1)!.contains(focused())).toBe(true);
+    });
+
+    it("acts with Enter and Space on the button focused", async () => {
+      await show(section(chosen()));
+      await openList();
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowLeft} ");
+      expect(calls("play_voice_preview")).toHaveLength(1);
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}{Enter}");
+      expect(calls("set_favorite_voices")).toHaveLength(1);
+      expect(calls("set_voice")).toEqual([]);
+      await userEvent.keyboard("{ArrowLeft}{Enter}");
+      expect(calls("set_voice")).toHaveLength(1);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("leaves left and right to the text searched", async () => {
+      await show(section(chosen()));
+      await openList();
+      await userEvent.keyboard("bb{ArrowLeft}o");
+      expect((menu().getByRole("textbox") as HTMLInputElement).value).toBe("bob");
+    });
+
+    it("filters by the accents of the language, with the gender", async () => {
+      list = () => Promise.resolve([paris, quebec, boston]);
+      await show(section(french()));
+      await openList();
+      expect(names()).toEqual(["paris", "quebec"]);
+      await userEvent.click(accent()!);
+      const options = menu().getAllByRole("option");
+      expect(options.map((o) => o.textContent)).toEqual([
+        "All accents",
+        "Canadian French",
+        "French (France)",
+      ]);
+      await userEvent.click(options[1]!);
+      expect(names()).toEqual(["quebec"]);
+      await userEvent.click(menu().getByRole("radio", { name: "Female" }));
+      expect(names()).toEqual([]);
+      expect(menu().getByText("No voice matches.")).toBeTruthy();
+    });
+
+    it("closes the accents alone with Escape, then the voices", async () => {
+      list = () => Promise.resolve([paris, quebec]);
+      await show(section(french()));
+      await openList();
+      accent()!.focus();
+      await userEvent.keyboard("{ArrowDown}{Escape}");
+      expect(menu().queryByRole("option")).toBeNull();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("hides the filter with one accent, or without a language", async () => {
+      list = () => Promise.resolve([paris, boston]);
+      const { rerender } = await show(section(french()));
+      await openList();
+      expect(accent()).toBeNull();
+      rerender(section(french((s) => (s.settings.languages = null))));
+      expect(names()).toEqual(["boston", "paris"]);
+      expect(accent()).toBeNull();
+    });
   });
 
   it("closes the list where scrolling answers a promise, as recent WebViews do", async () => {
@@ -245,7 +365,7 @@ describe("VoiceSection", () => {
     list = () => Promise.resolve(Array.from({ length: 120 }, (_, i) => voice(`v${i}`)));
     await show(section(chosen()));
     await openList();
-    expect(menu().getAllByRole("listitem")).toHaveLength(50);
+    expect(menu().getAllByRole("row")).toHaveLength(50);
     expect(menu().getByText("50 voices shown out of 120: refine your search.")).toBeTruthy();
   });
 

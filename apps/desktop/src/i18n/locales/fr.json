@@ -43,6 +43,9 @@
   "languages": {
     "mine": "Ma langue",
     "theirs": "Autre langue",
+    "heard": "J'entends",
+    "spoken": "Je parle",
+    "into": "Traduit en",
     "swap": "Inverser les langues",
     "choose": "Choisir",
     "search": "Rechercher une langue",
@@ -459,7 +462,12 @@
     "changeMine": "Changer ma langue ({{language}})",
     "changeTheirs": "Changer l'autre langue ({{language}})",
     "chooseMine": "Choisir ma langue",
-    "chooseTheirs": "Choisir l'autre langue"
+    "chooseTheirs": "Choisir l'autre langue",
+    "scope": {
+      "both": "Les deux",
+      "mine": "Ma voix",
+      "other": "L'autre"
+    }
   },
   "startup": {
     "title": "Anyvox",
@@ -589,6 +597,14 @@
     "outputMissing": "Sortie choisie non branchée",
     "usedInstead": "Utilisé : {{name}}"
   },
+  "output": {
+    "line": "Sortie : {{where}}",
+    "change": "La changer dans les réglages audio",
+    "cable": "Câble virtuel · {{name}}",
+    "insteadOfCable": "{{name}} (à la place du câble virtuel)",
+    "insteadOfDevice": "{{name}} (sortie choisie non branchée)",
+    "none": "Aucun appareil utilisable"
+  },
   "start": {
     "busy": "Déjà en cours",
     "busyIn": "Traduction déjà en cours dans l'onglet {{mode}}",
@@ -695,6 +711,8 @@
       "male": "Masculine",
       "neutral": "Neutre"
     },
+    "accentFilter": "Accent",
+    "anyAccent": "Tous les accents",
     "loading": "Chargement des voix…",
     "noMatch": "Aucune voix ne correspond.",
     "otherLanguages": "Aucune voix n'est faite pour cette langue ({{language}}). Voici celles des autres langues : résultat non garanti.",

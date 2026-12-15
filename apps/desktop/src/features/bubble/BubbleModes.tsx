@@ -13,11 +13,7 @@ const MODES: { value: Mode; icon: IconName }[] = [
   { value: "speak", icon: "mic" },
 ];
 
-const SCOPES: { value: CallScope; icon: IconName; back?: boolean }[] = [
-  { value: "both", icon: "swap" },
-  { value: "mine", icon: "arrow" },
-  { value: "other", icon: "arrow", back: true },
-];
+const SCOPES: CallScope[] = ["both", "mine", "other"];
 
 interface BubbleModesProps {
   mode: Mode | null;
@@ -29,7 +25,8 @@ interface BubbleModesProps {
 }
 
 /**
- * Mode icons of the bubble, then, in Call mode, who is translated. While
+ * Mode icons of the bubble, then, in Call mode, who is translated, in
+ * words: three buttons rather than a list, which the window would cut. While
  * translating, the other modes are locked (a hover says why) rather than
  * stopping the translation; the scope can change while translating.
  */
@@ -65,22 +62,22 @@ export function BubbleModes({ mode, scope, appCapture, translating }: BubbleMode
         })}
       </div>
       {mode === "call" && (
-        <div className="mini" role="group" aria-label={t("scope.label")}>
+        <div className="mini portees" role="group" aria-label={t("scope.label")}>
           {SCOPES.map((s) => {
-            const off = s.value !== "mine" && !appCapture;
+            const off = s !== "mine" && !appCapture;
+            const text = t(`bubble.scope.${s}`);
             return (
               <button
-                key={s.value}
+                key={s}
                 type="button"
-                aria-pressed={s.value === scope}
-                aria-label={t(`scope.${s.value}`)}
-                title={`${t(`scope.${s.value}`)} · ${t(`scope.${s.value}Hint`)}`}
+                aria-pressed={s === scope}
+                title={`${text} · ${t(`scope.${s}Hint`)}`}
                 disabled={off}
                 onClick={() => {
-                  if (s.value !== scope) setCallScope(s.value).catch(report);
+                  if (s !== scope) setCallScope(s).catch(report);
                 }}
               >
-                <Icon name={s.icon} className={s.back ? "back" : undefined} />
+                {text}
               </button>
             );
           })}

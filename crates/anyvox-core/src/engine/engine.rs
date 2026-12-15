@@ -392,6 +392,9 @@ impl Engine {
             self.snapshot.devices = devices;
             self.changed = true;
             self.events.push_back(EngineEvent::DevicesChanged);
+            // The chosen cable may have come or gone.
+            self.reassemble();
+            self.apply_mic_closing();
         }
         let microphone = resolve_microphone(
             &self.snapshot.devices.capture,

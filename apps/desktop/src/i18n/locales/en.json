@@ -43,6 +43,9 @@
   "languages": {
     "mine": "My language",
     "theirs": "Other language",
+    "heard": "I hear",
+    "spoken": "I speak",
+    "into": "Translated into",
     "swap": "Swap languages",
     "choose": "Choose",
     "search": "Search for a language",
@@ -459,7 +462,12 @@
     "changeMine": "Change my language ({{language}})",
     "changeTheirs": "Change the other language ({{language}})",
     "chooseMine": "Choose my language",
-    "chooseTheirs": "Choose the other language"
+    "chooseTheirs": "Choose the other language",
+    "scope": {
+      "both": "Both",
+      "mine": "My voice",
+      "other": "The other"
+    }
   },
   "startup": {
     "title": "Anyvox",
@@ -589,6 +597,14 @@
     "outputMissing": "Chosen output not connected",
     "usedInstead": "In use: {{name}}"
   },
+  "output": {
+    "line": "Output: {{where}}",
+    "change": "Change it in the audio settings",
+    "cable": "Virtual cable · {{name}}",
+    "insteadOfCable": "{{name}} (instead of the virtual cable)",
+    "insteadOfDevice": "{{name}} (chosen output not connected)",
+    "none": "No usable device"
+  },
   "start": {
     "busy": "Already on",
     "busyIn": "Translation already running in the {{mode}} tab",
@@ -695,6 +711,8 @@
       "male": "Male",
       "neutral": "Neutral"
     },
+    "accentFilter": "Accent",
+    "anyAccent": "All accents",
     "loading": "Loading the voices…",
     "noMatch": "No voice matches.",
     "otherLanguages": "No voice is made for this language ({{language}}). Here are those of the other languages: the result is not guaranteed.",

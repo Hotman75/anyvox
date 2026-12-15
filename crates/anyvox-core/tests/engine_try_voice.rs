@@ -11,9 +11,10 @@ use anyvox_core::audio::format::{BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::mode::Mode;
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::devices::DeviceId;
 use anyvox_testkit::signals;
 use engine_support::try_voice::{echo, run, secs, trying};
-use engine_support::{Harness, block_peaks};
+use engine_support::{CABLE, HEADPHONES, Harness, block_peaks};
 
 const RATE: u32 = INTERNAL_SAMPLE_RATE;
 
@@ -183,4 +184,14 @@ fn without_headphones_the_mode_reports_a_missing_device() {
     let cable = h.cable().expect("opened").written_count();
     h.run(&signals::silence(RATE, secs(0.5)));
     assert_eq!(h.cable().expect("opened").written_count(), cable);
+}
+
+#[test]
+fn the_cable_saved_as_headphones_is_not_played_on() {
+    let mut h = Harness::new();
+    h.add_headphones();
+    h.command(EngineCommand::SelectHeadphones(Some(DeviceId::new(CABLE))));
+    h.command(EngineCommand::SetMode(Mode::TryVoice));
+    let output = h.snapshot().devices.in_use.voice_output.as_ref();
+    assert_eq!(output.map(|d| d.name.as_str()), Some(HEADPHONES));
 }

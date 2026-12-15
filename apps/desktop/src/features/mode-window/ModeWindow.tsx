@@ -17,6 +17,7 @@ import { modeShowsError, modeView } from "../../lib/modeView";
 import { useEngine } from "../../state/engine";
 import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
+import { outputView } from "../devices/outputView";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { MODE_PANEL_ID, ModeTabs } from "../mode-tabs/ModeTabs";
 import { useModeTabs } from "../mode-tabs/useModeTabs";
@@ -28,6 +29,7 @@ import { TitleBar } from "../title-bar/TitleBar";
 import { CableMissingNote } from "./CableMissingNote";
 import { CapUsageNote } from "./CapUsageNote";
 import { ModeLanes } from "./ModeLanes";
+import { OutputLine } from "./OutputLine";
 import { StartOverConfirm } from "./StartOverConfirm";
 import "./mode-window.css";
 
@@ -48,8 +50,8 @@ function startMode(snapshot: Snapshot): StartMode {
 
 /**
  * Main window of every mode, kept light: the tabs, the languages, who a
- * call translates, the recording of "speak", what goes wrong, and the start
- * bar. Devices and volumes live in Settings > Audio; the application to
+ * call translates, where "listen" and "speak" play, the recording of
+ * "speak", what goes wrong, and the start bar. Devices and volumes live in Settings > Audio; the application to
  * translate is asked when Start is pressed (`AppPicker`).
  */
 export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
@@ -177,8 +179,12 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             favorites={settings.favoriteLanguages}
             openTheirs={openTheirs}
             confirmChanges={snapshot.translationEnabled}
+            roles={tabs.shown === "call" ? "pair" : tabs.shown}
           />
           <div className="mode-cfg">
+            {tabs.shown !== "call" && (
+              <OutputLine output={outputView(snapshot, tabs.shown)} onOpen={openAudio} />
+            )}
             {tabs.shown === "speak" && (
               <RecordingArea recording={snapshot.recording} onError={report} />
             )}

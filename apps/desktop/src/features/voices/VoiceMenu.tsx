@@ -1,24 +1,25 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import { Segmented } from "../../components/ui/Segmented";
 import type { VoiceInfo } from "../../ipc/voices";
 import { favoriteEntries } from "../../lib/favoriteVoices";
+import { gridTarget } from "../../lib/gridKeys";
 import { languageName } from "../../lib/languages";
+import { accentsOf, ANY_ACCENT, withAccent } from "../../lib/voiceAccents";
 import { voicesFor } from "../../lib/voiceLanguage";
 import {
   ANY_GENDER,
   chosenFirst,
   gendersOf,
   MAX_SHOWN,
-  namedGender,
   searchVoices,
-  type VoiceEntry,
   voiceEntries,
 } from "../../lib/voices";
 import type { FavoriteVoices } from "./useFavoriteVoices";
 import type { PreviewPhase } from "./useVoicePreview";
-import { VoiceLine } from "./VoiceLine";
+import { VoiceFilters } from "./VoiceFilters";
+import { VoiceGrid } from "./VoiceGrid";
+import { CHOOSE } from "./VoiceLine";
 
 interface VoiceMenuProps {
   id: string;
@@ -40,10 +41,11 @@ interface VoiceMenuProps {
 
 /**
  * Searchable list of the voices made for a language (of every voice when
- * there is none), with a filter by gender. Until something is searched,
- * the favorites come first, then every voice (favorites included), the
- * chosen one at their head. The up and down arrows move
- * between the search field and the lines.
+ * there is none), with filters by gender and by accent. Until something is
+ * searched, the favorites come first, then every voice (favorites
+ * included), the chosen one at their head. The up and down arrows move
+ * between the search field and the lines, left and right between the
+ * buttons of a line.
  */
 export function VoiceMenu({
   id,
@@ -61,6 +63,7 @@ export function VoiceMenu({
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [askedGender, setGender] = useState(ANY_GENDER);
+  const [askedAccent, setAccent] = useState(ANY_ACCENT);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -87,11 +90,20 @@ export function VoiceMenu({
   const genders = useMemo(() => gendersOf(entries), [entries]);
   // The voices of another language may lack it.
   const gender = genders.includes(askedGender) ? askedGender : ANY_GENDER;
+  const accents = useMemo(
+    () => accentsOf(entries, language, i18n.language),
+    [entries, language, i18n.language],
+  );
+  // Those of a language just left are gone; one alone has no filter.
+  const accent =
+    accents.length > 1 && accents.some(({ code }) => code === askedAccent)
+      ? askedAccent
+      : ANY_ACCENT;
   const searching = query.trim() !== "";
   const matches = useMemo(() => {
-    const found = searchVoices(entries, query, gender);
+    const found = withAccent(searchVoices(entries, query, gender), accent);
     return searching ? found : chosenFirst(found, selected);
-  }, [entries, query, searching, gender, selected]);
+  }, [entries, query, searching, gender, accent, selected]);
   const favoriteLines = useMemo(
     () => (searching ? [] : favoriteEntries(matches, favorites.favorites)),
     [searching, matches, favorites.favorites],
@@ -112,20 +124,13 @@ export function VoiceMenu({
     if (hidden) onHidden();
   }, [hidden, onHidden]);
 
-  const genderText = (value: string) => {
-    const named = namedGender(value);
-    return named ? t(`voices.gender.${named}`) : value;
-  };
-
   const onKeyDown = (e: KeyboardEvent) => {
-    // The gender filter already moved on its own arrows.
-    if (e.defaultPrevented || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    // The filters already moved on their own arrows.
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    const target = gridTarget(list.current, document.activeElement, e.key, CHOOSE);
+    if (target === undefined) return;
     e.preventDefault();
-    const lines = [...(list.current?.querySelectorAll<HTMLElement>(".voix-choix") ?? [])];
-    const line = document.activeElement?.closest("li") ?? null;
-    const at = line ? lines.findIndex((button) => line.contains(button)) : -1;
-    if (e.key === "ArrowDown") lines[at + 1]?.focus();
-    else (lines[at - 1] ?? input.current)?.focus();
+    (target ?? input.current)?.focus();
   };
 
   const status = (text: string) => (
@@ -133,25 +138,6 @@ export function VoiceMenu({
       {text}
     </p>
   );
-
-  const line = (entry: VoiceEntry) => {
-    const { name } = entry.voice;
-    return (
-      <VoiceLine
-        key={name}
-        entry={entry}
-        genderText={entry.gender ? genderText(entry.gender) : null}
-        selected={name === selected}
-        favorite={favorites.favorites.includes(name)}
-        phase={phaseOf(name)}
-        onPreview={() => onPreview(name)}
-        onToggleFavorite={() => {
-          starred.current = favorites.toggle(name);
-        }}
-        onChoose={() => onChoose(name)}
-      />
-    );
-  };
 
   return (
     <div
@@ -172,37 +158,35 @@ export function VoiceMenu({
           placeholder={t("voices.search")}
         />
       </label>
-      {genders.length > 1 && (
-        <Segmented
-          role="radiogroup"
-          className="genres"
-          label={t("voices.genderFilter")}
-          value={gender}
-          onChange={setGender}
-          options={[
-            { value: ANY_GENDER, label: t("voices.anyGender") },
-            ...genders.map((value) => ({ value, label: genderText(value) })),
-          ]}
-        />
-      )}
+      <VoiceFilters
+        genders={genders}
+        gender={gender}
+        onGender={setGender}
+        accents={accents}
+        accent={accent}
+        onAccent={setAccent}
+      />
       {offered.otherLanguages &&
         language !== null &&
         status(t("voices.otherLanguages", { language: languageName(language, i18n.language) }))}
       {voices === null && status(t("voices.loading"))}
       {voices !== null && matches.length === 0 && status(t("voices.noMatch"))}
       {matches.length > 0 && (
-        <div className="list" ref={list}>
-          {favoriteLines.length > 0 && (
-            <>
-              <h4 id={`${id}-favorites`}>{t("voices.favorites")}</h4>
-              <ul aria-labelledby={`${id}-favorites`}>{favoriteLines.map(line)}</ul>
-              <h4 id={`${id}-all`}>{t("voices.all")}</h4>
-            </>
-          )}
-          <ul aria-labelledby={favoriteLines.length > 0 ? `${id}-all` : undefined}>
-            {shown.map(line)}
-          </ul>
-        </div>
+        <VoiceGrid
+          ref={list}
+          id={id}
+          label={label}
+          favoriteLines={favoriteLines}
+          lines={shown}
+          selected={selected}
+          isFavorite={(name) => favorites.favorites.includes(name)}
+          phaseOf={phaseOf}
+          onPreview={onPreview}
+          onToggleFavorite={(name) => {
+            starred.current = favorites.toggle(name);
+          }}
+          onChoose={onChoose}
+        />
       )}
       {matches.length > MAX_SHOWN &&
         status(t("voices.refine", { shown: MAX_SHOWN, total: matches.length }))}

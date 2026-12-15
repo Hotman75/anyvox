@@ -13,8 +13,10 @@ use anyvox_core::api::try_voice::TryVoicePhase;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
 use anyvox_core::error::ErrorCode;
+use anyvox_core::ports::devices::DeviceId;
+use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use engine_support::speak::{echo, quiet, speaking, talk, voice};
-use engine_support::{HEADPHONES, MIC, block_peaks};
+use engine_support::{CABLE, HEADPHONES, MIC, block_peaks};
 use std::time::Duration;
 
 use anyvox_testkit::signals;
@@ -74,6 +76,30 @@ fn plays_the_translation_on_the_device_never_the_original() {
 }
 
 #[test]
+fn plays_the_translation_on_the_virtual_cable_when_chosen() {
+    let mut h = speaking(SpeakPlayback::Continuous, false);
+    let cable = DeviceId::new(CABLE);
+    h.command(EngineCommand::SetSpeakOutput(SpeakOutput::Device(Some(
+        cable.clone(),
+    ))));
+    h.step(&quiet(0.01));
+    let in_use = &h.snapshot().devices.in_use;
+    assert_eq!(in_use.voice_output.as_ref().map(|d| &d.id), Some(&cable));
+    let heard = h.heard().len();
+    let written = h.cable().expect("cable open").written_count();
+
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    talk(&mut h, &mut echo(), &[voice(2.0), quiet(3.0)].concat());
+
+    let sink = h.cable().expect("cable open");
+    assert!(sink.written_count() > written, "written on the cable");
+    assert!(
+        block_peaks(&h.heard()[heard..]).iter().all(|p| *p < 0.01),
+        "nothing on the headphones"
+    );
+}
+
+#[test]
 fn the_echo_guard_closes_the_microphone_while_the_translation_plays() {
     let mut quiet_sent = Vec::new();
     for guard in [false, true] {
@@ -97,6 +123,35 @@ fn the_echo_guard_closes_the_microphone_while_the_translation_plays() {
         guarded > open + 5,
         "the guard closes the microphone ({open} quiet chunks without, {guarded} with)"
     );
+}
+
+#[test]
+fn the_echo_guard_leaves_the_microphone_open_on_the_virtual_cable() {
+    let closing =
+        |h: &engine_support::Harness| h.snapshot().assembly.voice.as_ref().map(|v| v.mic_closing);
+    let mut quiet_sent = Vec::new();
+    for guard in [false, true] {
+        let mut h = speaking(SpeakPlayback::Continuous, guard);
+        h.command(EngineCommand::SetSpeakOutput(SpeakOutput::Device(Some(
+            DeviceId::new(CABLE),
+        ))));
+        h.step(&quiet(0.01));
+        assert_eq!(closing(&h), Some(MicClosing::Never));
+        h.command(EngineCommand::SetTranslationEnabled(true));
+        talk(&mut h, &mut echo(), &[voice(4.0), quiet(3.0)].concat());
+        quiet_sent.push(quiet_chunks(&h));
+    }
+    assert_eq!(quiet_sent[0], quiet_sent[1], "the guard mutes nothing");
+
+    // The cable goes: the headphones take over, so the guard is back.
+    let mut h = speaking(SpeakPlayback::Continuous, true);
+    h.command(EngineCommand::SetSpeakOutput(SpeakOutput::Device(Some(
+        DeviceId::new(CABLE),
+    ))));
+    h.devices.remove_device(&DeviceId::new(CABLE));
+    h.devices.set_virtual_mic(VirtualMicStatus::Missing);
+    h.step(&quiet(0.01));
+    assert_eq!(closing(&h), Some(MicClosing::WhileOwnOutputPlays));
 }
 
 #[test]

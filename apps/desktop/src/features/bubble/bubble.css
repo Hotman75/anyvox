@@ -199,8 +199,11 @@ html.view-bubble body {
   width: 15px;
   height: 15px;
 }
-.bulle .mini .i.back {
-  transform: scaleX(-1);
+/* Who is translated, in words (BubbleModes.tsx). */
+.bulle .mini.portees button {
+  width: auto;
+  padding: 0 9px;
+  font-size: 12px;
 }
 .bulle .mini button:disabled,
 .bulle .mini button[aria-disabled="true"] {

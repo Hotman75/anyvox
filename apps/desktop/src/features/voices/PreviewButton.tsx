@@ -10,6 +10,8 @@ interface PreviewButtonProps {
   onToggle: () => void;
   disabled?: boolean;
   className?: string;
+  /** Inside the list, whose arrows reach it. */
+  tabIndex?: number;
 }
 
 /** What a press does, by phase. */
@@ -22,6 +24,7 @@ export function PreviewButton({
   onToggle,
   disabled = false,
   className,
+  tabIndex,
 }: PreviewButtonProps) {
   const { t } = useTranslation();
   const text = t(phase ? ACTION[phase] : "voices.play", { voice: label });
@@ -31,6 +34,7 @@ export function PreviewButton({
       className={className ? `ecoute ${className}` : "ecoute"}
       aria-label={text}
       title={text}
+      tabIndex={tabIndex}
       aria-busy={phase === "preparing"}
       disabled={disabled}
       onClick={onToggle}

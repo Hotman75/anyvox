@@ -34,6 +34,9 @@ html.view-bubble body {
 .bulle .lp-fl {
   display: grid;
   place-items: center;
+  /* Without an arrow (a call), still a gap to drag the bubble by. */
+  min-width: 8px;
+  align-self: stretch;
 }
 /* The arrow's container is the drag target, not the drawing. */
 .bulle .lp-fl .i {

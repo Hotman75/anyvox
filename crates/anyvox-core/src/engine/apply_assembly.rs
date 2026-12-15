@@ -7,7 +7,7 @@ use crate::api::assembly::{Assembly, MicClosing, OriginalVoice, VoiceOutput, Voi
 use crate::config::mode::Mode;
 use crate::echo::mic_gate::GateMode;
 use crate::engine::assembly::assemble;
-use crate::engine::device_watch::{resolve_cable, resolve_headphones};
+use crate::engine::device_watch::{resolve_cable, resolve_headphones, resolve_speak_output};
 use crate::engine::engine::Engine;
 use crate::engine::source_target::SourceTarget;
 use crate::error::ErrorCode;
@@ -15,9 +15,18 @@ use crate::pipeline::send_gating::SendGating;
 use crate::ports::devices::DeviceId;
 
 impl Engine {
-    /// Recomputes the assembly from the mode and the settings.
+    /// Recomputes the assembly from the mode, the settings and the devices
+    /// present: nothing is heard from the virtual cable, so the microphone
+    /// needs no closing while the translation plays there.
     pub(super) fn reassemble(&mut self) {
         self.assembly = assemble(self.snapshot.mode, &self.snapshot.settings);
+        let to_cable = self.voice_plays_on_cable();
+        if let Some(voice) = &mut self.assembly.voice
+            && to_cable
+            && voice.mic_closing == MicClosing::WhileOwnOutputPlays
+        {
+            voice.mic_closing = MicClosing::Never;
+        }
         if self.snapshot.assembly != self.assembly {
             self.snapshot.assembly = self.assembly.clone();
             self.changed = true;
@@ -94,12 +103,29 @@ impl Engine {
         let voice = self.assembly.voice.as_ref()?;
         Some(match &voice.output {
             VoiceOutput::Cable => (cable, ErrorCode::VirtualMicMissing),
-            VoiceOutput::Device(selected) => (
-                resolve_headphones(&devices.render, selected.as_ref(), cable.as_ref()),
-                ErrorCode::DeviceNotFound,
-            ),
+            VoiceOutput::Device(selected) => {
+                // Only the "speak" mode may play on the cable.
+                let resolve = if self.snapshot.mode == Mode::Speak {
+                    resolve_speak_output
+                } else {
+                    resolve_headphones
+                };
+                (
+                    resolve(&devices.render, selected.as_ref(), cable.as_ref()),
+                    ErrorCode::DeviceNotFound,
+                )
+            }
             VoiceOutput::Memory => return None,
         })
+    }
+
+    /// Whether the voice chain's output is the virtual cable.
+    fn voice_plays_on_cable(&self) -> bool {
+        let cable = resolve_cable(&self.snapshot.devices.virtual_mic);
+        cable.is_some()
+            && self
+                .voice_output()
+                .is_some_and(|(output, _)| output == cable)
     }
 
     /// Whether the voice chain keeps its translation in memory (no output

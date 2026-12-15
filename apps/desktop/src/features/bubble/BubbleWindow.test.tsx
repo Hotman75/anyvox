@@ -109,6 +109,24 @@ describe("BubbleWindow", () => {
     expect(calls("set_call_scope")).toEqual([{ scope: "mine" }]);
   });
 
+  it("writes who is translated in words, changeable while translating", async () => {
+    render(<BubbleWindow />);
+    show(snapshot((s) => void (s.translationEnabled = true)));
+    const texts = () =>
+      within(screen.getByRole("group", { name: i18n.t("scope.label") }))
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+    expect(texts()).toEqual(["Both", "My voice", "The other"]);
+    const other = screen.getByRole("button", { name: "The other" });
+    expect(other.getAttribute("title")).toBe(
+      "The other · Only the other person's voice is translated, for you",
+    );
+    await userEvent.click(other);
+    expect(calls("set_call_scope")).toEqual([{ scope: "other" }]);
+    await act(() => i18n.changeLanguage("fr"));
+    expect(texts()).toEqual(["Les deux", "Ma voix", "L'autre"]);
+  });
+
   it("locks the other modes while translating, saying why", async () => {
     render(<BubbleWindow />);
     show(

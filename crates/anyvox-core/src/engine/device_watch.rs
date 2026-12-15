@@ -9,7 +9,8 @@
 //! - outbound output: the playback end of the virtual microphone in the
 //!   call mode; the headphones in the "try my voice" mode (the selected
 //!   ones if present, otherwise the default physical playback endpoint,
-//!   never the virtual cable);
+//!   never the virtual cable); in the "speak" mode the chosen output,
+//!   which may be the virtual cable, otherwise as for the headphones;
 //! - inbound source: the chosen call application (listed with
 //!   [`scan_apps`]); inbound output: the headphones, chosen as above.
 //!
@@ -160,6 +161,22 @@ pub fn resolve_headphones(
         .map(|d| d.id.clone())
 }
 
+/// Endpoint the "speak" mode plays to: the virtual cable when it is the
+/// selected one and listed, otherwise as [`resolve_headphones`].
+pub fn resolve_speak_output(
+    render: &[DeviceInfo],
+    selected: Option<&DeviceId>,
+    cable: Option<&DeviceId>,
+) -> Option<DeviceId> {
+    if let Some(id) = selected
+        && Some(id) == cable
+        && render.iter().any(|d| &d.id == id)
+    {
+        return Some(id.clone());
+    }
+    resolve_headphones(render, selected, cable)
+}
+
 /// The endpoint `id` among `list`, with its name; `None` when it is not
 /// listed (or there is none).
 pub fn used_device(list: &[DeviceInfo], id: Option<&DeviceId>) -> Option<UsedDevice> {
@@ -234,6 +251,23 @@ mod tests {
             resolve_headphones(&list, Some(&DeviceId::new("gone")), None),
             Some(DeviceId::new("usb"))
         );
+    }
+
+    #[test]
+    fn speaking_goes_to_the_cable_only_when_selected() {
+        let list = [
+            info("cable-in", DeviceKind::Virtual, true),
+            info("speakers", DeviceKind::Physical, false),
+        ];
+        let cable = DeviceId::new("cable-in");
+        let speakers = DeviceId::new("speakers");
+        let speak = |selected, cable| resolve_speak_output(&list, selected, cable);
+        assert_eq!(speak(Some(&cable), Some(&cable)), Some(cable.clone()));
+        assert_eq!(speak(Some(&speakers), Some(&cable)), Some(speakers.clone()));
+        assert_eq!(speak(None, Some(&cable)), None);
+        assert_eq!(speak(None, None), None);
+        let gone = DeviceId::new("gone");
+        assert_eq!(speak(Some(&gone), Some(&gone)), None, "not listed");
     }
 
     #[test]

@@ -135,6 +135,60 @@ describe("ModeWindow", () => {
     });
   });
 
+  describe("languages and output of one direction", () => {
+    const labels = () =>
+      [...document.querySelectorAll(".langs .field")].map((f) => [
+        f.querySelector(".lbl")?.textContent,
+        f.querySelector(".nom")?.textContent,
+      ]);
+
+    it("says which language is heard and which one is produced", async () => {
+      render(<Bound />);
+      show(listening());
+      expect(labels()).toEqual([
+        ["I hear", "English"],
+        ["Translated into", "French"],
+      ]);
+      show(speaking());
+      expect(labels()).toEqual([
+        ["I speak", "French"],
+        ["Translated into", "English"],
+      ]);
+      await act(() => i18n.changeLanguage("fr"));
+      expect(labels().map(([label]) => label)).toEqual(["Je parle", "Traduit en"]);
+    });
+
+    it("changes the same setting as before from the language heard", async () => {
+      render(<Bound />);
+      show(listening());
+      await userEvent.click(screen.getByRole("button", { name: /^I hear/ }));
+      await userEvent.click(screen.getByRole("option", { name: /German/ }));
+      expect(calls("set_languages")).toEqual([{ languages: { mine: "fr", theirs: "de" } }]);
+    });
+
+    it("names the output in use and leads to the audio settings", async () => {
+      render(<Bound />);
+      show(
+        listening((s) => (s.devices.inUse.listenOutput = { id: "usb", name: "USB headset" })),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Output: Windows default · USB headset" }),
+      );
+      expect(calls("open_settings_window")).toEqual([{ section: "audio" }]);
+      show(speaking((s) => (s.settings.speakOutput = { kind: "file" })));
+      expect(screen.getByRole("button", { name: "Output: File" })).toBeTruthy();
+      show(speaking());
+      expect(screen.getByRole("button", { name: "Output: No usable device" })).toBeTruthy();
+    });
+
+    it("leaves a call as it was", () => {
+      render(<Bound />);
+      show(snapshot());
+      expect(labels().map(([label]) => label)).toEqual(["My language", "Other language"]);
+      expect(screen.queryByRole("button", { name: /^Output/ })).toBeNull();
+    });
+  });
+
   describe("virtual cable", () => {
     it("says when the virtual cable is missing and leads to its set-up", async () => {
       render(<Bound />);
