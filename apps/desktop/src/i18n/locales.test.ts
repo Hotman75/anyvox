@@ -61,6 +61,7 @@ describe("locales", () => {
   it("have a text for the new engine error codes", () => {
     for (const code of [
       "locked_while_live",
+      "idle_stopped",
       "recording_full",
       "recording_unavailable",
       "recording_pending",

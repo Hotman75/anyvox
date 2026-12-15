@@ -70,7 +70,7 @@
     "iSpeak": "I speak",
     "iListen": "I listen",
     "direction": "Translation: {{from}} to {{to}}",
-    "traceLegend": "Top: the sound sent for translation (grey: heard but not sent). Bottom: the translation played (amber: a gap)."
+    "traceLegend": "Neutral threads: the original sound. Coloured threads: the translation played."
   },
   "causes": {
     "noKey": {
@@ -447,6 +447,7 @@
     "app_volume_unavailable": "The app's volume cannot be changed: its sound is not turned down.",
     "volume_journal_unavailable": "The app's own volume cannot be saved: its sound is not turned down.",
     "locked_while_live": "Stop translating to change this.",
+    "idle_stopped": "Nothing heard for 10 minutes: translation stopped by itself. Press Start to resume.",
     "recording_full": "The recording reached its 60-minute limit: translation stopped.",
     "recording_unavailable": "The recording cannot be saved. Try again, or delete it.",
     "recording_pending": "A recording has not been saved yet. Save it or delete it before starting again.",

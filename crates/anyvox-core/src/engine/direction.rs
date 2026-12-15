@@ -402,6 +402,11 @@ impl OutboundDirection {
         self.active
     }
 
+    /// Whether speech is being heard.
+    pub fn hears_speech(&self) -> bool {
+        self.outbound.uplink().is_speaking()
+    }
+
     /// Stops for good: drops the sessions (their adapters close them) and
     /// the streams.
     pub fn shutdown(&mut self, now: Timestamp, events: &mut Events) {

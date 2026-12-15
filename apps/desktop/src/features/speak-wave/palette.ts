@@ -38,7 +38,7 @@ const FALLBACK: Record<WaveVariant, WavePalette> = {
     veilEdge: "rgba(96, 205, 255, 0)",
   },
   listen: {
-    core: "#d2c4ff",
+    core: "#c3b1ff",
     bright: "#f4eeff",
     tail: "#8f75f5",
     halo: "rgba(182, 160, 255, 0.2)",

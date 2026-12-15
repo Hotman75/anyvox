@@ -33,6 +33,24 @@ describe("engine store", () => {
     stop();
   });
 
+  it("keeps the automatic stop's message until translation is on again", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    invokeMock.mockImplementation(() => Promise.resolve(snapshot()));
+    const stop = useEngine.getState().connect();
+    await flush();
+    useEngine.setState({ lastError: "idle_stopped" });
+    emit({ type: "translationEnabledChanged", data: false });
+    expect(useEngine.getState().lastError).toBe("idle_stopped");
+    emit({ type: "translationEnabledChanged", data: true });
+    expect(useEngine.getState().lastError).toBeNull();
+    await flush();
+    stop();
+  });
+
   it("updates the timer in place, without reading the snapshot", async () => {
     let emit: (event: EngineEvent) => void = () => {};
     listenMock.mockImplementation((_channel, handler) => {

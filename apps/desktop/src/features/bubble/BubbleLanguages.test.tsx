@@ -31,6 +31,13 @@ describe("BubbleWindow languages", () => {
     expect(within(group).getByRole("button", { name: THEIRS })).toBeTruthy();
   });
 
+  it("points the arrow to my language when listening", () => {
+    render(<BubbleWindow />);
+    show(snapshot((s) => void (s.mode = "listen")));
+    const group = screen.getByRole("group", { name: "Translation: English to French" });
+    expect(group.querySelector(".lp-fl .retour")).toBeTruthy();
+  });
+
   it("opens the menu under the bubble, focused, with recent languages", async () => {
     render(<BubbleWindow />);
     show(snapshot((s) => void (s.settings.recentLanguages = ["de"])));

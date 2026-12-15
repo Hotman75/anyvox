@@ -40,13 +40,16 @@
   --ecoute-soft: rgba(210, 196, 255, 0.16);
   /* "Glass wave" drawing (read by features/speak-wave/palette.ts). */
   --wave-rest: rgba(255, 255, 255, 0.16);
+  --wave-original-core: #cedcf5;
+  --wave-original-bright: #ffffff;
+  --wave-original-tail: #96acd2;
   --wave-parle-core: #60cdff;
   --wave-parle-bright: #d0f1ff;
   --wave-parle-tail: #2596e8;
   --wave-parle-halo: rgba(96, 205, 255, 0.18);
   --wave-parle-echo: rgba(155, 228, 255, 0.34);
   --wave-parle-rest-mid: rgba(96, 205, 255, 0.28);
-  --wave-ecoute-core: #d2c4ff;
+  --wave-ecoute-core: #c3b1ff;
   --wave-ecoute-bright: #f4eeff;
   --wave-ecoute-tail: #8f75f5;
   --wave-ecoute-halo: rgba(182, 160, 255, 0.2);
@@ -103,6 +106,9 @@
   --ecoute: #5a3ec8;
   --ecoute-soft: rgba(90, 62, 200, 0.1);
   --wave-rest: rgba(15, 40, 80, 0.15);
+  --wave-original-core: #5b6a84;
+  --wave-original-bright: #7a8aa6;
+  --wave-original-tail: #404d66;
   --wave-parle-core: #00689c;
   --wave-parle-bright: #0e94d6;
   --wave-parle-tail: #00486e;

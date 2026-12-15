@@ -9,14 +9,16 @@ export const menuId = (side: Side) => `bulle-lang-${side}-list`;
 
 interface BubbleLanguageButtonsProps {
   languages: BubbleLanguages;
+  /** Only the other person is translated (Listen): the arrow points to my language. */
+  incoming?: boolean;
 }
 
 /**
- * "My language → other language" of the bubble: each language is a button
+ * "My language → other language" of the bubble (← when listening): each language is a button
  * that opens the language menu under the bubble. Only the arrow and the gap
  * around move the bubble (buttons are no drag region).
  */
-export function BubbleLanguageButtons({ languages }: BubbleLanguageButtonsProps) {
+export function BubbleLanguageButtons({ languages, incoming = false }: BubbleLanguageButtonsProps) {
   const { t, i18n } = useTranslation();
   const { current, open } = languages;
 
@@ -58,8 +60,8 @@ export function BubbleLanguageButtons({ languages }: BubbleLanguageButtonsProps)
   const direction =
     current.mine && current.theirs
       ? t("call.direction", {
-          from: languageName(current.mine, i18n.language),
-          to: languageName(current.theirs, i18n.language),
+          from: languageName(incoming ? current.theirs : current.mine, i18n.language),
+          to: languageName(incoming ? current.mine : current.theirs, i18n.language),
         })
       : t("bubble.languages");
 
@@ -67,7 +69,7 @@ export function BubbleLanguageButtons({ languages }: BubbleLanguageButtonsProps)
     <span className="lp" role="group" aria-label={direction} data-tauri-drag-region>
       {button("mine")}
       <span className="lp-fl" aria-hidden="true" data-tauri-drag-region>
-        <Icon name="arrow" />
+        <Icon name="arrow" className={incoming ? "retour" : undefined} />
       </span>
       {button("theirs")}
     </span>

@@ -70,7 +70,7 @@
     "iSpeak": "Je parle",
     "iListen": "J'écoute",
     "direction": "Traduction : {{from}} vers {{to}}",
-    "traceLegend": "En haut : le son envoyé à la traduction (gris : entendu mais non envoyé). En bas : la traduction jouée (ambre : un trou)."
+    "traceLegend": "Fils neutres : le son d’origine. Fils colorés : la traduction jouée."
   },
   "causes": {
     "noKey": {
@@ -447,6 +447,7 @@
     "app_volume_unavailable": "Le volume de l'application ne peut pas être réglé : son son n'est pas baissé.",
     "volume_journal_unavailable": "Le volume d'origine de l'application ne peut pas être enregistré : son son n'est pas baissé.",
     "locked_while_live": "Arrête la traduction pour changer cela.",
+    "idle_stopped": "Aucun son depuis 10 minutes : la traduction s'est arrêtée toute seule. Appuie sur Démarrer pour reprendre.",
     "recording_full": "L'enregistrement a atteint sa limite de 60 minutes : la traduction s'est arrêtée.",
     "recording_unavailable": "L'enregistrement ne peut pas être sauvegardé. Réessaie, ou supprime-le.",
     "recording_pending": "Un enregistrement n'est pas encore sauvegardé. Sauvegarde-le ou supprime-le avant de recommencer.",

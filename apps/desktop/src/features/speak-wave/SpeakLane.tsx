@@ -3,13 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import type { Direction, LanguagePair, OutputRoute } from "../../ipc/types";
 import { languageBadge, languageName } from "../../lib/languages";
+import { GlassThreads } from "../glass-threads/GlassThreads";
 import { LanguageFlag } from "../languages/LanguageFlag";
-import { SoundTrace } from "../sound-trace/SoundTrace";
 import "./wave.css";
 
 const OUTBOUND: readonly Direction[] = ["outbound"];
-/** History shown in a lane, seconds. */
-const LANE_SECONDS = 6;
 
 interface SpeakLaneProps {
   pair: LanguagePair | null;
@@ -19,9 +17,9 @@ interface SpeakLaneProps {
 }
 
 /**
- * "I speak" lane: traces of the sound sent to the translation and of the
- * translation played, drawn outside React. Sound frames are only sent while
- * this lane is shown.
+ * "I speak" lane: glass threads moved by the microphone and by the translation
+ * played, drawn outside React. Sound frames are only sent while this lane is
+ * shown.
  */
 export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
   const { t, i18n } = useTranslation();
@@ -39,12 +37,7 @@ export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
           <Icon name="mic" />
           {t("call.iSpeak")}
         </span>
-        <SoundTrace
-          directions={OUTBOUND}
-          seconds={LANE_SECONDS}
-          aria-hidden="true"
-          title={t("call.traceLegend")}
-        />
+        <GlassThreads directions={OUTBOUND} aria-hidden="true" title={t("call.traceLegend")} />
         {pair && (
           <span className="lane-d">
             <span aria-hidden="true" className="lane-d-badges">

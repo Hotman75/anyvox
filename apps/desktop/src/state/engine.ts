@@ -68,6 +68,8 @@ export const useEngine = create<EngineStore>((set, get) => {
         break;
       case "translationEnabledChanged":
         switched = true;
+        // Started again: the automatic stop is over.
+        if (event.data && get().lastError === "idle_stopped") set({ lastError: null });
         break;
       case "apiKeyPresenceChanged":
         // A new key: a key error from before is no longer current.

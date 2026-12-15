@@ -89,6 +89,15 @@ pub enum EngineEvent {
     /// The "speak" recording kept in memory changed: started, grown by a
     /// second, stopped, saving or not, discarded.
     RecordingChanged(RecordingSnapshot),
+    /// Translation was switched off: how its playback went (counts only).
+    PlaybackSummary {
+        /// Direction concerned.
+        direction: Direction,
+        /// Times the translation ran dry while being played.
+        gaps: u64,
+        /// Total duration of those holes, in milliseconds.
+        gap_ms: u64,
+    },
     /// A direction's connection quality changed.
     ConnectionChanged {
         /// Direction concerned.

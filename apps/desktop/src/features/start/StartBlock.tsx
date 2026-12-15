@@ -35,9 +35,9 @@ interface StartBlockProps {
  * The start area shared by the modes, at the bottom of the window: the round
  * button, centred, with what pressing it does and whether it can under it.
  * When translation is impossible (no key…), the button stays in place,
- * greyed, with the reason in red under it. While translating: the timer on
- * the left, the connection on the right, the delay above. The settings of
- * the mode stay above it, in view.
+ * greyed, with the reason in red under it. While translating: the connection
+ * above the button; the timer, how to stop and the delay under it. The
+ * settings of the mode stay above it, in view.
  */
 export function StartBlock({
   mode,
@@ -100,22 +100,22 @@ export function StartBlock({
     return (
       <div className="start-block live">
         {notes}
-        {line && (
-          <div
-            className={line.warn ? "start-line warn" : "start-line"}
-            role={line.announce ? "status" : undefined}
-          >
-            {line.warn && <Icon name="warn" />}
-            {line.text}
-          </div>
-        )}
-        <div className="start-row">
+        <div className="start-main">
+          <LiveChips connection={view.connection} />
+          <PowerButton compact on onToggle={onToggle} />
           <div className="start-tx">
             <LiveTimer elapsedMs={elapsedMs} />
             <div className="start-s">{t("call.pressToStop")}</div>
           </div>
-          <PowerButton compact on onToggle={onToggle} />
-          <LiveChips connection={view.connection} />
+          {line && (
+            <div
+              className={line.warn ? "start-line warn" : "start-line"}
+              role={line.announce ? "status" : undefined}
+            >
+              {line.warn && <Icon name="warn" />}
+              {line.text}
+            </div>
+          )}
         </div>
       </div>
     );

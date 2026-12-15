@@ -39,6 +39,9 @@ html.view-bubble body {
 .bulle .lp-fl .i {
   pointer-events: none;
 }
+.bulle .lp-fl .i.retour {
+  transform: scaleX(-1);
+}
 .bulle .lb {
   height: 28px;
   display: flex;

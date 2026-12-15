@@ -22,6 +22,7 @@ use crate::api::event::EngineEvent;
 use crate::api::reply::Reply;
 use crate::api::snapshot::DevicesInUse;
 use crate::api::snapshot::EngineSnapshot;
+use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::config::original_volume::original_depth;
 use crate::config::settings::Settings;
@@ -123,6 +124,10 @@ pub struct Engine {
     pub(super) recorded: Option<Arc<RecordedAudio>>,
     /// The application is writing the recording to a file.
     pub(super) recording_saving: bool,
+    /// Since when nothing is heard while translation is on (automatic stop).
+    pub(super) quiet_since: Option<Timestamp>,
+    /// Playback counters (outbound, inbound) when translation was switched on.
+    pub(super) playback_at_start: [PlaybackStats; 2],
 }
 
 impl Engine {
@@ -182,6 +187,8 @@ impl Engine {
             replies: Vec::new(),
             recorded: None,
             recording_saving: false,
+            quiet_since: None,
+            playback_at_start: [PlaybackStats::default(); 2],
         };
         engine.reassemble();
         engine.apply_mic_closing();
@@ -216,6 +223,7 @@ impl Engine {
         self.share_quota(Direction::Inbound);
         self.update_listen_lowering(now);
         self.check_recording_full();
+        self.check_idle_stop(now);
         self.publish(now);
     }
 

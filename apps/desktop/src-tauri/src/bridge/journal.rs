@@ -35,6 +35,11 @@ pub fn record(event: &EngineEvent) {
         EngineEvent::LatencyMeasured { direction, latency } => {
             log::debug!("{direction:?} latency: {} ms", latency.as_millis())
         }
+        EngineEvent::PlaybackSummary {
+            direction,
+            gaps,
+            gap_ms,
+        } => log::info!("{direction:?} playback: {gaps} gaps, {gap_ms} ms"),
         EngineEvent::ConnectionChanged { direction, quality } => {
             log::info!("{direction:?} connection: {quality:?}")
         }

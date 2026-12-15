@@ -61,6 +61,9 @@ pub struct Policy {
     /// A session kept warm after the user switched translation off is closed
     /// after this long.
     pub warm_close: Duration,
+    /// Translation is switched off once nothing has been heard for this
+    /// long, in any active direction (forgotten on after a call).
+    pub idle_stop: Duration,
     /// An opening session that is not ready after this long counts as a
     /// network failure.
     pub connect_timeout: Duration,
@@ -161,6 +164,7 @@ impl Default for Policy {
             continuous_silence_max: CONTINUOUS_SILENCE_MAX,
             idle_close: Duration::from_secs(90),
             warm_close: Duration::from_secs(90),
+            idle_stop: Duration::from_secs(10 * 60),
             connect_timeout: Duration::from_secs(10),
             connect_silence: Duration::from_secs(3),
             backoff: Backoff::default(),
@@ -257,6 +261,12 @@ mod tests {
         let policy = Policy::default();
         assert!(policy.idle_close < Duration::from_secs(120));
         assert_eq!(policy.idle_close, policy.warm_close);
+    }
+
+    #[test]
+    fn translation_stops_by_itself_long_after_the_session_closed() {
+        let policy = Policy::default();
+        assert!(policy.idle_stop > policy.continuous_silence_max + policy.idle_close);
     }
 
     #[test]

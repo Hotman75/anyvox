@@ -154,6 +154,11 @@ impl Engine {
         if !self.toggle.set(on, now) {
             return;
         }
+        if on {
+            self.start_playback_summary();
+        } else {
+            self.emit_playback_summary();
+        }
         self.snapshot.translation_enabled = on;
         self.mark_changed();
         self.events

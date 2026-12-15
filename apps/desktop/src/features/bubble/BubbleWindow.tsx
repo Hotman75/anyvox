@@ -114,7 +114,7 @@ export function BubbleWindow() {
           <span className="grip" data-tauri-drag-region>
             <Icon name="drag" />
           </span>
-          <BubbleLanguageButtons languages={languages} />
+          <BubbleLanguageButtons languages={languages} incoming={snapshot.mode === "listen"} />
           <BubbleStatus view={view} elapsedMs={snapshot.translationElapsedMs} />
           <BubbleModes
             mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}

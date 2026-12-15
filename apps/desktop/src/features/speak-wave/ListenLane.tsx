@@ -2,22 +2,19 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import type { Direction, LanguagePair } from "../../ipc/types";
 import { languageBadge, languageName } from "../../lib/languages";
+import { GlassThreads } from "../glass-threads/GlassThreads";
 import { LanguageFlag } from "../languages/LanguageFlag";
-import { SoundTrace } from "../sound-trace/SoundTrace";
 import "./wave.css";
 
 const INBOUND: readonly Direction[] = ["inbound"];
-/** History shown in a lane, seconds. */
-const LANE_SECONDS = 6;
 
 interface ListenLaneProps {
   pair: LanguagePair | null;
 }
 
 /**
- * "I listen" lane (inbound direction): traces of the call application's
- * sound sent to the translation and of the translation played, drawn
- * outside React.
+ * "I listen" lane (inbound direction): glass threads moved by the call
+ * application's sound and by the translation played, drawn outside React.
  * Goes inside the lanes group of `SpeakLane`.
  */
 export function ListenLane({ pair }: ListenLaneProps) {
@@ -35,12 +32,7 @@ export function ListenLane({ pair }: ListenLaneProps) {
         <Icon name="head" />
         {t("call.iListen")}
       </span>
-      <SoundTrace
-        directions={INBOUND}
-        seconds={LANE_SECONDS}
-        aria-hidden="true"
-        title={t("call.traceLegend")}
-      />
+      <GlassThreads directions={INBOUND} aria-hidden="true" title={t("call.traceLegend")} />
       {pair && (
         <span className="lane-d">
           {/* Same order as "I speak" (mine first), the arrow turned back. */}
