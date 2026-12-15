@@ -10,83 +10,141 @@ Anyvox sits between your microphone and your call app (Discord, Teams, Zoom, Mee
 Translation is direct speech-to-speech through the Gemini Live Translate API, with no separate
 transcription, translation and text-to-speech steps. You bring your own Gemini API key.
 
-> **Status: early development.** There is no release yet and nothing to install. This README
-> describes what is being built.
+> **Status: early development.** There is no release and no installer yet. Test builds made by the
+> CI can be downloaded (see [Installation](#installation)); expect rough edges.
 
-## How it will work
+## What it does
 
-| Direction | Path |
-|---|---|
-| Outgoing | Your microphone → Gemini → a virtual microphone selected in your call app |
-| Incoming | The audio of your call app → Gemini → your headset |
+| Mode | What is translated | Where you hear it |
+|---|---|---|
+| **Call** | Your voice and the other person's, or only one of them | They hear you through a virtual microphone; you hear them in your headphones |
+| **Listen** | The sound of one application (a video, a stream, a talk) | Your headphones |
+| **Speak** | Your voice | Your speakers or headphones, the virtual microphone, or a file |
 
-- Target language chosen independently for each direction, among the 70+ languages of the model.
+- A language for each side, among those Gemini Live Translate supports.
 - Your own voice timbre by default, or one of the prebuilt voices.
-- Translation can be switched on and off instantly: in the window, from the tray icon, or with a
-  global hotkey. When it is off, your microphone passes through untouched.
+- Translation is switched on and off from the window, the floating bubble, the tray icon, or a
+  global shortcut (`Ctrl+Alt+T` by default). When your own voice is translated in a call, your
+  real voice passes through while translation is off.
+- Interface in English and French, light and dark.
 
-## Planned requirements
+## Requirements
 
-- Windows 11 (the incoming direction relies on per-application audio capture).
-- [VB-Audio Virtual Cable](https://vb-cable.com), installed by you, as the virtual microphone.
-  VB-CABLE is donationware by VB-Audio; please consider supporting its author.
-- A Gemini API key from Google AI Studio.
-- A headset is strongly recommended, to keep the translated voice out of your microphone.
+- **Windows 11**, 64-bit. On a Windows that cannot capture the sound of a single application,
+  Anyvox only translates your own voice.
+- **A Gemini API key** from Google AI Studio: follow the
+  [step-by-step guide](docs/gemini-key.md) ([en français](docs/gemini-key.fr.md)).
+- **[VB-CABLE](https://vb-audio.com/Cable/)**, a virtual audio cable, for the other person to hear
+  your translated voice. Not needed for the Listen mode.
+- **Headphones**, strongly recommended: they keep the translated voice out of your microphone.
 
-## Expected cost
+## Installation
 
-Anyvox itself is free. Google bills the API usage of your own key.
+### 1. Anyvox
 
-Rates below are from the Gemini API pricing page as read on 2026-12-11 and may change; always
-check the [official pricing](https://aistudio.google.com/docs/pricing).
+1. Sign in to GitHub (it only lets signed-in users download test builds), open the
+   [latest CI runs](https://github.com/Hotman75/anyvox/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
+   and choose the first one.
+2. Under **Artifacts**, download `anyvox-windows-…`, then extract the whole archive. Test builds
+   are kept for 30 days.
+3. Optional, recommended: check the file. In PowerShell, in the extracted folder, run
+   `Get-FileHash Anyvox.exe`; the result must match `SHA256SUMS.txt` and the summary on the page
+   of the run (capital or small letters make no difference).
+4. Run `Anyvox.exe`. There is nothing to install.
 
-| Usage | Estimated cost |
+**Windows SmartScreen** may show "Windows protected your PC", because Anyvox is not signed with a
+paid certificate. If you downloaded it from this repository and the SHA-256 matches, click
+**More info**, then **Run anyway**. Otherwise, do not run it.
+
+### 2. VB-CABLE
+
+1. Download it from [vb-audio.com/Cable](https://vb-audio.com/Cable/) and extract the whole archive.
+2. Run the setup program as administrator, then restart your computer.
+3. In the audio settings of your **call app**, choose **CABLE Output** as the microphone. Keep your
+   real microphone as the Windows default one. The cable carries sound only while Anyvox translates
+   your voice: choose your real microphone again for calls without Anyvox, in Listen, or when only
+   the other person is translated.
+
+VB-CABLE is made by [VB-Audio](https://vb-audio.com) and is donationware: it is not part of Anyvox,
+and if you find it useful, please consider supporting its author.
+
+### 3. First start
+
+Anyvox asks for your languages and your key, then lets you hear your translated voice before your
+first call.
+
+## Cost
+
+Anyvox is free. Google bills what your own key uses, if its project has billing set up.
+
+Estimates from Google's prices as read on **2026-12-15** ($3.50 per million input audio tokens,
+$21.00 per million output audio tokens, 25 tokens per second of audio). Prices change: the
+[official page](https://aistudio.google.com/docs/pricing) prevails.
+
+| Continuous speech | Estimated cost |
 |---|---|
-| One direction, per minute of continuous speech | about $0.037 |
-| One direction, per hour of continuous speech | about $2.21 |
-| Both directions, per hour of continuous speech | about $4.42 |
+| One direction, one minute | about $0.037 |
+| One direction, one hour | about $2.21 |
+| Both directions, one hour | about $4.41 |
 
-These figures are an upper bound for non-stop speech: audio input is about $0.005 per minute and
-translated audio output about $0.032 per minute, and Anyvox stops sending audio during silences.
-Real calls should cost less. The app will show the translated time and the estimated cost of the
-current session.
+In a call, the silence between sentences is mostly not sent, so a real conversation should cost
+less. Listen sends the sound of the application continuously, pauses included.
+
+The app shows the time translated and, with a paid key, the estimated cost. It can warn you at a
+daily or monthly amount, and stop translating at the monthly one. These are estimates: Google's
+bill is what counts.
 
 ### Free tier
 
-The Gemini API has a free tier that works with the same model. Before relying on it, know its
-limits:
+Google offers a free tier for this model, with no billing to set up. Know its limits before
+relying on it:
 
-- Capacity is not guaranteed and is rate limited.
-- Data use depends on where you are. According to Google's terms, in the European Economic Area,
-  Switzerland and the United Kingdom the paid-service data terms apply to all services, including
-  unpaid quota, so your data is not used to train Google's models. Elsewhere, the free tier lets
-  Google use your data to improve its products. Check the
-  [Gemini API terms](https://aistudio.google.com/docs/terms) for your situation, and do not use
-  the free tier for confidential calls.
-- Google's terms restrict which services may be offered to users in the European Economic Area,
-  Switzerland and the United Kingdom. Read the
-  [Gemini API terms](https://aistudio.google.com/docs/terms) for your situation; the paid tier is
-  the safe choice.
+- Its rate is limited (20,000 input tokens per minute when last read) and may change.
+- **Your data:** outside the European Economic Area, Switzerland and the United Kingdom, Google may
+  use what is sent on the free tier to improve its products, and human reviewers may read it. In
+  those regions, Google states that the data terms of the paid tier apply to all its services.
+- **Who may use it:** Google's terms restrict which services may be offered to users in the
+  European Economic Area, Switzerland and the United Kingdom. How this applies to someone using
+  their own key is not something this project can settle: read the
+  [Gemini API terms](https://aistudio.google.com/docs/terms). The paid tier is the safe choice.
 
-A step-by-step guide (creating a key, free tier limits, switching to the paid tier) will ship
-with the first release, in English and in French.
+For work or confidential conversations, use a paid key.
 
 ## Consent and privacy
 
-- Anyvox sends the voice of every participant of the translated direction to Google. Make sure
-  the people you talk to know about it and agree, where the law requires it.
-- By default the translated voice imitates the timbre of the speaker. Use it responsibly.
-- Anyvox does not record audio, and never writes audio, translated text or your API key to its
-  logs. The key is stored in the Windows Credential Manager.
+- **Tell the people you talk to.** Anyvox sends the voice of everyone it translates to Google. Make
+  sure they know and agree; in many places the law requires it.
+- By default, the translated voice imitates the timbre of the speaker. Use it responsibly.
+- **Audio** is not written to disk, with one exception you ask for: in Speak, with the file output,
+  the translated voice is kept (60 minutes at most) for you to save or delete.
+- **Your key** is stored in the Windows Credential Manager, never in a file, and is only used to
+  talk to Google.
+- **Settings, usage totals and logs** stay on your computer, in `%LOCALAPPDATA%\Anyvox`. Logs never
+  contain audio, translated text or your key.
+- **Connections:** Google, for the translation and the voices; and GitHub, to fetch the
+  current list of languages and the model name from this repository: at each start, every 12 hours
+  for the model name while the app runs, and when Google refuses the model. GitHub sees your IP
+  address, as for any download. Anyvox has no server and collects no statistics.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| The other person hears nothing | While Anyvox translates your voice, the microphone of your call app must be **CABLE Output**. If only the other person is translated, or Anyvox is stopped, it must be your real microphone. If Anyvox says the cable is not installed, restart your computer after installing VB-CABLE. |
+| The other person hears your real voice only | Translation is off, or cannot run (key refused, network down…): your microphone then passes through. The main window says why. |
+| You do not hear the other person translated | Choose your call app when you start, once it is playing sound. Do not mute it or turn it down in the Windows volume mixer. |
+| The call app is not in the list | Applications appear once they play sound: join the call first. |
+| The translation comes back to the other person | Use headphones, or turn on **Speaker mode** in Settings > Audio. |
+| "Your key was refused" | Copy the whole key again, then replace it in Settings > Gemini key. |
+| "Your usage limit is reached" | Wait a minute. If it happens often, see the limits in the [key guide](docs/gemini-key.md#limits-of-the-free-tier). |
+| The shortcut does nothing | Another application may use it: choose another one in Settings > General. |
+| Anything else | Open an [issue](https://github.com/Hotman75/anyvox/issues). The log is `%LOCALAPPDATA%\Anyvox\logs\anyvox.log`; read it before sharing it. |
 
 ## Roadmap
 
-1. Technical spike: prove the Gemini client and measure size, memory and latency.
-2. Outgoing direction.
-3. Incoming direction.
-4. First release: quick toggle, cost counter, settings, English and French interface.
-5. Later: installer and auto-update, on-screen subtitles, a virtual audio device of its own, voice
-   effects.
+Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
+French interface. Next: tests in real calls, automatic updates and an installer, then a first
+release. Later ideas: on-screen subtitles, a virtual audio device of its own, voice effects.
 
 ## Built with
 
@@ -94,9 +152,21 @@ Rust for the audio core, [Tauri](https://tauri.app) for the desktop shell.
 
 ## Development
 
-Requirements: Windows, [rustup](https://rustup.rs) and the Visual Studio C++ build tools. The
-Rust version is pinned in `rust-toolchain.toml` and installed by rustup on first use; dependency
-versions are locked in `Cargo.lock`.
+Requirements: Windows, [rustup](https://rustup.rs), the Visual Studio C++ build tools, and Node.js
+(version in `apps/desktop/.nvmrc`). The Rust version is pinned in `rust-toolchain.toml` and installed
+by rustup on first use; dependency versions are locked in `Cargo.lock` and `package-lock.json`.
+
+The interface, from `apps/desktop` (build it first: the desktop shell embeds it):
+
+```sh
+npm ci
+npm run build
+npm test
+npx tauri dev                  # run the app
+npx tauri build --no-bundle    # target/release/anyvox-desktop.exe
+```
+
+The Rust workspace, from the root:
 
 ```sh
 cargo build --workspace --locked
@@ -114,10 +184,12 @@ staged changes locally before each commit, install gitleaks and run
 | `anyvox-core` | Audio processing, pipeline, session state machine, metrics, engine. No dependency on other Anyvox crates. |
 | `anyvox-audio-win` | Windows audio: capture, playback, per-application capture, devices, virtual microphone. |
 | `anyvox-gemini` | Gemini Live Translate WebSocket client. |
+| `anyvox-recording` | Files of the Speak mode: writes the translated voice. |
 | `anyvox-store` | Settings, API key in the Windows Credential Manager, usage totals. |
 | `anyvox-fake-gemini` | Local server replaying recorded scenarios, for tests at no cost. |
 | `anyvox-testkit` | Test doubles and audio helpers. |
 | `anyvox-cli` | Headless engine and test tools. |
+| `apps/desktop` | The app: Tauri shell (`src-tauri`) and React interface (`src`). |
 
 ## License
 
