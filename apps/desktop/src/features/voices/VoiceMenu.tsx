@@ -63,7 +63,11 @@ export function VoiceMenu({
     if (takeFocus) input.current?.focus();
   }, [takeFocus]);
   // The section scrolls to show the whole list, once it has its height.
-  useEffect(() => root.current?.scrollIntoView?.({ block: "nearest" }), [voices]);
+  // Braces matter: recent WebViews answer a promise, which React would take
+  // for a cleanup function and fail on when the list closes.
+  useEffect(() => {
+    root.current?.scrollIntoView?.({ block: "nearest" });
+  }, [voices]);
 
   const offered = useMemo(
     () => voicesFor(voices ?? [], language, selected),
