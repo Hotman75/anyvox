@@ -501,6 +501,7 @@
   },
   "errors": {
     "favorites_full": "Too many favorite languages: remove one before adding another.",
+    "favorite_voices_full": "Too many favorite voices, all languages together: remove one before adding another.",
     "api_key_missing": "No API key is stored.",
     "api_key_rejected": "This API key was refused.",
     "quota_exceeded": "The service quota is exhausted.",
@@ -660,6 +661,11 @@
     "choose": "Choose a voice",
     "list": "List of voices",
     "search": "Search for a voice",
+    "favorites": "Favorites",
+    "all": "All voices",
+    "favorite": "Favorite: {{voice}}",
+    "favoriteAdd": "Add to favorites",
+    "favoriteRemove": "Remove from favorites",
     "genderFilter": "Gender of the voice",
     "anyGender": "All",
     "gender": {

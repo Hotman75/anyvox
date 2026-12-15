@@ -7,12 +7,14 @@
 use anyvox_core::config::close_action::CloseAction;
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::favorite_languages::normalize_favorites;
+use anyvox_core::config::favorite_voices::normalize_favorite_voices;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::shortcut::Shortcut;
 use anyvox_core::config::start_mode::StartMode;
 use anyvox_core::config::theme::Theme;
+use anyvox_core::config::voices::VoiceName;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::budget::normalized;
 use anyvox_core::metrics::cost::UsdMicros;
@@ -105,6 +107,9 @@ pub(crate) struct SettingsV1 {
     /// Favourite languages, in the user's order; absent in files written
     /// before they existed (then none).
     favorite_languages: Vec<String>,
+    /// Favourite voices, in the user's order; absent in files written
+    /// before they existed (then none).
+    favorite_voices: Vec<String>,
     /// `"tray"` or `"quit"`; absent in files written before it existed
     /// (then `"tray"`).
     close_action: String,
@@ -188,6 +193,11 @@ impl From<&Settings> for SettingsV1 {
                 .iter()
                 .map(|code| code.as_str().to_owned())
                 .collect(),
+            favorite_voices: s
+                .favorite_voices
+                .iter()
+                .map(|name| name.as_str().to_owned())
+                .collect(),
             close_action: close_action_name(s.close_action).to_owned(),
             start_mode: start_mode_name(s.start_mode).to_owned(),
             toggle_shortcut: s
@@ -253,6 +263,9 @@ impl SettingsV1 {
                 self.favorite_languages
                     .into_iter()
                     .filter_map(LanguageCode::new),
+            ),
+            favorite_voices: normalize_favorite_voices(
+                self.favorite_voices.into_iter().filter_map(VoiceName::new),
             ),
             close_action: parse_close_action(&self.close_action).unwrap_or(defaults.close_action),
             start_mode: parse_start_mode(&self.start_mode).unwrap_or(defaults.start_mode),
@@ -333,7 +346,7 @@ mod tests {
     use super::*;
     use anyvox_core::config::call_scope::CallScope;
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
-    use anyvox_core::config::voices::{VoiceChoice, VoiceName};
+    use anyvox_core::config::voices::VoiceChoice;
 
     fn read(json: &str) -> Settings {
         serde_json::from_str::<SettingsV1>(json)
@@ -620,6 +633,7 @@ mod tests {
             .unwrap()
             .into_settings();
         assert!(old.favorite_languages.is_empty());
+        assert!(old.favorite_voices.is_empty());
         assert_eq!(old.close_action, CloseAction::Tray);
         assert_eq!(old.theme, Theme::Dark, "the rest is kept");
     }
@@ -629,6 +643,7 @@ mod tests {
         let json = r#"{
             "version": 1,
             "favorite_languages": ["fr", "pt BR", "en", "FR", "<b>"],
+            "favorite_voices": ["zoe", " ", "bob", "zoe"],
             "close_action": "minimise"
         }"#;
         let settings = serde_json::from_str::<SettingsV1>(json)
@@ -639,6 +654,13 @@ mod tests {
             vec![
                 LanguageCode::new("fr").unwrap(),
                 LanguageCode::new("en").unwrap()
+            ]
+        );
+        assert_eq!(
+            settings.favorite_voices,
+            vec![
+                VoiceName::new("zoe").unwrap(),
+                VoiceName::new("bob").unwrap()
             ]
         );
         assert_eq!(settings.close_action, CloseAction::Tray);

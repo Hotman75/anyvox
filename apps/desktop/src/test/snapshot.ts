@@ -57,6 +57,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       uiLanguage: null,
       recentLanguages: [],
       favoriteLanguages: [],
+      favoriteVoices: [],
       pillVisible: true,
       speakerMode: false,
       translationVolume: 100,

@@ -157,6 +157,8 @@ pub struct SettingsDto {
     pub recent_languages: Vec<String>,
     /// Favourite languages, in the user's order.
     pub favorite_languages: Vec<String>,
+    /// Favourite voices of both directions, in the user's order.
+    pub favorite_voices: Vec<String>,
     /// Whether the floating pill is shown while translating.
     pub pill_visible: bool,
     /// Speaker mode.
@@ -246,6 +248,11 @@ impl From<&Settings> for SettingsDto {
                 .favorite_languages
                 .iter()
                 .map(|l| l.as_str().to_owned())
+                .collect(),
+            favorite_voices: settings
+                .favorite_voices
+                .iter()
+                .map(|name| name.as_str().to_owned())
                 .collect(),
             pill_visible: settings.pill_visible,
             speaker_mode: settings.speaker_mode,
@@ -360,6 +367,7 @@ mod tests {
     fn window_settings_are_sent_in_camel_case() {
         let json = serde_json::to_value(SettingsDto::from(&Settings::default())).unwrap();
         assert_eq!(json["favoriteLanguages"], json!([]));
+        assert_eq!(json["favoriteVoices"], json!([]));
         assert_eq!(json["closeAction"], json!("tray"));
         let quit: CloseActionDto = serde_json::from_value(json!("quit")).unwrap();
         assert_eq!(CloseAction::from(quit), CloseAction::Quit);

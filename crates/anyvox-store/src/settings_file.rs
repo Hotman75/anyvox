@@ -131,6 +131,10 @@ mod tests {
             speak_echo_guard: false,
             recording_folder: Some(PathBuf::from("C:\\Recordings")),
             favorite_languages: vec![lang("en"), lang("pt-BR")],
+            favorite_voices: vec![
+                VoiceName::new("Puck").unwrap(),
+                VoiceName::new("Kore").unwrap(),
+            ],
             close_action: CloseAction::Quit,
         }
     }

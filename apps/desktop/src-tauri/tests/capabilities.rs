@@ -137,6 +137,7 @@ fn only_the_settings_window_sets_voices_spending_start_and_shortcut() {
         &[
             "allow-voice-list",
             "allow-set-voice",
+            "allow-set-favorite-voices",
             "allow-play-voice-preview",
             "allow-stop-voice-preview",
             "allow-set-monthly-cap",

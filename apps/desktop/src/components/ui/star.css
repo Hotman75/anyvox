@@ -1,0 +1,32 @@
+/* Favourite star of a menu line (LanguageMenu.tsx, VoiceLine.tsx): faint
+   until it is on. */
+.menu .star {
+  width: 26px;
+  height: 26px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--text3);
+  cursor: pointer;
+}
+.menu .star .i {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+  stroke-width: 1.7;
+}
+.menu .star:hover {
+  color: var(--text);
+  background: var(--layer);
+}
+.menu .star.on {
+  color: var(--accent);
+}
+.menu .star.on .i {
+  fill: currentColor;
+}

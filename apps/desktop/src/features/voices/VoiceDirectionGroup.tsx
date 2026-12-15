@@ -5,6 +5,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import type { Direction, Voice } from "../../ipc/types";
 import { isNotListed } from "../../lib/voices";
 import { Row } from "../settings/Row";
+import type { FavoriteVoices } from "./useFavoriteVoices";
 import type { VoiceListState } from "./useVoiceList";
 import type { VoicePreview } from "./useVoicePreview";
 import { VoicePicker } from "./VoicePicker";
@@ -19,6 +20,8 @@ interface VoiceDirectionGroupProps {
   hasKey: boolean;
   list: VoiceListState;
   preview: VoicePreview;
+  /** Shared by both directions. */
+  favorites: FavoriteVoices;
   onChange: (voice: Voice) => void;
 }
 
@@ -34,6 +37,7 @@ export function VoiceDirectionGroup({
   hasKey,
   list,
   preview,
+  favorites,
   onChange,
 }: VoiceDirectionGroupProps) {
   const { t } = useTranslation();
@@ -86,6 +90,7 @@ export function VoiceDirectionGroup({
               voices={list.voices}
               language={language}
               chosen={chosen}
+              favorites={favorites}
               disabled={!hasKey || list.error !== null}
               previewDisabled={!hasKey || notListed}
               phaseOf={(name) => preview.phaseOf(direction, name)}

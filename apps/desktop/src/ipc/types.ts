@@ -116,6 +116,8 @@ export interface Settings {
   recentLanguages: string[];
   /** The user's favourite languages, in their order (no repeats, 50 at most). */
   favoriteLanguages: string[];
+  /** Favourite voices of both directions, in the user's order (no repeats, 50 at most). */
+  favoriteVoices: string[];
   pillVisible: boolean;
   speakerMode: boolean;
   translationVolume: number;

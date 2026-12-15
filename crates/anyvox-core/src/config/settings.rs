@@ -11,7 +11,7 @@ use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::start_mode::StartMode;
 use crate::config::theme::Theme;
-use crate::config::voices::VoiceChoice;
+use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
 use crate::metrics::cost::UsdMicros;
 use crate::ports::app_audio::AppId;
@@ -55,6 +55,10 @@ pub struct Settings {
     /// The user's favourite languages, in their order, without repeats and
     /// at most [`MAX_FAVORITE_LANGUAGES`](crate::config::favorite_languages::MAX_FAVORITE_LANGUAGES).
     pub favorite_languages: Vec<LanguageCode>,
+    /// The user's favourite voices, shared by both directions, in their
+    /// order, without repeats and at most
+    /// [`MAX_FAVORITE_VOICES`](crate::config::favorite_voices::MAX_FAVORITE_VOICES).
+    pub favorite_voices: Vec<VoiceName>,
     /// Whether the floating pill is shown while translating.
     pub pill_visible: bool,
     /// Speaker mode: the microphone is closed to the session while the
@@ -140,6 +144,7 @@ impl Default for Settings {
             ui_language: None,
             recent_languages: Vec::new(),
             favorite_languages: Vec::new(),
+            favorite_voices: Vec::new(),
             pill_visible: true,
             speaker_mode: false,
             translation_volume: Volume::default(),

@@ -501,6 +501,7 @@
   },
   "errors": {
     "favorites_full": "Trop de langues favorites : retires-en une avant d'en ajouter une autre.",
+    "favorite_voices_full": "Trop de voix favorites, toutes langues confondues : retires-en une avant d'en ajouter une autre.",
     "api_key_missing": "Aucune clé API n'est enregistrée.",
     "api_key_rejected": "Cette clé API a été refusée.",
     "quota_exceeded": "Le quota du service est épuisé.",
@@ -660,6 +661,11 @@
     "choose": "Choisir une voix",
     "list": "Liste des voix",
     "search": "Rechercher une voix",
+    "favorites": "Favoris",
+    "all": "Toutes les voix",
+    "favorite": "Favori : {{voice}}",
+    "favoriteAdd": "Ajouter aux favoris",
+    "favoriteRemove": "Retirer des favoris",
     "genderFilter": "Genre de la voix",
     "anyGender": "Toutes",
     "gender": {

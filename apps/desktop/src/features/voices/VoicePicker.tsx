@@ -5,6 +5,7 @@ import { useDismiss } from "../../components/ui/useDismiss";
 import type { VoiceInfo } from "../../ipc/voices";
 import { chosenLabel } from "../../lib/voices";
 import { PreviewButton } from "./PreviewButton";
+import type { FavoriteVoices } from "./useFavoriteVoices";
 import type { PreviewPhase } from "./useVoicePreview";
 import { VoiceMenu } from "./VoiceMenu";
 
@@ -16,6 +17,7 @@ interface VoicePickerProps {
   language: string | null;
   /** Name of the chosen voice; `null` before the first choice. */
   chosen: string | null;
+  favorites: FavoriteVoices;
   /** The list cannot be opened (the section tells why). */
   disabled: boolean;
   /** Listening is impossible (no key). */
@@ -39,6 +41,7 @@ export function VoicePicker({
   voices,
   language,
   chosen,
+  favorites,
   disabled,
   previewDisabled,
   phaseOf,
@@ -121,6 +124,7 @@ export function VoicePicker({
           voices={voices}
           language={language}
           selected={chosen}
+          favorites={favorites}
           takeFocus={byButton}
           phaseOf={phaseOf}
           onPreview={onPreview}

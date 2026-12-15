@@ -121,6 +121,94 @@ describe("VoiceSection", () => {
     expect(lines()).toEqual([expect.stringContaining("paris")]);
   });
 
+  describe("favorites", () => {
+    const starring = (...names: string[]) =>
+      chosen((s) => (s.settings.favoriteVoices = names));
+    const star = (name: string) => menu().getAllByRole("button", { name: `Favorite: ${name}` });
+    const favorites = () =>
+      within(menu().getByRole("list", { name: "Favorites" }))
+        .getAllByRole("listitem")
+        .map((line) => line.querySelector("b")?.textContent);
+
+    it("stars a voice, listed first at once, without choosing it nor closing", async () => {
+      await show(section(chosen()));
+      await openList();
+      expect(menu().queryByText("Favorites")).toBeNull();
+      await userEvent.click(star("Bob")[0]!);
+      expect(calls("set_favorite_voices")).toEqual([{ names: ["test-bob"] }]);
+      expect(calls("set_voice")).toEqual([]);
+      expect(favorites()).toEqual(["Bob"]);
+      // Still among all the voices.
+      expect(star("Bob").map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
+    });
+
+    it("keeps the user's order, follows the gender filter and gives way to a search", async () => {
+      await show(section(starring("test-zoe", "gone", "test-bob")));
+      await openList();
+      expect(favorites()).toEqual(["Zoé", "Bob"]);
+      await userEvent.click(menu().getByRole("radio", { name: "Male" }));
+      expect(favorites()).toEqual(["Bob"]);
+      await userEvent.type(menu().getByRole("textbox"), "bob");
+      expect(menu().queryByText("Favorites")).toBeNull();
+      expect(star("Bob")).toHaveLength(1);
+    });
+
+    it("keeps the focus in the list when a favorite is taken out", async () => {
+      await show(section(starring("test-zoe", "test-bob")));
+      await openList();
+      await userEvent.click(star("Bob")[0]!);
+      expect(calls("set_favorite_voices")).toEqual([{ names: ["test-zoe"] }]);
+      expect(favorites()).toEqual(["Zoé"]);
+      expect(document.activeElement).toBe(menu().getByRole("textbox"));
+    });
+
+    it("keeps playing a favorite past the fifty voices shown", async () => {
+      list = () => Promise.resolve(Array.from({ length: 120 }, (_, i) => voice(`v${100 + i}`)));
+      await show(section(starring("v219")));
+      await openList();
+      await userEvent.click(menu().getByRole("button", { name: "Listen to v219" }));
+      expect(calls("stop_voice_preview")).toEqual([]);
+    });
+
+    it("keeps a second star while the engine only tells the first", async () => {
+      const { rerender } = await show(section(chosen()));
+      await openList();
+      await userEvent.click(star("Bob")[0]!);
+      await userEvent.click(star("Zoé")[0]!);
+      rerender(section(starring("test-bob")));
+      expect(favorites()).toEqual(["Bob", "Zoé"]);
+      rerender(section(starring("test-bob", "test-zoe")));
+      expect(favorites()).toEqual(["Bob", "Zoé"]);
+      // Changed elsewhere: the engine's list is shown.
+      rerender(section(starring("test-zoe")));
+      expect(favorites()).toEqual(["Zoé"]);
+    });
+
+    it("drops the refusal once a favorite is taken out", async () => {
+      const many = ["test-zoe", ...Array.from({ length: 49 }, (_, i) => `v${i}`)];
+      await show(section(starring(...many)));
+      await openList();
+      await userEvent.click(star("Bob")[0]!);
+      expect(screen.getByRole("alert")).toBeTruthy();
+      await userEvent.click(star("Zoé")[0]!);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("refuses one too many, and gives the saved list back when not saved", async () => {
+      const many = Array.from({ length: 50 }, (_, i) => `v${i}`);
+      const { rerender } = await show(section(starring(...many)));
+      await openList();
+      await userEvent.click(star("Bob")[0]!);
+      expect(calls("set_favorite_voices")).toEqual([]);
+      expect(screen.getByRole("alert").textContent).toBe(i18n.t("errors.favorite_voices_full"));
+      rerender(section(starring("test-zoe")));
+      invokeMock.mockImplementation(() => Promise.reject("settings_unavailable"));
+      await userEvent.click(star("Bob")[0]!);
+      expect(screen.getByRole("alert").textContent).toBe(i18n.t("errors.settings_unavailable"));
+      expect(favorites()).toEqual(["Zoé"]);
+    });
+  });
+
   it("moves in the list with the arrows and closes it with Escape", async () => {
     await show(section(chosen()));
     await openList();
@@ -134,6 +222,23 @@ describe("VoiceSection", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Chosen voice/ }));
+  });
+
+  it("closes the list where scrolling answers a promise, as recent WebViews do", async () => {
+    const scroll = vi.fn(() => Promise.resolve());
+    const prototype = Element.prototype as { scrollIntoView?: unknown };
+    const before = prototype.scrollIntoView;
+    prototype.scrollIntoView = scroll;
+    try {
+      await show(section(chosen()));
+      await openList();
+      await userEvent.keyboard("{Escape}");
+      expect(scroll).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("button", { name: /^Chosen voice/ })).toBeTruthy();
+    } finally {
+      prototype.scrollIntoView = before;
+    }
   });
 
   it("shows fifty voices at most, and says there are more", async () => {
@@ -226,9 +331,9 @@ describe("VoiceSection", () => {
     await openList();
     await userEvent.click(menu().getByRole("button", { name: "Listen to Zoé" }));
     await userEvent.click(menu().getByRole("button", { name: /^Zoé/ }));
-    await act(async () => saves[0]!("settings_write_failed"));
+    await act(async () => saves[0]!("settings_unavailable"));
     expect(calls("stop_voice_preview")).toEqual([]);
-    await act(async () => saves[1]!("settings_write_failed"));
+    await act(async () => saves[1]!("settings_unavailable"));
     expect(calls("stop_voice_preview")).toHaveLength(1);
   });
 

@@ -6,6 +6,7 @@ import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { SectionError } from "../settings/SectionError";
 import { useReportError } from "../settings/useReportError";
 import { PreviewErrorNote } from "./PreviewErrorNote";
+import { useFavoriteVoices } from "./useFavoriteVoices";
 import { useVoiceList } from "./useVoiceList";
 import { useVoicePreview } from "./useVoicePreview";
 import { VoiceDirectionGroup } from "./VoiceDirectionGroup";
@@ -28,6 +29,15 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
   const list = useVoiceList(hasKey, apiKeys.active);
   const preview = useVoicePreview();
   const { error, clear, run } = useReportError();
+  const starred = useFavoriteVoices(settings.favoriteVoices, (e) => run(Promise.reject(e)));
+  const favorites = {
+    ...starred,
+    toggle: (name: string) => {
+      // What an earlier star was refused for no longer holds.
+      clear();
+      return starred.toggle(name);
+    },
+  };
 
   // Latest choice of each direction.
   const choices = useRef({ outbound: 0, inbound: 0 });
@@ -61,6 +71,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         hasKey={hasKey}
         list={list}
         preview={preview}
+        favorites={favorites}
         onChange={(voice) => choose("outbound", settings.voiceOutbound, voice)}
       />
       <VoiceDirectionGroup
@@ -70,6 +81,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         hasKey={hasKey}
         list={list}
         preview={preview}
+        favorites={favorites}
         onChange={(voice) => choose("inbound", settings.voiceInbound, voice)}
       />
       {languages !== null && languages.mine === languages.theirs && <SameLanguageNote />}

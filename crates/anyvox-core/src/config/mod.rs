@@ -7,6 +7,7 @@ pub mod close_action;
 pub mod currency;
 pub mod direction;
 pub mod favorite_languages;
+pub mod favorite_voices;
 pub mod iso_date;
 pub mod key_slot;
 pub mod language_catalog;

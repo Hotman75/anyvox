@@ -15,7 +15,7 @@ use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::start_mode::StartMode;
 use crate::config::theme::Theme;
-use crate::config::voices::VoiceChoice;
+use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
 use crate::error::ErrorCode;
 use crate::metrics::cost::UsdMicros;
@@ -83,6 +83,8 @@ pub enum EngineCommand {
     SetPillVisible(bool),
     /// Replaces the favourite languages (repeats dropped, list bounded).
     SetFavoriteLanguages(Vec<LanguageCode>),
+    /// Replaces the favourite voices (repeats dropped, list bounded).
+    SetFavoriteVoices(Vec<VoiceName>),
     /// Chooses what closing the main window does.
     SetCloseAction(CloseAction),
     /// Switches speaker mode on or off.

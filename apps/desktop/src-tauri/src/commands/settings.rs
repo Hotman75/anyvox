@@ -46,6 +46,13 @@ pub fn set_favorite_languages(shell: &Shell, codes: Vec<String>) -> Result<(), S
     ))
 }
 
+/// Replaces the favourite voices, in the user's order.
+pub fn set_favorite_voices(shell: &Shell, names: Vec<String>) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetFavoriteVoices(input::favorite_voices(
+        names,
+    )?))
+}
+
 /// Chooses what closing the main window does.
 pub fn set_close_action(shell: &Shell, action: CloseActionDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetCloseAction(action.into()))
@@ -148,6 +155,14 @@ pub mod ipc {
         codes: Vec<String>,
     ) -> Result<(), ShellError> {
         super::set_favorite_languages(&shell, codes)
+    }
+
+    #[tauri::command]
+    pub fn set_favorite_voices(
+        shell: State<'_, Shell>,
+        names: Vec<String>,
+    ) -> Result<(), ShellError> {
+        super::set_favorite_voices(&shell, names)
     }
 
     #[tauri::command]

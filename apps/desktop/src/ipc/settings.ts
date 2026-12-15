@@ -29,6 +29,9 @@ export const setPillVisible = (visible: boolean) => invoke<void>("set_pill_visib
 /** Replaces the favourite languages, in the user's order (repeats dropped). */
 export const setFavoriteLanguages = (codes: string[]): Promise<void> =>
   invoke<void>("set_favorite_languages", { codes });
+/** Replaces the favourite voices, in the user's order (repeats dropped). */
+export const setFavoriteVoices = (names: string[]): Promise<void> =>
+  invoke<void>("set_favorite_voices", { names });
 /** Chooses what closing the main window does. */
 export const setCloseAction = (action: CloseAction): Promise<void> =>
   invoke<void>("set_close_action", { action });

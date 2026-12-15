@@ -99,6 +99,7 @@ pub fn run() {
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
             settings::ipc::set_favorite_languages,
+            settings::ipc::set_favorite_voices,
             settings::ipc::set_close_action,
             settings::ipc::set_speaker_mode,
             settings::ipc::set_translation_volume,

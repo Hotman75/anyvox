@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { Segmented } from "../../components/ui/Segmented";
 import type { VoiceInfo } from "../../ipc/voices";
+import { favoriteEntries } from "../../lib/favoriteVoices";
 import { languageName } from "../../lib/languages";
 import { voicesFor } from "../../lib/voiceLanguage";
 import {
@@ -12,8 +13,10 @@ import {
   MAX_SHOWN,
   namedGender,
   searchVoices,
+  type VoiceEntry,
   voiceEntries,
 } from "../../lib/voices";
+import type { FavoriteVoices } from "./useFavoriteVoices";
 import type { PreviewPhase } from "./useVoicePreview";
 import { VoiceLine } from "./VoiceLine";
 
@@ -25,6 +28,7 @@ interface VoiceMenuProps {
   /** Language the voice will speak; `null` before it is chosen. */
   language: string | null;
   selected: string | null;
+  favorites: FavoriteVoices;
   /** The search field takes the focus: the user asked for the list. */
   takeFocus: boolean;
   phaseOf: (voice: string) => PreviewPhase | null;
@@ -36,8 +40,9 @@ interface VoiceMenuProps {
 
 /**
  * Searchable list of the voices made for a language (of every voice when
- * there is none), with a filter by gender; the chosen voice
- * comes first until something is searched. The up and down arrows move
+ * there is none), with a filter by gender. Until something is searched,
+ * the favorites come first, then every voice (favorites included), the
+ * chosen one at their head. The up and down arrows move
  * between the search field and the lines.
  */
 export function VoiceMenu({
@@ -46,6 +51,7 @@ export function VoiceMenu({
   voices,
   language,
   selected,
+  favorites,
   takeFocus,
   phaseOf,
   onPreview,
@@ -57,7 +63,8 @@ export function VoiceMenu({
   const [askedGender, setGender] = useState(ANY_GENDER);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const starred = useRef(false);
 
   useEffect(() => {
     if (takeFocus) input.current?.focus();
@@ -80,14 +87,27 @@ export function VoiceMenu({
   const genders = useMemo(() => gendersOf(entries), [entries]);
   // The voices of another language may lack it.
   const gender = genders.includes(askedGender) ? askedGender : ANY_GENDER;
+  const searching = query.trim() !== "";
   const matches = useMemo(() => {
     const found = searchVoices(entries, query, gender);
-    return query.trim() === "" ? chosenFirst(found, selected) : found;
-  }, [entries, query, gender, selected]);
+    return searching ? found : chosenFirst(found, selected);
+  }, [entries, query, searching, gender, selected]);
+  const favoriteLines = useMemo(
+    () => (searching ? [] : favoriteEntries(matches, favorites.favorites)),
+    [searching, matches, favorites.favorites],
+  );
+
+  // The line of the pressed star may have gone with it.
+  useEffect(() => {
+    if (starred.current && !root.current?.contains(document.activeElement)) {
+      input.current?.focus({ preventScroll: true });
+    }
+    starred.current = false;
+  }, [favorites.favorites]);
 
   const shown = matches.slice(0, MAX_SHOWN);
   const underWay = voices?.find(({ name }) => phaseOf(name) !== null);
-  const hidden = underWay !== undefined && !shown.some(({ voice }) => voice === underWay);
+  const hidden = underWay !== undefined && ![...favoriteLines, ...shown].some(({ voice }) => voice === underWay);
   useEffect(() => {
     if (hidden) onHidden();
   }, [hidden, onHidden]);
@@ -113,6 +133,25 @@ export function VoiceMenu({
       {text}
     </p>
   );
+
+  const line = (entry: VoiceEntry) => {
+    const { name } = entry.voice;
+    return (
+      <VoiceLine
+        key={name}
+        entry={entry}
+        genderText={entry.gender ? genderText(entry.gender) : null}
+        selected={name === selected}
+        favorite={favorites.favorites.includes(name)}
+        phase={phaseOf(name)}
+        onPreview={() => onPreview(name)}
+        onToggleFavorite={() => {
+          starred.current = favorites.toggle(name);
+        }}
+        onChoose={() => onChoose(name)}
+      />
+    );
+  };
 
   return (
     <div
@@ -152,22 +191,18 @@ export function VoiceMenu({
       {voices === null && status(t("voices.loading"))}
       {voices !== null && matches.length === 0 && status(t("voices.noMatch"))}
       {matches.length > 0 && (
-        <ul className="list" ref={list}>
-          {shown.map((entry) => {
-            const { name } = entry.voice;
-            return (
-              <VoiceLine
-                key={name}
-                entry={entry}
-                genderText={entry.gender ? genderText(entry.gender) : null}
-                selected={name === selected}
-                phase={phaseOf(name)}
-                onPreview={() => onPreview(name)}
-                onChoose={() => onChoose(name)}
-              />
-            );
-          })}
-        </ul>
+        <div className="list" ref={list}>
+          {favoriteLines.length > 0 && (
+            <>
+              <h4 id={`${id}-favorites`}>{t("voices.favorites")}</h4>
+              <ul aria-labelledby={`${id}-favorites`}>{favoriteLines.map(line)}</ul>
+              <h4 id={`${id}-all`}>{t("voices.all")}</h4>
+            </>
+          )}
+          <ul aria-labelledby={favoriteLines.length > 0 ? `${id}-all` : undefined}>
+            {shown.map(line)}
+          </ul>
+        </div>
       )}
       {matches.length > MAX_SHOWN &&
         status(t("voices.refine", { shown: MAX_SHOWN, total: matches.length }))}

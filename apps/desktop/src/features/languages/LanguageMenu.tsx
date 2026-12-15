@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { fold, type LanguageOption, searchLanguages } from "../../lib/languages";
 import { LanguageFlag } from "./LanguageFlag";
 import { isFavorite, menuGroups } from "./menuGroups";
+import "../../components/ui/star.css";
 import "./menu.css";
 
 const NO_FAVORITES: string[] = [];

@@ -34,6 +34,7 @@ pub const COMMANDS: &[&str] = &[
     "set_ui_language",
     "set_pill_visible",
     "set_favorite_languages",
+    "set_favorite_voices",
     "set_close_action",
     "set_speaker_mode",
     "set_translation_volume",

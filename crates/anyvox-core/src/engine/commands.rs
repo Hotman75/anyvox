@@ -3,6 +3,7 @@
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
 use crate::config::favorite_languages::normalize_favorites;
+use crate::config::favorite_voices::normalize_favorite_voices;
 use crate::config::mode::Mode;
 use crate::config::original_volume::floored;
 use crate::engine::engine::Engine;
@@ -87,6 +88,10 @@ impl Engine {
             EngineCommand::SetFavoriteLanguages(codes) => {
                 let favorites = normalize_favorites(codes);
                 self.edit_settings(|s| s.favorite_languages = favorites);
+            }
+            EngineCommand::SetFavoriteVoices(names) => {
+                let favorites = normalize_favorite_voices(names);
+                self.edit_settings(|s| s.favorite_voices = favorites);
             }
             EngineCommand::SetCloseAction(action) => {
                 self.edit_settings(|s| s.close_action = action);
