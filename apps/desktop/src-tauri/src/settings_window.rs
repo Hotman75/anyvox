@@ -5,7 +5,8 @@
 //! the last requested section is kept: a window still loading reads it
 //! once it listens, as the event sent meanwhile reached nobody.
 //!
-//! "Try my voice" is a section of this window: closing the window ends it.
+//! "Try my voice" is a section of this window: closing the window ends it,
+//! as it ends the preview of a voice.
 //!
 //! A new window opens over the application's window (see
 //! [`crate::settings_placement`]); one already open stays where it is.
@@ -17,6 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, Windo
 use crate::commands::mode;
 use crate::settings_placement;
 use crate::shell::Shell;
+use crate::voices::Voices;
 
 /// Label of the settings window.
 pub const SETTINGS: &str = "settings";
@@ -84,9 +86,15 @@ pub fn open(app: &AppHandle, requests: &SettingsRequests, section: &str) {
             settings_placement::place_over_app(app, &window, (WIDTH, HEIGHT));
             // Listening before it shows: no event of the shown window is missed.
             let shell = app.try_state::<Shell>().map(|shell| shell.inner().clone());
+            let voices = app.try_state::<Voices>().map(|v| v.inner().clone());
             window.on_window_event(move |event| {
-                if matches!(event, WindowEvent::Destroyed)
-                    && let Some(shell) = &shell
+                if !matches!(event, WindowEvent::Destroyed) {
+                    return;
+                }
+                if let Some(voices) = &voices {
+                    voices.stop_preview();
+                }
+                if let Some(shell) = &shell
                     && mode::window_closed(shell, SETTINGS).is_err()
                 {
                     log::warn!("settings window closed: mode not reset");

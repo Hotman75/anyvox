@@ -12,6 +12,9 @@ use tokio_tungstenite::tungstenite::http::Uri;
 const GOOGLE_LIVE_URL: &str = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 /// Voice list of the real service.
 const GOOGLE_VOICES_URL: &str = "https://generativelanguage.googleapis.com/v1beta/voices";
+/// Speech requests of the real service.
+const GOOGLE_INTERACTIONS_URL: &str =
+    "https://generativelanguage.googleapis.com/v1beta/interactions";
 
 /// Hosts that may be reached without TLS.
 const LOOPBACK_HOSTS: [&str; 4] = ["127.0.0.1", "[::1]", "::1", "localhost"];
@@ -21,6 +24,7 @@ const LOOPBACK_HOSTS: [&str; 4] = ["127.0.0.1", "[::1]", "::1", "localhost"];
 pub struct Endpoint {
     live_url: String,
     voices_url: String,
+    interactions_url: Option<String>,
 }
 
 /// An address [`Endpoint::new`] refuses.
@@ -35,6 +39,9 @@ pub enum EndpointError {
     /// The language catalog address is not a usable `https://` (or
     /// loopback `http://`) URL.
     CatalogUrl,
+    /// The speech address is not a usable `https://` (or loopback
+    /// `http://`) URL.
+    InteractionsUrl,
 }
 
 impl fmt::Display for EndpointError {
@@ -43,6 +50,7 @@ impl fmt::Display for EndpointError {
             Self::LiveUrl => "unsupported Live API address",
             Self::VoicesUrl => "unsupported voice-list address",
             Self::CatalogUrl => "unsupported language catalog address",
+            Self::InteractionsUrl => "unsupported speech address",
         })
     }
 }
@@ -55,12 +63,15 @@ impl Endpoint {
         Self {
             live_url: GOOGLE_LIVE_URL.to_owned(),
             voices_url: GOOGLE_VOICES_URL.to_owned(),
+            interactions_url: Some(GOOGLE_INTERACTIONS_URL.to_owned()),
         }
     }
 
     /// Custom addresses: `wss://` and `https://`, or `ws://` and `http://`
     /// to `127.0.0.1`, `::1` or `localhost` only. Addresses with user
-    /// information are refused.
+    /// information are refused. Speech is unavailable until
+    /// [`Endpoint::with_interactions_url`] gives its address: the real
+    /// service never stands in for a missing one.
     pub fn new(
         live_url: impl Into<String>,
         voices_url: impl Into<String>,
@@ -76,7 +87,19 @@ impl Endpoint {
         Ok(Self {
             live_url,
             voices_url,
+            interactions_url: None,
         })
+    }
+
+    /// Same addresses, with speech requests sent to `url`; same rules as
+    /// [`Endpoint::new`].
+    pub fn with_interactions_url(mut self, url: impl Into<String>) -> Result<Self, EndpointError> {
+        let url = url.into();
+        if !is_allowed(&url, "https", "http") {
+            return Err(EndpointError::InteractionsUrl);
+        }
+        self.interactions_url = Some(url);
+        Ok(self)
     }
 
     /// WebSocket URL of the Live API.
@@ -87,6 +110,11 @@ impl Endpoint {
     /// URL of the voice list.
     pub fn voices_url(&self) -> &str {
         &self.voices_url
+    }
+
+    /// URL of the speech requests, if known.
+    pub fn interactions_url(&self) -> Option<&str> {
+        self.interactions_url.as_deref()
     }
 }
 
@@ -160,6 +188,27 @@ mod tests {
             Endpoint::new("ws://localhost.example.com/ws", VOICES),
             Err(EndpointError::LiveUrl)
         );
+    }
+
+    #[test]
+    fn the_speech_address_follows_the_same_rules() {
+        let endpoint = Endpoint::new(LIVE, VOICES).unwrap();
+        assert_eq!(endpoint.interactions_url(), None);
+        assert_eq!(
+            Endpoint::google().interactions_url(),
+            Some(GOOGLE_INTERACTIONS_URL)
+        );
+        for url in ["http://example.com/i", "wss://example.com/i", ""] {
+            assert_eq!(
+                endpoint.clone().with_interactions_url(url),
+                Err(EndpointError::InteractionsUrl),
+                "{url}"
+            );
+        }
+        let local = endpoint
+            .with_interactions_url("http://127.0.0.1:1/i")
+            .unwrap();
+        assert_eq!(local.interactions_url(), Some("http://127.0.0.1:1/i"));
     }
 
     #[test]

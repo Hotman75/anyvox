@@ -1,0 +1,25 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { Direction } from "./types";
+
+/** A prebuilt voice; what the service does not say is `null`. */
+export interface VoiceInfo {
+  /** Name to choose the voice by. */
+  name: string;
+  /** Name to show instead. */
+  displayName: string | null;
+  languageCode: string | null;
+  accent: string | null;
+  gender: string | null;
+  pitch: string | null;
+  description: string | null;
+}
+
+/** Every prebuilt voice the key in use gives access to. */
+export const voiceList = () => invoke<VoiceInfo[]>("voice_list");
+/**
+ * Plays `voice` to the headphones, in the language `direction` translates
+ * into; ends the preview under way. Resolves once over or stopped.
+ */
+export const playVoicePreview = (direction: Direction, voice: string) =>
+  invoke<void>("play_voice_preview", { direction, voice });
+export const stopVoicePreview = () => invoke<void>("stop_voice_preview");

@@ -2,7 +2,9 @@
 
 use std::fmt;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
+use anyvox_core::config::voice_info::VoiceInfo;
 use anyvox_core::config::voices::VoiceName;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::secrets::SecretStore;
@@ -22,6 +24,8 @@ use crate::transport::{KEY_HEADER, key_header};
 const PAGE_SIZE: &str = "1000";
 /// Pages read at most, in case the service keeps returning tokens.
 const MAX_PAGES: usize = 50;
+/// No further page is asked once the whole list has taken this long.
+const MAX_LIST_TIME: Duration = Duration::from_secs(60);
 /// Largest body read per page.
 const MAX_BODY: u64 = 4 * 1024 * 1024;
 
@@ -84,7 +88,8 @@ impl GeminiVoiceCatalog {
 
 impl GeminiVoiceCatalog {
     /// Reads at most `pages` pages; the flag tells whether the list ended.
-    fn read(&self, pages: usize) -> Result<(Vec<VoiceName>, bool), ErrorCode> {
+    fn read(&self, pages: usize) -> Result<(Vec<VoiceInfo>, bool), ErrorCode> {
+        let started = Instant::now();
         let key = self
             .secrets
             .load_api_key()?
@@ -97,6 +102,10 @@ impl GeminiVoiceCatalog {
         let mut voices = Vec::new();
         let mut token: Option<String> = None;
         for _ in 0..pages {
+            if started.elapsed() > MAX_LIST_TIME {
+                log::warn!("gemini: voice list takes too long");
+                return Err(ErrorCode::Network);
+            }
             let (status, body) = self.page(&key, token.as_deref())?;
             if (300..400).contains(&status) {
                 log::warn!("gemini: voice list redirected with status {status}, not followed");
@@ -108,7 +117,7 @@ impl GeminiVoiceCatalog {
                 return Err(error_code(reason));
             }
             let page = parse_page(&body).map_err(|_| ErrorCode::Protocol)?;
-            voices.extend(page.ids.into_iter().filter_map(VoiceName::new));
+            voices.extend(page.voices);
             match page.next_page_token {
                 Some(next) => token = Some(next),
                 None => return Ok((voices, true)),
@@ -120,6 +129,11 @@ impl GeminiVoiceCatalog {
 
 impl VoiceCatalog for GeminiVoiceCatalog {
     fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode> {
+        let voices = self.list_voices()?;
+        Ok(voices.into_iter().map(|voice| voice.name).collect())
+    }
+
+    fn list_voices(&self) -> Result<Vec<VoiceInfo>, ErrorCode> {
         match self.read(MAX_PAGES)? {
             (voices, true) => Ok(voices),
             (_, false) => {

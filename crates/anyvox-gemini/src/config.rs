@@ -4,6 +4,8 @@ use std::time::Duration;
 
 /// Model of the Live Translate API.
 const DEFAULT_MODEL: &str = "models/gemini-4-live-translate";
+/// Speech model saying the voice previews.
+const DEFAULT_PREVIEW_MODEL: &str = "gemini-3.8-flash-tts";
 
 /// Client settings. The defaults suit the real service.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,6 +34,10 @@ pub struct ClientConfig {
     pub event_queue_audio: usize,
     /// Longest duration of one voice-list request.
     pub http_timeout: Duration,
+    /// Model saying the voice previews.
+    pub preview_model: String,
+    /// Longest duration of one voice-preview request.
+    pub preview_timeout: Duration,
 }
 
 impl Default for ClientConfig {
@@ -46,6 +52,8 @@ impl Default for ClientConfig {
             send_queue_chunks: 64,
             event_queue_audio: 256,
             http_timeout: Duration::from_secs(15),
+            preview_model: DEFAULT_PREVIEW_MODEL.to_owned(),
+            preview_timeout: Duration::from_secs(30),
         }
     }
 }

@@ -1,7 +1,8 @@
 //! Local server that replays recorded scenarios in place of Gemini.
 //!
 //! [`FakeGemini`] listens on `127.0.0.1` and speaks the subset of the Live API
-//! WebSocket protocol Anyvox uses, plus the prebuilt voice list over HTTP.
+//! WebSocket protocol Anyvox uses, plus the prebuilt voice list and
+//! speech requests over HTTP.
 //! Each connection follows a [`Scenario`]: normal translation, bursts,
 //! `goAway` then cut, refused setup, invalid key, quota, abrupt drop, stall,
 //! latency, no answer, endless zero blocks after `audioStreamEnd`, or the
@@ -12,6 +13,8 @@
 pub mod behavior;
 mod connection;
 pub mod fixtures;
+mod http_response;
+mod interactions;
 mod link;
 mod recorder;
 mod replay;
@@ -22,7 +25,7 @@ mod timescale;
 mod voices;
 mod wire;
 
-pub use recorder::{ConnectionRecord, Recorder, VoiceRequestRecord};
+pub use recorder::{ConnectionRecord, Recorder, SpeechRequestRecord, VoiceRequestRecord};
 pub use scenario::Scenario;
-pub use server::{FakeConfig, FakeGemini, LIVE_PATH, VOICES_PATH};
+pub use server::{FakeConfig, FakeGemini, INTERACTIONS_PATH, LIVE_PATH, VOICES_PATH};
 pub use timescale::TimeScale;

@@ -14,6 +14,8 @@
 //!   [`model_file::parse`].
 //! - [`volume_restore_file::JsonVolumeRestore`]: own volume of the
 //!   application lowered by the "listen" mode, set back after a crash.
+//! - [`voice_sentences_file`]: sentence a voice says when the user listens
+//!   to it before choosing, shipped with the program.
 //! - [`paths::DataDir`]: where the files live (standard Windows location).
 
 mod credential_manager;
@@ -33,6 +35,7 @@ mod settings_schema;
 mod settings_speak;
 mod settings_voice;
 pub mod usage_file;
+pub mod voice_sentences_file;
 pub mod volume_restore_file;
 mod wipe;
 

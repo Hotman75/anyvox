@@ -611,6 +611,47 @@
     "kept": "The recording is kept: try again.",
     "startOverAction": "Delete and start"
   },
+  "voices": {
+    "intro": "The voice that says the translation. The price is the same for every voice.",
+    "outbound": {
+      "heading": "What the other person hears",
+      "title": "Your translated voice",
+      "hint": "“Your voice” keeps your tone in the other language",
+      "own": "Your voice"
+    },
+    "inbound": {
+      "heading": "What you hear",
+      "title": "The other person's translated voice",
+      "hint": "A voice from the list is easier to tell from their real one",
+      "own": "Their voice"
+    },
+    "fromList": "Pick a voice",
+    "chosen": "Chosen voice",
+    "chosenHint": "List provided by Google, with your key",
+    "choose": "Choose a voice",
+    "list": "List of voices",
+    "search": "Search for a voice",
+    "genderFilter": "Gender of the voice",
+    "anyGender": "All",
+    "gender": {
+      "female": "Female",
+      "male": "Male",
+      "neutral": "Neutral"
+    },
+    "loading": "Loading the voices…",
+    "noMatch": "No voice matches.",
+    "refine": "{{shown}} voices shown out of {{total}}: refine your search.",
+    "play": "Listen to {{voice}}",
+    "stop": "Stop {{voice}}",
+    "noPreview": "The service refuses to play this voice.",
+    "noKey": "A Gemini key is needed to choose and listen to a voice.",
+    "addKey": "Add a key",
+    "listError": "The list of voices could not be loaded.",
+    "retry": "Try again",
+    "costFree": "Listening to a voice uses a little of your key's quota.",
+    "costPaid": "Listening to a voice uses a little of your key: a tiny cost, not counted in the Usage section.",
+    "tryIt": "To hear the result, go to <go>Try my voice</go>."
+  },
   "voice": {
     "cableMissing": "The virtual cable is not installed: the other person cannot hear your translation.",
     "cableSetUp": "Set it up"

@@ -8,6 +8,7 @@ export const ICONS = {
   back: '<path d="M20 12H5M10 6.5L4.5 12l5.5 5.5"/>',
   chev: '<path d="M6 9l6 6 6-6"/>',
   power: '<path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/>',
+  play: '<path d="M8.5 6v12l9.5-6z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   min: '<path d="M5 12h14"/>',

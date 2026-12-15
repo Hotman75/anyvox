@@ -7,13 +7,14 @@ export interface SectionInfo {
 }
 
 /**
- * Sections shown in this version. "voice" is left out until the voice list
- * exists; a request for it falls back to the first section.
+ * Sections shown in this version; a request for another one falls back to
+ * "general".
  */
 export const VISIBLE_SECTIONS: SectionInfo[] = [
   { id: "general", icon: "sliders" },
   { id: "tryVoice", icon: "wave" },
   { id: "audio", icon: "head" },
+  { id: "voice", icon: "speaker" },
   { id: "key", icon: "key" },
   { id: "usage", icon: "chart" },
 ];

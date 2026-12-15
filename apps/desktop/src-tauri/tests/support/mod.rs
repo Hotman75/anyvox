@@ -121,6 +121,11 @@ pub enum Key {
 impl Rig {
     /// Microphone and cable present, languages fr ⇄ en chosen.
     pub fn start(key: Key) -> Self {
+        Self::start_with_usage(key, MemoryUsageStore::new())
+    }
+
+    /// As [`Rig::start`], with the totals `usage` holds.
+    pub fn start_with_usage(key: Key, usage: MemoryUsageStore) -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -172,7 +177,7 @@ impl Rig {
             settings: Arc::new(MemorySettingsStore::with(settings)),
             app_volume: Arc::new(NoAppVolume),
             volume_restore: Arc::new(NoVolumeRestore),
-            usage: Arc::new(MemoryUsageStore::new()),
+            usage: Arc::new(usage),
             calendar: Arc::new(FakeCalendar::new(
                 LocalDate::new(2026, 11, 15).expect("date"),
             )),

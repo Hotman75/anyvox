@@ -611,6 +611,47 @@
     "kept": "L'enregistrement est gardé : réessaie.",
     "startOverAction": "Supprimer et démarrer"
   },
+  "voices": {
+    "intro": "La voix qui dit la traduction. Le prix ne change pas selon la voix.",
+    "outbound": {
+      "heading": "Ce que l'autre entend",
+      "title": "Ta voix traduite",
+      "hint": "« Ta voix » garde ton timbre dans l'autre langue",
+      "own": "Ta voix"
+    },
+    "inbound": {
+      "heading": "Ce que tu entends",
+      "title": "Voix de l'autre traduite",
+      "hint": "Une voix au choix se distingue mieux de sa vraie voix",
+      "own": "Sa voix"
+    },
+    "fromList": "Voix au choix",
+    "chosen": "Voix choisie",
+    "chosenHint": "Liste fournie par Google, avec ta clé",
+    "choose": "Choisir une voix",
+    "list": "Liste des voix",
+    "search": "Rechercher une voix",
+    "genderFilter": "Genre de la voix",
+    "anyGender": "Toutes",
+    "gender": {
+      "female": "Féminine",
+      "male": "Masculine",
+      "neutral": "Neutre"
+    },
+    "loading": "Chargement des voix…",
+    "noMatch": "Aucune voix ne correspond.",
+    "refine": "{{shown}} voix affichées sur {{total}} : précise ta recherche.",
+    "play": "Écouter {{voice}}",
+    "stop": "Arrêter {{voice}}",
+    "noPreview": "Le service refuse de faire entendre cette voix.",
+    "noKey": "Il faut une clé Gemini pour choisir et écouter une voix.",
+    "addKey": "Ajouter une clé",
+    "listError": "La liste des voix n'a pas pu être chargée.",
+    "retry": "Réessayer",
+    "costFree": "Écouter une voix consomme un peu du quota de ta clé.",
+    "costPaid": "Écouter une voix consomme un peu de ta clé : un coût infime, absent de la section Usage.",
+    "tryIt": "Pour entendre le résultat, passe par <go>Essayer ma voix</go>."
+  },
   "voice": {
     "cableMissing": "Le câble virtuel n'est pas installé : l'autre ne peut pas entendre ta traduction.",
     "cableSetUp": "L'installer"

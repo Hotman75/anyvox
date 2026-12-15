@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (favourite languages, what closing the main window does, starting mode, global shortcut, voices, spending thresholds, audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode, \"speak\" output, playback and echo guard), leaving \"try my voice\" (back to the call mode only if it started it), Google's API key page and showing the first-use walkthrough again in the main window.",
+  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (favourite languages, what closing the main window does, starting mode, global shortcut, voices and their previews, spending thresholds, audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode, \"speak\" output, playback and echo guard), leaving \"try my voice\" (back to the call mode only if it started it), Google's API key page and showing the first-use walkthrough again in the main window.",
   "windows": ["settings"],
   "permissions": [
     "core:event:allow-listen",
@@ -15,7 +15,10 @@
     "allow-set-languages",
     "allow-set-favorite-languages",
     "allow-set-close-action",
+    "allow-voice-list",
     "allow-set-voice",
+    "allow-play-voice-preview",
+    "allow-stop-voice-preview",
     "allow-set-start-mode",
     "allow-set-toggle-shortcut",
     "allow-set-monthly-cap",

@@ -1,12 +1,13 @@
 //! Fake voice list: `GET /v1beta/voices` with `type`, `page_size` and
-//! `page_token`, answering `voices[].id` and `next_page_token` as in the
-//! documentation.
+//! `page_token`, answering `voices[]` and `next_page_token` as in the
+//! documentation. The details of each voice are made up from its position.
 
 use serde_json::{Value, json};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncReadExt;
 use tokio::net::TcpStream;
 
 use crate::behavior::faults::REASON_INVALID_KEY;
+use crate::http_response::{error_body, respond};
 use crate::recorder::VoiceRequestRecord;
 use crate::request_head::RequestHead;
 use crate::server::{ServerState, VOICES_PATH};
@@ -15,6 +16,10 @@ use crate::server::{ServerState, VOICES_PATH};
 const MAX_PAGE_SIZE: usize = 1000;
 /// Custom voice added when the client does not ask for prebuilt voices only.
 const CUSTOM_VOICE: &str = "voicekey_fake";
+/// Made-up details, each cycled over the list.
+const GENDERS: [&str; 3] = ["female", "male", "neutral"];
+const LANGUAGES: [(&str, &str); 2] = [("en-US", "american"), ("fr-FR", "parisian")];
+const PITCHES: [&str; 2] = ["low", "high"];
 
 /// Answers one voice-list request, then closes the connection.
 pub(crate) async fn serve(mut stream: TcpStream, head: RequestHead, state: &ServerState) {
@@ -35,20 +40,7 @@ pub(crate) async fn serve(mut stream: TcpStream, head: RequestHead, state: &Serv
     } else {
         (200, page(&head.target, config))
     };
-    // A redirection points back here, so a client that follows it would
-    // send the key a second time.
-    let location = if (300..400).contains(&status) {
-        format!("Location: {VOICES_PATH}?redirected=1\r\n")
-    } else {
-        String::new()
-    };
-    let response = format!(
-        "HTTP/1.1 {status} {}\r\n{location}Content-Type: application/json; charset=UTF-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-        reason_phrase(status),
-        body.len()
-    );
-    let _ = stream.write_all(response.as_bytes()).await;
-    let _ = stream.shutdown().await;
+    respond(&mut stream, status, VOICES_PATH, &body).await;
 }
 
 /// One page of voices for `target`.
@@ -78,7 +70,8 @@ fn page(target: &str, config: &crate::server::FakeConfig) -> String {
     let end = (start + size).min(ids.len());
     let voices: Vec<Value> = ids[start..end]
         .iter()
-        .map(|id| json!({ "id": id }))
+        .enumerate()
+        .map(|(offset, id)| voice(start + offset, id))
         .collect();
     let mut body = json!({ "voices": voices });
     if end < ids.len() {
@@ -87,24 +80,18 @@ fn page(target: &str, config: &crate::server::FakeConfig) -> String {
     body.to_string()
 }
 
-/// Google API error body (`google.rpc.Status` in JSON).
-fn error_body(status: u16, message: &str) -> String {
-    json!({ "error": { "code": status, "message": message } }).to_string()
-}
-
-fn reason_phrase(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        302 => "Found",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        403 => "Forbidden",
-        404 => "Not Found",
-        429 => "Too Many Requests",
-        500 => "Internal Server Error",
-        503 => "Service Unavailable",
-        _ => "Status",
-    }
+/// Voice `id`, at `index` in the list, with made-up details.
+fn voice(index: usize, id: &str) -> Value {
+    let (language, accent) = LANGUAGES[index % LANGUAGES.len()];
+    json!({
+        "id": id,
+        "display_name": format!("{id} (fake)"),
+        "language_code": language,
+        "accent": accent,
+        "gender": GENDERS[index % GENDERS.len()],
+        "pitch": PITCHES[index % PITCHES.len()],
+        "description": format!("Made-up voice number {}.", index + 1),
+    })
 }
 
 #[cfg(test)]
@@ -125,6 +112,7 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(last["voices"][0]["id"], "FakeVoiceC");
+        assert_eq!(last["voices"][0]["gender"], "neutral");
         assert!(last.get("next_page_token").is_none());
         let all: Value =
             serde_json::from_str(&page("/v1beta/voices?page_size=10", &config)).unwrap();

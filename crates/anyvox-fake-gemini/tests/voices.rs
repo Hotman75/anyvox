@@ -26,9 +26,11 @@ async fn lists_prebuilt_voices_and_refuses_a_wrong_key() {
     )
     .await;
     assert!(ok.starts_with("HTTP/1.1 200"));
-    assert!(
-        ok.contains(r#"{"voices":[{"id":"FakeVoiceA"},{"id":"FakeVoiceB"},{"id":"FakeVoiceC"}]}"#)
-    );
+    for id in ["FakeVoiceA", "FakeVoiceB", "FakeVoiceC"] {
+        assert!(ok.contains(&format!(r#""id":"{id}""#)), "{id}");
+    }
+    assert!(ok.contains(r#""gender":"female""#));
+    assert!(!ok.contains("next_page_token"));
     let refused = get(fake.addr(), "/v1beta/voices?type=prebuilt", "wrong").await;
     assert!(refused.starts_with("HTTP/1.1 400"));
     assert!(refused.contains("API key not valid"));

@@ -7,6 +7,7 @@ import { keySwitchBusy } from "./keySwitchBusy";
 import { AudioSection } from "./AudioSection";
 import { GeneralSection } from "./GeneralSection";
 import { TryVoiceSection } from "../try-voice/TryVoiceSection";
+import { VoiceSection } from "../voices/VoiceSection";
 import { SettingsNav } from "./SettingsNav";
 import { UsageSection } from "./UsageSection";
 import { SectionError } from "./SectionError";
@@ -43,6 +44,13 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
           )}
           {snapshot && section === "tryVoice" && <TryVoiceSection snapshot={snapshot} />}
           {snapshot && section === "audio" && <AudioSection snapshot={snapshot} />}
+          {snapshot && section === "voice" && (
+            <VoiceSection
+              snapshot={snapshot}
+              onOpenKey={() => setSection("key")}
+              onOpenTryVoice={() => setSection("tryVoice")}
+            />
+          )}
           {snapshot && section === "key" && (
             <ApiKeySection
               keys={snapshot.apiKeys}

@@ -30,6 +30,21 @@ fn lists_every_page_of_prebuilt_voices() {
 }
 
 #[test]
+fn describes_each_voice() {
+    let harness = Harness::start(Scenario::normal(), TimeScale::REAL_TIME);
+    let voices = catalog(&harness, MemorySecrets::with_key(KEY))
+        .list_voices()
+        .unwrap();
+    assert_eq!(voices.len(), 3);
+    let second = &voices[1];
+    assert_eq!(second.name.as_str(), "FakeVoiceB");
+    assert_eq!(second.display_name.as_deref(), Some("FakeVoiceB (fake)"));
+    assert_eq!(second.language_code.as_deref(), Some("fr-FR"));
+    assert_eq!(second.gender.as_deref(), Some("male"));
+    assert!(second.description.is_some());
+}
+
+#[test]
 fn the_key_check_reads_one_page_only() {
     let mut config = FakeConfig::new(KEY);
     config.voices = (0..2_500).map(|i| format!("Voice{i}")).collect();

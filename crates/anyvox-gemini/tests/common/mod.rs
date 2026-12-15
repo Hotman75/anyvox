@@ -94,7 +94,9 @@ impl Harness {
     }
 
     pub fn endpoint(&self) -> Endpoint {
-        Endpoint::new(self.fake.ws_url(), self.fake.voices_url()).expect("loopback endpoint")
+        Endpoint::new(self.fake.ws_url(), self.fake.voices_url())
+            .and_then(|endpoint| endpoint.with_interactions_url(self.fake.interactions_url()))
+            .expect("loopback endpoint")
     }
 
     pub fn connector(&self, secrets: Arc<dyn SecretStore>) -> GeminiConnector {

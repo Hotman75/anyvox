@@ -22,12 +22,15 @@ use anyvox_core::ports::app_volume::{AppVolume, NoAppVolume};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
-use anyvox_gemini::{GeminiConnector, ModelCell};
+use anyvox_gemini::{GeminiConnector, GeminiVoiceCatalog, GeminiVoicePreview, ModelCell};
 use anyvox_store::{
     CredentialSecretStore, DataDir, DeferredUsageStore, JsonSettingsStore, JsonUsageStore,
-    JsonVolumeRestore, LocalCalendar, pricing_file,
+    JsonVolumeRestore, LocalCalendar, pricing_file, voice_sentences_file,
 };
 use tokio::runtime::Runtime;
+
+use crate::voices::Voices;
+use crate::voices::output::SystemOutput;
 
 /// Longest wait for the client's tasks when the application quits.
 const RUNTIME_SHUTDOWN: Duration = Duration::from_secs(1);
@@ -40,6 +43,8 @@ pub struct Started {
     pub handle: EngineHandle,
     /// Events, to hand to the bridge.
     pub events: Receiver<EngineEvent>,
+    /// The prebuilt voices, listed and spoken with the key in use.
+    pub voices: Voices,
     /// Keeps the engine running until dropped.
     pub wiring: Wiring,
 }
@@ -96,6 +101,12 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
     let active_key = ActiveKeyCell::default();
     let secrets: Arc<dyn SecretStore> =
         Arc::new(ActiveKeyStore::new(vault.clone(), active_key.clone()));
+    let voices = Voices::new(
+        Arc::new(GeminiVoiceCatalog::new(secrets.clone())),
+        Arc::new(GeminiVoicePreview::new(secrets.clone())),
+        Arc::new(SystemOutput),
+        voice_sentences_file::embedded().map_err(|_| ErrorCode::Internal)?,
+    );
     let catalog = Arc::new(WasapiDeviceCatalog::new()?);
     // Without per-application capture the app still translates outbound.
     let apps: Arc<dyn AppAudioCatalog> = match WasapiAppCatalog::new() {
@@ -132,6 +143,7 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
     Ok(Started {
         handle,
         events,
+        voices,
         wiring: Wiring {
             worker: Some(worker),
             bridge: None,

@@ -1,31 +1,19 @@
-//! Settings changes. Values are checked before reaching the engine.
+//! Settings changes. Values are checked before reaching the engine. The
+//! voices, checked with the service, are in [`super::voices`].
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::cost::UsdMicros;
 
 use crate::dto::input;
-use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto, VoiceDto};
+use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
 use crate::dto::start_mode::StartModeDto;
-use crate::dto::state::DirectionDto;
 use crate::error::ShellError;
 use crate::shell::Shell;
 
 /// Changes the language pair.
 pub fn set_languages(shell: &Shell, languages: LanguagePairDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetLanguages(input::languages(languages)?))
-}
-
-/// Changes the voice of a direction's translated speech.
-pub fn set_voice(
-    shell: &Shell,
-    direction: DirectionDto,
-    voice: VoiceDto,
-) -> Result<(), ShellError> {
-    shell.send(EngineCommand::SetVoice {
-        direction: direction.into(),
-        voice: input::voice(voice)?,
-    })
 }
 
 /// Sets (micro-dollars) or clears (`None`) the monthly spending cap.
@@ -113,9 +101,8 @@ pub fn set_consent_accepted(shell: &Shell, accepted: bool) -> Result<(), ShellEr
 pub mod ipc {
     use tauri::State;
 
-    use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto, VoiceDto};
+    use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
     use crate::dto::start_mode::StartModeDto;
-    use crate::dto::state::DirectionDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
 
@@ -125,15 +112,6 @@ pub mod ipc {
         languages: LanguagePairDto,
     ) -> Result<(), ShellError> {
         super::set_languages(&shell, languages)
-    }
-
-    #[tauri::command]
-    pub fn set_voice(
-        shell: State<'_, Shell>,
-        direction: DirectionDto,
-        voice: VoiceDto,
-    ) -> Result<(), ShellError> {
-        super::set_voice(&shell, direction, voice)
     }
 
     #[tauri::command]

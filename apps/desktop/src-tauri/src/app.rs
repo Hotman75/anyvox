@@ -15,7 +15,7 @@ use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
-    speak, spending, window as window_cmd,
+    speak, spending, voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -74,7 +74,10 @@ pub fn run() {
             mode::ipc::set_mode,
             mode::ipc::leave_try_voice,
             settings::ipc::set_languages,
-            settings::ipc::set_voice,
+            voices::ipc::voice_list,
+            voices::ipc::set_voice,
+            voices::ipc::play_voice_preview,
+            voices::ipc::stop_voice_preview,
             settings::ipc::set_monthly_cap,
             spending::ipc::set_daily_cap,
             spending::ipc::set_stop_at_cap,
@@ -124,12 +127,14 @@ pub fn run() {
             let wiring::Started {
                 handle,
                 events,
+                voices,
                 mut wiring,
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
             let ui_language = shell.engine().snapshot().settings.ui_language;
             // Before the bridge: the spending notification reads it.
             app.manage(shell.clone());
+            app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);
             app.manage(EngineSlot(Mutex::new(Some(wiring))));

@@ -21,4 +21,5 @@ pub mod translation;
 pub mod usage_store;
 pub mod virtual_mic;
 pub mod voice_catalog;
+pub mod voice_preview;
 pub mod volume_restore;

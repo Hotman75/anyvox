@@ -1,5 +1,6 @@
 //! Port listing the service's prebuilt voices.
 
+use crate::config::voice_info::VoiceInfo;
 use crate::config::voices::VoiceName;
 use crate::error::ErrorCode;
 
@@ -12,6 +13,13 @@ use crate::error::ErrorCode;
 pub trait VoiceCatalog: Send + Sync {
     /// Every prebuilt voice the service offers.
     fn list_prebuilt(&self) -> Result<Vec<VoiceName>, ErrorCode>;
+
+    /// Every prebuilt voice with its description. Same errors as
+    /// [`VoiceCatalog::list_prebuilt`], which it defaults to (names only).
+    fn list_voices(&self) -> Result<Vec<VoiceInfo>, ErrorCode> {
+        let names = self.list_prebuilt()?;
+        Ok(names.into_iter().map(VoiceInfo::named).collect())
+    }
 
     /// Checks the stored key with the lightest request the catalog allows
     /// (the first page only, when paginated). Same errors as

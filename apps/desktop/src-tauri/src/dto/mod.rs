@@ -24,6 +24,7 @@ pub mod speak;
 pub mod start_mode;
 pub mod state;
 pub mod usage;
+pub mod voice_info;
 
 use std::time::Duration;
 

@@ -5,13 +5,17 @@ mod common;
 
 use std::sync::Mutex;
 
+use anyvox_core::config::voices::VoiceName;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
+use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_fake_gemini::{FakeConfig, Scenario};
-use anyvox_gemini::GeminiVoiceCatalog;
+use anyvox_gemini::{GeminiVoiceCatalog, GeminiVoicePreview};
 use common::*;
 
 /// Distinctive key, searched for in every captured line.
 const SECRET: &str = "zz-redaction-probe-7f3a91c2e8";
+/// Distinctive sentence of the voice preview, searched for as well.
+const SENTENCE: &str = "redaction sentence probe";
 
 struct Capture(Mutex<Vec<String>>);
 
@@ -56,6 +60,19 @@ fn key_never_reaches_logs_events_or_errors() {
         "{catalog:?} {:?}",
         harness.connector(MemorySecrets::with_key(SECRET))
     ));
+    // Voice preview: one accepted, one refused.
+    let preview = GeminiVoicePreview::with_settings(
+        MemorySecrets::with_key(SECRET),
+        harness.endpoint(),
+        &fast_config(),
+    );
+    for voice in ["FakeVoiceA", "Nobody"] {
+        let said = preview.speak(&VoiceName::new(voice).unwrap(), SENTENCE);
+        seen.push(format!(
+            "{preview:?} {:?}",
+            said.map(|samples| samples.len())
+        ));
+    }
     session.pair.tx.close();
     seen.extend(session.until_closed().iter().map(|e| format!("{e:?}")));
 
@@ -87,5 +104,6 @@ fn key_never_reaches_logs_events_or_errors() {
     );
     for line in logs.iter().chain(&seen) {
         assert!(!line.contains(SECRET), "key leaked: {line}");
+        assert!(!line.contains(SENTENCE), "sentence leaked: {line}");
     }
 }

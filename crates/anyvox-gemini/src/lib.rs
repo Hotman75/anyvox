@@ -5,7 +5,9 @@
 //! each session runs as a task on a Tokio runtime the caller provides, while
 //! the core sees only non-blocking halves. [`GeminiVoiceCatalog`] implements
 //! [`VoiceCatalog`](anyvox_core::ports::voice_catalog::VoiceCatalog) over
-//! HTTPS. [`CatalogDownload`] fetches the latest published language
+//! HTTPS, and [`GeminiVoicePreview`] the
+//! [`VoicePreview`](anyvox_core::ports::voice_preview::VoicePreview): a
+//! short sentence said by one voice. [`CatalogDownload`] fetches the latest published language
 //! catalog (the service publishes none) or model name, without any key;
 //! [`ModelCell`] hands a new model name to the next sessions.
 //!
@@ -26,6 +28,7 @@ mod session;
 mod tls;
 mod transport;
 mod usage;
+mod voice_preview;
 mod voices;
 
 pub use catalog_download::{
@@ -35,4 +38,5 @@ pub use config::ClientConfig;
 pub use connector::GeminiConnector;
 pub use endpoint::{Endpoint, EndpointError};
 pub use model_cell::ModelCell;
+pub use voice_preview::GeminiVoicePreview;
 pub use voices::GeminiVoiceCatalog;

@@ -35,6 +35,7 @@ pub mod translation_model;
 pub mod tray;
 pub mod try_voice_owner;
 pub mod ui_sink;
+pub mod voices;
 pub mod webview_process;
 pub mod window;
 pub mod wiring;

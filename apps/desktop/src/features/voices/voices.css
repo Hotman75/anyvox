@@ -1,0 +1,139 @@
+/* Voice section (VoiceSection.tsx) */
+.ligne .seg.voix-type {
+  width: 260px;
+}
+
+/* Chosen voice: its list button and its listen button (VoicePicker.tsx) */
+.voix-choisie {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 272px;
+  flex: none;
+}
+.voix-choisie > .sel {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Narrow window: the control goes under its text. */
+@media (max-width: 720px) {
+  .ligne:has(> .voix-type, > .voix-choisie) {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .ligne:has(> .voix-type, > .voix-choisie) .tx {
+    flex-basis: 100%;
+  }
+  .voix-choisie,
+  .ligne .seg.voix-type {
+    margin-left: auto;
+  }
+}
+
+/* Round button that plays a voice (PreviewButton.tsx) */
+.ecoute {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--stroke-hi);
+  background: var(--layer-h);
+  color: var(--text);
+}
+.ecoute.grand {
+  width: 36px;
+  height: 36px;
+}
+.ecoute .i {
+  width: 13px;
+  height: 13px;
+}
+.ecoute:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.ecoute:disabled {
+  color: var(--text3);
+}
+.ecoute:focus-visible {
+  border-radius: 50%;
+}
+
+/* List of voices (VoiceMenu.tsx) */
+.voix-menu {
+  left: auto;
+  right: 0;
+  width: 340px;
+}
+.voix-menu .seg.genres {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: auto;
+  margin-bottom: 6px;
+}
+.voix-menu .seg.genres button {
+  height: 26px;
+  font-size: 12px;
+}
+.voix-menu .list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One voice (VoiceLine.tsx) */
+.voix-menu li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border-radius: 8px;
+}
+.voix-menu li:hover,
+.voix-menu li:focus-within {
+  background: var(--layer-h);
+}
+.voix-choix {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.voix-choix > span {
+  flex: 1;
+  min-width: 0;
+}
+.voix-choix b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Two lines at most; the whole text is in the tooltip. */
+.voix-choix small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text2);
+}
+.voix-choix .i {
+  color: var(--accent);
+  stroke-width: 2.2;
+}
