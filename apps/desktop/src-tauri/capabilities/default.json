@@ -27,6 +27,7 @@
     "allow-set-levels-subscribed",
     "allow-open-settings-window",
     "allow-language-catalog",
+    "allow-app-icon",
     "allow-show-bubble-window"
   ]
 }

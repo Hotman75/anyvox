@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use anyvox_core::error::ErrorCode;
 
 use crate::detached::{self, FinishedFlag};
+use crate::priority::AudioThread;
 
 /// How long the owner waits for the device to open.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
@@ -51,6 +52,7 @@ impl StreamThread {
             .name(name.into())
             .spawn(move || {
                 let _finished = finished_flag;
+                let _priority = AudioThread::enter();
                 body(&flag, reply);
             })
             .map_err(|_| ErrorCode::Internal)?;

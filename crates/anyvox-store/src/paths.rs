@@ -20,6 +20,9 @@ const USAGE_FILE: &str = "usage.json";
 /// Last language catalog downloaded and checked.
 const LANGUAGE_CATALOG_FILE: &str = "languages.json";
 
+/// Last model file downloaded and checked.
+const MODEL_FILE: &str = "model.json";
+
 /// Own volume of the application lowered by the "listen" mode.
 const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
 
@@ -66,6 +69,11 @@ impl DataDir {
     pub fn language_catalog_path(&self) -> PathBuf {
         self.root.join(LANGUAGE_CATALOG_FILE)
     }
+
+    /// Path of the cached model file.
+    pub fn model_path(&self) -> PathBuf {
+        self.root.join(MODEL_FILE)
+    }
 }
 
 /// `%LOCALAPPDATA%`, or `%USERPROFILE%\AppData\Local` if the former is unset.
@@ -92,6 +100,7 @@ mod tests {
             dir.language_catalog_path(),
             Path::new("C:\\data\\Anyvox\\languages.json")
         );
+        assert_eq!(dir.model_path(), Path::new("C:\\data\\Anyvox\\model.json"));
         assert_eq!(
             dir.volume_restore_path(),
             Path::new("C:\\data\\Anyvox\\volume-restore.json")

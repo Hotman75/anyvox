@@ -1,5 +1,5 @@
 import type { Assembly, ErrorCode } from "../ipc/types";
-import type { ImpossibleCause } from "./connection";
+import { type ImpossibleCause, type LiveConnection, worseLive } from "./connection";
 import { type LaneInput, type LaneView, laneView } from "./laneView";
 import { causeShowsError, type RetryCause, retryShowsError } from "./viewCauses";
 
@@ -15,12 +15,10 @@ export type ModeView =
   | { kind: "impossible"; cause: ImpossibleCause; on: boolean }
   | {
       kind: "live";
-      connection: "ok" | "connecting" | "weak";
+      connection: LiveConnection;
       retry: RetryCause | null;
       notes: ModeNote[];
     };
-
-const CONNECTION_RANK = { ok: 0, connecting: 1, weak: 2 } as const;
 
 /**
  * Combines the lanes of `assembly`. A mode with both lanes does not wait for
@@ -53,11 +51,11 @@ export function modeView(assembly: Assembly, input: LaneInput): ModeView {
 
   const live = present.filter((l) => l.kind === "live");
   if (live.length === 0) return { kind: "off", notes };
-  let connection: "ok" | "connecting" | "weak" = "ok";
+  let connection: LiveConnection = "ok";
   let retry: RetryCause | null = null;
   for (const l of live) {
     if (l.kind !== "live") continue;
-    if (CONNECTION_RANK[l.connection] > CONNECTION_RANK[connection]) connection = l.connection;
+    connection = worseLive(connection, l.connection);
     retry ??= l.retry;
   }
   return { kind: "live", connection, retry, notes };

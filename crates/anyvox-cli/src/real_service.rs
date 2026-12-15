@@ -11,7 +11,7 @@ use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
 use anyvox_core::ports::key_vault::KeyVault;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::ports::translation::TranslationConnector;
-use anyvox_gemini::GeminiConnector;
+use anyvox_gemini::{GeminiConnector, ModelCell};
 use anyvox_store::CredentialSecretStore;
 use tokio::runtime::Runtime;
 
@@ -31,6 +31,12 @@ pub struct RealService {
 impl RealService {
     /// Fails, without reading the key's value out, if the vault holds none.
     pub fn start() -> io::Result<Self> {
+        Self::start_with_model(None)
+    }
+
+    /// Like [`start`](Self::start), asking for `model` instead of the
+    /// client's own.
+    pub fn start_with_model(model: Option<&str>) -> io::Result<Self> {
         let vault = Arc::new(CredentialSecretStore::with_target(FREE_KEY_TARGET));
         match vault.has_key(KeySlot::Free) {
             Ok(true) => {}
@@ -54,9 +60,12 @@ impl RealService {
         let active_key = ActiveKeyCell::default();
         let store: Arc<dyn SecretStore> =
             Arc::new(ActiveKeyStore::new(vault.clone(), active_key.clone()));
-        let connector = Arc::new(GeminiConnector::new(runtime.handle().clone(), store));
+        let mut connector = GeminiConnector::new(runtime.handle().clone(), store);
+        if let Some(model) = model {
+            connector = connector.with_model(ModelCell::new(model));
+        }
         Ok(Self {
-            connector,
+            connector: Arc::new(connector),
             vault,
             active_key,
             _runtime: runtime,

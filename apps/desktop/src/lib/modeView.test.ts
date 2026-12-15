@@ -49,10 +49,10 @@ describe("modeView", () => {
       i.inbound.state = { name: "streaming", blockCause: null };
       i.inbound.connection = { quality: "weak", cause: null };
     });
-    expect(modeView(CALL_OTHER, on)).toMatchObject({ kind: "live", connection: "weak" });
+    expect(modeView(CALL_OTHER, on)).toMatchObject({ kind: "live", connection: "slow" });
     expect(modeView({ ...CALL_BOTH, listen: { app: "meet", voiceOver: true } }, on)).toMatchObject({
       kind: "live",
-      connection: "weak",
+      connection: "slow",
     });
     expect(modeView(CALL_MINE, on)).toMatchObject({ kind: "live", connection: "ok" });
   });
@@ -89,7 +89,7 @@ describe("modeView", () => {
       true,
     );
     expect(
-      modeShowsError({ kind: "live", connection: "weak", retry: "internet", notes: [] }, "network"),
+      modeShowsError({ kind: "live", connection: "network", retry: "internet", notes: [] }, "network"),
     ).toBe(true);
     expect(modeShowsError({ kind: "off", notes: [] }, "device_lost")).toBe(false);
   });

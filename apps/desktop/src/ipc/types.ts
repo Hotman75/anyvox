@@ -45,7 +45,7 @@ export interface DirectionSnapshot {
   connection: Connection;
 }
 
-/** Connection quality; `cause` is set only when unavailable. */
+/** Connection quality; `cause` is set unless it is normal. */
 export interface Connection {
   quality: "normal" | "weak" | "unavailable";
   cause: string | null;

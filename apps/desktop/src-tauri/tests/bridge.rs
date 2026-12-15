@@ -11,7 +11,9 @@ use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_audio::{AppAudioInfo, AppId};
 use anyvox_desktop::bridge::levels::MIN_LEVELS_INTERVAL;
 use anyvox_desktop::commands::recording::{self as recording_cmd, FolderTarget};
-use anyvox_desktop::commands::{api_key, devices, engine, listen, mode, settings, speak, window};
+use anyvox_desktop::commands::{
+    api_key, app_icon, devices, engine, listen, mode, settings, speak, window,
+};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::call_scope::CallScopeDto;
 use anyvox_desktop::dto::event::EventDto;
@@ -171,6 +173,9 @@ fn call_audio_commands_reach_the_engine() {
         .apps
         .iter()
         .any(|a| a.id == "app-1")));
+    // Only an application the engine offers has its icon read.
+    assert!(app_icon::is_offered(&rig.shell, "app-1"));
+    assert!(!app_icon::is_offered(&rig.shell, r"c:\other.exe"));
 
     devices::select_call_app(&rig.shell, Some("app-1".to_owned())).expect("sent");
     devices::select_headphones(&rig.shell, Some("headphones".to_owned())).expect("sent");

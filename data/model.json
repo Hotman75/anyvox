@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "source": "https://ai.google.dev/gemini-api/docs/live-api/live-translate",
+  "retrieved": "2026-12-15",
+  "note": "Model of Gemini Live Translate the application asks for. Running copies download the latest version of this file at start-up, every few hours, and as soon as the service refuses the model: when Google renames it, change `model` and `retrieved` here (check the new name first with `anyvox-cli check-model --model <name>`). Keep `schema` at 1 for additive changes.",
+  "model": "models/gemini-4-live-translate"
+}

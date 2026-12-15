@@ -2,6 +2,7 @@
 
 pub mod apps;
 pub mod capture_app;
+pub mod check_model;
 pub mod devices;
 pub mod listen;
 pub mod restore_volumes;

@@ -8,8 +8,9 @@
 //! mode on a real application and checks its volume is set back;
 //! `anyvox-cli speak` drives the "speak" mode to the cable, a device or a
 //! WAV file; `anyvox-cli word-loss` compares a reference text with a
-//! transcription; see [`args::USAGE`] for the commands. The real Gemini
-//! service is contacted only by `run --free-key`.
+//! transcription; `anyvox-cli check-model` asks the real service whether it
+//! accepts a model name; see [`args::USAGE`] for the commands. The real
+//! Gemini service is contacted only by `check-model` and with `--free-key`.
 
 mod analysis;
 mod app_lookup;
@@ -53,6 +54,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    anyvox_audio_win::keep_process_responsive();
     let result = match command {
         Command::Help => {
             console::out(format_args!("{}", args::USAGE));
@@ -68,6 +70,7 @@ fn main() -> ExitCode {
         Command::Listen(listen) => cmd::listen::run(&listen),
         Command::RestoreVolumes(dir) => cmd::restore_volumes::run(&dir),
         Command::WordLoss(args) => cmd::word_loss::run(&args),
+        Command::CheckModel(args) => cmd::check_model::run(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

@@ -48,7 +48,24 @@
   },
   "call": {
     "live": "Traduction active",
-    "weak": "Connexion faible",
+    "weak": {
+      "slow": {
+        "short": "Traduction en retard",
+        "detail": "La traduction arrive plus tard que d'habitude"
+      },
+      "network": {
+        "short": "Réseau instable",
+        "detail": "La liaison avec Google est instable : des mots peuvent manquer"
+      },
+      "overloaded": {
+        "short": "Ordinateur surchargé",
+        "detail": "L'ordinateur est trop chargé : le son peut saccader. Ferme des programmes."
+      },
+      "original": {
+        "short": "Voix non traduite",
+        "detail": "Ta propre voix passe en attendant la traduction"
+      }
+    },
     "reconnecting": "Reconnexion",
     "elapsed": "Durée : {{hours}} h {{minutes}} min {{seconds}} s",
     "startLabel": "Démarrer la traduction",
@@ -58,7 +75,6 @@
       "internet": "Pas de connexion à Internet : nouvel essai en cours",
       "google": "Le service de Google ne répond pas : nouvel essai en cours"
     },
-    "mayLag": "La traduction peut prendre du retard",
     "connecting": "Connexion…",
     "delay": "Délai : {{seconds}} s",
     "unavailable": "Indisponible",
@@ -111,6 +127,11 @@
     "region": {
       "cause": "Le service de traduction n'est pas proposé dans ta région",
       "hint": "Google ne propose pas cette traduction là où tu te trouves. Rien à changer dans Anyvox."
+    },
+    "model": {
+      "cause": "Google a changé son modèle de traduction",
+      "hint": "Anyvox cherche le nouveau tout seul. Réessaie dans un moment, ou mets Anyvox à jour.",
+      "action": "Réessayer"
     },
     "language": {
       "cause": "Cette langue n'est pas prise en charge",

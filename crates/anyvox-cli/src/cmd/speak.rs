@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog};
+use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog, engine_thread};
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::recording::RecordingState;
@@ -224,7 +224,7 @@ pub fn run(args: &SpeakArgs) -> Result<(), CommandError> {
         volume_restore: Arc::new(NoVolumeRestore),
     };
 
-    let (handle, events, worker) = worker::spawn(deps, Policy::default())?;
+    let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)?;
     handle.send(EngineCommand::SetMode(Mode::Speak));
     handle.send(EngineCommand::SetTranslationEnabled(true));
     let mut report = Report::default();

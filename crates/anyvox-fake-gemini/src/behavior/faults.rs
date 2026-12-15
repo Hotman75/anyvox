@@ -28,6 +28,10 @@ pub const REASON_QUOTA: &str = "RESOURCE_EXHAUSTED: quota exceeded (fake).";
 /// such as an unsupported language.
 pub const REASON_CONFIG_REFUSED: &str = "Invalid argument: unsupported configuration (fake).";
 
+/// Observed reason for a model the service does not know (cut by the
+/// service), with a made-up name.
+pub const REASON_UNKNOWN_MODEL: &str = "models/retired is not found for API version v1beta, or is not supported for bidiGenerateContent. Call ModelService";
+
 /// Placeholder: `1007` closure for a message the fake cannot parse.
 pub const REASON_INVALID_MESSAGE: &str = "Invalid JSON payload (fake).";
 

@@ -17,6 +17,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::config::ClientConfig;
 use crate::endpoint::Endpoint;
+use crate::model_cell::ModelCell;
 use crate::protocol::close::classify_close;
 use crate::protocol::server_msg::{self, ServerMessage};
 use crate::protocol::{client_msg, setup};
@@ -33,6 +34,8 @@ pub(crate) struct TaskContext {
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) endpoint: Endpoint,
     pub(crate) config: ClientConfig,
+    /// Where `config.model` comes from, told when it is refused.
+    pub(crate) model: Option<ModelCell>,
     pub(crate) session: SessionConfig,
     pub(crate) shared: Arc<Shared>,
     pub(crate) outgoing: Receiver<Outgoing>,
@@ -50,8 +53,15 @@ impl std::fmt::Debug for TaskContext {
 /// Runs one session to its end; `Closed` is always the last event.
 pub(crate) async fn run(context: TaskContext) {
     let shared = Arc::clone(&context.shared);
+    let model = context.model.clone();
+    let asked = context.config.model.clone();
     let reason = session(context).await;
     log::info!("gemini: session closed ({reason:?})");
+    if reason == CloseReason::ModelUnavailable
+        && let Some(model) = model
+    {
+        model.report_refused(&asked);
+    }
     let dropped = shared.dropped_audio();
     if dropped > 0 {
         log::warn!("gemini: {dropped} received audio blocks were dropped, queue full");

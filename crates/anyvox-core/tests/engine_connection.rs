@@ -7,7 +7,7 @@ mod engine_support;
 use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
-use anyvox_core::api::connection::{ConnectionQuality, UnavailableCause};
+use anyvox_core::api::connection::{ConnectionQuality, UnavailableCause, WeakCause};
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::{BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
 use anyvox_core::config::direction::Direction;
@@ -74,14 +74,20 @@ fn slow_translation_is_weak_then_normal_without_cutting() {
 
     echo.delay = Duration::from_secs(5);
     phrases(&mut h, &mut echo, 2);
-    assert_eq!(h.snapshot().outbound.connection, ConnectionQuality::Weak);
+    assert_eq!(
+        h.snapshot().outbound.connection,
+        ConnectionQuality::Weak(WeakCause::Slow)
+    );
 
     echo.delay = Duration::from_millis(300);
     phrases(&mut h, &mut echo, 4);
     assert_eq!(h.snapshot().outbound.connection, ConnectionQuality::Normal);
     assert_eq!(
         qualities(&h),
-        [ConnectionQuality::Weak, ConnectionQuality::Normal]
+        [
+            ConnectionQuality::Weak(WeakCause::Slow),
+            ConnectionQuality::Normal
+        ]
     );
     assert_eq!(h.service.opened(), 1, "the session was never cut");
     assert!(!h.service.sessions()[0].is_closed());
@@ -98,7 +104,10 @@ fn repeated_losses_are_weak_then_normal() {
         live.emit(SessionEvent::Closed(CloseReason::Network));
     }
     talk(&mut h, &mut echo, Duration::from_secs(10));
-    assert_eq!(h.snapshot().outbound.connection, ConnectionQuality::Weak);
+    assert_eq!(
+        h.snapshot().outbound.connection,
+        ConnectionQuality::Weak(WeakCause::Network)
+    );
     assert_eq!(h.service.opened(), 4, "reconnected each time");
 
     talk(&mut h, &mut echo, Duration::from_secs(120));
@@ -130,6 +139,31 @@ fn network_cut_is_unavailable_then_normal() {
     assert!(h.played().iter().any(|s| s.abs() > 0.1));
 }
 
+/// A refused model, language or region: nothing is tried again alone, but
+/// switching off and on is a retry, and works once the refusal is over.
+#[test]
+fn a_refused_configuration_is_tried_again_when_switched_back_on() {
+    for reason in [
+        CloseReason::ModelUnavailable,
+        CloseReason::Configuration,
+        CloseReason::RegionUnsupported,
+    ] {
+        let (mut h, mut echo) = translating();
+        h.service.set_open_behavior(OpenBehavior::Fail(reason));
+        talk(&mut h, &mut echo, Duration::from_secs(5));
+        h.service.set_open_behavior(OpenBehavior::Ready);
+        let opened = h.service.opened();
+        talk(&mut h, &mut echo, Duration::from_secs(5));
+        assert_eq!(h.service.opened(), opened, "{reason:?}: not alone");
+
+        h.command(EngineCommand::SetTranslationEnabled(false));
+        h.command(EngineCommand::SetTranslationEnabled(true));
+        phrases(&mut h, &mut echo, 2);
+        assert!(h.service.opened() > opened, "{reason:?}: tried again");
+        assert_eq!(h.snapshot().outbound.connection, ConnectionQuality::Normal);
+    }
+}
+
 /// Each refusal of the service, as the adapter classifies it, ends in its
 /// cause code.
 #[test]
@@ -152,6 +186,10 @@ fn each_cause_has_its_code() {
         (
             CloseReason::RegionUnsupported,
             UnavailableCause::RegionUnsupported,
+        ),
+        (
+            CloseReason::ModelUnavailable,
+            UnavailableCause::ModelUnavailable,
         ),
     ];
     for (reason, cause) in cases {

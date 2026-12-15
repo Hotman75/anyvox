@@ -52,7 +52,7 @@ describe("laneView", () => {
       i.inbound.connection = { quality: "weak", cause: null };
     });
     expect(laneView("voice", CALL_MINE, on)).toMatchObject({ kind: "live", retry: "internet" });
-    expect(laneView("listen", CALL_OTHER, on)).toMatchObject({ kind: "live", connection: "weak" });
+    expect(laneView("listen", CALL_OTHER, on)).toMatchObject({ kind: "live", connection: "slow" });
   });
 
   it("treats the original voice playing while waiting as weak (voice only)", () => {
@@ -61,7 +61,7 @@ describe("laneView", () => {
       i.outbound.output = "original";
       i.inbound.output = "original";
     });
-    expect(laneView("voice", CALL_MINE, on)).toMatchObject({ connection: "weak" });
+    expect(laneView("voice", CALL_MINE, on)).toMatchObject({ connection: "original" });
     expect(laneView("listen", CALL_OTHER, on)).toMatchObject({ connection: "connecting" });
   });
 

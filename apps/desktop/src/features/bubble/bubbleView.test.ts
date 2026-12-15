@@ -15,8 +15,9 @@ describe("bubbleView", () => {
     expect(bubbleView({ kind: "live", connection: "ok", retry: null, notes: [] })).toEqual({
       kind: "live",
     });
-    expect(bubbleView({ kind: "live", connection: "weak", retry: null, notes: [] })).toEqual({
+    expect(bubbleView({ kind: "live", connection: "slow", retry: null, notes: [] })).toEqual({
       kind: "weak",
+      cause: "slow",
     });
     expect(
       bubbleView({ kind: "live", connection: "connecting", retry: "internet", notes: [] }),
@@ -36,7 +37,7 @@ describe("bubbleView", () => {
   it("tints the bubble by state", () => {
     expect(bubbleTone({ kind: "off" })).toBe("");
     expect(bubbleTone({ kind: "live" })).toBe("actif");
-    expect(bubbleTone({ kind: "weak" })).toBe("faible");
+    expect(bubbleTone({ kind: "weak", cause: "slow" })).toBe("faible");
     expect(bubbleTone({ kind: "blocked", reason: "impossible", cause: "internet" })).toBe(
       "erreur",
     );

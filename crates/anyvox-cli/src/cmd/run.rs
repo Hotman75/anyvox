@@ -27,7 +27,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog};
+use anyvox_audio_win::{VbCableVirtualMic, WasapiDeviceCatalog, engine_thread};
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::DirectionSnapshot;
@@ -220,7 +220,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     if let Some(factor) = args.burst_factor {
         policy.burst_factor = factor;
     }
-    let (handle, events, worker) = worker::spawn(deps, policy)?;
+    let (handle, events, worker) = worker::spawn_prepared(deps, policy, engine_thread)?;
     handle.send(EngineCommand::SetTranslationEnabled(true));
     let mut report = Report::default();
     wait_for_translation(&events, &mut report)?;

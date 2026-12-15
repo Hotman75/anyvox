@@ -18,7 +18,7 @@
 //! application is lowered (compensated gain, "listen" mode), then screened
 //! for echo (`direction_echo.rs`), and
 //! after each run the connection quality is judged from the playback
-//! backlog and the send queue.
+//! backlog, the send queue and the holes of the output.
 
 use std::time::Duration;
 
@@ -95,9 +95,16 @@ impl OutboundDirection {
             0
         };
         let dropped = self.outbound.uplink().dropped_chunks();
+        let stalled_samples = self
+            .active
+            .then(|| self.sink.stream().map(|s| s.health().glitched_samples))
+            .flatten();
         let connection = self.state.connection_mut();
         connection.on_backlog(backlog, now);
         connection.on_sending(queued, dropped, now);
+        if let Some(total) = stalled_samples {
+            connection.on_stalls(total, now);
+        }
         self.state.update_connection(now, events);
     }
 

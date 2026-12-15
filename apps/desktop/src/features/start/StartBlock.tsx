@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import { isWeak } from "../../lib/connection";
 import { formatSeconds } from "../../lib/duration";
 import type { ModeView } from "../../lib/modeView";
 import { CallErrorCard } from "../call-error/CallErrorCard";
@@ -87,8 +88,8 @@ export function StartBlock({
     // often, is not.
     let line: { text: string; warn: boolean; announce: boolean } | null = null;
     if (view.retry) line = { text: t(`call.retry.${view.retry}`), warn: true, announce: true };
-    else if (view.connection === "weak")
-      line = { text: t("call.mayLag"), warn: true, announce: true };
+    else if (isWeak(view.connection))
+      line = { text: t(`call.weak.${view.connection}.detail`), warn: true, announce: true };
     else if (view.connection === "connecting")
       line = { text: t("call.connecting"), warn: false, announce: true };
     else if (delayMs !== null)

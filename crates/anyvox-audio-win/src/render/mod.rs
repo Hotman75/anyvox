@@ -1,6 +1,7 @@
 //! Playback to a fixed endpoint ([`AudioSink`]).
 
 mod open;
+mod starvation;
 mod stream;
 
 use std::fmt;

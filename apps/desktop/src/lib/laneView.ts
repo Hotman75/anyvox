@@ -1,5 +1,5 @@
 import type { Assembly, DirectionSnapshot, Snapshot } from "../ipc/types";
-import { type ImpossibleCause, unavailableCause } from "./connection";
+import { type ImpossibleCause, type LiveConnection, unavailableCause, weakCause } from "./connection";
 import { blockedCause, type RetryCause, retryCause } from "./viewCauses";
 
 /** The two chains of the engine. */
@@ -15,7 +15,7 @@ export type LaneView =
   | { kind: "unsupported" }
   | { kind: "off" }
   | { kind: "impossible"; cause: ImpossibleCause; on: boolean }
-  | { kind: "live"; connection: "ok" | "connecting" | "weak"; retry: RetryCause | null };
+  | { kind: "live"; connection: LiveConnection; retry: RetryCause | null };
 
 /** The part of the engine state a lane reads. */
 export interface LaneInput {
@@ -64,12 +64,12 @@ export function laneView(lane: Lane, assembly: Assembly, input: LaneInput): Lane
   if (state.name === "blocked") {
     return { kind: "impossible", cause: blockedCause(state.blockCause), on: true };
   }
-  const weak = direction.connection.quality === "weak";
+  const weak = direction.connection.quality === "weak" ? weakCause(direction.connection.cause) : null;
   if (state.name === "off" || state.name === "connecting" || state.name === "backoff") {
     const retry = state.name === "backoff" ? retryCause(direction.lastError) : null;
-    // While the voice waits for a session, the original voice plays: weak.
+    // While the voice waits for a session, the original voice may play.
     const original = lane === "voice" && direction.output === "original";
-    return { kind: "live", connection: weak || original ? "weak" : "connecting", retry };
+    return { kind: "live", connection: original ? "original" : (weak ?? "connecting"), retry };
   }
-  return { kind: "live", connection: weak ? "weak" : "ok", retry: null };
+  return { kind: "live", connection: weak ?? "ok", retry: null };
 }

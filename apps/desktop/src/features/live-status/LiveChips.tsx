@@ -1,12 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import { isWeak, type LiveConnection } from "../../lib/connection";
 import "./live-status.css";
 
 interface LiveChipsProps {
-  connection: "ok" | "connecting" | "weak";
+  connection: LiveConnection;
 }
 
-/** Red "Translating" chip, plus a warning chip while the connection is not there. */
+/** Red "Translating" chip, plus a warning chip naming what goes badly. */
 export function LiveChips({ connection }: LiveChipsProps) {
   const { t } = useTranslation();
   return (
@@ -18,7 +19,7 @@ export function LiveChips({ connection }: LiveChipsProps) {
       {connection !== "ok" && (
         <span className="warnchip" role="status">
           <Icon name="warn" />
-          {t(connection === "weak" ? "call.weak" : "call.reconnecting")}
+          {t(isWeak(connection) ? `call.weak.${connection}.short` : "call.reconnecting")}
         </span>
       )}
     </div>

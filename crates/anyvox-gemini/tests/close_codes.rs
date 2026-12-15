@@ -4,9 +4,10 @@ mod common;
 
 use std::time::Duration;
 
-use anyvox_core::ports::translation::SessionEvent;
+use anyvox_core::ports::translation::{SessionEvent, TranslationConnector};
 use anyvox_core::session::close_reason::CloseReason;
 use anyvox_fake_gemini::{Scenario, TimeScale};
+use anyvox_gemini::ModelCell;
 use common::*;
 
 fn closed_with(scenario: Scenario, scale: TimeScale) -> CloseReason {
@@ -24,6 +25,21 @@ fn refused_configuration() {
         closed_with(Scenario::config_refused(), TimeScale::REAL_TIME),
         CloseReason::Configuration
     );
+}
+
+#[test]
+fn a_refused_model_is_told_to_its_cell() {
+    let harness = Harness::start(Scenario::unknown_model(), TimeScale::REAL_TIME);
+    let model = ModelCell::new("models/retired");
+    let connector = harness
+        .connector(MemorySecrets::with_key(KEY))
+        .with_model(model.clone());
+    let mut session = Session::new(connector.open(&session_config()));
+    assert_eq!(
+        session.until_closed().pop(),
+        Some(SessionEvent::Closed(CloseReason::ModelUnavailable))
+    );
+    assert!(model.wait_refused(WAIT));
 }
 
 #[test]

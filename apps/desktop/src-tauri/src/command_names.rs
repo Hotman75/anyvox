@@ -52,4 +52,5 @@ pub const COMMANDS: &[&str] = &[
     "bubble_room",
     "open_api_key_page",
     "language_catalog",
+    "app_icon",
 ];

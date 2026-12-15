@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiDeviceCatalog};
+use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiDeviceCatalog, engine_thread};
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::connection::ConnectionQuality;
 use anyvox_core::api::snapshot::DirectionSnapshot;
@@ -78,7 +78,7 @@ fn seconds(samples: usize) -> f64 {
 fn quality(connection: ConnectionQuality) -> String {
     match connection {
         ConnectionQuality::Normal => "normal".to_owned(),
-        ConnectionQuality::Weak => "weak".to_owned(),
+        ConnectionQuality::Weak(cause) => format!("weak ({})", cause.as_str()),
         ConnectionQuality::Unavailable(cause) => format!("unavailable ({})", cause.as_str()),
     }
 }
@@ -243,7 +243,7 @@ pub fn run(args: &TwoWayArgs) -> Result<(), CommandError> {
         volume_restore: Arc::new(NoVolumeRestore),
     };
 
-    let (handle, events, worker) = worker::spawn(deps, Policy::default())?;
+    let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)?;
     handle.send(EngineCommand::SetTranslationEnabled(true));
     let mut report = Report::default();
     wait_for_translation(&events, &mut report)?;
@@ -345,14 +345,17 @@ pub fn run(args: &TwoWayArgs) -> Result<(), CommandError> {
 
 #[cfg(test)]
 mod tests {
-    use anyvox_core::api::connection::UnavailableCause;
+    use anyvox_core::api::connection::{UnavailableCause, WeakCause};
 
     use super::*;
 
     #[test]
     fn qualities_are_codes() {
         assert_eq!(quality(ConnectionQuality::Normal), "normal");
-        assert_eq!(quality(ConnectionQuality::Weak), "weak");
+        assert_eq!(
+            quality(ConnectionQuality::Weak(WeakCause::Slow)),
+            "weak (slow)"
+        );
         assert_eq!(
             quality(ConnectionQuality::Unavailable(UnavailableCause::Quota)),
             "unavailable (quota)"

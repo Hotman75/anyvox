@@ -47,6 +47,7 @@ pub struct OutboundState {
     snapshot: DirectionSnapshot,
     usage: UsageTotals,
     peaks: DirectionLevels,
+    longest_backlog: Duration,
     changed: bool,
     /// Only the sending counters changed: published at a slower pace.
     counters_changed: bool,
@@ -74,6 +75,7 @@ impl OutboundState {
             snapshot: DirectionSnapshot::default(),
             usage: UsageTotals::default(),
             peaks: DirectionLevels::default(),
+            longest_backlog: Duration::ZERO,
             changed: false,
             counters_changed: false,
             usage_changed: false,
@@ -275,12 +277,29 @@ impl OutboundState {
 
     /// Records the playback backlog, rounded down to 10 ms.
     pub fn set_backlog(&mut self, backlog: Duration) {
+        self.longest_backlog = self.longest_backlog.max(backlog);
         let steps = backlog.as_nanos() / BACKLOG_STEP.as_nanos();
         let rounded = BACKLOG_STEP * u32::try_from(steps).unwrap_or(u32::MAX);
         if rounded != self.snapshot.playback_backlog {
             self.snapshot.playback_backlog = rounded;
             self.changed = true;
         }
+    }
+
+    /// Longest playback backlog since [`Self::restart_longest_backlog`].
+    pub fn longest_backlog(&self) -> Duration {
+        self.longest_backlog
+    }
+
+    /// Translation is being switched on: the longest backlog starts over.
+    pub fn restart_longest_backlog(&mut self) {
+        self.longest_backlog = Duration::ZERO;
+    }
+
+    /// How long the output ran dry because this computer was late, since
+    /// translation was switched on.
+    pub fn stalled(&self) -> Duration {
+        self.connection.stalled()
     }
 
     /// Records the playback counters (holes and ends of stream).

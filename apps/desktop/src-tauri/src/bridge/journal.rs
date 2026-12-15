@@ -39,7 +39,11 @@ pub fn record(event: &EngineEvent) {
             direction,
             gaps,
             gap_ms,
-        } => log::info!("{direction:?} playback: {gaps} gaps, {gap_ms} ms"),
+            stall_ms,
+            max_backlog_ms,
+        } => log::info!(
+            "{direction:?} playback: {gaps} gaps, {gap_ms} ms; output stalled {stall_ms} ms; longest backlog {max_backlog_ms} ms"
+        ),
         EngineEvent::ConnectionChanged { direction, quality } => {
             log::info!("{direction:?} connection: {quality:?}")
         }

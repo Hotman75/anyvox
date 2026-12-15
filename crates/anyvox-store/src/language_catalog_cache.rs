@@ -5,8 +5,6 @@
 //! is ever written, and it is checked again when read: a damaged or edited
 //! cache is ignored, never trusted.
 
-use std::fs;
-use std::io::Read;
 use std::path::PathBuf;
 
 use anyvox_core::config::language_catalog::LanguageCatalog;
@@ -42,18 +40,7 @@ impl LanguageCatalogCache {
     /// The cached catalog, or `None` if there is none or it is unreadable
     /// or refused.
     pub fn load(&self) -> Option<LanguageCatalog> {
-        // Bounded read: one byte past the limit is enough to refuse a file
-        // that is too large, even one growing while it is read.
-        let limit = u64::try_from(MAX_FILE_BYTES).ok()?.saturating_add(1);
-        let mut bytes = Vec::new();
-        fs::File::open(&self.path)
-            .ok()?
-            .take(limit)
-            .read_to_end(&mut bytes)
-            .ok()?;
-        if bytes.len() > MAX_FILE_BYTES {
-            return None;
-        }
+        let bytes = json_file::read_bounded(&self.path, MAX_FILE_BYTES)?;
         language_catalog_file::parse(&bytes).ok()
     }
 
@@ -69,6 +56,8 @@ impl LanguageCatalogCache {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     const GOOD: &[u8] =

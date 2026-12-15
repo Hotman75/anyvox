@@ -1,4 +1,4 @@
-import type { ImpossibleCause } from "../../lib/connection";
+import { type ImpossibleCause, isWeak, type WeakCause } from "../../lib/connection";
 import type { ModeView } from "../../lib/modeView";
 
 /** Why the bubble cannot start from here: the main window shows what to do. */
@@ -21,8 +21,8 @@ export type BubbleView =
   | { kind: "live" }
   /** Translation on, waiting for a session. */
   | { kind: "connecting" }
-  /** Translation on, original voice played while waiting. */
-  | { kind: "weak" };
+  /** Translation on but going badly, for `cause`. */
+  | { kind: "weak"; cause: WeakCause };
 
 /**
  * `recordingReady`: a "speak" recording waits to be saved; starting again
@@ -42,7 +42,9 @@ export function bubbleView(view: ModeView, recordingReady = false): BubbleView {
       return { kind: "blocked", reason: "impossible", cause: view.cause };
     case "live":
       if (view.connection === "ok") return { kind: "live" };
-      return view.connection === "weak" ? { kind: "weak" } : { kind: "connecting" };
+      return isWeak(view.connection)
+        ? { kind: "weak", cause: view.connection }
+        : { kind: "connecting" };
   }
 }
 

@@ -16,6 +16,7 @@ wasapi = "=0.28.0"
 # Same version as the one wasapi depends on: no second copy in the build.
 windows = { version = "=0.62.2", features = [
     "Win32_Foundation",
+    "Win32_Media",
     "Win32_Media_Audio",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",

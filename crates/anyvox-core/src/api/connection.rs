@@ -18,15 +18,17 @@ pub enum UnavailableCause {
     Quota,
     /// The local monthly spending cap is reached.
     Budget,
-    /// The model or the region is not supported by the service.
+    /// The region is not supported by the service.
     RegionUnsupported,
+    /// The service does not know the translation model any more.
+    ModelUnavailable,
     /// The language (or the session configuration) is not supported.
     LanguageUnsupported,
 }
 
 impl UnavailableCause {
     /// Every cause, in declaration order.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::NoInternet,
         Self::ServiceUnreachable,
         Self::KeyMissing,
@@ -34,6 +36,7 @@ impl UnavailableCause {
         Self::Quota,
         Self::Budget,
         Self::RegionUnsupported,
+        Self::ModelUnavailable,
         Self::LanguageUnsupported,
     ];
 
@@ -47,7 +50,36 @@ impl UnavailableCause {
             Self::Quota => "quota",
             Self::Budget => "budget",
             Self::RegionUnsupported => "region_unsupported",
+            Self::ModelUnavailable => "model_unavailable",
             Self::LanguageUnsupported => "language_unsupported",
+        }
+    }
+}
+
+/// Why translation goes on but badly.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WeakCause {
+    /// The computer does not keep up: the output ran dry although there was
+    /// nothing to wait for.
+    Overloaded,
+    /// The link to the service struggles: sessions lost repeatedly, or audio
+    /// piling up (or dropped) before it is sent.
+    Network,
+    /// Translation comes late: slow answers, or translated audio waiting
+    /// longer and longer to be played.
+    Slow,
+}
+
+impl WeakCause {
+    /// Every cause, in declaration order.
+    pub const ALL: [Self; 3] = [Self::Overloaded, Self::Network, Self::Slow];
+
+    /// Stable code for the interface's translations.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Overloaded => "overloaded",
+            Self::Network => "network",
+            Self::Slow => "slow",
         }
     }
 }
@@ -58,10 +90,8 @@ pub enum ConnectionQuality {
     /// Nothing wrong seen (or translation off).
     #[default]
     Normal,
-    /// Translation goes on but the connection struggles: latency drifting,
-    /// translation arriving late, repeated reconnections or audio piling up
-    /// before it is sent.
-    Weak,
+    /// Translation goes on, late or with holes.
+    Weak(WeakCause),
     /// Translation is impossible for now.
     Unavailable(UnavailableCause),
 }
@@ -72,7 +102,11 @@ mod tests {
 
     #[test]
     fn codes_are_distinct_snake_case() {
-        let mut codes: Vec<&str> = UnavailableCause::ALL.iter().map(|c| c.as_str()).collect();
+        let mut codes: Vec<&str> = UnavailableCause::ALL
+            .iter()
+            .map(|c| c.as_str())
+            .chain(WeakCause::ALL.iter().map(|c| c.as_str()))
+            .collect();
         assert!(
             codes
                 .iter()
@@ -80,7 +114,10 @@ mod tests {
         );
         codes.sort_unstable();
         codes.dedup();
-        assert_eq!(codes.len(), UnavailableCause::ALL.len());
+        assert_eq!(
+            codes.len(),
+            UnavailableCause::ALL.len() + WeakCause::ALL.len()
+        );
     }
 
     #[test]

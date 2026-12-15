@@ -8,7 +8,9 @@ use std::sync::mpsc::Receiver;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use anyvox_audio_win::{VbCableVirtualMic, WasapiAppCatalog, WasapiAppVolume, WasapiDeviceCatalog};
+use anyvox_audio_win::{
+    VbCableVirtualMic, WasapiAppCatalog, WasapiAppVolume, WasapiDeviceCatalog, engine_thread,
+};
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::handle::EngineHandle;
@@ -20,7 +22,7 @@ use anyvox_core::ports::app_volume::{AppVolume, NoAppVolume};
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
-use anyvox_gemini::GeminiConnector;
+use anyvox_gemini::{GeminiConnector, ModelCell};
 use anyvox_store::{CredentialSecretStore, DataDir, JsonSettingsStore, JsonVolumeRestore};
 use tokio::runtime::Runtime;
 
@@ -77,8 +79,9 @@ impl Drop for Wiring {
 }
 
 /// Starts the engine on the system's devices, the user's settings in
-/// `data_dir` and the key in the credential store. Translation starts off.
-pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
+/// `data_dir` and the key in the credential store; each session asks for the
+/// model `model` names then. Translation starts off.
+pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .thread_name("anyvox-client")
@@ -103,10 +106,9 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
     };
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
-        connector: Arc::new(GeminiConnector::new(
-            runtime.handle().clone(),
-            secrets.clone(),
-        )),
+        connector: Arc::new(
+            GeminiConnector::new(runtime.handle().clone(), secrets.clone()).with_model(model),
+        ),
         devices: catalog,
         apps,
         virtual_mic: Arc::new(VbCableVirtualMic::new()),
@@ -116,8 +118,8 @@ pub fn start(data_dir: &DataDir) -> Result<Started, ErrorCode> {
         app_volume,
         volume_restore: Arc::new(JsonVolumeRestore::new(data_dir)),
     };
-    let (handle, events, worker) =
-        worker::spawn(deps, Policy::default()).map_err(|_| ErrorCode::Internal)?;
+    let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)
+        .map_err(|_| ErrorCode::Internal)?;
     Ok(Started {
         handle,
         events,

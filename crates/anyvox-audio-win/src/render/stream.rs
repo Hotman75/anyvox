@@ -11,6 +11,7 @@ use wasapi::AudioRenderClient;
 
 use super::RenderShared;
 use super::open::open_render_client;
+use super::starvation::LastWrite;
 use crate::client::OpenedClient;
 use crate::error::device_error;
 use crate::format::{SAMPLE_BYTES, encode_from_mono};
@@ -58,6 +59,8 @@ struct RenderStream {
     render: AudioRenderClient,
     mono: Vec<f32>,
     bytes: Vec<u8>,
+    /// `None` until the engine runs.
+    last_write: Option<LastWrite>,
 }
 
 impl RenderStream {
@@ -74,6 +77,7 @@ impl RenderStream {
             bytes: Vec::with_capacity(frames * opened.channels * SAMPLE_BYTES),
             render,
             opened,
+            last_write: None,
         })
     }
 
@@ -107,6 +111,8 @@ impl RenderStream {
         {
             return RunEnd::Lost;
         }
+        // The engine starts consuming now, not when it was primed.
+        self.last_write = None;
         shared.health.set(StreamState::Running);
         let mut last_event = Instant::now();
         let end = loop {
@@ -143,6 +149,10 @@ impl RenderStream {
             .get_current_padding()
             .map_err(|err| device_error(&err))? as usize)
             .min(buffer);
+        let now = Instant::now();
+        if *audio_started && let Some(last) = self.last_write {
+            shared.health.add_glitches(last.missing(padding, now));
+        }
         let space = buffer - padding;
         let mut frames = consumer.pop(&mut self.mono[..space]);
         if frames > 0 {
@@ -163,6 +173,7 @@ impl RenderStream {
                 .write_to_device(&self.bytes, None)
                 .map_err(|err| device_error(&err))?;
         }
+        self.last_write = Some(LastWrite::new(now, padding + frames));
         shared
             .engine_queued
             .store(padding + frames, Ordering::Relaxed);

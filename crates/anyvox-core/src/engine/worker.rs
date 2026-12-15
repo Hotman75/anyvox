@@ -48,6 +48,16 @@ pub fn spawn(
     deps: EngineDeps,
     policy: Policy,
 ) -> io::Result<(EngineHandle, Receiver<EngineEvent>, EngineWorker)> {
+    spawn_prepared(deps, policy, || ())
+}
+
+/// Like [`spawn`], `prepare` running first on the engine's thread: what it
+/// returns (a raised priority, for instance) is kept until that thread ends.
+pub fn spawn_prepared<G>(
+    deps: EngineDeps,
+    policy: Policy,
+    prepare: impl FnOnce() -> G + Send + 'static,
+) -> io::Result<(EngineHandle, Receiver<EngineEvent>, EngineWorker)> {
     let (command_tx, command_rx) = mpsc::channel();
     let (mut outbox, event_rx) = EventOutbox::channel();
     let snapshot = Arc::new(Mutex::new(EngineSnapshot::default()));
@@ -56,6 +66,7 @@ pub fn spawn(
     let thread = thread::Builder::new()
         .name("anyvox-engine".to_owned())
         .spawn(move || {
+            let _prepared = prepare();
             let mut engine = Engine::new(deps, policy);
             publish(&mut engine, &shared, &mut outbox);
             // The caller may have given up waiting; the engine runs anyway.

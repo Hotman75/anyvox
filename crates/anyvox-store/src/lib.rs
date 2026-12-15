@@ -6,6 +6,8 @@
 //! - [`usage_file::JsonUsageStore`]: daily and monthly usage totals.
 //! - [`language_catalog_cache::LanguageCatalogCache`]: last language
 //!   catalog downloaded, read through [`language_catalog_file::parse`].
+//! - [`model_cache::ModelCache`]: last model file downloaded, read through
+//!   [`model_file::parse`].
 //! - [`volume_restore_file::JsonVolumeRestore`]: own volume of the
 //!   application lowered by the "listen" mode, set back after a crash.
 //! - [`paths::DataDir`]: where the files live (standard Windows location).
@@ -14,6 +16,8 @@ mod credential_manager;
 mod json_file;
 pub mod language_catalog_cache;
 pub mod language_catalog_file;
+pub mod model_cache;
+pub mod model_file;
 pub mod paths;
 pub mod secrets;
 pub mod settings_file;
@@ -25,6 +29,7 @@ pub mod volume_restore_file;
 mod wipe;
 
 pub use language_catalog_cache::LanguageCatalogCache;
+pub use model_cache::ModelCache;
 pub use paths::DataDir;
 pub use secrets::CredentialSecretStore;
 pub use settings_file::JsonSettingsStore;

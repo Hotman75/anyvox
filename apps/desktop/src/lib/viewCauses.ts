@@ -38,6 +38,7 @@ const CAUSE_CODES: Record<ImpossibleCause, ErrorCode[]> = {
   internet: ["network"],
   service: ["network", "protocol"],
   region: ["configuration_rejected"],
+  model: ["configuration_rejected"],
   language: ["configuration_rejected"],
 };
 

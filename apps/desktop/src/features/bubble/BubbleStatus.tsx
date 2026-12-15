@@ -55,11 +55,12 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
   }
 
   if (view.kind === "weak") {
-    const text = t("call.weak");
+    const text = t(`call.weak.${view.cause}.short`);
+    const detail = t(`call.weak.${view.cause}.detail`);
     return (
       <span className="etat-b" data-tauri-drag-region>
         <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />
-        <span className="faible-b" role="status" title={text} data-tauri-drag-region>
+        <span className="faible-b" role="status" title={detail} data-tauri-drag-region>
           <Icon name="warn" />
           <span className="etat-t">{text}</span>
         </span>

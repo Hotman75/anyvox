@@ -6,6 +6,7 @@
 //! language added to the data shows without any change to the code.
 
 use crate::config::bcp47;
+use crate::config::iso_date::is_iso_date;
 use crate::config::languages::LanguageCode;
 
 /// Most languages a catalog may list.
@@ -61,7 +62,7 @@ impl LanguageCatalog {
         aliases: Vec<(String, String)>,
         regions: Vec<(String, String)>,
     ) -> Result<Self, CatalogError> {
-        if !is_date(retrieved) {
+        if !is_iso_date(retrieved) {
             return Err(CatalogError::MalformedDate);
         }
         if languages.is_empty() {
@@ -175,25 +176,6 @@ fn has_duplicates<'a>(codes: impl Iterator<Item = &'a LanguageCode>) -> bool {
 
 fn is_region(region: &str) -> bool {
     region.len() == 2 && region.bytes().all(|b| b.is_ascii_uppercase())
-}
-
-/// `YYYY-MM-DD` with a month from 1 to 12 and a day from 1 to 31.
-fn is_date(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
-        return false;
-    }
-    let digits = |range: std::ops::Range<usize>| -> Option<u32> {
-        let part = &text[range];
-        part.bytes()
-            .all(|b| b.is_ascii_digit())
-            .then(|| part.parse().ok())
-            .flatten()
-    };
-    matches!(
-        (digits(0..4), digits(5..7), digits(8..10)),
-        (Some(_), Some(1..=12), Some(1..=31))
-    )
 }
 
 #[cfg(test)]

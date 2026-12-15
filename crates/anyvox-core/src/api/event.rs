@@ -97,6 +97,12 @@ pub enum EngineEvent {
         gaps: u64,
         /// Total duration of those holes, in milliseconds.
         gap_ms: u64,
+        /// How long the output starved because the computer was late, in
+        /// milliseconds.
+        stall_ms: u64,
+        /// Longest translated audio that waited to be played, in
+        /// milliseconds.
+        max_backlog_ms: u64,
     },
     /// A direction's connection quality changed.
     ConnectionChanged {

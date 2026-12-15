@@ -48,7 +48,24 @@
   },
   "call": {
     "live": "Translating",
-    "weak": "Weak connection",
+    "weak": {
+      "slow": {
+        "short": "Running late",
+        "detail": "The translation arrives later than usual"
+      },
+      "network": {
+        "short": "Unstable network",
+        "detail": "The link to Google is unstable: words may be missing"
+      },
+      "overloaded": {
+        "short": "Computer overloaded",
+        "detail": "The computer is too busy: the sound may stutter. Close some programs."
+      },
+      "original": {
+        "short": "Voice not translated",
+        "detail": "Your own voice goes through until the translation is back"
+      }
+    },
     "reconnecting": "Reconnecting",
     "elapsed": "Duration: {{hours}} h {{minutes}} min {{seconds}} s",
     "startLabel": "Start translating",
@@ -58,7 +75,6 @@
       "internet": "No Internet connection: trying again",
       "google": "Google's service is not answering: trying again"
     },
-    "mayLag": "The translation may fall behind",
     "connecting": "Connecting…",
     "delay": "Delay: {{seconds}} s",
     "unavailable": "Unavailable",
@@ -111,6 +127,11 @@
     "region": {
       "cause": "The translation service is not offered in your region",
       "hint": "Google does not offer this translation where you are. Nothing to change in Anyvox."
+    },
+    "model": {
+      "cause": "Google changed its translation model",
+      "hint": "Anyvox looks for the new one on its own. Try again in a moment, or update Anyvox.",
+      "action": "Try again"
     },
     "language": {
       "cause": "This language is not supported",

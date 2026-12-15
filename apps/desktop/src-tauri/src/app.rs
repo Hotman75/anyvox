@@ -4,17 +4,18 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use anyvox_audio_win::keep_process_responsive;
 use anyvox_core::error::ErrorCode;
-use anyvox_gemini::CatalogDownload;
-use anyvox_store::{DataDir, LanguageCatalogCache};
+use anyvox_gemini::{CatalogDownload, ModelCell};
+use anyvox_store::{DataDir, LanguageCatalogCache, ModelCache};
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::bridge;
 use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
-    api_key, devices, engine, external, languages, listen, mode, recording, settings, speak,
-    window as window_cmd,
+    api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
+    speak, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -24,6 +25,7 @@ use crate::main_placement::MainPlacement;
 use crate::settings_window::SettingsRequests;
 use crate::shell::Shell;
 use crate::startup_dialog;
+use crate::translation_model::TranslationModelService;
 use crate::tray;
 use crate::ui_sink::TauriSink;
 use crate::wiring::{self, Wiring};
@@ -42,6 +44,8 @@ pub fn run() {
         .as_ref()
         .map_or_else(logging::fallback_dir, |dir| dir.root().join(LOG_FOLDER));
     logging::init(Some(log_dir.clone()));
+    // Before the windows: their own processes inherit the priority.
+    keep_process_responsive();
 
     let built = tauri::Builder::default()
         // First: a second launch reopens this instance's window and exits
@@ -103,6 +107,7 @@ pub fn run() {
             window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
             languages::ipc::language_catalog,
+            app_icon::ipc::app_icon,
         ])
         .setup(move |app| {
             log::info!("Anyvox {} starting", env!("CARGO_PKG_VERSION"));
@@ -112,7 +117,7 @@ pub fn run() {
                 handle,
                 events,
                 mut wiring,
-            } = wiring::start(&data_dir)?;
+            } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
             let ui_language = shell.engine().snapshot().settings.ui_language;
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
@@ -166,6 +171,14 @@ fn start_language_catalog(app: &AppHandle, data_dir: &DataDir) -> std::io::Resul
         },
     )?;
     Ok(())
+}
+
+/// The model the sessions ask for (cache or shipped file), kept up to date
+/// with the published file in the background.
+fn start_translation_model(data_dir: &DataDir) -> std::io::Result<ModelCell> {
+    let service = Arc::new(TranslationModelService::load(ModelCache::new(data_dir)));
+    service.spawn_refresh(|| CatalogDownload::published_model().fetch())?;
+    Ok(service.cell())
 }
 
 /// Stops the engine (sessions closed, events drained) before the process ends.

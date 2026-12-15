@@ -29,8 +29,11 @@ pub enum CloseReason {
     /// The service was reached but refused or failed to serve (server
     /// error, connection refused, setup never acknowledged).
     ServiceUnavailable,
-    /// Model or region not supported by the service.
+    /// Region not supported by the service.
     RegionUnsupported,
+    /// The service does not know the translation model any more (renamed or
+    /// retired).
+    ModelUnavailable,
     /// Unexpected message or protocol violation.
     Protocol,
     /// Closed on purpose by Anyvox.
@@ -45,7 +48,9 @@ impl CloseReason {
             Self::KeyMissing => Some(ErrorCode::ApiKeyMissing),
             Self::KeyRejected => Some(ErrorCode::ApiKeyRejected),
             Self::Quota => Some(ErrorCode::QuotaExceeded),
-            Self::Configuration | Self::RegionUnsupported => Some(ErrorCode::ConfigurationRejected),
+            Self::Configuration | Self::RegionUnsupported | Self::ModelUnavailable => {
+                Some(ErrorCode::ConfigurationRejected)
+            }
             Self::Network | Self::Offline | Self::ServiceUnavailable => Some(ErrorCode::Network),
             Self::Protocol => Some(ErrorCode::Protocol),
         }
@@ -65,7 +70,9 @@ impl CloseReason {
             Self::KeyMissing => Some(BlockCause::KeyMissing),
             Self::KeyRejected => Some(BlockCause::KeyRejected),
             Self::Quota => Some(BlockCause::Quota),
-            Self::Configuration | Self::RegionUnsupported => Some(BlockCause::Configuration),
+            Self::Configuration | Self::RegionUnsupported | Self::ModelUnavailable => {
+                Some(BlockCause::Configuration)
+            }
             Self::Inactivity
             | Self::Deadline
             | Self::Network
@@ -81,7 +88,7 @@ impl CloseReason {
 mod tests {
     use super::*;
 
-    const ALL: [CloseReason; 12] = [
+    const ALL: [CloseReason; 13] = [
         CloseReason::Inactivity,
         CloseReason::Deadline,
         CloseReason::KeyMissing,
@@ -92,6 +99,7 @@ mod tests {
         CloseReason::Offline,
         CloseReason::ServiceUnavailable,
         CloseReason::RegionUnsupported,
+        CloseReason::ModelUnavailable,
         CloseReason::Protocol,
         CloseReason::Local,
     ];

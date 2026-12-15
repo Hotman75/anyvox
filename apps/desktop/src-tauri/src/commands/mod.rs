@@ -7,6 +7,7 @@
 //! ([`ShellError`](crate::error::ShellError)), never text.
 
 pub mod api_key;
+pub mod app_icon;
 pub mod devices;
 pub mod engine;
 pub mod external;

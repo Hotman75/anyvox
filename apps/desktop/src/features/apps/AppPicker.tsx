@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../components/ui/Dialog";
-import { Icon } from "../../components/ui/Icon";
 import type { App } from "../../ipc/types";
 import { launchChoices } from "../../lib/launchApp";
+import { AppIcon } from "./AppIcon";
 import { BrowserWarning } from "./BrowserWarning";
 import "./apps.css";
 
@@ -21,15 +21,6 @@ interface AppPickerProps {
   /** Starts without any application (a call translating my voice alone). */
   onLaunchWithout?: () => void;
   onCancel: () => void;
-}
-
-/** Icon of an application: a web browser or anything else playing sound. */
-function AppIcon({ app }: { app: App }) {
-  return (
-    <span className={app.isBrowser ? "ico web" : "ico"} aria-hidden="true">
-      <Icon name={app.isBrowser ? "globe" : "speaker"} />
-    </span>
-  );
 }
 
 /**

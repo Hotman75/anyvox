@@ -78,13 +78,13 @@ describe("StartBlock", () => {
     const { unmount } = render(
       <StartBlock
         mode="call"
-        view={{ kind: "live", connection: "weak", retry: null, notes: [] }}
+        view={{ kind: "live", connection: "slow", retry: null, notes: [] }}
         elapsedMs={0}
         onToggle={() => {}}
         onAction={() => {}}
       />,
     );
-    expect(screen.getByText("The translation may fall behind")).toBeTruthy();
+    expect(screen.getByText("The translation arrives later than usual")).toBeTruthy();
     unmount();
     const second = render(
       <StartBlock
@@ -100,7 +100,7 @@ describe("StartBlock", () => {
     render(
       <StartBlock
         mode="call"
-        view={{ kind: "live", connection: "weak", retry: "internet", notes: [] }}
+        view={{ kind: "live", connection: "slow", retry: "internet", notes: [] }}
         elapsedMs={0}
         onToggle={() => {}}
         onAction={() => {}}

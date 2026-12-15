@@ -49,6 +49,11 @@ mod word_loss;
 
 pub use word_loss::WordLossArgs;
 
+#[path = "args_check_model.rs"]
+mod check_model;
+
+pub use check_model::CheckModelArgs;
+
 /// A parsed command line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -74,6 +79,8 @@ pub enum Command {
     RestoreVolumes(PathBuf),
     /// Count the words a transcription lost against a reference text.
     WordLoss(WordLossArgs),
+    /// Ask the real service whether it accepts a model.
+    CheckModel(CheckModelArgs),
 }
 
 /// Why the command line was refused.
@@ -114,6 +121,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Command, ArgsErro
         Some("listen") => listen::parse(args).map(Command::Listen),
         Some("restore-volumes") => parse_restore_volumes(args).map(Command::RestoreVolumes),
         Some("word-loss") => word_loss::parse(args).map(Command::WordLoss),
+        Some("check-model") => check_model::parse(args).map(Command::CheckModel),
         Some(other) => Err(error(format!("unknown command: {other}"))),
     }
 }

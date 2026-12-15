@@ -25,5 +25,6 @@ export const CAUSES: Record<ImpossibleCause, CauseInfo> = {
   internet: { icon: "refresh", action: { kind: "retry" } },
   service: { icon: "refresh", action: { kind: "retry" } },
   region: { icon: "globe", action: null },
+  model: { icon: "refresh", action: { kind: "retry" } },
   language: { icon: "globe", action: { kind: "languages" } },
 };

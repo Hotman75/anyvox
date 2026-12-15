@@ -7,6 +7,7 @@
 //! them around an engine running on fakes, without any window.
 
 pub mod app;
+pub mod app_icon;
 pub mod bridge;
 pub mod bubble_fit;
 pub mod bubble_window;
@@ -29,6 +30,7 @@ pub mod settings_placement;
 pub mod settings_window;
 pub mod shell;
 pub mod startup_dialog;
+pub mod translation_model;
 pub mod tray;
 pub mod try_voice_owner;
 pub mod ui_sink;

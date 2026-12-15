@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { snapshot } from "../test/snapshot";
-import { unavailableCause, worstConnection } from "./connection";
+import { isWeak, unavailableCause, weakCause, worseLive, worstConnection } from "./connection";
 
 describe("connection", () => {
   it("maps every engine cause code", () => {
@@ -11,7 +11,23 @@ describe("connection", () => {
     expect(unavailableCause("quota")).toBe("quota");
     expect(unavailableCause("budget")).toBe("budget");
     expect(unavailableCause("region_unsupported")).toBe("region");
+    expect(unavailableCause("model_unavailable")).toBe("model");
     expect(unavailableCause("language_unsupported")).toBe("language");
+  });
+
+  it("maps the weak causes, slow when unknown", () => {
+    expect(weakCause("network")).toBe("network");
+    expect(weakCause("overloaded")).toBe("overloaded");
+    expect(weakCause("slow")).toBe("slow");
+    expect(weakCause("something_new")).toBe("slow");
+    expect(weakCause(null)).toBe("slow");
+  });
+
+  it("keeps the worse live connection, and warns only about weak ones", () => {
+    expect(worseLive("ok", "slow")).toBe("slow");
+    expect(worseLive("original", "network")).toBe("original");
+    expect(isWeak("connecting")).toBe(false);
+    expect(isWeak("overloaded")).toBe(true);
   });
 
   it("reads an unknown or missing code as an unreachable service", () => {

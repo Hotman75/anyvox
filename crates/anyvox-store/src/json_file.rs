@@ -1,7 +1,7 @@
 //! Reading and atomically replacing a JSON file.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -34,6 +34,20 @@ pub(crate) fn read<T: DeserializeOwned>(path: &Path) -> Result<Option<T>, JsonFi
     serde_json::from_slice(&bytes)
         .map(Some)
         .map_err(|_| JsonFileError::Malformed)
+}
+
+/// Bytes of `path`, or `None` if it is missing, unreadable or over
+/// `max_bytes`. The read itself is bounded: one byte past the limit is enough
+/// to refuse a file that is too large, even one growing while it is read.
+pub(crate) fn read_bounded(path: &Path, max_bytes: usize) -> Option<Vec<u8>> {
+    let limit = u64::try_from(max_bytes).ok()?.saturating_add(1);
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .ok()?
+        .take(limit)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() <= max_bytes).then_some(bytes)
 }
 
 /// Writes `value` to `path` through a temporary file renamed over the target,

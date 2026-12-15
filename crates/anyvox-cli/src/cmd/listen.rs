@@ -23,7 +23,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyvox_audio_win::{WasapiAppCatalog, WasapiAppVolume};
+use anyvox_audio_win::{WasapiAppCatalog, WasapiAppVolume, engine_thread};
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
@@ -130,7 +130,7 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
     };
 
     let probe = LevelProbe::start(Arc::clone(&probe_volume), app.id.clone());
-    let (handle, events, worker) = worker::spawn(deps, Policy::default())?;
+    let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)?;
     handle.send(EngineCommand::SetMode(Mode::Listen));
     handle.send(EngineCommand::SetTranslationEnabled(true));
     let mut report = Report::default();

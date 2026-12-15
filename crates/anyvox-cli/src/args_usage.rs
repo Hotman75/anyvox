@@ -134,6 +134,11 @@ Usage:
       Set the applications a killed `listen` left lowered back to their own
       level, from its journal folder. Fails while one has no audio session.
 
+  anyvox-cli check-model [--model <models/name>]
+      Open a session on the real Gemini service with the free key (as
+      `run --free-key` does), send no audio, and tell whether the service
+      accepts the model (default: the one the client uses).
+
 Examples:
   anyvox-cli speak --input speech.wav --languages fr:en --to file:out.wav
   anyvox-cli two-way --mic mine.wav --call theirs.wav --sent s.wav --heard h.wav --languages fr:en --scope theirs

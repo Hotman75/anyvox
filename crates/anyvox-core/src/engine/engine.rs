@@ -407,6 +407,11 @@ impl Engine {
             headphones,
         );
         self.restore_pending_volumes();
+        // Scanning and opening hold this thread up: an output may have run
+        // dry meanwhile, in either direction.
+        for direction in [&mut self.outbound, &mut self.inbound] {
+            direction.state_mut().connection_mut().excuse_next_stall();
+        }
     }
 
     /// Publishes the devices the chains of the mode use, by name.

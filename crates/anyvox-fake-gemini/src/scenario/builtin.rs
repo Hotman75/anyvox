@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::behavior::faults::{
     Fault, HandshakeBehavior, REASON_CONFIG_REFUSED, REASON_INVALID_KEY, REASON_QUOTA,
-    SetupBehavior, TimedFault,
+    REASON_UNKNOWN_MODEL, SetupBehavior, TimedFault,
 };
 use crate::behavior::goaway::GoAwayBehavior;
 use crate::behavior::idle::IdleBehavior;
@@ -64,6 +64,14 @@ impl Scenario {
     pub fn config_refused() -> Self {
         Self {
             setup: SetupBehavior::Fail(Fault::close(1007, REASON_CONFIG_REFUSED)),
+            ..Self::normal()
+        }
+    }
+
+    /// Model refused with the observed `1008` closure (renamed or retired).
+    pub fn unknown_model() -> Self {
+        Self {
+            setup: SetupBehavior::Fail(Fault::close(1008, REASON_UNKNOWN_MODEL)),
             ..Self::normal()
         }
     }

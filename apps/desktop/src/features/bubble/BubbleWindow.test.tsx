@@ -155,7 +155,7 @@ describe("BubbleWindow", () => {
         s.outbound.connection = { quality: "weak", cause: null };
       }),
     );
-    expect(screen.getByRole("status").textContent).toBe("Weak connection");
+    expect(screen.getByRole("status").textContent).toBe("Running late");
     expect(screen.getByRole("button", { name: "Stop translating" })).toBeTruthy();
   });
 
