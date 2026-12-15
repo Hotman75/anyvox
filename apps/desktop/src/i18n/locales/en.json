@@ -29,7 +29,7 @@
   "titleBar": {
     "settings": "Settings",
     "floating": "Floating mode",
-    "minimize": "Minimise",
+    "minimize": "Minimize",
     "close": "Close"
   },
   "modes": {
@@ -95,7 +95,7 @@
     "iSpeak": "I speak",
     "iListen": "I listen",
     "direction": "Translation: {{from}} to {{to}}",
-    "traceLegend": "Neutral threads: the original sound. Coloured threads: the translation played."
+    "traceLegend": "Neutral threads: the original sound. Colored threads: the translation played."
   },
   "causes": {
     "noKey": {
@@ -405,7 +405,7 @@
     "month": "This month",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
-    "hoursMinutes": "{{hours}} h {{minutes}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
     "note": "Time of speech sent for translation, yours and the other side's, counted by Anyvox.",
     "saved": {
       "unread": "Your past usage cannot be read right now: these figures only count since Anyvox started. Anyvox will try again by itself.",
@@ -414,7 +414,7 @@
     },
     "free": {
       "title": "You are on Google's free tier",
-      "text": "Anyvox never bills you. Nothing to pay as long as you stay within these limits.",
+      "text": "Anyvox never bills you. As long as billing is off on Google's side, there is nothing to pay: past these limits, Google refuses to translate until they renew.",
       "badge": "Free",
       "limits": "Free tier limits",
       "perMinute": "Rate per minute",
@@ -422,7 +422,7 @@
       "peak": "Today's peak: {{percent}} of the limit",
       "perDay": "Per day",
       "perDayHint": "No daily limit on the free tier",
-      "more": "Need more? A paid key lifts them.",
+      "more": "Need more? A paid key raises them.",
       "learnMore": "Learn more"
     },
     "paid": {
@@ -502,17 +502,17 @@
   "errors": {
     "favorites_full": "Too many favorite languages: remove one before adding another.",
     "favorite_voices_full": "Too many favorite voices, all languages together: remove one before adding another.",
-    "api_key_missing": "No API key is stored.",
-    "api_key_rejected": "This API key was refused.",
-    "quota_exceeded": "The service quota is exhausted.",
+    "api_key_missing": "No API key is stored. Add one in Settings > Gemini key.",
+    "api_key_rejected": "This API key was refused. Check it in Settings > Gemini key.",
+    "quota_exceeded": "The service quota is exhausted. Wait a little, or see Settings > Usage.",
     "budget_reached": "Your monthly spending cap is reached.",
-    "configuration_rejected": "The service refused the session settings.",
+    "configuration_rejected": "The service refused the session settings. Try another language or another voice.",
     "voice_unknown": "This voice is not available.",
-    "network": "The service cannot be reached.",
-    "protocol": "The service answered unexpectedly.",
-    "device_not_found": "This audio device does not exist.",
-    "device_lost": "An audio device was disconnected.",
-    "device_unavailable": "This audio device cannot be opened.",
+    "network": "The service cannot be reached. Check your internet connection.",
+    "protocol": "The service answered unexpectedly. Try again in a moment.",
+    "device_not_found": "This audio device does not exist any more. Choose another one in Settings > Audio.",
+    "device_lost": "An audio device was disconnected. Plug it back in, or choose another one in Settings > Audio.",
+    "device_unavailable": "This audio device cannot be opened. Close what may be using it, or choose another one in Settings > Audio.",
     "app_capture_unsupported": "Capturing an application's sound is not supported on this system.",
     "app_not_found": "This application is not playing sound.",
     "virtual_mic_missing": "The virtual cable is not installed.",
@@ -587,9 +587,10 @@
       "speakFile": "Press, then speak: the translation is kept for the file"
     },
     "notes": {
-      "listenWaitsForApp": "Your voice is translated; the other person's will be once you start with the call app.",
-      "listenUnsupported": "Your voice is translated; the other person's cannot be (Windows 11 needed)."
-    }
+      "listenWaitsForApp": "Without the call app, only your voice is translated: choose it when you start to hear the other person translated too.",
+      "listenUnsupported": "Only your voice can be translated: the other person's needs Windows 11."
+    },
+    "seeAbove": "See the message above"
   },
   "languageChange": {
     "title": "Switch to {{language}}?",
@@ -636,10 +637,11 @@
     "keep": "Keep it",
     "saved": "Recording saved",
     "openFolder": "Open the folder",
-    "startOver": "Starting again deletes this recording. Continue?",
+    "startOver": "It has not been saved. Starting again deletes it for good.",
     "savedAs": "Saved as {{name}}",
     "kept": "The recording is kept: try again.",
-    "startOverAction": "Delete and start"
+    "startOverAction": "Delete and start",
+    "startOverTitle": "Delete this recording?"
   },
   "voices": {
     "intro": "The voice that says the translation. The price is the same for every voice.",

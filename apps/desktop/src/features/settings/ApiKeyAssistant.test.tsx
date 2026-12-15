@@ -50,7 +50,7 @@ describe("Gemini key", () => {
     render(<ApiKeyAssistant hadKey={false} onStart={() => {}} onDone={() => {}} />);
     await userEvent.type(screen.getByLabelText("Gemini key"), KEY);
     await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
-    await screen.findByText("The service cannot be reached.");
+    await screen.findByText(/The service cannot be reached/);
     keyIsNowhere();
   });
 

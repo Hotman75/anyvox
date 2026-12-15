@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { fold, type LanguageOption, searchLanguages } from "../../lib/languages";
@@ -62,7 +62,6 @@ export function LanguageMenu({
 }: LanguageMenuProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -77,8 +76,30 @@ export function LanguageMenu({
   const flat = searching ? matches : [...groups.favorites, ...groups.recent, ...options];
   // A language listed twice (favorite or recent, and all) is selected once only.
   const selectedIndex = flat.findIndex((o) => o.code === selected);
+  // Opens on the chosen language; a search starts from its first match.
+  const start = searching ? 0 : Math.max(0, selectedIndex);
+  const [active, setActive] = useState(start);
+  // Lines listed above "all": favorites and recent ones.
+  const head = searching ? 0 : groups.favorites.length + groups.recent.length;
+  const shown = useRef({ active, head, code: flat[active]?.code });
 
-  useEffect(() => setActive(0), [query]);
+  // Only when the query changes: starring or the engine's news keep the line.
+  useEffect(() => setActive(start), [query]);
+  // Starring moves the lines: the active one stays on the same language, in
+  // the "all" group if it was there.
+  useLayoutEffect(() => {
+    const before = shown.current;
+    if (before.code === undefined || flat[active]?.code === before.code) return;
+    const inAll = searching ? -1 : options.findIndex((o) => o.code === before.code);
+    const index =
+      before.active >= before.head && inAll >= 0
+        ? head + inAll
+        : flat.findIndex((o) => o.code === before.code);
+    setActive(Math.max(0, index));
+  }, [groups]);
+  useLayoutEffect(() => {
+    shown.current = { active, head, code: flat[active]?.code };
+  });
   useEffect(() => {
     list.current?.querySelector(".opt.active")?.scrollIntoView({ block: "nearest" });
   }, [active]);

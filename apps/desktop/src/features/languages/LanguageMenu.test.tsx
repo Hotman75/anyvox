@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import type { LanguageOption } from "../../lib/languages";
@@ -16,7 +17,7 @@ const opt = (code: string, name: string): LanguageOption => ({
 });
 const OPTIONS = [opt("de", "German"), opt("en", "English"), opt("fr", "French"), opt("ja", "Japanese")];
 
-function menu(props: { favorites?: string[]; recent?: string[]; toggle?: (code: string) => void }) {
+function menu(props: { favorites?: string[]; recent?: string[]; toggle?: (code: string) => void; selected?: string }) {
   const onChoose = vi.fn();
   const onClose = vi.fn();
   render(
@@ -27,7 +28,7 @@ function menu(props: { favorites?: string[]; recent?: string[]; toggle?: (code: 
       recent={props.recent ?? []}
       favorites={props.favorites}
       onToggleFavorite={props.toggle}
-      selected={null}
+      selected={props.selected ?? null}
       onChoose={onChoose}
       onClose={onClose}
     />,
@@ -43,6 +44,24 @@ const names = (el: HTMLElement) =>
   within(el)
     .getAllByRole("option")
     .map((o) => o.textContent?.replace(/^[A-Z]{2}/, ""));
+
+describe("LanguageMenu", () => {
+  beforeEach(() => void i18n.changeLanguage("en"));
+
+  it("opens on the chosen language, and on the first match when searching", async () => {
+    const { onChoose } = menu({ selected: "fr" });
+    const input = screen.getByRole("combobox");
+    const active = () =>
+      document.getElementById(input.getAttribute("aria-activedescendant")!)?.textContent;
+    expect(active()).toContain("French");
+    await userEvent.type(input, "an");
+    expect(active()).toContain("German");
+    await userEvent.clear(input);
+    expect(active()).toContain("French");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(onChoose).toHaveBeenCalledWith("ja");
+  });
+});
 
 describe("LanguageMenu favorites", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
@@ -87,6 +106,40 @@ describe("LanguageMenu favorites", () => {
     expect(toggle).toHaveBeenCalledWith("ja");
     expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("jap");
     expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { where: "recent", recent: ["en", "fr"] },
+    { where: "all", recent: [] },
+  ])("stays on the language starred with * ($where group)", async ({ recent }) => {
+    const onChoose = vi.fn();
+    function Starring() {
+      const [favorites, setFavorites] = useState<string[]>([]);
+      return (
+        <LanguageMenu
+          id="m"
+          label="My language"
+          options={OPTIONS}
+          recent={recent}
+          favorites={favorites}
+          onToggleFavorite={(c) =>
+            setFavorites((f) => (f.includes(c) ? f.filter((x) => x !== c) : [...f, c]))
+          }
+          selected="fr"
+          onChoose={onChoose}
+          onClose={() => {}}
+        />
+      );
+    }
+    render(<Starring />);
+    await userEvent.keyboard("*");
+    expect(names(group("Favorites"))).toEqual(["French"]);
+    await userEvent.keyboard("{Enter}");
+    expect(onChoose).toHaveBeenLastCalledWith("fr");
+    await userEvent.keyboard("*");
+    expect(screen.queryByRole("group", { name: "Favorites" })).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(onChoose).toHaveBeenLastCalledWith("fr");
   });
 
   it("has no star when favorites cannot change", () => {

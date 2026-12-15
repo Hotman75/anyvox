@@ -64,6 +64,8 @@
   --code: #9be0ff;
   --code-soft: rgba(96, 205, 255, 0.18);
   --menu-bg: rgba(43, 45, 47, 0.98);
+  /* Line pointed at in a list: must show on the menu's own background. */
+  --opt-active: rgba(255, 255, 255, 0.09);
   --close-hover: #c42b1c;
   --f-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --f-disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -130,5 +132,6 @@
   --code: var(--accent);
   --code-soft: var(--accent-soft);
   --menu-bg: rgba(252, 252, 252, 0.98);
+  --opt-active: rgba(0, 0, 0, 0.08);
   color-scheme: light;
 }

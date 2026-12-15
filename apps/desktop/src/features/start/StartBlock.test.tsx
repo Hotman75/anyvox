@@ -56,9 +56,26 @@ describe("StartBlock", () => {
     expect(screen.getByText("Ready")).toBeTruthy();
   });
 
+  it("does not say ready under a message that tells what is wrong", () => {
+    render(
+      <StartBlock
+        mode="call"
+        view={{ kind: "off", notes: [] }}
+        elapsedMs={0}
+        attention
+        onToggle={() => {}}
+        onAction={() => {}}
+      />,
+    );
+    expect(screen.queryByText("Ready")).toBeNull();
+    expect(screen.getByText("See the message above")).toBeTruthy();
+    // Trying again stays possible: the device may be back.
+    expect(power().disabled).toBe(false);
+  });
+
   it("shows the notes of a lane that waits", () => {
     show({ kind: "off", notes: ["listenWaitsForApp"] });
-    expect(screen.getByText(/once you start with the call app/)).toBeTruthy();
+    expect(screen.getByText(/Without the call app, only your voice/)).toBeTruthy();
     expect(power().disabled).toBe(false);
   });
 

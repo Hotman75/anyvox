@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 interface DialogProps {
   title: string;
   onClose: () => void;
+  /** Control focused on opening, instead of the close button. */
+  initialFocus?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabi
  * Modal window over the page: Escape, the close button or a click outside
  * close it; the focus stays inside and goes back where it was on close.
  */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, onClose, initialFocus, children }: DialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -23,7 +25,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    close.current?.focus();
+    (initialFocus?.current ?? close.current)?.focus();
     // The opener may be gone (its section changed meanwhile).
     return () => {
       if (before?.isConnected) before.focus();

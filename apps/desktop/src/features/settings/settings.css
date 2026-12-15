@@ -142,6 +142,19 @@
 .ligne .seg button {
   height: 30px;
 }
+/* Narrow window: the segmented control goes under its text. */
+@media (max-width: 720px) {
+  .ligne:has(> .seg) {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .ligne:has(> .seg) .tx {
+    flex-basis: 100%;
+  }
+  .ligne > .seg {
+    margin-left: auto;
+  }
+}
 .etat {
   display: flex;
   align-items: center;

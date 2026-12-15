@@ -95,7 +95,7 @@
     "iSpeak": "Je parle",
     "iListen": "J'écoute",
     "direction": "Traduction : {{from}} vers {{to}}",
-    "traceLegend": "Fils neutres : le son d’origine. Fils colorés : la traduction jouée."
+    "traceLegend": "Fils neutres : le son d'origine. Fils colorés : la traduction jouée."
   },
   "causes": {
     "noKey": {
@@ -120,7 +120,7 @@
     },
     "settings": {
       "cause": "Google a refusé les réglages de la session",
-      "hint": "Vérifie les deux langues, puis relance.",
+      "hint": "Vérifie les deux langues, puis démarre à nouveau.",
       "action": "Changer de langues"
     },
     "internet": {
@@ -144,7 +144,7 @@
     },
     "language": {
       "cause": "Cette langue n'est pas prise en charge",
-      "hint": "Choisis une autre langue, puis relance.",
+      "hint": "Choisis une autre langue, puis démarre à nouveau.",
       "action": "Changer de langues"
     }
   },
@@ -405,7 +405,7 @@
     "month": "Ce mois-ci",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
-    "hoursMinutes": "{{hours}} h {{minutes}}",
+    "hoursMinutes": "{{hours}} h {{minutes}} min",
     "note": "Durée de parole envoyée à la traduction, la tienne et celle des autres, comptée par Anyvox.",
     "saved": {
       "unread": "Ton usage passé est illisible pour le moment : ces chiffres ne comptent que depuis le lancement d'Anyvox. Anyvox réessaie tout seul.",
@@ -414,7 +414,7 @@
     },
     "free": {
       "title": "Tu utilises le palier gratuit de Google",
-      "text": "Anyvox ne te facture rien. Rien à payer tant que tu restes dans ces limites.",
+      "text": "Anyvox ne te facture rien. Tant que la facturation n'est pas activée chez Google, tu n'as rien à payer : au-delà de ces limites, Google refuse de traduire jusqu'à leur renouvellement.",
       "badge": "Gratuit",
       "limits": "Limites du palier gratuit",
       "perMinute": "Débit par minute",
@@ -422,7 +422,7 @@
       "peak": "Pic d'aujourd'hui : {{percent}} de la limite",
       "perDay": "Par jour",
       "perDayHint": "Pas de limite par jour sur le palier gratuit",
-      "more": "Besoin de plus ? Une clé payante les lève.",
+      "more": "Besoin de plus ? Une clé payante les augmente.",
       "learnMore": "En savoir plus"
     },
     "paid": {
@@ -502,17 +502,17 @@
   "errors": {
     "favorites_full": "Trop de langues favorites : retires-en une avant d'en ajouter une autre.",
     "favorite_voices_full": "Trop de voix favorites, toutes langues confondues : retires-en une avant d'en ajouter une autre.",
-    "api_key_missing": "Aucune clé API n'est enregistrée.",
-    "api_key_rejected": "Cette clé API a été refusée.",
-    "quota_exceeded": "Le quota du service est épuisé.",
+    "api_key_missing": "Aucune clé API n'est enregistrée. Ajoute-la dans Réglages > Clé Gemini.",
+    "api_key_rejected": "Cette clé API a été refusée. Vérifie-la dans Réglages > Clé Gemini.",
+    "quota_exceeded": "Le quota du service est épuisé. Patiente un peu, ou regarde Réglages > Usage.",
     "budget_reached": "Ton plafond de dépense mensuel est atteint.",
-    "configuration_rejected": "Le service a refusé les réglages de la session.",
+    "configuration_rejected": "Le service a refusé les réglages de la session. Essaie une autre langue ou une autre voix.",
     "voice_unknown": "Cette voix n'est pas disponible.",
-    "network": "Le service est injoignable.",
-    "protocol": "Le service a répondu de façon inattendue.",
-    "device_not_found": "Ce périphérique audio n'existe pas.",
-    "device_lost": "Un périphérique audio a été débranché.",
-    "device_unavailable": "Ce périphérique audio ne peut pas être ouvert.",
+    "network": "Le service est injoignable. Vérifie ta connexion internet.",
+    "protocol": "Le service a répondu de façon inattendue. Réessaie dans un instant.",
+    "device_not_found": "Ce périphérique audio n'existe plus. Choisis-en un autre dans Réglages > Audio.",
+    "device_lost": "Un périphérique audio a été débranché. Rebranche-le, ou choisis-en un autre dans Réglages > Audio.",
+    "device_unavailable": "Ce périphérique audio ne peut pas être ouvert. Ferme ce qui l'utilise peut-être, ou choisis-en un autre dans Réglages > Audio.",
     "app_capture_unsupported": "La capture du son d'une application n'est pas prise en charge sur ce système.",
     "app_not_found": "Cette application ne joue pas de son.",
     "virtual_mic_missing": "Le câble virtuel n'est pas installé.",
@@ -560,8 +560,8 @@
   "apps": {
     "muted": "Muette pour l'instant",
     "pick": "Quelle application traduire ?",
-    "launch": "Lancer",
-    "launchWithout": "Lancer sans l'application"
+    "launch": "Démarrer",
+    "launchWithout": "Démarrer sans l'application"
   },
   "devices": {
     "windowsDefault": "Par défaut de Windows",
@@ -587,9 +587,10 @@
       "speakFile": "Appuie, puis parle : la traduction est gardée pour le fichier"
     },
     "notes": {
-      "listenWaitsForApp": "Ta voix est traduite ; celle de l'autre le sera quand tu lanceras avec l'application d'appel.",
-      "listenUnsupported": "Ta voix est traduite ; celle de l'autre ne peut pas l'être (il faut Windows 11)."
-    }
+      "listenWaitsForApp": "Sans l'application d'appel, seule ta voix est traduite : choisis-la en démarrant pour traduire aussi celle de l'autre.",
+      "listenUnsupported": "Seule ta voix peut être traduite : celle de l'autre demande Windows 11."
+    },
+    "seeAbove": "Vois le message ci-dessus"
   },
   "languageChange": {
     "title": "Passer en {{language}} ?",
@@ -636,10 +637,11 @@
     "keep": "Le garder",
     "saved": "Enregistrement sauvegardé",
     "openFolder": "Ouvrir le dossier",
-    "startOver": "Recommencer supprime cet enregistrement. Continuer ?",
+    "startOver": "Il n'est pas sauvegardé. Recommencer le supprime définitivement.",
     "savedAs": "Enregistré sous {{name}}",
     "kept": "L'enregistrement est gardé : réessaie.",
-    "startOverAction": "Supprimer et démarrer"
+    "startOverAction": "Supprimer et démarrer",
+    "startOverTitle": "Supprimer cet enregistrement ?"
   },
   "voices": {
     "intro": "La voix qui dit la traduction. Le prix ne change pas selon la voix.",

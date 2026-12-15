@@ -34,7 +34,7 @@ describe("UsageSection", () => {
     const openKey = vi.fn();
     const { container } = show(used(), openKey);
     expect(container.textContent).not.toContain("$");
-    expect(screen.getByText("6 h 10")).toBeTruthy();
+    expect(screen.getByText("6 h 10 min")).toBeTruthy();
     expect(screen.getByText("Today's peak: 12% of the limit")).toBeTruthy();
     const bar = screen.getByRole("progressbar", { name: "Rate per minute" });
     expect((bar as HTMLProgressElement).value).toBeCloseTo(0.12);
@@ -48,7 +48,7 @@ describe("UsageSection", () => {
     expect(screen.getByText("< $0.01")).toBeTruthy();
     expect(screen.getByText("$0.62")).toBeTruthy();
     expect(screen.getByText("$4.10")).toBeTruthy();
-    expect(screen.getByText("6 h 10")).toBeTruthy();
+    expect(screen.getByText("6 h 10 min")).toBeTruthy();
     expect(screen.getByText(/prices of December 15, 2026/)).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });

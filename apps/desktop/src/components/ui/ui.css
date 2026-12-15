@@ -70,6 +70,14 @@
   box-shadow: none;
   font-weight: 500;
 }
+.btn.danger:hover:not(:disabled) {
+  filter: none;
+  background: var(--err-soft);
+}
+/* Pressed: after the hover rules, and as strong as them (class doubled). */
+.btn.btn:active:not(:disabled) {
+  filter: brightness(0.92);
+}
 .btn .i {
   width: 15px;
   height: 15px;
@@ -278,7 +286,7 @@
 }
 .opt:hover,
 .opt.active {
-  background: var(--layer-h);
+  background: var(--opt-active);
 }
 .opt > span {
   flex: 1;
@@ -384,13 +392,24 @@
   flex: 1;
   min-width: 0;
 }
+/* 24 px to press, without making a one-line note taller. */
 .note .dismiss {
+  width: 24px;
+  height: 24px;
+  margin: -3px -4px -3px 0;
+  flex: none;
   border: 0;
+  border-radius: 6px;
   background: none;
   padding: 0;
   color: var(--text2);
   display: grid;
   place-items: center;
+}
+
+.note .dismiss:hover {
+  background: var(--opt-active);
+  color: var(--text);
 }
 
 /* Status dot and spinner */

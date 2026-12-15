@@ -10,6 +10,7 @@ import { dismissUsageReset } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { openSettingsWindow } from "../../ipc/window";
 import { currentError } from "../../lib/currentError";
+import { isDeviceError } from "../../lib/deviceErrors";
 import { laneInputOf } from "../../lib/laneView";
 import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp";
 import { modeShowsError, modeView } from "../../lib/modeView";
@@ -204,6 +205,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             elapsedMs={snapshot.translationElapsedMs}
             delayMs={delayOf(snapshot)}
             sameLanguage={sameLanguage}
+            attention={cableMissing || (lastError !== null && isDeviceError(lastError))}
             disabled={snapshot.recording.saving || tabs.syncing}
             on={snapshot.translationEnabled}
             onToggle={toggle}

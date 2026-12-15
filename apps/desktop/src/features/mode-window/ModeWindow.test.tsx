@@ -298,7 +298,12 @@ describe("ModeWindow", () => {
   describe("start and stop", () => {
     it("starts and stops translation", async () => {
       render(<Bound />);
-      show(snapshot((s) => (s.assembly = CALL_MINE)));
+      show(
+        snapshot((s) => {
+          s.assembly = CALL_MINE;
+          s.devices.virtualMic = { status: "ready", renderDevice: "cable-in", isDefaultMicrophone: false };
+        }),
+      );
       expect(screen.getByText("Ready")).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
       expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]);
@@ -309,11 +314,26 @@ describe("ModeWindow", () => {
       expect(calls("set_translation_enabled")).toEqual([{ enabled: true }, { enabled: false }]);
     });
 
+    it("says ready neither without the cable nor after a device error", () => {
+      render(<Bound />);
+      show(snapshot((s) => (s.assembly = CALL_MINE)));
+      expect(screen.queryByText("Ready")).toBeNull();
+      const cable = snapshot((s) => {
+        s.assembly = CALL_MINE;
+        s.devices.virtualMic = { status: "ready", renderDevice: "cable-in", isDefaultMicrophone: false };
+      });
+      show(cable, "device_not_found");
+      expect(screen.queryByText("Ready")).toBeNull();
+      // An error that does not hold the next start back changes nothing.
+      show(cable, "idle_stopped");
+      expect(screen.getByText("Ready")).toBeTruthy();
+    });
+
     it("shows the I listen lane once the call app is chosen", () => {
       render(<Bound />);
       show(snapshot(live));
       expect(screen.queryByText("I listen")).toBeNull();
-      expect(screen.getByText(/once you start with the call app/)).toBeTruthy();
+      expect(screen.getByText(/Without the call app, only your voice/)).toBeTruthy();
       show(
         snapshot((s) => {
           live(s);
@@ -361,9 +381,9 @@ describe("ModeWindow", () => {
     it("translates command errors, in French too", async () => {
       render(<Bound />);
       show(snapshot(), "device_lost");
-      expect(screen.getByText("An audio device was disconnected.")).toBeTruthy();
+      expect(screen.getByText(/An audio device was disconnected/)).toBeTruthy();
       await act(() => i18n.changeLanguage("fr"));
-      expect(screen.getByText("Un périphérique audio a été débranché.")).toBeTruthy();
+      expect(screen.getByText(/Un périphérique audio a été débranché/)).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: "Masquer" }));
       expect(useEngine.getState().lastError).toBeNull();
     });
@@ -443,6 +463,7 @@ describe("ModeWindow", () => {
       await userEvent.click(screen.getByRole("button", { name: "Start translating" }));
       const dialog = screen.getByRole("dialog");
       expect(calls("set_translation_enabled")).toEqual([]);
+      expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Keep it" }));
       await userEvent.click(within(dialog).getByRole("button", { name: "Delete and start" }));
       await waitFor(() => expect(calls("set_translation_enabled")).toEqual([{ enabled: true }]));
       expect(calls("discard_recording")).toEqual([undefined]);

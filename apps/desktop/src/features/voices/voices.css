@@ -20,15 +20,14 @@
 
 /* Narrow window: the control goes under its text. */
 @media (max-width: 720px) {
-  .ligne:has(> .voix-type, > .voix-choisie) {
+  .ligne:has(> .voix-choisie) {
     flex-wrap: wrap;
     gap: 8px 16px;
   }
-  .ligne:has(> .voix-type, > .voix-choisie) .tx {
+  .ligne:has(> .voix-choisie) .tx {
     flex-basis: 100%;
   }
-  .voix-choisie,
-  .ligne .seg.voix-type {
+  .voix-choisie {
     margin-left: auto;
   }
 }

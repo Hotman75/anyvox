@@ -21,6 +21,8 @@ interface StartBlockProps {
   delayMs?: number | null;
   /** The two languages are the same (said instead of the hint). */
   sameLanguage?: boolean;
+  /** A message above tells what would go wrong: "Ready" would contradict it. */
+  attention?: boolean;
   /** Starting is held back for now (a recording is being saved). */
   disabled?: boolean;
   /** Translation on while the mode cannot run (e.g. unsupported): offers to stop. */
@@ -46,6 +48,7 @@ export function StartBlock({
   elapsedMs,
   delayMs = null,
   sameLanguage = false,
+  attention = false,
   disabled = false,
   on = false,
   onToggle,
@@ -177,8 +180,8 @@ export function StartBlock({
           </div>
         </div>
         <div className="start-status">
-          <i className={ready ? "pt" : "pt warn"} />
-          {t(ready ? "start.ready" : "start.notReady")}
+          <i className={ready && !attention ? "pt" : "pt warn"} />
+          {t(!ready ? "start.notReady" : attention ? "start.seeAbove" : "start.ready")}
         </div>
       </div>
     </div>
