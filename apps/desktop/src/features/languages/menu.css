@@ -1,6 +1,6 @@
 /* Hint under the search field: `*` stars the active line. */
 .menu .menu-hint {
-  margin: 4px 8px 0;
+  margin: 4px 8px 2px;
   font-size: 11px;
   color: var(--text3);
 }

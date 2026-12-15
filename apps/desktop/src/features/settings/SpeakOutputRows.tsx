@@ -25,9 +25,9 @@ interface SpeakOutputRowsProps {
 
 /**
  * Where the "speak" mode's translation goes (the virtual cable, a playback
- * device or a file), then how it plays, and whether the microphone stays
- * open while it does ("I'm listening with headphones", changeable at any
- * time).
+ * device or a file), then how it plays, and whether the microphone is
+ * muted while it does (for a listening without headphones, changeable at
+ * any time).
  */
 export function SpeakOutputRows({
   settings,
@@ -54,7 +54,6 @@ export function SpeakOutputRows({
     windowsDefault: t("devices.windowsDefault"),
     windowsDefaultNamed: (name) => t("devices.windowsDefaultNamed", { name }),
   });
-  const headphones = !settings.speakEchoGuard;
 
   return (
     <>
@@ -123,12 +122,12 @@ export function SpeakOutputRows({
           <Row
             id="a-speak-echo"
             title={t("speak.echoGuard.label")}
-            hint={t(headphones ? "speak.echoGuard.onHint" : "speak.echoGuard.hint")}
+            hint={t(settings.speakEchoGuard ? "speak.echoGuard.hint" : "speak.echoGuard.offHint")}
           >
             <Switch
               labelledBy="a-speak-echo"
-              checked={headphones}
-              onChange={(on) => onEchoGuard(!on)}
+              checked={settings.speakEchoGuard}
+              onChange={onEchoGuard}
             />
           </Row>
         )}

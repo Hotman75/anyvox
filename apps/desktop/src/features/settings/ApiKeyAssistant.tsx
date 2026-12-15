@@ -124,6 +124,7 @@ export function ApiKeyAssistant({
           <Segmented<KeySlot>
             role="radiogroup"
             labelledBy="api-key-slot"
+            describedBy="api-key-slot-hint"
             className="deux"
             value={slot}
             disabled={checking}
@@ -136,6 +137,9 @@ export function ApiKeyAssistant({
               { value: "paid", label: t("apiKey.slots.paid") },
             ]}
           />
+          <p className="choix-aide" id="api-key-slot-hint">
+            {t(`apiKey.slotHint.${slot}`)}
+          </p>
         </div>
       )}
       <p className="intro">
@@ -229,7 +233,10 @@ export function ApiKeyAssistant({
           </button>
         )}
       </div>
-      <p className="pied">{t(paid ? "apiKey.paidNote" : "apiKey.freeTierNote")}</p>
+      {/* The choice of the kind of key already says it for a free one. */}
+      {(paid || !chooseSlot) && (
+        <p className="pied">{t(paid ? "apiKey.paidNote" : "apiKey.freeTierNote")}</p>
+      )}
     </form>
   );
 }

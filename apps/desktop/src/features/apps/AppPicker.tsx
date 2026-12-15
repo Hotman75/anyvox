@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "../../components/ui/Dialog";
 import type { App } from "../../ipc/types";
+import { moveTarget } from "../../lib/arrowKeys";
 import { launchChoices } from "../../lib/launchApp";
 import { AppIcon } from "./AppIcon";
 import { BrowserWarning } from "./BrowserWarning";
@@ -48,10 +49,29 @@ export function AppPicker({
   const wanted = picked ?? value;
   const chosen = choices.find((a) => a.id === wanted) ?? null;
 
+  // Radio group: a single stop in the tab order, the arrows tick.
+  const group = useRef<HTMLDivElement>(null);
+  const tabStop = chosen?.id ?? choices[0]?.id;
+  const onKeyDown = (e: KeyboardEvent) => {
+    const at = choices.findIndex((a) => a.id === tabStop);
+    const next = moveTarget(e.key, at, choices.length);
+    const app = next === null ? undefined : choices[next];
+    if (next === null || !app) return;
+    e.preventDefault();
+    setPicked(app.id);
+    group.current?.querySelectorAll<HTMLButtonElement>("[role=radio]")[next]?.focus();
+  };
+
   return (
     <Dialog title={title} onClose={onCancel}>
       {choices.length > 0 ? (
-        <div className="apppick" role="radiogroup" aria-label={title}>
+        <div
+          className="apppick"
+          role="radiogroup"
+          aria-label={title}
+          ref={group}
+          onKeyDown={onKeyDown}
+        >
           {choices.map((app) => (
             <button
               key={app.id}
@@ -59,6 +79,7 @@ export function AppPicker({
               role="radio"
               className="app"
               aria-checked={app.id === chosen?.id}
+              tabIndex={app.id === tabStop ? 0 : -1}
               onClick={() => setPicked(app.id)}
             >
               <AppIcon app={app} />

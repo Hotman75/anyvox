@@ -79,7 +79,7 @@
   width: 34px;
   height: 34px;
 }
-.go.go-small[aria-pressed="true"] {
+.go.go-small.on {
   opacity: 0.55;
 }
 .go.go-compact {

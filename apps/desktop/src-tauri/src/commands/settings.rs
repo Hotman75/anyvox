@@ -10,6 +10,7 @@ use crate::dto::input;
 use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
 use crate::dto::start_mode::StartModeDto;
 use crate::error::ShellError;
+use crate::onboarding_entry::OnboardingSession;
 use crate::shell::Shell;
 
 /// Changes the language pair.
@@ -89,7 +90,13 @@ pub fn set_theme(shell: &Shell, theme: ThemeDto) -> Result<(), ShellError> {
 }
 
 /// Marks the first-use walkthrough as finished, or to be shown again.
-pub fn set_onboarding_done(shell: &Shell, done: bool) -> Result<(), ShellError> {
+pub fn set_onboarding_done(
+    shell: &Shell,
+    session: &OnboardingSession,
+    done: bool,
+) -> Result<(), ShellError> {
+    // First: the main window reads it as soon as the engine answers.
+    session.marked(done);
     shell.send(EngineCommand::SetOnboardingDone(done))
 }
 
@@ -105,6 +112,7 @@ pub mod ipc {
     use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
     use crate::dto::start_mode::StartModeDto;
     use crate::error::ShellError;
+    use crate::onboarding_entry::OnboardingSession;
     use crate::shell::Shell;
 
     #[tauri::command]
@@ -197,8 +205,12 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub fn set_onboarding_done(shell: State<'_, Shell>, done: bool) -> Result<(), ShellError> {
-        super::set_onboarding_done(&shell, done)
+    pub fn set_onboarding_done(
+        shell: State<'_, Shell>,
+        session: State<'_, OnboardingSession>,
+        done: bool,
+    ) -> Result<(), ShellError> {
+        super::set_onboarding_done(&shell, &session, done)
     }
 
     #[tauri::command]

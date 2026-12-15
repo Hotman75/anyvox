@@ -199,6 +199,15 @@
 }
 
 /* Footer */
+.onb-manque {
+  flex: none;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text2);
+}
+.onb-manque + .onb-pied {
+  padding-top: 8px;
+}
 .onb-erreur {
   flex: none;
   margin-top: 12px;

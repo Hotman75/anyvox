@@ -7,11 +7,11 @@ import { Segmented } from "./Segmented";
 
 type Choice = "a" | "b" | "c" | "d";
 
-function Harness() {
+function Harness({ role = "radiogroup" }: { role?: "radiogroup" | "tablist" }) {
   const [value, setValue] = useState<Choice>("a");
   return (
     <Segmented<Choice>
-      role="radiogroup"
+      role={role}
       label="Choice"
       value={value}
       onChange={setValue}
@@ -47,6 +47,17 @@ describe("Segmented", () => {
     expect(checked()).toBe("A");
     await userEvent.keyboard("{End}");
     expect(checked()).toBe("D");
+  });
+
+  it("only moves the focus between tabs: Enter opens one", async () => {
+    render(<Harness role="tablist" />);
+    const open = () => screen.getByRole("tab", { selected: true }).textContent;
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement?.textContent).toBe("D");
+    expect(open()).toBe("A");
+    await userEvent.keyboard("{Enter}");
+    expect(open()).toBe("D");
   });
 
   it("is a single stop in the tab order", async () => {

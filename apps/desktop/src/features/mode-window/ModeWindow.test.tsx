@@ -83,14 +83,14 @@ describe("ModeWindow", () => {
       invokeMock.mockResolvedValue(undefined);
       render(<Bound />);
       show(capped());
-      const note = screen.getByText(/monthly cap only counts since Anyvox started/);
+      const note = screen.getByText(/monthly spending limit only counts since Anyvox started/);
       expect(note.textContent).not.toMatch(/[$\d]/);
       show(capped((s) => void (s.savedUsage = "reset")));
-      expect(screen.getByText(/monthly cap counts again from zero/)).toBeTruthy();
+      expect(screen.getByText(/monthly spending limit counts again from zero/)).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: i18n.t("common.dismiss") }));
       expect(calls("dismiss_usage_reset")).toEqual([undefined]);
       show(capped((s) => void (s.savedUsage = "read")));
-      expect(screen.queryByText(/monthly cap/)).toBeNull();
+      expect(screen.queryByText(/monthly spending limit/)).toBeNull();
     });
 
     it.each<[string, (s: Snapshot) => void]>([
@@ -100,7 +100,7 @@ describe("ModeWindow", () => {
     ])("is not told with %s", (_name, change) => {
       render(<Bound />);
       show(capped(change));
-      expect(screen.queryByText(/monthly cap/)).toBeNull();
+      expect(screen.queryByText(/monthly spending limit/)).toBeNull();
     });
   });
 

@@ -41,6 +41,8 @@ pub const COMMANDS: &[&str] = &[
     "set_hear_own_translation",
     "set_theme",
     "set_onboarding_done",
+    "onboarding_entry",
+    "postpone_onboarding",
     "set_consent_accepted",
     "select_microphone",
     "select_headphones",

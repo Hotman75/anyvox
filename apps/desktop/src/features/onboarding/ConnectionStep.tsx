@@ -5,7 +5,7 @@ import { setConsentAccepted } from "../../ipc/settings";
 import type { KeySlot, Snapshot } from "../../ipc/types";
 import { ApiKeyAssistant } from "../settings/ApiKeyAssistant";
 import { ConsentNotice } from "./ConsentNotice";
-import { StepFooter } from "./StepFooter";
+import { MISSING_ID, StepFooter } from "./StepFooter";
 import type { Attempt } from "./useStepAction";
 
 interface ConnectionStepProps {
@@ -14,6 +14,7 @@ interface ConnectionStepProps {
   attempt: Attempt;
   /** Error of the last command, shown above the buttons. */
   alert: ReactNode;
+  onLater?: () => void;
   onBack: () => void;
   onNext: () => void;
 }
@@ -28,6 +29,7 @@ export function ConnectionStep({
   headingRef,
   attempt,
   alert,
+  onLater,
   onBack,
   onNext,
 }: ConnectionStepProps) {
@@ -44,6 +46,10 @@ export function ConnectionStep({
   useEffect(() => {
     if (accepted) headingRef.current?.focus();
   }, [accepted, headingRef]);
+
+  let missing: string | null = null;
+  if (!ready) missing = t("onboarding.connection.missingKey");
+  else if (!consent) missing = t("onboarding.connection.missingConsent");
 
   const next = () => {
     if (!ready || !consent) return;
@@ -84,8 +90,20 @@ export function ConnectionStep({
           </>
         )}
       </div>
-      <StepFooter onBack={onBack} alert={alert}>
-        <button type="button" className="btn" disabled={!ready || !consent} onClick={next}>
+      <StepFooter
+        onBack={onBack}
+        // Not while a key is checked: leaving would lose its answer.
+        onLater={checking ? undefined : onLater}
+        missing={checking ? null : missing}
+        alert={alert}
+      >
+        <button
+          type="button"
+          className="btn"
+          disabled={missing !== null}
+          aria-describedby={missing && !checking ? MISSING_ID : undefined}
+          onClick={next}
+        >
           {t("onboarding.actions.next")}
         </button>
       </StepFooter>

@@ -53,13 +53,13 @@ describe("UsageSection", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("saves the thresholds on Enter or when left, once", async () => {
+  it("saves the limits on Enter or when left, once", async () => {
     show(paid());
-    const daily = screen.getByRole("textbox", { name: "Daily threshold" });
+    const daily = screen.getByRole("textbox", { name: "Daily limit" });
     await userEvent.type(daily, "1,5{Enter}");
     await userEvent.tab();
     expect(calls("set_daily_cap")).toEqual([{ capUsdMicros: 1_500_000 }]);
-    const monthly = screen.getByRole("textbox", { name: "Monthly threshold" });
+    const monthly = screen.getByRole("textbox", { name: "Monthly limit" });
     expect((monthly as HTMLInputElement).value).toBe("$10.00");
     await userEvent.clear(monthly);
     await userEvent.tab();
@@ -68,7 +68,7 @@ describe("UsageSection", () => {
 
   it("refuses what is not an amount and shows the saved one again", async () => {
     show(paid());
-    const monthly = screen.getByRole("textbox", { name: "Monthly threshold" });
+    const monthly = screen.getByRole("textbox", { name: "Monthly limit" });
     await userEvent.clear(monthly);
     await userEvent.type(monthly, "1,000{Enter}");
     expect((monthly as HTMLInputElement).value).toBe("$10.00");
@@ -92,10 +92,10 @@ describe("UsageSection", () => {
     expect(calls("dismiss_usage_reset")).toEqual([undefined]);
   });
 
-  it("switches the notification and the stop at the cap", async () => {
+  it("switches the notification and the stop at the limit", async () => {
     show(paid());
     await userEvent.click(screen.getByRole("switch", { name: "Tell me with a notification" }));
-    await userEvent.click(screen.getByRole("switch", { name: "Stop translating at the cap" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Stop translating at the monthly limit" }));
     expect(calls("set_notify_spending")).toEqual([{ enabled: false }]);
     expect(calls("set_stop_at_cap")).toEqual([{ enabled: false }]);
   });

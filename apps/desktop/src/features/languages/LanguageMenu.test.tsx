@@ -145,7 +145,7 @@ describe("LanguageMenu favorites", () => {
   it("has no star when favorites cannot change", () => {
     menu({ favorites: ["fr"] });
     expect(document.querySelector("button.star")).toBeNull();
-    expect(screen.queryByText("*: add to favorites")).toBeNull();
+    expect(screen.queryByText(/add to or remove from favorites/)).toBeNull();
     expect(names(group("Favorites"))).toEqual(["French"]);
   });
 
@@ -158,9 +158,12 @@ describe("LanguageMenu favorites", () => {
     expect(star.tabIndex).toBe(-1);
   });
 
-  it("shows how to star from the search field", () => {
+  it("shows how to star once the arrows are used, and always says it", async () => {
     menu({ toggle: () => {} });
-    const hint = screen.getByText("*: add to favorites");
+    const hint = screen.getByText("* key: add to or remove from favorites");
+    expect(hint.className).toBe("sr-only-text");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(hint.className).toBe("menu-hint");
     expect(screen.getByRole("combobox").getAttribute("aria-describedby")).toBe(hint.id);
   });
 });

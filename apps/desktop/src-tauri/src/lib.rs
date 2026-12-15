@@ -23,6 +23,7 @@ pub mod language_catalog;
 pub mod logging;
 pub mod main_close;
 pub mod main_placement;
+pub mod onboarding_entry;
 pub mod outside_toggle;
 pub mod placement;
 pub mod quit;

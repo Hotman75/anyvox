@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { moveTarget } from "../../lib/arrowKeys";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
 
@@ -26,22 +27,15 @@ interface SegmentedProps<T extends string> {
   /** Turns every option off, the selected one included. */
   disabled?: boolean;
   className?: string;
+  /** Id of the panel the tabs show (`tablist`). */
+  panelId?: string;
 }
-
-/** Keys that move the selection, and where to. */
-const MOVES: Record<string, "prev" | "next" | "first" | "last"> = {
-  ArrowLeft: "prev",
-  ArrowUp: "prev",
-  ArrowRight: "next",
-  ArrowDown: "next",
-  Home: "first",
-  End: "last",
-};
 
 /**
  * Segmented control of the mock-ups. One stop in the tab order; arrows,
- * Home and End move to the next selectable option and select it (options
- * marked "soon" or disabled are skipped).
+ * Home and End move to the next selectable option (those marked "soon" or
+ * disabled are skipped) and select it. Tabs are only reached that way: Enter
+ * or Space opens them, as changing the mode has effects.
  */
 export function Segmented<T extends string>({
   options,
@@ -53,6 +47,7 @@ export function Segmented<T extends string>({
   describedBy,
   disabled = false,
   className,
+  panelId,
 }: SegmentedProps<T>) {
   const { t } = useTranslation();
   const itemRole = role === "tablist" ? "tab" : "radio";
@@ -64,21 +59,19 @@ export function Segmented<T extends string>({
   const tabStop = selectedUsable ? value : options.find((o) => !off(o))?.value;
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const move = MOVES[e.key];
-    if (!move) return;
     const usable = options.map((o, i) => (off(o) ? -1 : i)).filter((i) => i >= 0);
-    if (usable.length === 0) return;
+    // Tabs move from the focused one, which may not be the open one.
+    const from =
+      role === "tablist"
+        ? buttons.current.findIndex((b) => b !== null && b === document.activeElement)
+        : options.findIndex((o) => o.value === value);
+    const next = moveTarget(e.key, usable.indexOf(from), usable.length);
+    if (next === null) return;
     e.preventDefault();
-    const at = usable.indexOf(options.findIndex((o) => o.value === value));
-    let next: number;
-    if (move === "first") next = 0;
-    else if (move === "last") next = usable.length - 1;
-    else if (move === "next") next = at < 0 ? 0 : (at + 1) % usable.length;
-    else next = at < 0 ? usable.length - 1 : (at - 1 + usable.length) % usable.length;
     const index = usable[next]!;
     buttons.current[index]?.focus();
     const option = options[index]!;
-    if (option.value !== value) onChange(option.value);
+    if (role === "radiogroup" && option.value !== value) onChange(option.value);
   };
 
   return (
@@ -101,6 +94,7 @@ export function Segmented<T extends string>({
             }}
             type="button"
             role={itemRole}
+            aria-controls={itemRole === "tab" && selected ? panelId : undefined}
             aria-selected={itemRole === "tab" ? selected : undefined}
             aria-checked={itemRole === "radio" ? selected : undefined}
             tabIndex={o.value === tabStop ? 0 : -1}

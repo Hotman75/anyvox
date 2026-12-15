@@ -15,6 +15,7 @@ import { bubbleTone, bubbleView } from "./bubbleView";
 import { useBubbleLanguages } from "./useBubbleLanguages";
 import { useFitWindow } from "./useFitWindow";
 import { usePanelPlacement } from "./usePanelPlacement";
+import { useToolbarArrows } from "./useToolbarArrows";
 import "./bubble.css";
 
 /** Room around the bubble for its shadow (CSS pixels, see bubble.css). */
@@ -50,6 +51,8 @@ export function BubbleWindow() {
     panel,
     PANEL_GAP,
   );
+
+  const onArrows = useToolbarArrows(bubble);
 
   useEffect(() => {
     document.documentElement.classList.add(PAGE_CLASS);
@@ -98,8 +101,9 @@ export function BubbleWindow() {
     void setTranslationEnabled(!on).catch((e: unknown) => setError(errorCode(e)));
 
   const tone = bubbleTone(view);
-  // Nothing to start from here: the main button opens the main window.
-  const opensMain = view.kind === "blocked" && !on;
+  // Nothing to start from here, or first use not finished (no consent yet):
+  // the main button opens the main window.
+  const opensMain = !on && (view.kind === "blocked" || !snapshot.settings.onboardingDone);
 
   return (
     <div className={pageClass}>
@@ -110,6 +114,7 @@ export function BubbleWindow() {
           role="toolbar"
           aria-label={t("bubble.label")}
           data-tauri-drag-region
+          onKeyDown={onArrows}
         >
           <span className="grip" data-tauri-drag-region>
             <Icon name="drag" />
@@ -141,7 +146,6 @@ export function BubbleWindow() {
               type="button"
               className={on ? "pb stop" : "pb start"}
               aria-label={t(on ? "call.stopLabel" : "call.startLabel")}
-              aria-pressed={on}
               title={t(on ? "call.stopLabel" : "call.startLabel")}
               onClick={toggle}
             >

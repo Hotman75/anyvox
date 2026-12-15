@@ -22,6 +22,8 @@
     "allow-discard-recording",
     "allow-open-recording-folder",
     "allow-set-onboarding-done",
+    "allow-onboarding-entry",
+    "allow-postpone-onboarding",
     "allow-set-consent-accepted",
     "allow-dismiss-usage-reset",
     "allow-verify-and-store-api-key",

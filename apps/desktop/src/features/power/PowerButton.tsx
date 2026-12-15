@@ -21,6 +21,7 @@ export function PowerButton({ on, onToggle, disabled, small, compact, labels }: 
     "go",
     on && !small ? "stop" : "",
     small ? "go-small" : "",
+    small && on ? "on" : "",
     compact ? "go-compact" : "",
   ]
     .filter(Boolean)
@@ -30,7 +31,6 @@ export function PowerButton({ on, onToggle, disabled, small, compact, labels }: 
       type="button"
       className={classes}
       aria-label={labels ? (on ? labels.stop : labels.start) : t(on ? "call.stopLabel" : "call.startLabel")}
-      aria-pressed={on}
       disabled={disabled}
       onClick={onToggle}
     >

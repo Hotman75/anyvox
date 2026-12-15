@@ -14,13 +14,14 @@ use crate::bridge;
 use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
-    api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
-    shortcut, speak, spending, usage, voices, window as window_cmd,
+    api_key, app_icon, devices, engine, external, languages, listen, mode, onboarding, recording,
+    settings, shortcut, speak, spending, usage, voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
 use crate::main_placement::MainPlacement;
+use crate::onboarding_entry::OnboardingSession;
 use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
@@ -73,6 +74,7 @@ pub fn run() {
         .manage(BubbleLift::default())
         .manage(MainPlacement::default())
         .manage(StartRefusals::default())
+        .manage(OnboardingSession::default())
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
@@ -106,6 +108,8 @@ pub fn run() {
             settings::ipc::set_hear_own_translation,
             settings::ipc::set_theme,
             settings::ipc::set_onboarding_done,
+            onboarding::ipc::onboarding_entry,
+            onboarding::ipc::postpone_onboarding,
             settings::ipc::set_consent_accepted,
             devices::ipc::select_microphone,
             devices::ipc::select_headphones,

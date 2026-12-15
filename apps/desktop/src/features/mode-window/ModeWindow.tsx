@@ -18,7 +18,7 @@ import { useEngine } from "../../state/engine";
 import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
 import { LanguagePicker } from "../languages/LanguagePicker";
-import { ModeTabs } from "../mode-tabs/ModeTabs";
+import { MODE_PANEL_ID, ModeTabs } from "../mode-tabs/ModeTabs";
 import { useModeTabs } from "../mode-tabs/useModeTabs";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { ScopeSelector } from "../scope/ScopeSelector";
@@ -145,9 +145,16 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
         <TitleBar variant="main" />
         <main className="body mode-body" aria-label={t("tryVoice.inProgress")}>
           <ModeTabs value={tabs.shown} onChange={tabs.pick} />
-          <Note>
-            <p>{t("tryVoice.inProgress")}</p>
-          </Note>
+          <div
+            id={MODE_PANEL_ID}
+            className="mode-panel"
+            role="tabpanel"
+            aria-label={t(`modes.${tabs.shown}`)}
+          >
+            <Note>
+              <p>{t("tryVoice.inProgress")}</p>
+            </Note>
+          </div>
         </main>
       </div>
     );
@@ -158,60 +165,67 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
       <TitleBar variant="main" />
       <main className="body mode-body" aria-label={t(`modes.${tabs.shown}`)}>
         <ModeTabs value={tabs.shown} onChange={tabs.pick} />
-        <LanguagePicker
-          pair={pair}
-          recent={settings.recentLanguages}
-          favorites={settings.favoriteLanguages}
-          openTheirs={openTheirs}
-          confirmChanges={snapshot.translationEnabled}
-        />
-        <div className="mode-cfg">
-          {tabs.shown === "speak" && (
-            <RecordingArea recording={snapshot.recording} onError={report} />
-          )}
-          {tabs.shown === "call" && (
-            <ScopeSelector
-              value={settings.callScope}
-              appCapture={devices.appCaptureSupported}
-              onChange={(scope) => setCallScope(scope).catch(report)}
-            />
-          )}
-        </div>
-        <div className="mode-alerts">
-          {sameLanguage && !live && <SameLanguageNote />}
-          {cableMissing && <CableMissingNote onSetUp={openAudio} />}
-          <CapUsageNote
-            snapshot={snapshot}
-            onDismissReset={() => dismissUsageReset().catch(report)}
+        <div
+          id={MODE_PANEL_ID}
+          className="mode-panel"
+          role="tabpanel"
+          aria-label={t(`modes.${tabs.shown}`)}
+        >
+          <LanguagePicker
+            pair={pair}
+            recent={settings.recentLanguages}
+            favorites={settings.favoriteLanguages}
+            openTheirs={openTheirs}
+            confirmChanges={snapshot.translationEnabled}
           />
-          {lastError && !modeShowsError(view, lastError) && (
-            <Note tone="err" role="alert" onDismiss={() => setError(null)}>
-              <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
-            </Note>
-          )}
-        </div>
-        <div className="mode-act">
-          {live && busyIn === null && (
-            <ModeLanes
-              pair={pair}
-              voice={assembly.voice !== null}
-              listen={assembly.listen?.app != null}
-              output={snapshot.outbound.output}
+          <div className="mode-cfg">
+            {tabs.shown === "speak" && (
+              <RecordingArea recording={snapshot.recording} onError={report} />
+            )}
+            {tabs.shown === "call" && (
+              <ScopeSelector
+                value={settings.callScope}
+                appCapture={devices.appCaptureSupported}
+                onChange={(scope) => setCallScope(scope).catch(report)}
+              />
+            )}
+          </div>
+          <div className="mode-alerts">
+            {sameLanguage && !live && <SameLanguageNote />}
+            {cableMissing && <CableMissingNote onSetUp={openAudio} />}
+            <CapUsageNote
+              snapshot={snapshot}
+              onDismissReset={() => dismissUsageReset().catch(report)}
             />
-          )}
-          <StartBlock
-            mode={startMode(snapshot)}
-            view={view}
-            elapsedMs={snapshot.translationElapsedMs}
-            delayMs={delayOf(snapshot)}
-            sameLanguage={sameLanguage}
-            attention={cableMissing || (lastError !== null && isDeviceError(lastError))}
-            disabled={snapshot.recording.saving || tabs.syncing}
-            on={snapshot.translationEnabled}
-            onToggle={toggle}
-            onAction={act}
-            busyIn={busyIn}
-          />
+            {lastError && !modeShowsError(view, lastError) && (
+              <Note tone="err" role="alert" onDismiss={() => setError(null)}>
+                <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
+              </Note>
+            )}
+          </div>
+          <div className="mode-act">
+            {live && busyIn === null && (
+              <ModeLanes
+                pair={pair}
+                voice={assembly.voice !== null}
+                listen={assembly.listen?.app != null}
+                output={snapshot.outbound.output}
+              />
+            )}
+            <StartBlock
+              mode={startMode(snapshot)}
+              view={view}
+              elapsedMs={snapshot.translationElapsedMs}
+              delayMs={delayOf(snapshot)}
+              sameLanguage={sameLanguage}
+              attention={cableMissing || (lastError !== null && isDeviceError(lastError))}
+              disabled={snapshot.recording.saving || tabs.syncing}
+              on={snapshot.translationEnabled}
+              onToggle={toggle}
+              onAction={act}
+              busyIn={busyIn}
+            />
+          </div>
         </div>
       </main>
       {startOver && (

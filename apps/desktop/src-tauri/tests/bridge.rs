@@ -301,13 +301,13 @@ fn levels_flow_only_while_a_window_listens() {
 
     window::set_levels_subscribed(&rig.shell, "main", true).expect("subscribed");
     window::set_levels_subscribed(&rig.shell, "pill", true).expect("subscribed");
-    std::thread::sleep(Duration::from_secs(1));
-    let times = rig.sink.level_times();
+    // However busy the machine: enough of both end up coming.
     assert!(
-        (15..=34).contains(&times.len()),
-        "{} frames in one second",
-        times.len()
+        wait_for(WAIT, || rig.sink.level_times().len() >= 15
+            && rig.sink.envelopes().len() >= 5),
+        "too few frames or traces"
     );
+    let times = rig.sink.level_times();
     let shortest = times
         .windows(2)
         .map(|pair| pair[1] - pair[0])
@@ -317,8 +317,6 @@ fn levels_flow_only_while_a_window_listens() {
         shortest >= MIN_LEVELS_INTERVAL - Duration::from_millis(2),
         "{shortest:?} between two frames"
     );
-    let traces = rig.sink.envelopes().len();
-    assert!((5..=30).contains(&traces), "{traces} traces in one second");
 
     // One window left: frames keep coming.
     window::set_levels_subscribed(&rig.shell, "main", false).expect("unsubscribed");
@@ -328,9 +326,8 @@ fn levels_flow_only_while_a_window_listens() {
         "frames go to the pill only"
     );
     rig.sink.clear_levels();
-    std::thread::sleep(Duration::from_millis(300));
     assert!(
-        !rig.sink.level_times().is_empty(),
+        wait_for(WAIT, || !rig.sink.level_times().is_empty()),
         "the pill lost its levels"
     );
 

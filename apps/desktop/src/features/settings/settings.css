@@ -422,3 +422,16 @@
   border-radius: 2px;
   background: var(--accent);
 }
+
+/* What the chosen kind of key means, and Google's terms folded. */
+.choix-aide {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text2);
+}
+.details-cle summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent);
+}

@@ -457,7 +457,7 @@ describe("VoiceSection", () => {
 
   it("says once that listening uses the key, without any amount", async () => {
     const { container, rerender } = await show(section(chosen()));
-    expect(screen.getAllByText(/uses a little of your key/)).toHaveLength(1);
+    expect(screen.getAllByText(/counts a little towards your key/)).toHaveLength(1);
     expect(container.textContent).not.toMatch(/\$|cost/);
     rerender(section(chosen((s) => (s.apiKeys.active = "paid"))));
     await act(async () => {});

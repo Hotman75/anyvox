@@ -24,12 +24,24 @@
 .mode-body > .seg {
   flex: none;
 }
+/* What the tab on screen shows; grows with it, the page scrolls. */
+.mode-panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .mode-cfg,
 .mode-alerts {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+/* The room of the call's "who is translated" is kept in every mode: the
+   start button stays put from one tab to another. */
+.mode-cfg {
+  min-height: 88px;
 }
 .mode-alerts {
   gap: 10px;
@@ -46,7 +58,7 @@
   flex-direction: column;
   gap: 8px;
 }
-.mode-body > .langs {
+.mode-panel > .langs {
   margin-top: 4px;
   flex: none;
 }

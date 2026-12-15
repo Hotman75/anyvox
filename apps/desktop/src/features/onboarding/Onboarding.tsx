@@ -3,30 +3,42 @@ import { setOnboardingDone } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { SectionError } from "../settings/SectionError";
 import { TitleBar } from "../title-bar/TitleBar";
+import { CallsStep } from "./CallsStep";
 import { ConnectionStep } from "./ConnectionStep";
 import { LanguagesStep } from "./LanguagesStep";
 import { StepIndicator } from "./StepIndicator";
 import { TryVoiceStep } from "./TryVoiceStep";
 import { WelcomeStep } from "./WelcomeStep";
+import { canPostpone } from "./postpone";
 import { useStepAction } from "./useStepAction";
 import "../mode-window/mode-window.css";
 import "./onboarding.css";
 
-/** 0: welcome, then the three steps of `STEPS`. */
-type Step = 0 | 1 | 2 | 3;
+/** 0: welcome, then the four steps of `STEPS`. */
+type Step = 0 | 1 | 2 | 3 | 4;
+
+interface OnboardingProps {
+  snapshot: Snapshot;
+  /** Where to open: the welcome screen, or a step when coming back. */
+  initialStep?: Step;
+  /** "Later": the main window is shown until the next start. */
+  onPostpone: () => void;
+}
 
 /**
- * First use, in the main window until it is finished or skipped: welcome,
- * languages, connection (with the consent notice), "try my voice". The main
- * window shows the call again as soon as the engine reports it done.
+ * First use, in the main window until it is finished or put off: welcome,
+ * languages, connection (with the consent notice), "try my voice", the
+ * virtual cable for calls. The main window shows the call again as soon as
+ * the engine reports it done.
  */
-export function Onboarding({ snapshot }: { snapshot: Snapshot }) {
-  const [step, setStep] = useState<Step>(0);
+export function Onboarding({ snapshot, initialStep = 0, onPostpone }: OnboardingProps) {
+  const [step, setStep] = useState<Step>(initialStep);
   const { error, clear, attempt } = useStepAction();
 
-  // Each new step moves the focus to its title (not on the first screen).
+  // Each new step moves the focus to its title (not the welcome
+  // screen when it is the first one shown).
   const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
+  const moved = useRef(initialStep !== 0);
   useEffect(() => {
     if (!moved.current) return;
     heading.current?.focus();
@@ -38,6 +50,8 @@ export function Onboarding({ snapshot }: { snapshot: Snapshot }) {
     setStep(next);
   };
   const finish = () => attempt(setOnboardingDone(true));
+
+  const later = canPostpone(snapshot) ? onPostpone : undefined;
 
   const common = {
     headingRef: heading,
@@ -57,6 +71,7 @@ export function Onboarding({ snapshot }: { snapshot: Snapshot }) {
             <LanguagesStep
               {...common}
               settings={snapshot.settings}
+              onLater={later}
               onBack={() => go(0)}
               onNext={() => go(2)}
             />
@@ -65,12 +80,27 @@ export function Onboarding({ snapshot }: { snapshot: Snapshot }) {
             <ConnectionStep
               {...common}
               snapshot={snapshot}
+              onLater={later}
               onBack={() => go(1)}
               onNext={() => go(3)}
             />
           )}
           {step === 3 && (
-            <TryVoiceStep {...common} snapshot={snapshot} onBack={() => go(2)} onFinish={finish} />
+            <TryVoiceStep
+              {...common}
+              snapshot={snapshot}
+              onBack={() => go(2)}
+              onNext={() => go(4)}
+            />
+          )}
+          {step === 4 && (
+            <CallsStep
+              headingRef={heading}
+              alert={common.alert}
+              cable={snapshot.devices.virtualMic}
+              onBack={() => go(3)}
+              onFinish={finish}
+            />
           )}
         </div>
       )}

@@ -9,7 +9,7 @@ import { useLanguageCatalog } from "../../state/languageCatalog";
 import { useFavoriteLanguages } from "../languages/useFavoriteLanguages";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { LanguageField } from "./LanguageField";
-import { StepFooter } from "./StepFooter";
+import { MISSING_ID, StepFooter } from "./StepFooter";
 import { suggestMyLanguage, suggestTheirLanguage, systemLanguages } from "./suggestLanguages";
 import type { Attempt } from "./useStepAction";
 
@@ -21,6 +21,7 @@ interface LanguagesStepProps {
   attempt: Attempt;
   /** Error of the last command, shown above the buttons. */
   alert: ReactNode;
+  onLater?: () => void;
   onBack: () => void;
   onNext: () => void;
 }
@@ -52,13 +53,14 @@ function proposal(settings: Settings, catalog: LanguageCatalog): Choice {
 
 /**
  * Step 1: my language (suggested from Windows) and the other person's. The
- * pair is saved on "Continue", as "try my voice" needs it next.
+ * pair is saved on "Continue" (or "Later"), as "try my voice" needs it next.
  */
 export function LanguagesStep({
   settings,
   headingRef,
   attempt,
   alert,
+  onLater,
   onBack,
   onNext,
 }: LanguagesStepProps) {
@@ -78,11 +80,16 @@ export function LanguagesStep({
   );
   const { mine, theirs } = choice;
 
-  const next = () => {
-    if (!mine || !theirs) return;
+  let missing: string | null = null;
+  if (!mine && !theirs) missing = t("onboarding.languages.missingBoth");
+  else if (!mine) missing = t("onboarding.languages.missingMine");
+  else if (!theirs) missing = t("onboarding.languages.missingTheirs");
+
+  /** Saves a complete pair if it changed, then goes on. */
+  const leave = (then: () => void) => {
     const saved = settings.languages;
-    if (saved && saved.mine === mine && saved.theirs === theirs) onNext();
-    else attempt(setLanguages({ mine, theirs }), onNext);
+    if (!mine || !theirs || (saved?.mine === mine && saved.theirs === theirs)) then();
+    else attempt(setLanguages({ mine, theirs }), then);
   };
 
   return (
@@ -122,8 +129,19 @@ export function LanguagesStep({
         />
         {mine !== null && mine === theirs && <SameLanguageNote />}
       </div>
-      <StepFooter onBack={onBack} alert={alert}>
-        <button type="button" className="btn" disabled={!mine || !theirs} onClick={next}>
+      <StepFooter
+        onBack={onBack}
+        onLater={onLater && (() => leave(onLater))}
+        missing={missing}
+        alert={alert}
+      >
+        <button
+          type="button"
+          className="btn"
+          disabled={missing !== null}
+          aria-describedby={missing ? MISSING_ID : undefined}
+          onClick={() => leave(onNext)}
+        >
           {t("onboarding.actions.next")}
         </button>
       </StepFooter>

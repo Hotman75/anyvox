@@ -32,6 +32,21 @@ describe("BubbleWindow", () => {
     expect(calls("show_main_window")).toEqual([undefined]);
   });
 
+  it("moves between its buttons with the arrows, Home and End", async () => {
+    render(<BubbleWindow />);
+    show(snapshot());
+    const buttons = within(screen.getByRole("toolbar"))
+      .getAllByRole<HTMLButtonElement>("button")
+      .filter((b) => !b.disabled);
+    act(() => buttons[0]!.focus());
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(buttons[1]);
+    await userEvent.keyboard("{End}");
+    expect(document.activeElement).toBe(buttons.at(-1));
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement).toBe(buttons[0]);
+  });
+
   it("shows only the red dot and the timer while translating", async () => {
     render(<BubbleWindow />);
     show(snapshot(live));
@@ -54,6 +69,14 @@ describe("BubbleWindow", () => {
     expect(alert.getAttribute("title")).toBe(
       "No key saved. Add your Gemini key in the settings: Google gives it for free.",
     );
+    expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
+    expect(calls("show_main_window")).toEqual([undefined]);
+  });
+
+  it("opens the main window while the first use is not finished", async () => {
+    render(<BubbleWindow />);
+    show(snapshot((s) => void (s.settings.onboardingDone = false)));
     expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
     expect(calls("show_main_window")).toEqual([undefined]);

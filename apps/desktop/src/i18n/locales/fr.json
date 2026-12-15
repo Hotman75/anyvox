@@ -13,10 +13,10 @@
     "quitKeep": "Le garder"
   },
   "spendingNotice": {
-    "dayTitle": "Seuil de dépense du jour atteint",
-    "monthTitle": "Seuil de dépense du mois atteint",
+    "dayTitle": "Limite de dépense du jour atteinte",
+    "monthTitle": "Limite de dépense du mois atteinte",
     "body": "Le détail est dans les Réglages, section Usage.",
-    "bodyStopped": "La traduction est arrêtée. Pour la reprendre, relève le seuil dans les Réglages, section Usage."
+    "bodyStopped": "La traduction est arrêtée. Pour la reprendre, relève la limite dans les Réglages, section Usage."
   },
   "common": {
     "soon": "Bientôt",
@@ -53,7 +53,7 @@
     "favorite": "{{name}}, favori",
     "favoriteAdd": "Ajouter aux favoris (*)",
     "favoriteRemove": "Retirer des favoris (*)",
-    "favoriteHint": "{{key}} : ajouter aux favoris"
+    "favoriteHint": "Touche {{key}} : ajouter aux favoris ou en retirer"
   },
   "call": {
     "live": "Traduction active",
@@ -114,8 +114,8 @@
       "action": "Voir mon usage"
     },
     "budget": {
-      "cause": "Ton plafond de dépense du mois est atteint",
-      "hint": "La traduction reprend le mois prochain, ou quand tu relèves ton plafond.",
+      "cause": "Ta limite de dépense du mois est atteinte",
+      "hint": "La traduction reprend le mois prochain, ou quand tu relèves cette limite.",
       "action": "Voir mon usage"
     },
     "settings": {
@@ -257,8 +257,8 @@
     "translationVolume": "Volume de la traduction",
     "translationVolumeHint": "La voix de l'autre, traduite, dans ton casque",
     "percent": "{{value}} %",
-    "speakerMode": "Mode haut-parleurs",
-    "speakerModeHint": "Sans casque : ton micro se met en pause pendant que la traduction joue, pour qu'elle ne reparte pas vers l'autre",
+    "speakerMode": "Appel sans casque : couper le micro pendant la traduction",
+    "speakerModeHint": "La traduction que tu entends ne repart pas vers l'autre.",
     "volumes": "Volumes",
     "speakMode": "Mode Parler"
   },
@@ -361,7 +361,8 @@
       "paid": "Clé payante : des limites d'usage plus élevées que le palier gratuit. Google ne se sert ni de tes requêtes ni de ses réponses pour améliorer ses produits ; il les garde un temps limité, uniquement pour détecter les abus et pour des obligations légales ou réglementaires.",
       "free": "Clé gratuite : hors de l'EEE, de la Suisse et du Royaume-Uni, Google peut se servir de tes requêtes et de ses réponses pour améliorer ses produits, et des relecteurs humains peuvent les lire une fois que Google les a dissociées de ton compte. Dans l'EEE, en Suisse et au Royaume-Uni, Google applique même à l'usage gratuit les conditions de données du palier payant.",
       "work": "Pour le travail, une entreprise ou des conversations confidentielles, utilise une clé payante.",
-      "asOf": "D'après les conditions de Google en vigueur depuis le 23 mars 2026."
+      "asOf": "D'après les conditions de Google en vigueur depuis le 23 mars 2026.",
+      "details": "Détails"
     },
     "paidHowTo": {
       "link": "Comment obtenir une clé payante ?",
@@ -396,6 +397,10 @@
       "prepaid": "Avec du crédit prépayé, quand le solde atteint zéro, Google arrête toutes les clés de ce compte de facturation.",
       "budget": "Définis des alertes de budget côté Google pour suivre tes dépenses.",
       "estimates": "Les chiffres d'usage d'Anyvox sont des estimations : c'est la facture de Google qui compte."
+    },
+    "slotHint": {
+      "free": "Gratuite : parfaite pour commencer, avec des limites plus basses. Selon ton pays, Google peut se servir de tes échanges pour améliorer ses produits.",
+      "paid": "Payante : limites plus hautes, conseillée pour le travail et les conversations confidentielles. Google te facture ce que tu utilises."
     }
   },
   "usage": {
@@ -409,8 +414,8 @@
     "note": "Durée de parole envoyée à la traduction, la tienne et celle des autres, comptée par Anyvox.",
     "saved": {
       "unread": "Ton usage passé est illisible pour le moment : ces chiffres ne comptent que depuis le lancement d'Anyvox. Anyvox réessaie tout seul.",
-      "capUnread": "Ton usage passé est illisible pour le moment : le plafond du mois ne compte que depuis le lancement d'Anyvox.",
-      "capReset": "Ton usage a été remis à zéro : le plafond du mois repart de zéro."
+      "capUnread": "Ton usage passé est illisible pour le moment : la limite de dépense du mois ne compte que depuis le lancement d'Anyvox.",
+      "capReset": "Ton usage a été remis à zéro : la limite de dépense du mois repart de zéro."
     },
     "free": {
       "title": "Tu utilises le palier gratuit de Google",
@@ -429,13 +434,13 @@
       "cost": "Coût estimé",
       "badge": "Clé payante",
       "alerts": "Alertes de dépense",
-      "daily": "Seuil par jour",
-      "monthly": "Seuil par mois",
-      "monthlyHint": "C'est aussi le plafond si l'arrêt est activé",
-      "none": "Aucun",
+      "daily": "Limite par jour",
+      "monthly": "Limite par mois",
+      "monthlyHint": "La traduction s'y arrête si l'arrêt est activé",
+      "none": "Aucune",
       "notify": "Me prévenir par une notification",
-      "stop": "Arrêter la traduction au plafond",
-      "stopHint": "Coupe dès que le seuil du mois est atteint",
+      "stop": "Arrêter la traduction à la limite du mois",
+      "stopHint": "Coupe dès que la limite de dépense du mois est atteinte",
       "note": "Estimation d'après le tarif de Google du {{date}}. La facture de Google fait foi.",
       "lessThan": "< {{amount}}"
     }
@@ -465,24 +470,30 @@
       "title": "Parle dans ta langue, l'autre entend la sienne",
       "text": "Anyvox traduit ta voix et celle de l'autre pendant tes appels, en direct.",
       "start": "Commencer",
-      "duration": "Trois étapes, environ deux minutes"
+      "duration": "Quatre étapes, environ trois minutes"
     },
     "steps": {
       "label": "Étapes",
       "languages": "Langues",
       "connection": "Connexion",
-      "tryVoice": "Essai de ta voix",
-      "done": "étape terminée"
+      "tryVoice": "Ta voix",
+      "done": "étape terminée",
+      "calls": "Appels"
     },
     "languages": {
       "title": "Tes langues",
       "intro": "Tu pourras les changer à tout moment.",
-      "suggested": "Proposée d'après ton Windows"
+      "suggested": "Proposée d'après ton Windows",
+      "missingBoth": "Choisis les deux langues pour continuer.",
+      "missingMine": "Choisis ta langue pour continuer.",
+      "missingTheirs": "Choisis l'autre langue pour continuer."
     },
     "connection": {
       "title": "Connecte Anyvox à Google",
-      "readyTitle": "C'est prêt",
-      "readyIntro": "Ta clé fonctionne. Encore une chose avant ton premier appel."
+      "readyTitle": "Avant ton premier appel",
+      "readyIntro": "Ta clé fonctionne. Encore une chose :",
+      "missingKey": "Enregistre ta clé pour continuer.",
+      "missingConsent": "Coche la case pour continuer."
     },
     "consent": {
       "title": "Préviens les personnes de l'appel",
@@ -496,16 +507,25 @@
       "back": "Retour",
       "next": "Continuer",
       "skip": "Passer",
-      "finish": "Terminer"
+      "finish": "Terminer",
+      "later": "Plus tard"
+    },
+    "calls": {
+      "title": "Pour tes appels",
+      "intro": "Ton application d'appel reçoit ta voix traduite par un câble virtuel : un micro fictif, gratuit, à installer une seule fois.",
+      "ready": "Câble virtuel détecté.",
+      "readyHint": "Il reste à le choisir dans ton application d'appel.",
+      "missing": "Câble virtuel non installé.",
+      "missingHint": "Pas pressé ? Choisis « Plus tard » : tu retrouveras ces étapes dans Réglages > Audio. Sans lui, tu peux déjà écouter une vidéo ou une application traduite."
     }
   },
   "errors": {
     "favorites_full": "Trop de langues favorites : retires-en une avant d'en ajouter une autre.",
     "favorite_voices_full": "Trop de voix favorites, toutes langues confondues : retires-en une avant d'en ajouter une autre.",
-    "api_key_missing": "Aucune clé API n'est enregistrée. Ajoute-la dans Réglages > Clé Gemini.",
-    "api_key_rejected": "Cette clé API a été refusée. Vérifie-la dans Réglages > Clé Gemini.",
-    "quota_exceeded": "Le quota du service est épuisé. Patiente un peu, ou regarde Réglages > Usage.",
-    "budget_reached": "Ton plafond de dépense mensuel est atteint.",
+    "api_key_missing": "Aucune clé Gemini n'est enregistrée. Ajoute-la dans Réglages > Clé Gemini.",
+    "api_key_rejected": "Cette clé Gemini a été refusée. Vérifie-la dans Réglages > Clé Gemini.",
+    "quota_exceeded": "La limite d'utilisation de ta clé est atteinte. Patiente un peu, ou regarde Réglages > Usage.",
+    "budget_reached": "Ta limite de dépense du mois est atteinte.",
     "configuration_rejected": "Le service a refusé les réglages de la session. Essaie une autre langue ou une autre voix.",
     "voice_unknown": "Cette voix n'est pas disponible.",
     "network": "Le service est injoignable. Vérifie ta connexion internet.",
@@ -619,9 +639,9 @@
       "bySentence": "La traduction se joue après chaque phrase."
     },
     "echoGuard": {
-      "label": "J'écoute au casque",
-      "hint": "Pendant que la traduction joue, ce que tu dis n'est pas traduit, pour que le micro ne reprenne pas la traduction.",
-      "onHint": "Ton micro reste ouvert pendant que la traduction joue : sans casque, il la reprendrait."
+      "label": "Sans casque : couper le micro pendant la traduction",
+      "hint": "Ce que tu dis pendant que la traduction joue n'est pas traduit. Ainsi, le micro ne la reprend pas.",
+      "offHint": "Ton micro reste ouvert pendant que la traduction joue : garde ton casque, sinon il la reprendrait."
     },
     "lockedHint": "La sortie et la lecture ne changent pas pendant la traduction.",
     "limit": "Jusqu'à 60 minutes de voix traduite sont gardées pour le fichier ; si Anyvox se ferme brutalement, l'enregistrement est perdu.",
@@ -689,7 +709,7 @@
     "addKey": "Ajouter une clé",
     "listError": "La liste des voix n'a pas pu être chargée.",
     "retry": "Réessayer",
-    "costFree": "Écouter une voix consomme un peu du quota de ta clé.",
+    "costFree": "Écouter une voix compte un peu dans la limite d'utilisation de ta clé.",
     "costPaid": "Écouter une voix consomme un peu de ta clé : un coût infime, absent de la section Usage.",
     "tryIt": "Pour entendre le résultat, passe par <go>Essayer ma voix</go>."
   },

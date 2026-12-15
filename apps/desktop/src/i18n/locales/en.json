@@ -13,10 +13,10 @@
     "quitKeep": "Keep it"
   },
   "spendingNotice": {
-    "dayTitle": "Daily spending threshold reached",
-    "monthTitle": "Monthly spending threshold reached",
+    "dayTitle": "Daily spending limit reached",
+    "monthTitle": "Monthly spending limit reached",
     "body": "See the Usage section of the Settings for details.",
-    "bodyStopped": "Translation is stopped. To resume, raise the threshold in the Usage section of the Settings."
+    "bodyStopped": "Translation is stopped. To resume, raise the limit in the Usage section of the Settings."
   },
   "common": {
     "soon": "Soon",
@@ -53,7 +53,7 @@
     "favorite": "{{name}}, favorite",
     "favoriteAdd": "Add to favorites (*)",
     "favoriteRemove": "Remove from favorites (*)",
-    "favoriteHint": "{{key}}: add to favorites"
+    "favoriteHint": "{{key}} key: add to or remove from favorites"
   },
   "call": {
     "live": "Translating",
@@ -114,8 +114,8 @@
       "action": "See my usage"
     },
     "budget": {
-      "cause": "Your monthly spending cap is reached",
-      "hint": "Translation resumes next month, or when you raise your cap.",
+      "cause": "Your monthly spending limit is reached",
+      "hint": "Translation resumes next month, or when you raise this limit.",
       "action": "See my usage"
     },
     "settings": {
@@ -257,8 +257,8 @@
     "translationVolume": "Translation volume",
     "translationVolumeHint": "The other person's translated voice, in your headphones",
     "percent": "{{value}}%",
-    "speakerMode": "Speaker mode",
-    "speakerModeHint": "Without headphones: your microphone pauses while the translation plays, so it does not go back to the other person",
+    "speakerMode": "Call without headphones: mute the microphone while the translation plays",
+    "speakerModeHint": "The translation you hear does not go back to the other person.",
     "volumes": "Volumes",
     "speakMode": "Speak mode"
   },
@@ -361,7 +361,8 @@
       "paid": "Paid key: higher usage limits than the free tier. Google does not use your requests or its answers to improve its products; it keeps them for a limited time, only to detect abuse and for legal or regulatory obligations.",
       "free": "Free key: outside the EEA, Switzerland and the UK, Google may use your requests and its answers to improve its products, and human reviewers may read them once Google has disconnected them from your account. In the EEA, Switzerland and the UK, Google applies the paid tier's data terms even to free use.",
       "work": "For work, a business or confidential conversations, use a paid key.",
-      "asOf": "Based on Google's terms in effect from 23 March 2026."
+      "asOf": "Based on Google's terms in effect from 23 March 2026.",
+      "details": "Details"
     },
     "paidHowTo": {
       "link": "How do I get a paid key?",
@@ -396,6 +397,10 @@
       "prepaid": "With prepaid credit, when the balance reaches zero, Google stops all the keys of that billing account.",
       "budget": "Set budget alerts on Google's side to keep an eye on your spending.",
       "estimates": "Anyvox's usage figures are estimates: Google's bill is what counts."
+    },
+    "slotHint": {
+      "free": "Free: perfect to start with, with lower limits. Depending on your country, Google may use your conversations to improve its products.",
+      "paid": "Paid: higher limits, recommended for work and confidential conversations. Google bills you for what you use."
     }
   },
   "usage": {
@@ -409,8 +414,8 @@
     "note": "Time of speech sent for translation, yours and the other side's, counted by Anyvox.",
     "saved": {
       "unread": "Your past usage cannot be read right now: these figures only count since Anyvox started. Anyvox will try again by itself.",
-      "capUnread": "Your past usage cannot be read right now: the monthly cap only counts since Anyvox started.",
-      "capReset": "Your usage was reset: the monthly cap counts again from zero."
+      "capUnread": "Your past usage cannot be read right now: the monthly spending limit only counts since Anyvox started.",
+      "capReset": "Your usage was reset: the monthly spending limit counts again from zero."
     },
     "free": {
       "title": "You are on Google's free tier",
@@ -429,13 +434,13 @@
       "cost": "Estimated cost",
       "badge": "Paid key",
       "alerts": "Spending alerts",
-      "daily": "Daily threshold",
-      "monthly": "Monthly threshold",
-      "monthlyHint": "Also the cap when stopping is on",
+      "daily": "Daily limit",
+      "monthly": "Monthly limit",
+      "monthlyHint": "Translation stops there when stopping is on",
       "none": "None",
       "notify": "Tell me with a notification",
-      "stop": "Stop translating at the cap",
-      "stopHint": "Stops as soon as the month's threshold is reached",
+      "stop": "Stop translating at the monthly limit",
+      "stopHint": "Stops as soon as the month's spending limit is reached",
       "note": "Estimate based on Google's prices of {{date}}. Google's bill prevails.",
       "lessThan": "< {{amount}}"
     }
@@ -465,24 +470,30 @@
       "title": "Speak your language, they hear theirs",
       "text": "Anyvox translates your voice and the other person's during your calls, live.",
       "start": "Get started",
-      "duration": "Three steps, about two minutes"
+      "duration": "Four steps, about three minutes"
     },
     "steps": {
       "label": "Steps",
       "languages": "Languages",
       "connection": "Connection",
-      "tryVoice": "Try your voice",
-      "done": "step done"
+      "tryVoice": "Your voice",
+      "done": "step done",
+      "calls": "Calls"
     },
     "languages": {
       "title": "Your languages",
       "intro": "You can change them at any time.",
-      "suggested": "Suggested from your Windows"
+      "suggested": "Suggested from your Windows",
+      "missingBoth": "Choose both languages to continue.",
+      "missingMine": "Choose your language to continue.",
+      "missingTheirs": "Choose the other language to continue."
     },
     "connection": {
       "title": "Connect Anyvox to Google",
-      "readyTitle": "You're all set",
-      "readyIntro": "Your key works. One more thing before your first call."
+      "readyTitle": "Before your first call",
+      "readyIntro": "Your key works. One more thing:",
+      "missingKey": "Save your key to continue.",
+      "missingConsent": "Tick the box to continue."
     },
     "consent": {
       "title": "Tell the people in the call",
@@ -496,16 +507,25 @@
       "back": "Back",
       "next": "Continue",
       "skip": "Skip",
-      "finish": "Finish"
+      "finish": "Finish",
+      "later": "Later"
+    },
+    "calls": {
+      "title": "For your calls",
+      "intro": "Your call app receives your translated voice through a virtual cable: a make-believe microphone, free, to install only once.",
+      "ready": "Virtual cable found.",
+      "readyHint": "All that's left is to choose it in your call app.",
+      "missing": "Virtual cable not installed.",
+      "missingHint": "No rush? Choose \"Later\": these steps stay in Settings > Audio. Without it, you can already listen to a translated video or app."
     }
   },
   "errors": {
     "favorites_full": "Too many favorite languages: remove one before adding another.",
     "favorite_voices_full": "Too many favorite voices, all languages together: remove one before adding another.",
-    "api_key_missing": "No API key is stored. Add one in Settings > Gemini key.",
-    "api_key_rejected": "This API key was refused. Check it in Settings > Gemini key.",
-    "quota_exceeded": "The service quota is exhausted. Wait a little, or see Settings > Usage.",
-    "budget_reached": "Your monthly spending cap is reached.",
+    "api_key_missing": "No Gemini key is stored. Add one in Settings > Gemini key.",
+    "api_key_rejected": "This Gemini key was refused. Check it in Settings > Gemini key.",
+    "quota_exceeded": "Your key's usage limit is reached. Wait a little, or see Settings > Usage.",
+    "budget_reached": "Your monthly spending limit is reached.",
     "configuration_rejected": "The service refused the session settings. Try another language or another voice.",
     "voice_unknown": "This voice is not available.",
     "network": "The service cannot be reached. Check your internet connection.",
@@ -619,9 +639,9 @@
       "bySentence": "The translation plays after each sentence."
     },
     "echoGuard": {
-      "label": "I'm listening with headphones",
-      "hint": "While the translation plays, what you say is not translated, so the microphone does not pick the translation up again.",
-      "onHint": "Your microphone stays open while the translation plays: without headphones, it would pick the translation up again."
+      "label": "Without headphones: mute the microphone while the translation plays",
+      "hint": "What you say while the translation plays is not translated. This way, the microphone does not pick it up again.",
+      "offHint": "Your microphone stays open while the translation plays: keep your headphones on, or it would pick it up again."
     },
     "lockedHint": "The output and the playback cannot change while translating.",
     "limit": "Up to 60 minutes of translated voice are kept for the file; if Anyvox closes abruptly, the recording is lost.",
@@ -689,7 +709,7 @@
     "addKey": "Add a key",
     "listError": "The list of voices could not be loaded.",
     "retry": "Try again",
-    "costFree": "Listening to a voice uses a little of your key's quota.",
+    "costFree": "Listening to a voice counts a little towards your key's usage limit.",
     "costPaid": "Listening to a voice uses a little of your key: a tiny cost, not counted in the Usage section.",
     "tryIt": "To hear the result, go to <go>Try my voice</go>."
   },

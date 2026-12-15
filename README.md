@@ -134,7 +134,7 @@ For work or confidential conversations, use a paid key.
 | The other person hears your real voice only | Translation is off, or cannot run (key refused, network down…): your microphone then passes through. The main window says why. |
 | You do not hear the other person translated | Choose your call app when you start, once it is playing sound. Do not mute it or turn it down in the Windows volume mixer. |
 | The call app is not in the list | Applications appear once they play sound: join the call first. |
-| The translation comes back to the other person | Use headphones, or turn on **Speaker mode** in Settings > Audio. |
+| The translation comes back to the other person | Use headphones, or turn on **Call without headphones: mute the microphone while the translation plays** in Settings > Audio. |
 | "Your key was refused" | Copy the whole key again, then replace it in Settings > Gemini key. |
 | "Your usage limit is reached" | Wait a minute. If it happens often, see the limits in the [key guide](docs/gemini-key.md#limits-of-the-free-tier). |
 | The shortcut does nothing | Another application may use it: choose another one in Settings > General. |

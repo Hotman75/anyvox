@@ -126,6 +126,14 @@ fn only_the_main_window_tells_a_refused_start() {
 }
 
 #[test]
+fn only_the_main_window_puts_the_walkthrough_off() {
+    granted_only_in(
+        "default.json",
+        &["allow-onboarding-entry", "allow-postpone-onboarding"],
+    );
+}
+
+#[test]
 fn only_the_settings_window_sets_what_closing_does() {
     granted_only_in("settings.json", &["allow-set-close-action"]);
 }

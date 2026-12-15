@@ -13,11 +13,11 @@ interface TryVoiceStepProps {
   /** Error of the last command, shown above the buttons. */
   alert: ReactNode;
   onBack: () => void;
-  onFinish: () => void;
+  onNext: () => void;
 }
 
 /**
- * Step 3: "try my voice", which can be skipped. "Skip" becomes "Finish" once
+ * Step 3: "try my voice", which can be skipped. "Skip" becomes "Continue" once
  * a translated sentence was heard. Leaving the step, whatever the way,
  * switches the engine back to the call mode if a try was asked.
  */
@@ -27,7 +27,7 @@ export function TryVoiceStep({
   attempt,
   alert,
   onBack,
-  onFinish,
+  onNext,
 }: TryVoiceStepProps) {
   const { t } = useTranslation();
   const requested = useRef(false);
@@ -64,11 +64,11 @@ export function TryVoiceStep({
       </div>
       <StepFooter onBack={onBack} alert={alert}>
         {tried ? (
-          <button type="button" className="btn" onClick={onFinish}>
-            {t("onboarding.actions.finish")}
+          <button type="button" className="btn" onClick={onNext}>
+            {t("onboarding.actions.next")}
           </button>
         ) : (
-          <button type="button" className="btn sec onb-passer" onClick={onFinish}>
+          <button type="button" className="btn sec onb-passer" onClick={onNext}>
             {t("onboarding.actions.skip")}
           </button>
         )}

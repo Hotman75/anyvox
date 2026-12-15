@@ -25,6 +25,9 @@ const withDevices = (s: Snapshot) => {
 
 const option = (name: string) => screen.getByRole("option", { name });
 
+const WITHOUT_HEADPHONES =
+  "Without headphones: mute the microphone while the translation plays";
+
 describe("AudioSection", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
 
@@ -127,9 +130,9 @@ describe("AudioSection", () => {
         expect((r as HTMLButtonElement).disabled).toBe(true);
       }
       expect(screen.getAllByText(/cannot change while translating/).length).toBeGreaterThan(0);
-      // The headphones switch stays changeable.
+      // The echo guard stays changeable.
       expect(
-        (screen.getByRole("switch", { name: "I'm listening with headphones" }) as HTMLButtonElement)
+        (screen.getByRole("switch", { name: WITHOUT_HEADPHONES }) as HTMLButtonElement)
           .disabled,
       ).toBeFalsy();
     });
@@ -142,10 +145,10 @@ describe("AudioSection", () => {
       );
     });
 
-    it("turns 'I'm listening with headphones' on: the echo guard off", async () => {
+    it("turns the echo guard off with headphones", async () => {
       render(<AudioSection snapshot={snapshot()} />);
-      const sw = screen.getByRole("switch", { name: "I'm listening with headphones" });
-      expect(sw.getAttribute("aria-checked")).toBe("false");
+      const sw = screen.getByRole("switch", { name: WITHOUT_HEADPHONES });
+      expect(sw.getAttribute("aria-checked")).toBe("true");
       await userEvent.click(sw);
       expect(calls("set_speak_echo_guard")).toEqual([{ enabled: false }]);
     });
@@ -188,7 +191,7 @@ describe("AudioSection", () => {
 
   it("switches the speaker mode", async () => {
     render(<AudioSection snapshot={snapshot()} />);
-    await userEvent.click(screen.getByRole("switch", { name: "Speaker mode" }));
+    await userEvent.click(screen.getByRole("switch", { name: /^Call without headphones/ }));
     expect(calls("set_speaker_mode")).toEqual([{ enabled: true }]);
   });
 
@@ -198,6 +201,6 @@ describe("AudioSection", () => {
     expect(screen.getByText("Casque")).toBeTruthy();
     expect(screen.getByText("Application d'appel")).toBeTruthy();
     expect(screen.getByRole("slider", { name: "Volume de la traduction" }).getAttribute("aria-valuetext")).toBe("100 %");
-    expect(screen.getByText("Mode haut-parleurs")).toBeTruthy();
+    expect(screen.getByText("Appel sans casque : couper le micro pendant la traduction")).toBeTruthy();
   });
 });

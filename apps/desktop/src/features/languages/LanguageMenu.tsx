@@ -46,7 +46,7 @@ function Highlighted({ name, query }: { name: string; query: string }) {
  * Searchable list of languages: favorites first, then recent ones, then all.
  * Each line has a star for the mouse (a button of its own, that neither
  * chooses nor closes); from the search field, `*` stars the active line, as
- * the hint under the field says. Screen readers hear "<name>, favorite" on
+ * the hint under the list says once the arrows are used. Screen readers hear "<name>, favorite" on
  * a favorite line; the star itself is hidden from them.
  */
 export function LanguageMenu({
@@ -62,6 +62,8 @@ export function LanguageMenu({
 }: LanguageMenuProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  // The arrows were used: the keyboard hint is worth showing.
+  const [keyboard, setKeyboard] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -105,6 +107,7 @@ export function LanguageMenu({
   }, [active]);
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") setKeyboard(true);
     if (e.key === "Escape") onClose();
     else if (e.key === "ArrowDown") setActive((a) => Math.min(flat.length - 1, a + 1));
     else if (e.key === "ArrowUp") setActive((a) => Math.max(0, a - 1));
@@ -183,11 +186,6 @@ export function LanguageMenu({
           aria-describedby={onToggleFavorite ? `${id}-hint` : undefined}
         />
       </label>
-      {onToggleFavorite && (
-        <p className="menu-hint" id={`${id}-hint`}>
-          {t("languages.favoriteHint", { key: FAVORITE_KEY })}
-        </p>
-      )}
       <div className="list" role="listbox" id={id} aria-label={label} ref={list}>
         {searching ? (
           matches.length ? (
@@ -222,6 +220,11 @@ export function LanguageMenu({
           </>
         )}
       </div>
+      {onToggleFavorite && (
+        <p className={keyboard ? "menu-hint" : "sr-only-text"} id={`${id}-hint`}>
+          {t("languages.favoriteHint", { key: FAVORITE_KEY })}
+        </p>
+      )}
     </div>
   );
 }
