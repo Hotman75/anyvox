@@ -59,3 +59,42 @@ jobs:
           tar -xzf "$archive" gitleaks
       - name: Scan full history
         run: ./gitleaks git --redact --verbose --exit-code 1 .
+
+  app:
+    name: Windows app (downloadable)
+    # Only what is on main and passed every check gets published.
+    if: github.event_name == 'push'
+    needs: [rust, secrets]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: apps/desktop/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Install web dependencies (package-lock.json)
+        working-directory: apps/desktop
+        run: npm ci
+      - name: Build the app (release, no installer)
+        working-directory: apps/desktop
+        run: npx tauri build --no-bundle -- --locked
+      - name: Gather the files and write their SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory artifact | Out-Null
+          Copy-Item target/release/anyvox-desktop.exe artifact/Anyvox.exe
+          Copy-Item LICENSE artifact/LICENSE.txt
+          $hash = (Get-FileHash artifact/Anyvox.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Anyvox.exe`n" | Set-Content -NoNewline artifact/SHA256SUMS.txt
+          # Also on the page of the run, to compare with the downloaded file.
+          "SHA-256 of ``Anyvox.exe``: ``$hash``" | Add-Content $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anyvox-windows-${{ github.sha }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 30
