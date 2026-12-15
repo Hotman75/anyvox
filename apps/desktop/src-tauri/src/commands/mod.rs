@@ -16,6 +16,7 @@ pub mod listen;
 pub mod mode;
 pub mod recording;
 pub mod settings;
+pub mod shortcut;
 pub mod speak;
 pub mod spending;
 pub mod voices;

@@ -45,6 +45,12 @@ pub enum ErrorCode {
     SecretStoreUnavailable,
     /// Settings could not be read or written.
     SettingsUnavailable,
+    /// The saved usage could not be read or written: the counts go on in
+    /// memory, and reading or writing is tried again later.
+    UsageUnavailable,
+    /// The saved usage made no sense: it was put aside, and the counts start
+    /// from zero.
+    UsageInvalid,
     /// The key in use cannot change while a translation or a "try my
     /// voice" trial is running.
     KeySwitchBusy,
@@ -74,7 +80,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 26] = [
+    pub const ALL: [ErrorCode; 28] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::QuotaExceeded,
@@ -92,6 +98,8 @@ impl ErrorCode {
         Self::VirtualMicIsDefault,
         Self::SecretStoreUnavailable,
         Self::SettingsUnavailable,
+        Self::UsageUnavailable,
+        Self::UsageInvalid,
         Self::KeySwitchBusy,
         Self::AppVolumeUnavailable,
         Self::VolumeJournalUnavailable,
@@ -123,6 +131,8 @@ impl ErrorCode {
             Self::VirtualMicIsDefault => "virtual_mic_is_default",
             Self::SecretStoreUnavailable => "secret_store_unavailable",
             Self::SettingsUnavailable => "settings_unavailable",
+            Self::UsageUnavailable => "usage_unavailable",
+            Self::UsageInvalid => "usage_invalid",
             Self::KeySwitchBusy => "key_switch_busy",
             Self::AppVolumeUnavailable => "app_volume_unavailable",
             Self::VolumeJournalUnavailable => "volume_journal_unavailable",

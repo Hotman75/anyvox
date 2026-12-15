@@ -2,6 +2,10 @@
 //! published at most once a second, started afresh when the local date
 //! changes (looked at once a second), saved every 30 seconds, when
 //! translation stops and at shutdown.
+//!
+//! While the saved usage cannot be read (a file locked for a moment), usage
+//! is counted from zero, nothing is saved over what could not be read, and
+//! reading is tried again; what was counted is then added.
 
 use std::time::Duration;
 
@@ -9,6 +13,7 @@ use crate::api::event::EngineEvent;
 use crate::config::key_slot::KeySlot;
 use crate::engine::direction::Events;
 use crate::engine::engine::{Engine, EngineDeps};
+use crate::error::ErrorCode;
 use crate::metrics::usage_ledger::UsageLedger;
 use crate::ports::clock::Timestamp;
 
@@ -21,10 +26,16 @@ const DATE_INTERVAL: Duration = Duration::from_secs(1);
 /// Time between two saves while usage grows.
 const SAVE_INTERVAL: Duration = Duration::from_secs(30);
 
+/// Time between two tries to read the saved usage.
+const READ_INTERVAL: Duration = Duration::from_secs(5);
+
 /// The accounts, and when they were last checked and saved.
 #[derive(Debug)]
 pub(super) struct UsageAccounts {
     pub(super) ledger: UsageLedger,
+    /// The saved usage is still to be read: nothing may be saved.
+    unread: bool,
+    last_read: Timestamp,
     last_date_check: Option<Timestamp>,
     last_save: Option<Timestamp>,
     save_soon: bool,
@@ -33,10 +44,13 @@ pub(super) struct UsageAccounts {
 }
 
 impl UsageAccounts {
-    /// Goes on from the saved accounts; unreadable ones are reported and
-    /// start from zero.
+    /// Goes on from the saved accounts. Failing to read them is reported
+    /// once; they count from zero meanwhile (for good if what was saved made
+    /// no sense).
     pub(super) fn load(deps: &EngineDeps, events: &mut Events) -> Self {
+        let mut unread = false;
         let saved = deps.usage.load().unwrap_or_else(|code| {
+            unread = code != ErrorCode::UsageInvalid;
             events.push_back(EngineEvent::Error {
                 direction: None,
                 code,
@@ -45,6 +59,8 @@ impl UsageAccounts {
         });
         Self {
             ledger: UsageLedger::new(deps.pricing.clone(), deps.calendar.today(), saved),
+            unread,
+            last_read: deps.clock.now(),
             last_date_check: None,
             last_save: None,
             save_soon: false,
@@ -104,6 +120,9 @@ impl Engine {
                 show |= self.accounts.ledger.roll_over(today);
             }
         }
+        if self.accounts.unread && due(Some(self.accounts.last_read), now, READ_INTERVAL) {
+            show |= self.read_saved_usage(now);
+        }
         if show {
             self.usage_pending = false;
             self.last_usage = Some(now);
@@ -119,10 +138,30 @@ impl Engine {
         self.save_usage(now);
     }
 
+    /// Tries again to read the saved usage; returns whether nothing is left
+    /// to read.
+    fn read_saved_usage(&mut self, now: Timestamp) -> bool {
+        self.accounts.last_read = now;
+        match self.deps.usage.load() {
+            Ok(Some(saved)) => self.accounts.ledger.add_to_saved(saved),
+            Ok(None) => {}
+            // Put aside by the store: what was counted is all there is.
+            Err(ErrorCode::UsageInvalid) => self.report(ErrorCode::UsageInvalid),
+            // Already reported at start.
+            Err(_) => return false,
+        }
+        self.accounts.unread = false;
+        true
+    }
+
     fn save_usage(&mut self, now: Timestamp) {
         let at_once = std::mem::take(&mut self.accounts.save_soon) || self.shut_down;
         if at_once {
             self.account_usage(now);
+        }
+        // Closing is the last chance to read what was saved.
+        if self.accounts.unread && !(self.shut_down && self.read_saved_usage(now)) {
+            return;
         }
         // The first interval runs from the start.
         let since = *self.accounts.last_save.get_or_insert(now);

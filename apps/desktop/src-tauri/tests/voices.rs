@@ -18,7 +18,7 @@ use anyvox_core::ports::sink::AudioSink;
 use anyvox_core::ports::usage_store::UsageRecord;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::ports::voice_preview::VoicePreview;
-use anyvox_desktop::commands::{api_key, devices, settings, voices as commands};
+use anyvox_desktop::commands::{api_key, devices, settings, spending, voices as commands};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::settings::VoiceDto;
 use anyvox_desktop::dto::state::DirectionDto;
@@ -324,7 +324,7 @@ fn a_turn_already_over_asks_for_nothing() {
 }
 
 #[test]
-fn a_spent_cap_refuses_the_preview_on_a_paid_key_only() {
+fn a_spent_cap_refuses_the_preview_on_a_paid_key_when_it_stops_spending() {
     let mut record = UsageRecord::starting(LocalDate::new(2026, 11, 15).unwrap());
     record.month.cost = UsdMicros(2_000_000);
     let rig = Rig::start_with_usage(Key::Stored, MemoryUsageStore::with(record));
@@ -341,7 +341,20 @@ fn a_spent_cap_refuses_the_preview_on_a_paid_key_only() {
         .unwrap();
     api_key::set_api_key(&rig.shell, KeySlotDto::Paid, KEY.to_owned()).unwrap();
     api_key::select_api_key(&rig.shell, KeySlotDto::Paid).unwrap();
+    let stop_at_cap = |stop: bool| {
+        spending::set_stop_at_cap(&rig.shell, stop).unwrap();
+        assert!(wait_for(WAIT, || {
+            rig.shell.engine().snapshot().settings.stop_at_cap == stop
+        }));
+    };
+    stop_at_cap(true);
     let played = fakes.play(&rig.shell, DirectionDto::Outbound, OTHER);
     assert_eq!(played, Err(code(ErrorCode::BudgetReached)));
     assert_eq!(fakes.speaker.said().len(), 1);
+    // The cap only warns.
+    stop_at_cap(false);
+    fakes
+        .play(&rig.shell, DirectionDto::Outbound, OTHER)
+        .unwrap();
+    assert_eq!(fakes.speaker.said().len(), 2);
 }

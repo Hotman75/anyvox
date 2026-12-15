@@ -1,13 +1,20 @@
 import { useTranslation } from "react-i18next";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
-import { setCloseAction, setOnboardingDone, setTheme, setUiLanguage } from "../../ipc/settings";
-import type { CloseAction, Settings, Theme } from "../../ipc/types";
+import {
+  setCloseAction,
+  setOnboardingDone,
+  setStartMode,
+  setTheme,
+  setUiLanguage,
+} from "../../ipc/settings";
+import type { CloseAction, Settings, StartMode, Theme } from "../../ipc/types";
 import { showMainWindow } from "../../ipc/window";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
+import { ShortcutRow } from "./ShortcutRow";
 import { useReportError } from "./useReportError";
 
 const SYSTEM = "system";
@@ -22,8 +29,8 @@ interface GeneralSectionProps {
 }
 
 /**
- * Start-up mode, interface language, theme, what closing the window does
- * and first use shown again.
+ * Start-up mode, interface language, theme, what closing the window does,
+ * global shortcut and first use shown again.
  */
 export function GeneralSection({ settings, replayBlocked = false }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
@@ -44,15 +51,15 @@ export function GeneralSection({ settings, replayBlocked = false }: GeneralSecti
       <h1 id="general-title">{t("settings.nav.general")}</h1>
       <div className="group first">
         <Row id="g-mode" title={t("settings.general.mode")} hint={t("settings.general.modeHint")}>
-          <Segmented
+          <Segmented<StartMode>
             role="radiogroup"
             labelledBy="g-mode"
-            value="call"
-            onChange={() => {}}
+            value={settings.startMode}
+            onChange={(v) => run(setStartMode(v))}
             options={[
               { value: "call", label: t("modes.call"), icon: "phone" },
-              { value: "listen", label: t("modes.listen"), icon: "head", soon: true },
-              { value: "speak", label: t("modes.speak"), icon: "mic", soon: true },
+              { value: "listen", label: t("modes.listen"), icon: "head" },
+              { value: "speak", label: t("modes.speak"), icon: "mic" },
             ]}
           />
         </Row>
@@ -91,6 +98,7 @@ export function GeneralSection({ settings, replayBlocked = false }: GeneralSecti
             ]}
           />
         </Row>
+        <ShortcutRow shortcut={settings.toggleShortcut} />
         <Row
           id="g-replay"
           title={t("settings.general.replay")}

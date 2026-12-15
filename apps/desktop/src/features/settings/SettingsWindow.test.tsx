@@ -83,6 +83,15 @@ describe("SettingsWindow", () => {
     expect(calls("set_close_action")).toEqual([{ action: "quit" }]);
   });
 
+  it("saves the mode chosen for the next start", async () => {
+    section = "general";
+    render(<SettingsWindow initial="general" />);
+    expect(screen.getByRole("radio", { name: "Call" }).getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(screen.getByRole("radio", { name: "Listen" }));
+    expect(calls("set_start_mode")).toEqual([{ mode: "listen" }]);
+    expect(calls("set_mode")).toEqual([]);
+  });
+
   it("shows the first use again in the main window", async () => {
     section = "general";
     render(<SettingsWindow initial="general" />);

@@ -25,6 +25,12 @@ pub enum ShellError {
     RecordingBusy,
     /// The folder of the last recording could not be opened.
     FolderUnavailable,
+    /// Not a key combination, or one that is typed with.
+    ShortcutInvalid,
+    /// Another application holds this key combination.
+    ShortcutTaken,
+    /// Windows refused the key combination for another reason.
+    ShortcutUnavailable,
 }
 
 impl ShellError {
@@ -49,6 +55,9 @@ impl ShellError {
             },
             Self::RecordingBusy => "recording_busy",
             Self::FolderUnavailable => "folder_unavailable",
+            Self::ShortcutInvalid => "shortcut_invalid",
+            Self::ShortcutTaken => "shortcut_taken",
+            Self::ShortcutUnavailable => "shortcut_unavailable",
         }
     }
 }
@@ -84,6 +93,9 @@ mod tests {
             ShellError::KeyChanged,
             ShellError::RecordingBusy,
             ShellError::FolderUnavailable,
+            ShellError::ShortcutInvalid,
+            ShellError::ShortcutTaken,
+            ShellError::ShortcutUnavailable,
             ShellError::RecordingWrite(RecordingErrorCode::Exists),
             ShellError::RecordingWrite(RecordingErrorCode::IoDenied),
             ShellError::RecordingWrite(RecordingErrorCode::NotFound),

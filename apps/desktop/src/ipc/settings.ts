@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CloseAction, Direction, LanguagePair, StartMode, Theme, Voice } from "./types";
+import type { CloseAction, Direction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
 
 export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
 /** Changes the voice of a direction: `outbound` is what the other side hears. */
@@ -31,6 +31,11 @@ export const setStartMode = (mode: StartMode) => invoke<void>("set_start_mode", 
 /** Changes the global shortcut (`Ctrl+Alt+T`); `null`: none. */
 export const setToggleShortcut = (shortcut: string | null) =>
   invoke<void>("set_toggle_shortcut", { shortcut });
+/** Why the saved shortcut does not work; `null` when it does. */
+export const toggleShortcutProblem = () => invoke<ErrorCode | null>("toggle_shortcut_problem");
+/** Releases the shortcut while a new one is being pressed, or takes it back. */
+export const suspendToggleShortcut = (suspended: boolean) =>
+  invoke<void>("suspend_toggle_shortcut", { suspended });
 export const setSpeakerMode = (enabled: boolean) => invoke<void>("set_speaker_mode", { enabled });
 export const setTranslationVolume = (percent: number) =>
   invoke<void>("set_translation_volume", { percent });

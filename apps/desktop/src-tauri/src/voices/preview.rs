@@ -65,7 +65,7 @@ impl VoicePreviews {
     /// Plays `voice`, in the language `direction` translates into. Blocking;
     /// `Ok` too when the turn ended before the sentence did. Nothing is
     /// asked of the service without headphones, nor once the month's cap is
-    /// spent.
+    /// spent and stops spending.
     pub fn play(
         &self,
         shell: &Shell,
@@ -122,11 +122,11 @@ impl fmt::Debug for VoicePreviews {
     }
 }
 
-/// Whether the month's cap is spent. Only a paid key spends. Unlike a
-/// translation, a preview is refused even when the user chose not to stop at
-/// the cap: it is never needed.
+/// Whether the month's cap is spent and stops spending, on the engine's own
+/// condition: a paid key, and a user who asked to stop at the cap.
 fn cap_spent(snapshot: &EngineSnapshot) -> bool {
     snapshot.api_keys.active == KeySlot::Paid
+        && snapshot.settings.stop_at_cap
         && is_reached(snapshot.usage.month.cost, snapshot.settings.monthly_cap)
 }
 

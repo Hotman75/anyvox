@@ -62,9 +62,10 @@ impl Engine {
         if !self.pays() {
             return;
         }
-        let record = *self.accounts.ledger.record();
+        let record = self.accounts.ledger.record();
         let settings = &self.snapshot.settings;
-        let mut told = record.told;
+        let before = record.told;
+        let mut told = before;
         for (told, period, spent, cap) in [
             (
                 &mut told.day,
@@ -90,7 +91,7 @@ impl Engine {
                     cap,
                 }));
         }
-        if told != record.told {
+        if told != before {
             self.accounts.ledger.set_told(told);
             // A crash must not repeat the alert.
             self.accounts.save_soon();

@@ -40,21 +40,24 @@ impl UsageLedger {
         ledger
     }
 
-    /// Starts the day, and the month if it changed, afresh when `today` is
-    /// not the day of the accounts; returns whether it did.
+    /// Moves the accounts to `today` if it is another day: a day or a month
+    /// not seen lately starts from zero. Returns whether the day changed.
     pub fn roll_over(&mut self, today: LocalDate) -> bool {
-        if today == self.record.date {
-            return false;
+        let moved = self.record.move_to(today);
+        if moved {
+            // The minute before midnight is not part of the new day's peak.
+            self.minute = MinuteWindow::default();
+            self.unsaved = true;
         }
-        let same_month = today.same_month(self.record.date);
-        let previous = self.record;
-        self.record = UsageRecord::starting(today);
-        if same_month {
-            self.record.month = previous.month;
-            self.record.told.month = previous.told.month;
-        }
+        moved
+    }
+
+    /// Goes on from `saved`, read late: what was counted meanwhile is added
+    /// to it.
+    pub fn add_to_saved(&mut self, saved: UsageRecord) {
+        let counted = std::mem::replace(&mut self.record, saved);
+        self.record.add(counted);
         self.unsaved = true;
-        true
     }
 
     /// Starts the session's account afresh.
@@ -230,12 +233,49 @@ mod tests {
     fn saved_accounts_go_on_or_start_afresh() {
         let mut first = UsageLedger::new(prices(), date(11, 5), None);
         first.account(at(0), used(1_000), true);
-        let saved = *first.record();
-        let same_day = UsageLedger::new(prices(), date(11, 5), Some(saved)).snapshot();
+        let saved = first.record().clone();
+        let same_day = UsageLedger::new(prices(), date(11, 5), Some(saved.clone())).snapshot();
         assert_eq!(same_day.today.cost, UsdMicros(3_500));
         assert_eq!(same_day.session, UsageTotals::default());
         let next_month = UsageLedger::new(prices(), date(12, 5), Some(saved));
         assert_eq!(next_month.snapshot(), UsageSnapshot::default());
+    }
+
+    #[test]
+    fn a_date_that_jumps_and_comes_back_loses_nothing() {
+        for away in [date(11, 4), date(10, 31), date(12, 25)] {
+            let mut ledger = UsageLedger::new(prices(), date(11, 5), None);
+            ledger.account(at(0), used(1_000), true);
+            let before = ledger.snapshot();
+            ledger.roll_over(away);
+            ledger.roll_over(date(11, 5));
+            assert_eq!(ledger.snapshot(), before, "back from {away:?}");
+        }
+    }
+
+    #[test]
+    fn accounts_read_late_are_added_to() {
+        let mut first = UsageLedger::new(prices(), date(11, 5), None);
+        first.account(at(0), used(1_000), true);
+        let mut late = UsageLedger::new(prices(), date(11, 6), None);
+        late.account(at(0), used(2_000), true);
+        late.add_to_saved(first.record().clone());
+        let shown = late.snapshot();
+        assert_eq!(shown.session.tokens.input_tokens, 2_000);
+        assert_eq!(shown.today.tokens.input_tokens, 2_000);
+        assert_eq!(shown.month.tokens.input_tokens, 3_000);
+        // The running total of the engine is not counted twice.
+        late.account(at(1), used(2_500), true);
+        assert_eq!(late.snapshot().month.tokens.input_tokens, 3_500);
+    }
+
+    #[test]
+    fn the_minute_before_midnight_is_not_in_the_new_days_peak() {
+        let mut ledger = UsageLedger::new(prices(), date(11, 5), None);
+        ledger.account(at(0), used(1_000), false);
+        ledger.roll_over(date(11, 6));
+        ledger.account(at(10), used(1_100), false);
+        assert_eq!(ledger.snapshot().peak_input_per_minute, 100);
     }
 
     #[test]

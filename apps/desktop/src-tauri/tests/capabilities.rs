@@ -121,6 +121,11 @@ fn only_the_main_window_handles_the_recording() {
 }
 
 #[test]
+fn only_the_main_window_tells_a_refused_start() {
+    granted_only_in("default.json", &["allow-take-start-refusal"]);
+}
+
+#[test]
 fn only_the_settings_window_sets_what_closing_does() {
     granted_only_in("settings.json", &["allow-set-close-action"]);
 }
@@ -140,6 +145,8 @@ fn only_the_settings_window_sets_voices_spending_start_and_shortcut() {
             "allow-set-notify-spending",
             "allow-set-start-mode",
             "allow-set-toggle-shortcut",
+            "allow-toggle-shortcut-problem",
+            "allow-suspend-toggle-shortcut",
         ],
     );
 }
@@ -150,11 +157,11 @@ fn only_the_settings_window_leaves_its_try_my_voice() {
 }
 
 #[test]
-fn no_window_is_granted_the_dialog_file_or_notification_plugins() {
+fn no_window_is_granted_the_dialog_file_notification_or_shortcut_plugins() {
     for file in FILES {
         for permission in all_permissions(file) {
             assert!(
-                !["dialog:", "fs:", "notification:"]
+                !["dialog:", "fs:", "notification:", "global-shortcut:"]
                     .iter()
                     .any(|plugin| permission.starts_with(plugin)),
                 "{file}: {permission}"

@@ -1,5 +1,6 @@
 //! Settings changes. Values are checked before reaching the engine. The
-//! voices, checked with the service, are in [`super::voices`].
+//! voices, checked with the service, are in [`super::voices`]; the global
+//! shortcut, registered with Windows, in [`super::shortcut`].
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::config::volume::Volume;
@@ -53,13 +54,6 @@ pub fn set_close_action(shell: &Shell, action: CloseActionDto) -> Result<(), She
 /// Chooses the mode the application starts in.
 pub fn set_start_mode(shell: &Shell, mode: StartModeDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetStartMode(mode.into()))
-}
-
-/// Changes the global shortcut that switches translation; `None`: no
-/// shortcut.
-pub fn set_toggle_shortcut(shell: &Shell, shortcut: Option<String>) -> Result<(), ShellError> {
-    let shortcut = shortcut.as_deref().map(input::shortcut).transpose()?;
-    shell.send(EngineCommand::SetToggleShortcut(shortcut))
 }
 
 /// Switches speaker mode on or off.
@@ -117,14 +111,6 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_start_mode(shell: State<'_, Shell>, mode: StartModeDto) -> Result<(), ShellError> {
         super::set_start_mode(&shell, mode)
-    }
-
-    #[tauri::command]
-    pub fn set_toggle_shortcut(
-        shell: State<'_, Shell>,
-        shortcut: Option<String>,
-    ) -> Result<(), ShellError> {
-        super::set_toggle_shortcut(&shell, shortcut)
     }
 
     #[tauri::command]

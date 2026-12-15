@@ -2,6 +2,9 @@
   "tray": {
     "tooltip": "Anyvox",
     "open": "Open Anyvox",
+    "start": "Start translating",
+    "stop": "Stop translating",
+    "settings": "Settings",
     "quit": "Quit",
     "quitPending": "A recording has not been saved. Quit and lose it?",
     "quitRecording": "A recording is in progress. Quit and lose it?",
@@ -187,7 +190,23 @@
       "replayAction": "Show first use again",
       "closeAction": "When I close the window",
       "closeTray": "Minimize to the notification area",
-      "closeQuit": "Quit Anyvox"
+      "closeQuit": "Quit Anyvox",
+      "shortcut": "Start / stop shortcut",
+      "shortcutHint": "Works even when Anyvox is in the background",
+      "shortcutPress": "Press the keys",
+      "shortcutCancel": "Esc to cancel",
+      "shortcutNone": "None",
+      "shortcutClear": "Remove the shortcut",
+      "shortcutKept": "{{shortcut}} stays active.",
+      "shortcutInactive": "{{shortcut}} does not work right now.",
+      "shortcutRefused": {
+        "altGr": "AltGr cannot be used: Windows takes it for Ctrl + Alt, and it types characters.",
+        "needsModifier": "Add Ctrl, Alt or Windows, or choose a function key.",
+        "unsupported": "This key cannot be used. Choose a letter, a digit or a function key."
+      },
+      "keyShift": "Shift",
+      "keyWindows": "Windows",
+      "keyNumpad": "Num {{digit}}"
     }
   },
   "tryVoice": {
@@ -494,6 +513,11 @@
     "virtual_mic_is_default": "The virtual cable is the default microphone.",
     "secret_store_unavailable": "The Windows credential store cannot be used.",
     "settings_unavailable": "Settings cannot be read or saved.",
+    "usage_unavailable": "Your usage cannot be read or saved right now. Anyvox will try again by itself.",
+    "usage_invalid": "The usage file could not be understood: it was set aside and counting starts again from zero.",
+    "shortcut_invalid": "This shortcut will not do: it needs Ctrl, Alt or Windows with another key, or a function key.",
+    "shortcut_taken": "Another application already uses this shortcut.",
+    "shortcut_unavailable": "Windows refused this shortcut. Choose another one.",
     "internal": "Something went wrong inside Anyvox.",
     "invalid_argument": "This value is not valid.",
     "engine_stopped": "Anyvox is shutting down.",

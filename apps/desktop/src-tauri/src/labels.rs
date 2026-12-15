@@ -22,6 +22,12 @@ pub struct TrayLabels {
     pub tooltip: String,
     /// "Open" menu item.
     pub open: String,
+    /// Menu item while translation is off.
+    pub start: String,
+    /// Same item while translation is on.
+    pub stop: String,
+    /// "Settings" menu item.
+    pub settings: String,
     /// "Quit" menu item.
     pub quit: String,
     /// Question asked before quitting while a recording waits unsaved.
@@ -43,6 +49,9 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
     TrayLabels {
         tooltip: text(locale, "tray", "tooltip"),
         open: text(locale, "tray", "open"),
+        start: text(locale, "tray", "start"),
+        stop: text(locale, "tray", "stop"),
+        settings: text(locale, "tray", "settings"),
         quit: text(locale, "tray", "quit"),
         quit_pending: text(locale, "tray", "quitPending"),
         quit_recording: text(locale, "tray", "quitRecording"),
@@ -146,6 +155,9 @@ mod tests {
             for key in [
                 "tooltip",
                 "open",
+                "start",
+                "stop",
+                "settings",
                 "quit",
                 "quitPending",
                 "quitRecording",
@@ -197,6 +209,9 @@ mod tests {
         let shell = [
             crate::error::ShellError::InvalidArgument,
             crate::error::ShellError::EngineStopped,
+            crate::error::ShellError::ShortcutInvalid,
+            crate::error::ShellError::ShortcutTaken,
+            crate::error::ShellError::ShortcutUnavailable,
         ];
         let codes = anyvox_core::error::ErrorCode::ALL
             .iter()

@@ -10,12 +10,13 @@ use crate::bridge::{ENVELOPE_CHANNEL, EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
 use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
-use crate::spending_notice;
+use crate::{outside_toggle, spending_notice, tray};
 
 /// [`UiSink`] emitting engine events to every webview of the application,
 /// and level frames and sound trace batches to the subscribed windows only. Without a window,
 /// emitting does nothing. A spending threshold reached also shows a Windows
-/// notification.
+/// notification, the tray menu follows the translation switch, and a start
+/// asked outside the windows then refused shows the main window.
 pub struct TauriSink {
     app: AppHandle,
     levels: Arc<LevelSubscriptions>,
@@ -42,6 +43,10 @@ impl UiSink for TauriSink {
         if let EventDto::SpendingAlert { period } = event {
             spending_notice::show(&self.app, *period);
         }
+        if let EventDto::TranslationEnabledChanged(_) = event {
+            tray::refresh(&self.app);
+        }
+        outside_toggle::observe(&self.app, event);
     }
 
     fn levels(&self, levels: &LevelsDto) {

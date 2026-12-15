@@ -6,6 +6,7 @@ use crate::dto::call_scope::CallScopeDto;
 use crate::dto::snapshot::SnapshotDto;
 use crate::error::ShellError;
 use crate::shell::Shell;
+use crate::start_refusals::StartRefusals;
 
 /// The engine's latest snapshot.
 pub fn get_snapshot(shell: &Shell) -> SnapshotDto {
@@ -22,6 +23,12 @@ pub fn toggle_translation(shell: &Shell) -> Result<(), ShellError> {
     shell.send(EngineCommand::ToggleTranslation)
 }
 
+/// Why a start asked outside the windows was refused, for the main window
+/// that opens to tell it; given once.
+pub fn take_start_refusal(refusals: &StartRefusals) -> Option<&'static str> {
+    refusals.take()
+}
+
 /// Chooses which voices a call translates; applies while translating.
 pub fn set_call_scope(shell: &Shell, scope: CallScopeDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetCallScope(scope.into()))
@@ -35,6 +42,7 @@ pub mod ipc {
     use crate::dto::snapshot::SnapshotDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
+    use crate::start_refusals::StartRefusals;
 
     #[tauri::command]
     pub fn get_snapshot(shell: State<'_, Shell>) -> SnapshotDto {
@@ -52,6 +60,11 @@ pub mod ipc {
     #[tauri::command]
     pub fn toggle_translation(shell: State<'_, Shell>) -> Result<(), ShellError> {
         super::toggle_translation(&shell)
+    }
+
+    #[tauri::command]
+    pub fn take_start_refusal(refusals: State<'_, StartRefusals>) -> Option<&'static str> {
+        super::take_start_refusal(&refusals)
     }
 
     #[tauri::command]

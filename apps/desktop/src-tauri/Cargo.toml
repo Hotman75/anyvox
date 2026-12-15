@@ -36,6 +36,9 @@ tauri = { version = "=2.13.0", features = ["tray-icon"] }
 # Native "Save as" dialog for the "speak" recording, opened from a Rust
 # command only (no webview is granted the plugin's permissions).
 tauri-plugin-dialog = "=2.9.0"
+# Global shortcut that switches translation, registered from Rust only (no
+# webview is granted the plugin).
+tauri-plugin-global-shortcut = "=2.4.1"
 # Windows notification when a spending threshold is reached, sent from Rust
 # only (no webview is granted the plugin).
 tauri-plugin-notification = "=2.8.1"

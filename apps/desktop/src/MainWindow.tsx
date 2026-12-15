@@ -2,6 +2,7 @@ import { ModeWindow } from "./features/mode-window/ModeWindow";
 import { Onboarding } from "./features/onboarding/Onboarding";
 import { TitleBar } from "./features/title-bar/TitleBar";
 import { useEngine } from "./state/engine";
+import { useStartRefusal } from "./state/useStartRefusal";
 import "./features/mode-window/mode-window.css";
 
 /**
@@ -11,6 +12,7 @@ import "./features/mode-window/mode-window.css";
  */
 export function MainWindow() {
   const snapshot = useEngine((s) => s.snapshot);
+  useStartRefusal(snapshot !== null);
   if (!snapshot) {
     return (
       <div className="win">

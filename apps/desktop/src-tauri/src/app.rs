@@ -15,7 +15,7 @@ use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
-    speak, spending, voices, window as window_cmd,
+    shortcut, speak, spending, voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -24,7 +24,10 @@ use crate::logging;
 use crate::main_placement::MainPlacement;
 use crate::settings_window::SettingsRequests;
 use crate::shell::Shell;
+use crate::start_refusals::StartRefusals;
 use crate::startup_dialog;
+use crate::toggle_shortcut::ToggleShortcut;
+use crate::toggle_shortcut::windows_keys::WindowsKeys;
 use crate::translation_model::TranslationModelService;
 use crate::tray;
 use crate::ui_sink::TauriSink;
@@ -62,14 +65,19 @@ pub fn run() {
         // Spending notifications, shown from Rust only (see
         // `spending_notice`): no webview is granted the plugin itself.
         .plugin(tauri_plugin_notification::init())
+        // Shortcut that switches translation, registered from Rust only (see
+        // `toggle_shortcut`): no webview is granted the plugin itself.
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
         .manage(MainPlacement::default())
+        .manage(StartRefusals::default())
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
             engine::ipc::toggle_translation,
+            engine::ipc::take_start_refusal,
             engine::ipc::set_call_scope,
             mode::ipc::set_mode,
             mode::ipc::leave_try_voice,
@@ -83,7 +91,9 @@ pub fn run() {
             spending::ipc::set_stop_at_cap,
             spending::ipc::set_notify_spending,
             settings::ipc::set_start_mode,
-            settings::ipc::set_toggle_shortcut,
+            shortcut::ipc::set_toggle_shortcut,
+            shortcut::ipc::toggle_shortcut_problem,
+            shortcut::ipc::suspend_toggle_shortcut,
             settings::ipc::set_currency,
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
@@ -140,6 +150,10 @@ pub fn run() {
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
             let labels = labels::tray_labels(ui_language.as_ref().map(|l| l.as_str()));
             tray::build(app.handle(), &labels)?;
+            let keys = ToggleShortcut::new(Box::new(WindowsKeys::new(app.handle().clone())));
+            // Before the windows: the only call from the main thread.
+            keys.start(&shell);
+            app.manage(keys);
             window::open(app.handle());
             Ok(())
         })

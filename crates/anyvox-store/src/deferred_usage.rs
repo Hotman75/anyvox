@@ -2,14 +2,20 @@
 //! the audio, never waits for the disk.
 //!
 //! Only the latest totals matter: those still waiting when newer ones come
-//! are replaced. Dropping the store writes what is waiting, then returns.
+//! are replaced. Totals that could not be written wait for another try.
+//! Dropping the store writes what is waiting, trying a few times at most,
+//! then returns.
 
 use std::fmt;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::usage_store::{UsageRecord, UsageStore};
+
+/// Writes tried while closing.
+const CLOSING_TRIES: u32 = 3;
 
 /// [`UsageStore`] writing to another one from its own thread.
 ///
@@ -30,6 +36,23 @@ impl fmt::Debug for DeferredUsageStore {
     }
 }
 
+/// Time left after a failed write before the next try.
+#[derive(Clone, Copy, Debug)]
+struct RetryDelays {
+    running: Duration,
+    /// Short: the program is waiting to end.
+    closing: Duration,
+}
+
+impl Default for RetryDelays {
+    fn default() -> Self {
+        Self {
+            running: Duration::from_secs(5),
+            closing: Duration::from_millis(100),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Shared {
     state: Mutex<State>,
@@ -39,6 +62,8 @@ struct Shared {
 #[derive(Default)]
 struct State {
     waiting: Option<UsageRecord>,
+    /// When to try again what could not be written; new totals do not wait.
+    retry_at: Option<Instant>,
     failed: Option<ErrorCode>,
     closing: bool,
 }
@@ -53,12 +78,16 @@ impl Shared {
 impl DeferredUsageStore {
     /// Saves to `store`.
     pub fn new(store: Arc<dyn UsageStore>) -> Self {
+        Self::with_delays(store, RetryDelays::default())
+    }
+
+    fn with_delays(store: Arc<dyn UsageStore>, delays: RetryDelays) -> Self {
         let shared = Arc::new(Shared::default());
         let writer = std::thread::Builder::new()
             .name("anyvox-usage".into())
             .spawn({
                 let (store, shared) = (Arc::clone(&store), Arc::clone(&shared));
-                move || write_all(store.as_ref(), &shared)
+                move || write_all(store.as_ref(), &shared, delays)
             })
             .ok();
         Self {
@@ -79,7 +108,8 @@ impl UsageStore for DeferredUsageStore {
             return self.store.save(record);
         }
         let mut state = self.shared.lock();
-        state.waiting = Some(*record);
+        state.waiting = Some(record.clone());
+        state.retry_at = None;
         self.shared.wake.notify_one();
         state.failed.take().map_or(Ok(()), Err)
     }
@@ -87,7 +117,11 @@ impl UsageStore for DeferredUsageStore {
 
 impl Drop for DeferredUsageStore {
     fn drop(&mut self) {
-        self.shared.lock().closing = true;
+        {
+            let mut state = self.shared.lock();
+            state.closing = true;
+            state.retry_at = None;
+        }
         self.shared.wake.notify_one();
         if let Some(writer) = self.writer.take() {
             let _ = writer.join();
@@ -95,22 +129,56 @@ impl Drop for DeferredUsageStore {
     }
 }
 
-/// Writes what is waiting until the store closes with nothing left.
-fn write_all(store: &dyn UsageStore, shared: &Shared) {
+/// Writes what is waiting until the store closes with nothing left, or with
+/// totals that cannot be written.
+fn write_all(store: &dyn UsageStore, shared: &Shared, delays: RetryDelays) {
+    let mut closing_tries = 0;
     let mut state = shared.lock();
     loop {
-        if let Some(record) = state.waiting.take() {
-            drop(state);
-            let result = store.save(&record);
-            state = shared.lock();
-            state.failed = result.err();
-        } else if state.closing {
-            return;
-        } else {
+        let delay = state
+            .retry_at
+            .map(|at| at.saturating_duration_since(Instant::now()))
+            .filter(|delay| !delay.is_zero());
+        if state.waiting.is_none() {
+            if state.closing {
+                return;
+            }
             state = shared
                 .wake
                 .wait(state)
                 .unwrap_or_else(PoisonError::into_inner);
+        } else if let Some(delay) = delay {
+            state = shared
+                .wake
+                .wait_timeout(state, delay)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        } else if let Some(record) = state.waiting.take() {
+            let closing = state.closing;
+            state.retry_at = None;
+            drop(state);
+            let result = store.save(&record);
+            state = shared.lock();
+            state.failed = result.err();
+            if state.failed.is_none() {
+                continue;
+            }
+            if closing {
+                closing_tries += 1;
+                if closing_tries >= CLOSING_TRIES {
+                    return;
+                }
+            }
+            // Newer totals include these, and are written at once; so is
+            // what is left when the store started closing meanwhile.
+            if state.waiting.is_none() {
+                state.waiting = Some(record);
+                if closing {
+                    state.retry_at = Some(Instant::now() + delays.closing);
+                } else if !state.closing {
+                    state.retry_at = Some(Instant::now() + delays.running);
+                }
+            }
         }
     }
 }
@@ -120,7 +188,12 @@ mod tests {
     use super::*;
     use anyvox_core::ports::calendar::LocalDate;
     use std::sync::mpsc::{Receiver, Sender, channel};
-    use std::time::Duration;
+
+    const FAILURE: Result<(), ErrorCode> = Err(ErrorCode::UsageUnavailable);
+
+    /// Retries at once, or never within a test.
+    const AT_ONCE: Duration = Duration::from_millis(1);
+    const NEVER: Duration = Duration::from_secs(3_600);
 
     /// Announces each write, then waits for its result.
     struct GatedStore {
@@ -134,7 +207,7 @@ mod tests {
         }
 
         fn save(&self, record: &UsageRecord) -> Result<(), ErrorCode> {
-            self.started.lock().unwrap().send(*record).unwrap();
+            self.started.lock().unwrap().send(record.clone()).unwrap();
             self.results.lock().unwrap().recv().unwrap()
         }
     }
@@ -146,17 +219,24 @@ mod tests {
         }
     }
 
-    fn gated() -> (
+    fn gated(
+        running: Duration,
+    ) -> (
         DeferredUsageStore,
         Receiver<UsageRecord>,
         Sender<Result<(), ErrorCode>>,
     ) {
         let (started, starts) = channel();
         let (send_result, results) = channel();
-        let store = DeferredUsageStore::new(Arc::new(GatedStore {
+        let store = GatedStore {
             started: Mutex::new(started),
             results: Mutex::new(results),
-        }));
+        };
+        let delays = RetryDelays {
+            running,
+            closing: AT_ONCE,
+        };
+        let store = DeferredUsageStore::with_delays(Arc::new(store), delays);
         (store, starts, send_result)
     }
 
@@ -164,9 +244,17 @@ mod tests {
         starts.recv_timeout(Duration::from_secs(10)).unwrap()
     }
 
+    fn wait_failed(store: &DeferredUsageStore) {
+        let failed = (0..1_000).any(|_| {
+            std::thread::sleep(Duration::from_millis(5));
+            store.shared.lock().failed.is_some()
+        });
+        assert!(failed);
+    }
+
     #[test]
     fn saving_does_not_wait_and_closing_writes_the_latest() {
-        let (store, starts, results) = gated();
+        let (store, starts, results) = gated(NEVER);
         assert_eq!(store.load(), Ok(Some(record(9))));
         assert_eq!(store.save(&record(1)), Ok(()));
         assert_eq!(next(&starts), record(1));
@@ -181,23 +269,57 @@ mod tests {
 
     #[test]
     fn a_failed_write_is_reported_by_the_next_save() {
-        let (store, starts, results) = gated();
+        let (store, starts, results) = gated(NEVER);
         assert_eq!(store.save(&record(1)), Ok(()));
         next(&starts);
-        results.send(Err(ErrorCode::SettingsUnavailable)).unwrap();
+        results.send(FAILURE).unwrap();
         // The writer takes the lock back after the failure: until then the
         // save that follows sees nothing yet.
         results.send(Ok(())).unwrap();
-        let reported = (0..1_000).any(|_| {
-            std::thread::sleep(Duration::from_millis(5));
-            store.shared.lock().failed == Some(ErrorCode::SettingsUnavailable)
-        });
-        assert!(reported);
-        assert_eq!(
-            store.save(&record(2)),
-            Err(ErrorCode::SettingsUnavailable),
-            "told once"
-        );
-        assert_eq!(next(&starts), record(2), "still written");
+        wait_failed(&store);
+        assert_eq!(store.save(&record(2)), FAILURE, "told once");
+        assert_eq!(next(&starts), record(2), "still written, without delay");
+    }
+
+    #[test]
+    fn a_failed_write_is_tried_again_by_itself() {
+        let (store, starts, results) = gated(AT_ONCE);
+        assert_eq!(store.save(&record(1)), Ok(()));
+        for result in [FAILURE, FAILURE, Ok(())] {
+            assert_eq!(next(&starts), record(1));
+            results.send(result).unwrap();
+        }
+        drop(store);
+        assert_eq!(starts.try_iter().count(), 0, "written once");
+    }
+
+    #[test]
+    fn a_failed_write_gives_way_to_newer_totals() {
+        let (store, starts, results) = gated(NEVER);
+        assert_eq!(store.save(&record(1)), Ok(()));
+        next(&starts);
+        assert_eq!(store.save(&record(2)), Ok(()));
+        results.send(FAILURE).unwrap();
+        assert_eq!(next(&starts), record(2));
+        results.send(Ok(())).unwrap();
+        drop(store);
+        assert_eq!(starts.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn closing_tries_again_then_gives_up() {
+        for (results_given, tries) in [(vec![FAILURE, Ok(())], 2), (vec![FAILURE; 9], 3)] {
+            let (store, starts, results) = gated(NEVER);
+            assert_eq!(store.save(&record(1)), Ok(()));
+            next(&starts);
+            results.send(FAILURE).unwrap();
+            wait_failed(&store);
+            for result in results_given {
+                results.send(result).unwrap();
+            }
+            drop(store);
+            let written: Vec<_> = starts.try_iter().collect();
+            assert_eq!(written, vec![record(1); tries]);
+        }
     }
 }

@@ -135,28 +135,115 @@ fn usage_is_saved_on_stop_on_close_and_every_half_minute() {
     assert_eq!(saved.today, h.snapshot().usage.today);
 }
 
-#[test]
-fn saved_usage_goes_on_and_failures_are_told_once() {
+/// `cost` spent earlier in the month.
+fn spent(cost: u64) -> UsageRecord {
     let mut record = UsageRecord::starting(test_date());
-    record.month.cost = UsdMicros(5_000);
-    let h = start(KeySlot::Paid, &MemoryUsageStore::with(record));
-    assert_eq!(h.snapshot().usage.month.cost, UsdMicros(5_000));
+    record.month.cost = UsdMicros(cost);
+    record
+}
 
-    let failing = MemoryUsageStore::with(record);
-    failing.set_failure(Some(ErrorCode::SettingsUnavailable));
-    let mut h = start(KeySlot::Paid, &failing);
-    let errors = |h: &Harness| {
-        h.events
-            .iter()
-            .filter(|event| matches!(event, EngineEvent::Error { .. }))
-            .count()
-    };
-    assert_eq!(h.snapshot().usage.month.cost, UsdMicros::ZERO);
-    assert_eq!(errors(&h), 1, "unreadable");
+fn errors(h: &Harness) -> Vec<ErrorCode> {
+    h.events
+        .iter()
+        .filter_map(|event| match event {
+            EngineEvent::Error { code, .. } => Some(*code),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn saved_usage_goes_on_and_failing_saves_are_told_once() {
+    let usage = MemoryUsageStore::with(spent(5_000));
+    let mut h = start(KeySlot::Paid, &usage);
+    assert_eq!(h.snapshot().usage.month.cost, UsdMicros(5_000));
+    usage.set_failure(Some(ErrorCode::UsageUnavailable));
     use_some(&mut h);
     for on in [false, true, false] {
         h.command(EngineCommand::SetTranslationEnabled(on));
         h.run(&speech(0.5));
     }
-    assert_eq!(errors(&h), 2, "a failing save is told once");
+    assert_eq!(errors(&h), [ErrorCode::UsageUnavailable]);
+}
+
+#[test]
+fn unreadable_usage_is_never_replaced_and_is_added_to_once_read() {
+    let usage = MemoryUsageStore::with(spent(5_000));
+    usage.set_failure(Some(ErrorCode::UsageUnavailable));
+    let mut h = start(KeySlot::Paid, &usage);
+    use_some(&mut h);
+    assert_eq!(h.snapshot().usage.month.cost, UsdMicros(200));
+    h.command(EngineCommand::SetTranslationEnabled(false));
+    h.run(&silence(6.0));
+    assert_eq!(errors(&h), [ErrorCode::UsageUnavailable], "told once");
+    assert_eq!(usage.saved(), Some(spent(5_000)));
+
+    usage.set_failure(None);
+    h.run(&silence(6.0));
+    assert_eq!(h.snapshot().usage.month.cost, UsdMicros(5_200));
+    assert_eq!(h.snapshot().usage.today.cost, UsdMicros(200));
+    h.command(EngineCommand::Shutdown);
+    let saved = usage.saved().expect("saved");
+    assert_eq!(saved.month.cost, UsdMicros(5_200), "added once");
+}
+
+#[test]
+fn usage_readable_again_only_at_shutdown_is_added_to() {
+    for (readable, expected) in [(true, 5_200), (false, 5_000)] {
+        let usage = MemoryUsageStore::with(spent(5_000));
+        usage.set_failure(Some(ErrorCode::UsageUnavailable));
+        let mut h = start(KeySlot::Paid, &usage);
+        use_some(&mut h);
+        if readable {
+            usage.set_failure(None);
+        }
+        h.command(EngineCommand::Shutdown);
+        let saved = usage.saved().expect("kept");
+        assert_eq!(saved.month.cost, UsdMicros(expected));
+    }
+}
+
+#[test]
+fn the_cap_applies_as_soon_as_the_usage_is_read() {
+    let usage = MemoryUsageStore::with(spent(5_000));
+    usage.set_failure(Some(ErrorCode::UsageUnavailable));
+    let mut h = start(KeySlot::Paid, &usage);
+    h.command(EngineCommand::SetMonthlyCap(Some(UsdMicros(5_000))));
+    h.command(EngineCommand::SetStopAtCap(true));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run(&silence(1.0));
+    assert!(h.snapshot().translation_enabled);
+    usage.set_failure(None);
+    h.run(&silence(5.5));
+    assert!(!h.snapshot().translation_enabled);
+    assert!(errors(&h).contains(&ErrorCode::BudgetReached));
+}
+
+#[test]
+fn invalid_usage_starts_from_zero_and_is_saved_again() {
+    let usage = MemoryUsageStore::new();
+    usage.set_failure(Some(ErrorCode::UsageInvalid));
+    let mut h = start(KeySlot::Paid, &usage);
+    usage.set_failure(None);
+    assert_eq!(errors(&h), [ErrorCode::UsageInvalid]);
+    use_some(&mut h);
+    h.command(EngineCommand::SetTranslationEnabled(false));
+    assert_eq!(usage.saved().expect("saved").month.cost, UsdMicros(200));
+}
+
+#[test]
+fn a_date_that_jumps_and_comes_back_keeps_the_month() {
+    let mut h = start(KeySlot::Paid, &MemoryUsageStore::with(spent(5_000)));
+    for (year, month, day) in [(2026, 11, 14), (2026, 10, 31), (2031, 1, 1)] {
+        h.calendar
+            .set_today(LocalDate::new(year, month, day).expect("valid"));
+        h.run(&silence(1.2));
+        h.calendar.set_today(test_date());
+        h.run(&silence(1.2));
+        assert_eq!(
+            h.snapshot().usage.month.cost,
+            UsdMicros(5_000),
+            "back from {year}-{month}-{day}"
+        );
+    }
 }

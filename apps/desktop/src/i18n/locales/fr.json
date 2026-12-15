@@ -2,6 +2,9 @@
   "tray": {
     "tooltip": "Anyvox",
     "open": "Ouvrir Anyvox",
+    "start": "Démarrer la traduction",
+    "stop": "Arrêter la traduction",
+    "settings": "Réglages",
     "quit": "Quitter",
     "quitPending": "Un enregistrement n'a pas été sauvegardé. Quitter et le perdre ?",
     "quitRecording": "Un enregistrement est en cours. Quitter et le perdre ?",
@@ -187,7 +190,23 @@
       "replayAction": "Revoir la première utilisation",
       "closeAction": "Quand je ferme la fenêtre",
       "closeTray": "Réduire dans la zone de notification",
-      "closeQuit": "Quitter Anyvox"
+      "closeQuit": "Quitter Anyvox",
+      "shortcut": "Raccourci démarrer / arrêter",
+      "shortcutHint": "Fonctionne même quand Anyvox est en arrière-plan",
+      "shortcutPress": "Appuie sur les touches",
+      "shortcutCancel": "Échap pour annuler",
+      "shortcutNone": "Aucun",
+      "shortcutClear": "Retirer le raccourci",
+      "shortcutKept": "{{shortcut}} reste actif.",
+      "shortcutInactive": "{{shortcut}} ne fonctionne pas pour le moment.",
+      "shortcutRefused": {
+        "altGr": "AltGr ne convient pas : Windows le confond avec Ctrl + Alt, et il sert à taper des caractères.",
+        "needsModifier": "Ajoute Ctrl, Alt ou Windows, ou choisis une touche de fonction.",
+        "unsupported": "Cette touche ne convient pas. Choisis une lettre, un chiffre ou une touche de fonction."
+      },
+      "keyShift": "Maj",
+      "keyWindows": "Windows",
+      "keyNumpad": "Pavé {{digit}}"
     }
   },
   "tryVoice": {
@@ -494,6 +513,11 @@
     "virtual_mic_is_default": "Le câble virtuel est le micro par défaut.",
     "secret_store_unavailable": "Le coffre d'identifiants de Windows est inutilisable.",
     "settings_unavailable": "Les réglages ne peuvent être ni lus ni enregistrés.",
+    "usage_unavailable": "Ton usage ne peut être ni lu ni enregistré pour le moment. Anyvox réessaie tout seul.",
+    "usage_invalid": "Le fichier d'usage était illisible : il a été mis de côté et le compte repart de zéro.",
+    "shortcut_invalid": "Ce raccourci ne convient pas : il faut Ctrl, Alt ou Windows avec une autre touche, ou une touche de fonction.",
+    "shortcut_taken": "Ce raccourci est déjà pris par une autre application.",
+    "shortcut_unavailable": "Windows a refusé ce raccourci. Choisis-en un autre.",
     "internal": "Un problème est survenu dans Anyvox.",
     "invalid_argument": "Cette valeur n'est pas valide.",
     "engine_stopped": "Anyvox est en train de se fermer.",

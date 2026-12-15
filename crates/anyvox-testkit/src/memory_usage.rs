@@ -33,7 +33,7 @@ impl MemoryUsageStore {
 
     /// Totals saved last, if any.
     pub fn saved(&self) -> Option<UsageRecord> {
-        self.shared.lock().record
+        self.shared.lock().record.clone()
     }
 
     /// Number of successful saves.
@@ -51,13 +51,13 @@ impl UsageStore for MemoryUsageStore {
     fn load(&self) -> Result<Option<UsageRecord>, ErrorCode> {
         let state = self.shared.lock();
         state.failure.map_or(Ok(()), Err)?;
-        Ok(state.record)
+        Ok(state.record.clone())
     }
 
     fn save(&self, record: &UsageRecord) -> Result<(), ErrorCode> {
         let mut state = self.shared.lock();
         state.failure.map_or(Ok(()), Err)?;
-        state.record = Some(*record);
+        state.record = Some(record.clone());
         state.saves += 1;
         Ok(())
     }
@@ -74,9 +74,9 @@ mod tests {
         assert_eq!(store.load(), Ok(None));
         let record = UsageRecord::starting(LocalDate::new(2026, 12, 15).unwrap());
         store.save(&record).unwrap();
-        assert_eq!(store.load(), Ok(Some(record)));
-        store.set_failure(Some(ErrorCode::SettingsUnavailable));
-        assert_eq!(store.save(&record), Err(ErrorCode::SettingsUnavailable));
+        assert_eq!(store.load(), Ok(Some(record.clone())));
+        store.set_failure(Some(ErrorCode::UsageUnavailable));
+        assert_eq!(store.save(&record), Err(ErrorCode::UsageUnavailable));
         assert_eq!(store.saves(), 1);
     }
 }

@@ -21,6 +21,8 @@
     "allow-stop-voice-preview",
     "allow-set-start-mode",
     "allow-set-toggle-shortcut",
+    "allow-toggle-shortcut-problem",
+    "allow-suspend-toggle-shortcut",
     "allow-set-monthly-cap",
     "allow-set-daily-cap",
     "allow-set-stop-at-cap",
