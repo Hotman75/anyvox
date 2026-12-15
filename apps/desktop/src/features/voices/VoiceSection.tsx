@@ -57,6 +57,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
       <VoiceDirectionGroup
         direction="outbound"
         voice={settings.voiceOutbound}
+        language={languages?.theirs ?? null}
         hasKey={hasKey}
         list={list}
         preview={preview}
@@ -65,6 +66,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
       <VoiceDirectionGroup
         direction="inbound"
         voice={settings.voiceInbound}
+        language={languages?.mine ?? null}
         hasKey={hasKey}
         list={list}
         preview={preview}

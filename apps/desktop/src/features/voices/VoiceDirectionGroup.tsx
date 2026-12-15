@@ -14,6 +14,8 @@ type Kind = Voice["kind"];
 interface VoiceDirectionGroupProps {
   direction: Direction;
   voice: Voice;
+  /** Language the voice will speak; `null` before it is chosen. */
+  language: string | null;
   hasKey: boolean;
   list: VoiceListState;
   preview: VoicePreview;
@@ -28,6 +30,7 @@ interface VoiceDirectionGroupProps {
 export function VoiceDirectionGroup({
   direction,
   voice,
+  language,
   hasKey,
   list,
   preview,
@@ -81,6 +84,7 @@ export function VoiceDirectionGroup({
             <VoicePicker
               labelledBy={`${id}-voice`}
               voices={list.voices}
+              language={language}
               chosen={chosen}
               disabled={!hasKey || list.error !== null}
               previewDisabled={!hasKey || notListed}

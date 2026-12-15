@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { Segmented } from "../../components/ui/Segmented";
 import type { VoiceInfo } from "../../ipc/voices";
+import { languageName } from "../../lib/languages";
+import { voicesFor } from "../../lib/voiceLanguage";
 import {
   ANY_GENDER,
   chosenFirst,
@@ -20,18 +22,21 @@ interface VoiceMenuProps {
   label: string;
   /** `null` while loading. */
   voices: VoiceInfo[] | null;
+  /** Language the voice will speak; `null` before it is chosen. */
+  language: string | null;
   selected: string | null;
   /** The search field takes the focus: the user asked for the list. */
   takeFocus: boolean;
   phaseOf: (voice: string) => PreviewPhase | null;
   onPreview: (voice: string) => void;
-  /** The voice under way has no line any more, hidden by the search. */
+  /** The voice under way has no line any more. */
   onHidden: () => void;
   onChoose: (voice: string) => void;
 }
 
 /**
- * Searchable list of voices, with a filter by gender; the chosen voice
+ * Searchable list of the voices made for a language (of every voice when
+ * there is none), with a filter by gender; the chosen voice
  * comes first until something is searched. The up and down arrows move
  * between the search field and the lines.
  */
@@ -39,6 +44,7 @@ export function VoiceMenu({
   id,
   label,
   voices,
+  language,
   selected,
   takeFocus,
   phaseOf,
@@ -48,7 +54,7 @@ export function VoiceMenu({
 }: VoiceMenuProps) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
-  const [gender, setGender] = useState(ANY_GENDER);
+  const [askedGender, setGender] = useState(ANY_GENDER);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -59,16 +65,25 @@ export function VoiceMenu({
   // The section scrolls to show the whole list, once it has its height.
   useEffect(() => root.current?.scrollIntoView?.({ block: "nearest" }), [voices]);
 
-  const entries = useMemo(() => voiceEntries(voices ?? [], i18n.language), [voices, i18n.language]);
+  const offered = useMemo(
+    () => voicesFor(voices ?? [], language, selected),
+    [voices, language, selected],
+  );
+  const entries = useMemo(
+    () => voiceEntries(offered.voices, i18n.language),
+    [offered, i18n.language],
+  );
   const genders = useMemo(() => gendersOf(entries), [entries]);
+  // The voices of another language may lack it.
+  const gender = genders.includes(askedGender) ? askedGender : ANY_GENDER;
   const matches = useMemo(() => {
     const found = searchVoices(entries, query, gender);
     return query.trim() === "" ? chosenFirst(found, selected) : found;
   }, [entries, query, gender, selected]);
 
   const shown = matches.slice(0, MAX_SHOWN);
-  const underWay = entries.find(({ voice }) => phaseOf(voice.name) !== null);
-  const hidden = underWay !== undefined && !shown.includes(underWay);
+  const underWay = voices?.find(({ name }) => phaseOf(name) !== null);
+  const hidden = underWay !== undefined && !shown.some(({ voice }) => voice === underWay);
   useEffect(() => {
     if (hidden) onHidden();
   }, [hidden, onHidden]);
@@ -127,6 +142,9 @@ export function VoiceMenu({
           ]}
         />
       )}
+      {offered.otherLanguages &&
+        language !== null &&
+        status(t("voices.otherLanguages", { language: languageName(language, i18n.language) }))}
       {voices === null && status(t("voices.loading"))}
       {voices !== null && matches.length === 0 && status(t("voices.noMatch"))}
       {matches.length > 0 && (

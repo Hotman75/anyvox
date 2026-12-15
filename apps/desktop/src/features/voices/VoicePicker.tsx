@@ -12,6 +12,8 @@ interface VoicePickerProps {
   labelledBy: string;
   /** `null` while loading, or when the list cannot be had. */
   voices: VoiceInfo[] | null;
+  /** Language the voice will speak; `null` before it is chosen. */
+  language: string | null;
   /** Name of the chosen voice; `null` before the first choice. */
   chosen: string | null;
   /** The list cannot be opened (the section tells why). */
@@ -35,6 +37,7 @@ interface VoicePickerProps {
 export function VoicePicker({
   labelledBy,
   voices,
+  language,
   chosen,
   disabled,
   previewDisabled,
@@ -116,6 +119,7 @@ export function VoicePicker({
           id={menuId}
           label={t("voices.list")}
           voices={voices}
+          language={language}
           selected={chosen}
           takeFocus={byButton}
           phaseOf={phaseOf}

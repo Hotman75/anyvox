@@ -85,10 +85,40 @@ describe("VoiceSection", () => {
     await userEvent.click(menu().getByRole("radio", { name: "Male" }));
     expect(menu().getAllByRole("listitem")).toHaveLength(1);
     await userEvent.click(menu().getByRole("radio", { name: "All" }));
-    await userEvent.type(menu().getByRole("textbox"), "spanish");
+    await userEvent.type(menu().getByRole("textbox"), "warm");
     expect(menu().getAllByRole("listitem")).toHaveLength(1);
     await userEvent.type(menu().getByRole("textbox"), "zzz");
     expect(menu().getByText("No voice matches.")).toBeTruthy();
+  });
+
+  it("offers each direction the voices of the language it is said in", async () => {
+    list = () =>
+      Promise.resolve([
+        voice("paris", { languageCode: "fr-FR" }),
+        voice("boston", { languageCode: "en-US" }),
+      ]);
+    const speaking = (theirs: string) =>
+      snapshot((s) => {
+        s.settings.languages = { mine: "fr", theirs };
+        s.settings.voiceOutbound = { kind: "prebuilt", name: "gone" };
+        s.settings.voiceInbound = { kind: "prebuilt", name: "gone" };
+      });
+    const lines = () => menu().getAllByRole("listitem").map((line) => line.textContent);
+    const pickers = () => screen.getAllByRole("button", { name: /^Chosen voice/ });
+    const { rerender } = await show(section(speaking("en")));
+    await userEvent.click(pickers()[0]!);
+    expect(lines()).toEqual([expect.stringContaining("boston")]);
+    await userEvent.click(menu().getByRole("button", { name: "Listen to boston" }));
+    // Its line goes with the language: it stops.
+    rerender(section(speaking("fr")));
+    expect(lines()).toEqual([expect.stringContaining("paris")]);
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+    // No voice for this one: all of them, and it is told.
+    rerender(section(speaking("da")));
+    expect(lines()).toHaveLength(2);
+    expect(menu().getByText(/No voice is made for this language \(Danish\)/)).toBeTruthy();
+    await userEvent.click(pickers()[1]!);
+    expect(lines()).toEqual([expect.stringContaining("paris")]);
   });
 
   it("moves in the list with the arrows and closes it with Escape", async () => {

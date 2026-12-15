@@ -669,6 +669,7 @@
     },
     "loading": "Loading the voices…",
     "noMatch": "No voice matches.",
+    "otherLanguages": "No voice is made for this language ({{language}}). Here are those of the other languages: the result is not guaranteed.",
     "refine": "{{shown}} voices shown out of {{total}}: refine your search.",
     "play": "Listen to {{voice}}",
     "cancel": "Cancel listening to {{voice}}",
