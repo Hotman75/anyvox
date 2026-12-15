@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { setVoice } from "../../ipc/settings";
 import type { Direction, Snapshot, Voice } from "../../ipc/types";
@@ -28,14 +29,23 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
   const preview = useVoicePreview();
   const { error, clear, run } = useReportError();
 
-  const choose = (direction: Direction, saved: Voice, voice: Voice) =>
-    run(
+  // Latest choice of each direction.
+  const choices = useRef({ outbound: 0, inbound: 0 });
+
+  const choose = (direction: Direction, saved: Voice, voice: Voice) => {
+    choices.current[direction] += 1;
+    const mine = choices.current[direction];
+    return run(
       setVoice(direction, voice).catch((e: unknown) => {
-        // Not chosen after all: its button is not on screen.
-        preview.stopOthers(direction, saved.kind === "prebuilt" ? saved.name : null);
+        // Not chosen after all: its button is not on screen. A later choice
+        // has its own.
+        if (choices.current[direction] === mine) {
+          preview.stopOthers(direction, saved.kind === "prebuilt" ? saved.name : null);
+        }
         throw e;
       }),
     );
+  };
 
   return (
     <section aria-labelledby="voice-title">

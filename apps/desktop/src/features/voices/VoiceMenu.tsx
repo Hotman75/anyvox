@@ -25,6 +25,8 @@ interface VoiceMenuProps {
   takeFocus: boolean;
   phaseOf: (voice: string) => PreviewPhase | null;
   onPreview: (voice: string) => void;
+  /** The voice under way has no line any more, hidden by the search. */
+  onHidden: () => void;
   onChoose: (voice: string) => void;
 }
 
@@ -41,6 +43,7 @@ export function VoiceMenu({
   takeFocus,
   phaseOf,
   onPreview,
+  onHidden,
   onChoose,
 }: VoiceMenuProps) {
   const { t, i18n } = useTranslation();
@@ -62,6 +65,13 @@ export function VoiceMenu({
     const found = searchVoices(entries, query, gender);
     return query.trim() === "" ? chosenFirst(found, selected) : found;
   }, [entries, query, gender, selected]);
+
+  const shown = matches.slice(0, MAX_SHOWN);
+  const underWay = entries.find(({ voice }) => phaseOf(voice.name) !== null);
+  const hidden = underWay !== undefined && !shown.includes(underWay);
+  useEffect(() => {
+    if (hidden) onHidden();
+  }, [hidden, onHidden]);
 
   const genderText = (value: string) => {
     const named = namedGender(value);
@@ -121,7 +131,7 @@ export function VoiceMenu({
       {voices !== null && matches.length === 0 && status(t("voices.noMatch"))}
       {matches.length > 0 && (
         <ul className="list" ref={list}>
-          {matches.slice(0, MAX_SHOWN).map((entry) => {
+          {shown.map((entry) => {
             const { name } = entry.voice;
             return (
               <VoiceLine

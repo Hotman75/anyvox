@@ -1,4 +1,4 @@
-import { type FocusEvent, useEffect, useId, useRef, useState } from "react";
+import { type FocusEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { useDismiss } from "../../components/ui/useDismiss";
@@ -70,6 +70,7 @@ export function VoicePicker({
     if (!linesShown) onStopOthers(kept);
   }, [linesShown, kept, onStopOthers]);
   useEffect(() => () => onStopOthers(null), [onStopOthers]);
+  const onHidden = useCallback(() => onStopOthers(chosen), [chosen, onStopOthers]);
 
   const toggleList = () => {
     setWanted(!open);
@@ -119,6 +120,7 @@ export function VoicePicker({
           takeFocus={byButton}
           phaseOf={phaseOf}
           onPreview={onPreview}
+          onHidden={onHidden}
           onChoose={(voice) => {
             close();
             setPicked(voice);

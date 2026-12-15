@@ -170,6 +170,38 @@ describe("VoiceSection", () => {
     expect(calls("stop_voice_preview")).toHaveLength(1);
   });
 
+  it("stops a voice hidden by the search, not the chosen one", async () => {
+    await show(section(chosen()));
+    await openList();
+    await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));
+    await userEvent.type(menu().getByRole("textbox"), "zzz");
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+    await userEvent.clear(menu().getByRole("textbox"));
+    await userEvent.click(menu().getByRole("button", { name: "Listen to Zoé" }));
+    await userEvent.type(menu().getByRole("textbox"), "zzz");
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+  });
+
+  it("keeps playing the latest choice when an earlier one fails late", async () => {
+    const saves: ((code: string) => void)[] = [];
+    const usual = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((command, args) =>
+      command === "set_voice"
+        ? new Promise((_, reject) => saves.push(reject))
+        : usual(command, args),
+    );
+    await show(section(snapshot((s) => (s.settings.voiceInbound = { kind: "prebuilt", name: "gone" }))));
+    await openList();
+    await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
+    await openList();
+    await userEvent.click(menu().getByRole("button", { name: "Listen to Zoé" }));
+    await userEvent.click(menu().getByRole("button", { name: /^Zoé/ }));
+    await act(async () => saves[0]!("settings_write_failed"));
+    expect(calls("stop_voice_preview")).toEqual([]);
+    await act(async () => saves[1]!("settings_write_failed"));
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+  });
+
   it("keeps playing the chosen voice when the list closes", async () => {
     await show(section(chosen()));
     await openList();

@@ -4,8 +4,8 @@
 //! Only the latest totals matter: those still waiting when newer ones come
 //! are replaced. Totals that could not be written wait for another try.
 //! Dropping the store writes what is waiting, trying a few times and for a
-//! few seconds at most, then returns: a disk that no longer answers never
-//! keeps the program from ending.
+//! few seconds at most, then returns: a write that no longer ends never keeps
+//! the program from ending. Reading stays direct, without this limit.
 
 use std::fmt;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};

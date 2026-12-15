@@ -276,13 +276,13 @@ export interface TryVoice {
 /** Sentence-by-sentence playback state (the snapshot's `sentence`). */
 export type Sentence = TryVoice;
 
-/** Engine state. Holds whether a key is stored, never the key. */
 /**
  * What became of the usage saved by the previous runs: included in the
  * figures, not readable for now, or put aside (counting from zero).
  */
 export type SavedUsage = "read" | "unread" | "reset";
 
+/** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
   mode: Mode;
   /** Chains of the current mode. */
