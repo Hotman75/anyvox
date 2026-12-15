@@ -406,7 +406,7 @@
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
-    "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox.",
+    "note": "Durée de parole envoyée à la traduction, la tienne et celle des autres, comptée par Anyvox.",
     "saved": {
       "unread": "Ton usage passé est illisible pour le moment : ces chiffres ne comptent que depuis le lancement d'Anyvox. Anyvox réessaie tout seul.",
       "capUnread": "Ton usage passé est illisible pour le moment : le plafond du mois ne compte que depuis le lancement d'Anyvox.",

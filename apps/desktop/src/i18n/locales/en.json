@@ -406,7 +406,7 @@
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
-    "note": "Time of your voice sent for translation, counted by Anyvox.",
+    "note": "Time of speech sent for translation, yours and the other side's, counted by Anyvox.",
     "saved": {
       "unread": "Your past usage cannot be read right now: these figures only count since Anyvox started. Anyvox will try again by itself.",
       "capUnread": "Your past usage cannot be read right now: the monthly cap only counts since Anyvox started.",
