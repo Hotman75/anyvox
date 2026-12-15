@@ -87,28 +87,6 @@ fn events_missed_by_the_shell_are_counted_in_the_snapshot() {
     assert!(dropped > 0, "no dropped event published");
 }
 
-/// A shell slow to read: events held when the engine stops still reach it
-/// if it reads within the exit wait, and none counts as missed.
-#[test]
-fn held_events_go_out_when_the_engine_stops() {
-    let (deps, _devices, _service) = worker_deps();
-    let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("started");
-    for _ in 0..150 {
-        handle.send(EngineCommand::ToggleTranslation);
-    }
-    let reader = thread::spawn(move || {
-        thread::sleep(Duration::from_millis(20));
-        events.iter().count()
-    });
-    drop(worker);
-    let received = reader.join().expect("reader");
-    assert!(
-        received > CHANNEL_CAPACITY,
-        "{received} events: the backlog was not exercised"
-    );
-    assert_eq!(handle.snapshot().dropped_events, 0, "events lost");
-}
-
 /// A shell that never reads again: the engine stops after the short exit
 /// wait, and the events it still held count as missed in the last snapshot.
 #[test]

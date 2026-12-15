@@ -72,7 +72,7 @@ pub fn spawn_prepared<G>(
             // The caller may have given up waiting; the engine runs anyway.
             let _ = started_tx.send(());
             run(&mut engine, &command_rx, &shared, &mut outbox);
-            flush_on_exit(&mut outbox, &shared);
+            flush_on_exit(&mut outbox, &shared, EXIT_FLUSH_WAIT);
         })?;
     if started_rx.recv().is_err() {
         // The thread died while building the engine.
@@ -148,10 +148,10 @@ fn publish(engine: &mut Engine, snapshot: &Mutex<EngineSnapshot>, events: &mut E
     engine.send_replies();
 }
 
-/// Gives the events still held a short while to go out, then counts those
+/// Gives the events still held up to `wait` to go out, then counts those
 /// left as missed in the snapshot.
-fn flush_on_exit(events: &mut EventOutbox, snapshot: &Mutex<EngineSnapshot>) {
-    let deadline = Instant::now() + EXIT_FLUSH_WAIT;
+fn flush_on_exit(events: &mut EventOutbox, snapshot: &Mutex<EngineSnapshot>, wait: Duration) {
+    let deadline = Instant::now() + wait;
     events.flush();
     while events.backlog_len() > 0 && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(1));
@@ -172,5 +172,53 @@ impl Drop for EngineWorker {
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::event_outbox::CHANNEL_CAPACITY;
+
+    // The tests below choose their own wait: the real one must exist too.
+    const _: () = assert!(!EXIT_FLUSH_WAIT.is_zero());
+
+    /// Events sent beyond what the channel holds.
+    const HELD: usize = 44;
+
+    /// An outbox whose channel is full, with [`HELD`] events waiting.
+    fn full_outbox() -> (EventOutbox, Receiver<EngineEvent>) {
+        let (mut outbox, events) = EventOutbox::channel();
+        for i in 0..CHANNEL_CAPACITY + HELD {
+            outbox.send(EngineEvent::TranslationEnabledChanged(i % 2 == 0));
+        }
+        assert_eq!(outbox.backlog_len(), HELD);
+        (outbox, events)
+    }
+
+    /// A shell slow to read: events held when the engine stops still reach
+    /// it if it reads within the exit wait, and none counts as missed. The
+    /// wait is far longer than the real one, so that a busy machine waking
+    /// the reader late cannot fail the test; it ends as soon as all is read.
+    #[test]
+    fn held_events_go_out_when_the_engine_stops() {
+        let (mut outbox, events) = full_outbox();
+        let snapshot = Mutex::new(EngineSnapshot::default());
+        let reader = thread::spawn(move || events.iter().count());
+        flush_on_exit(&mut outbox, &snapshot, Duration::from_secs(60));
+        drop(outbox);
+        assert_eq!(reader.join().expect("reader"), CHANNEL_CAPACITY + HELD);
+        let snapshot = snapshot.into_inner().expect("snapshot");
+        assert_eq!(snapshot.dropped_events, 0, "events lost");
+    }
+
+    /// Nobody reads before the wait ends: what is held counts as missed.
+    #[test]
+    fn events_still_held_after_the_wait_are_counted() {
+        let (mut outbox, _events) = full_outbox();
+        let snapshot = Mutex::new(EngineSnapshot::default());
+        flush_on_exit(&mut outbox, &snapshot, Duration::ZERO);
+        let snapshot = snapshot.into_inner().expect("snapshot");
+        assert_eq!(snapshot.dropped_events, HELD as u64);
     }
 }
