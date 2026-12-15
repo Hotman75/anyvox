@@ -210,6 +210,23 @@ impl FakeDevicesHandle {
         });
     }
 
+    /// Replaces the list of applications like [`Self::set_apps`], but the
+    /// open captures of applications no longer listed wait for them, as the
+    /// system's do: [`StreamState::Recovering`], then running once back.
+    pub fn set_apps_keeping_captures(&self, apps: Vec<AppAudioInfo>) {
+        self.change(|state| {
+            state.apps = apps;
+            for (app, handle) in &state.app_captures {
+                let listed = state.apps.iter().any(|a| &a.id == app);
+                handle.set_state(if listed {
+                    StreamState::Running
+                } else {
+                    StreamState::Recovering
+                });
+            }
+        });
+    }
+
     /// Sets whether per-application capture is supported and signals a change.
     pub fn set_app_capture_supported(&self, supported: bool) {
         self.change(|state| state.app_capture_supported = supported);

@@ -115,7 +115,11 @@ export function BubbleWindow() {
             <Icon name="drag" />
           </span>
           <BubbleLanguageButtons languages={languages} incoming={snapshot.mode === "listen"} />
-          <BubbleStatus view={view} elapsedMs={snapshot.translationElapsedMs} />
+          <BubbleStatus
+            view={view}
+            elapsedMs={snapshot.translationElapsedMs}
+            idleStopped={lastError === "idle_stopped"}
+          />
           <BubbleModes
             mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}
             scope={snapshot.settings.callScope}

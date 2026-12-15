@@ -3,10 +3,13 @@ import { getSnapshot } from "../ipc/engine";
 import { onEngineEvent } from "../ipc/events";
 import type { EngineEvent, ErrorCode, Snapshot } from "../ipc/types";
 
-interface EngineStore {
+export interface EngineStore {
   snapshot: Snapshot | null;
   eventsReceived: number;
   lastError: ErrorCode | null;
+  /** The user closed the message about the missing application. */
+  appMissingDismissed: boolean;
+  /** Records an error; `null` closes the one shown. */
   setError: (code: ErrorCode | null) => void;
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
   connect: () => () => void;
@@ -43,7 +46,11 @@ export const useEngine = create<EngineStore>((set, get) => {
         lastApplied = request;
         const translationElapsedMs = elapsedAfter(get().snapshot, snapshot);
         switched = false;
-        set({ snapshot: { ...snapshot, translationElapsedMs } });
+        set((s) => ({
+          snapshot: { ...snapshot, translationElapsedMs },
+          // Found again: should it close later, that is worth telling anew.
+          appMissingDismissed: s.appMissingDismissed && snapshot.inbound.appMissing,
+        }));
       },
       () => {
         // The engine is stopping: keep the last known state.
@@ -64,10 +71,13 @@ export const useEngine = create<EngineStore>((set, get) => {
     set((s) => ({ eventsReceived: s.eventsReceived + 1 }));
     switch (event.type) {
       case "error":
-        set({ lastError: event.data.code });
+        // A missing application is read in the snapshot, which tells for how
+        // long it lasts; here it would only hide another error.
+        if (event.data.code !== "app_not_found") set({ lastError: event.data.code });
         break;
       case "translationEnabledChanged":
         switched = true;
+        set({ appMissingDismissed: false });
         // Started again: the automatic stop is over.
         if (event.data && get().lastError === "idle_stopped") set({ lastError: null });
         break;
@@ -80,14 +90,18 @@ export const useEngine = create<EngineStore>((set, get) => {
         if (isKeyError(get().lastError)) set({ lastError: null });
         break;
       case "stateChanged":
-        // Translating again: the engine has recovered.
-        if (event.data.direction === "outbound" && event.data.state.name === "streaming") {
+        // Translating again: the engine has recovered. Listening has no
+        // outbound session, so its inbound one tells.
+        if (
+          event.data.state.name === "streaming" &&
+          (event.data.direction === "outbound" || get().snapshot?.mode === "listen")
+        ) {
           set({ lastError: null });
         }
         break;
       case "modeChanged":
         // An error of the previous mode no longer applies.
-        set({ lastError: null });
+        set({ lastError: null, appMissingDismissed: false });
         break;
       case "translationElapsed": {
         // Once a second while on: updated in place, no snapshot read.
@@ -117,7 +131,13 @@ export const useEngine = create<EngineStore>((set, get) => {
     snapshot: null,
     eventsReceived: 0,
     lastError: null,
-    setError: (code) => set({ lastError: code }),
+    appMissingDismissed: false,
+    setError: (code) =>
+      set((s) =>
+        code === null && s.lastError === null
+          ? { appMissingDismissed: true }
+          : { lastError: code },
+      ),
     connect: () => {
       let stopped = false;
       let unlisten: (() => void) | null = null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { setMode } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import type { Snapshot } from "../../ipc/types";
+import { currentError } from "../../lib/currentError";
 import { useEngine } from "../../state/engine";
 import type { Mode } from "./ModeTabs";
 
@@ -25,7 +26,7 @@ export interface ModeTabsState {
  */
 export function useModeTabs(snapshot: Snapshot): ModeTabsState {
   const setError = useEngine((s) => s.setError);
-  const lastError = useEngine((s) => s.lastError);
+  const lastError = useEngine(currentError);
   const [viewed, setViewed] = useState<Mode | null>(null);
   const engineMode = snapshot.mode;
   const translating = snapshot.translationEnabled;

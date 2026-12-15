@@ -50,7 +50,24 @@ const speaking = (change: (s: Snapshot) => void = () => {}) =>
 
 describe("ModeWindow", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
-  afterEach(() => useEngine.setState({ snapshot: null, lastError: null }));
+  afterEach(() =>
+    useEngine.setState({ snapshot: null, lastError: null, appMissingDismissed: false }),
+  );
+
+  it("says nothing of a remembered application that is closed until translating", async () => {
+    render(<Bound />);
+    show(listening((s) => void (s.inbound.appMissing = true)));
+    expect(screen.queryByRole("alert")).toBeNull();
+    show(
+      listening((s) => {
+        s.translationEnabled = true;
+        s.inbound.appMissing = true;
+      }),
+    );
+    expect(screen.getByText("This application is not playing sound.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("common.dismiss") }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 
   describe("composition", () => {
     it("chooses who a call translates, with no device in the window", () => {

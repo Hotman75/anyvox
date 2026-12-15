@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { currentError } from "../../lib/currentError";
 import { useEngine } from "../../state/engine";
 import { TitleBar } from "../title-bar/TitleBar";
 import { ApiKeySection } from "./ApiKeySection";
@@ -16,7 +17,7 @@ import "./settings.css";
 export function SettingsWindow({ initial }: { initial: string | null }) {
   const snapshot = useEngine((s) => s.snapshot);
   // Engine errors (a lost device, a refused write…) show here too.
-  const lastError = useEngine((s) => s.lastError);
+  const lastError = useEngine(currentError);
   const setError = useEngine((s) => s.setError);
   const [section, setSection] = useSettingsSection(initial);
   const content = useRef<HTMLElement>(null);

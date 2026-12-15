@@ -41,6 +41,10 @@ pub struct DirectionSnapshot {
     pub output: OutputRoute,
     /// Last error, cleared when the direction recovers.
     pub last_error: Option<ErrorCode>,
+    /// The application listened to is not among those producing audio.
+    /// Unlike `last_error`, it stays while the session itself works (on
+    /// silence).
+    pub app_missing: bool,
     /// Most recent latency measurement.
     pub last_latency: Option<Duration>,
     /// Median of recent latency measurements.

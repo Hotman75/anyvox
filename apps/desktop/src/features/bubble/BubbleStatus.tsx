@@ -17,13 +17,15 @@ const BLOCKED_TEXT: Record<BlockedReason | "impossible", string> = {
 interface BubbleStatusProps {
   view: BubbleView;
   elapsedMs: number;
+  /** The engine stopped by itself after a long silence. */
+  idleStopped: boolean;
 }
 
 /**
  * The state block: fixed width, so the bubble does not jump between
  * states. While translating: only the red dot, the timer and the wave.
  */
-export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
+export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps) {
   const { t } = useTranslation();
 
   if (view.kind === "live") {
@@ -95,6 +97,21 @@ export function BubbleStatus({ view, elapsedMs }: BubbleStatusProps) {
           <Icon name={impossible ? "err" : "warn"} />
           <span className="etat-t">{text}</span>
           {detail && <span className="sr-only-text">{detail}</span>}
+        </span>
+      </span>
+    );
+  }
+
+  if (idleStopped) {
+    const detail = t("bubble.idleStoppedDetail");
+    return (
+      <span className="etat-b" title={detail} data-tauri-drag-region>
+        <span className="pret arret" role="status" data-tauri-drag-region>
+          <i className="pt" aria-hidden="true" />
+          <span className="arret-t" data-tauri-drag-region>
+            {t("bubble.idleStopped")}
+          </span>
+          <span className="sr-only-text">{detail}</span>
         </span>
       </span>
     );

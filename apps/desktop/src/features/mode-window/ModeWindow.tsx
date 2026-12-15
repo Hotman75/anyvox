@@ -8,6 +8,7 @@ import { errorCode } from "../../ipc/errors";
 import { selectListenApp } from "../../ipc/listen";
 import type { Snapshot } from "../../ipc/types";
 import { openSettingsWindow } from "../../ipc/window";
+import { currentError } from "../../lib/currentError";
 import { laneInputOf } from "../../lib/laneView";
 import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp";
 import { modeShowsError, modeView } from "../../lib/modeView";
@@ -50,7 +51,7 @@ function startMode(snapshot: Snapshot): StartMode {
  */
 export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
-  const lastError = useEngine((s) => s.lastError);
+  const lastError = useEngine(currentError);
   const setError = useEngine((s) => s.setError);
   const [openTheirs, setOpenTheirs] = useState(0);
   const [startOver, setStartOver] = useState(false);

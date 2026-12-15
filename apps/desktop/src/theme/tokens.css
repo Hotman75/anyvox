@@ -5,10 +5,12 @@
   --petal-a: #2f7bff;
   --petal-b: #9ad4ff;
   --petal-c: #6b5cff;
-  /* Opaque window: the glass of the mock-ups over a fixed backdrop. */
-  --win-base: #0e1934;
-  --win-glow: rgba(47, 123, 255, 0.2);
-  --win-glow-2: rgba(107, 92, 255, 0.12);
+  /* Opaque window: neutral grey, cool at the top and warm at the bottom.
+     `--win-base` is the plain one, for dialogs and tags. */
+  --win-base: #202224;
+  --win-top: #1b2226;
+  --win-bottom: #241f1b;
+  --bubble-bg: rgba(32, 34, 36, 0.96);
   --layer: rgba(255, 255, 255, 0.055);
   --layer-h: rgba(255, 255, 255, 0.09);
   --layer-in: rgba(0, 0, 0, 0.22);
@@ -58,10 +60,10 @@
   --wave-ecoute-veil-edge: rgba(143, 117, 245, 0);
   --wave-ecoute-rest-mid: rgba(210, 196, 255, 0.26);
   /* Field borders: at least 3:1 against the window (WCAG 1.4.11). */
-  --field: #7086ad;
+  --field: #83888e;
   --code: #9be0ff;
   --code-soft: rgba(96, 205, 255, 0.18);
-  --menu-bg: rgba(38, 41, 51, 0.98);
+  --menu-bg: rgba(43, 45, 47, 0.98);
   --close-hover: #c42b1c;
   --f-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --f-disp: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -74,13 +76,14 @@
   --petal-a: #3d8bff;
   --petal-b: #bfe3ff;
   --petal-c: #8f86ff;
-  --win-base: #eaf1fc;
-  --win-glow: rgba(61, 139, 255, 0.16);
-  --win-glow-2: rgba(143, 134, 255, 0.1);
-  --layer: rgba(255, 255, 255, 0.62);
+  --win-base: #f3f4f4;
+  --win-top: #edf4f8;
+  --win-bottom: #f8f2ea;
+  --bubble-bg: rgba(250, 250, 250, 0.97);
+  --layer: rgba(255, 255, 255, 0.7);
   --layer-h: rgba(255, 255, 255, 0.92);
   --layer-in: rgba(0, 0, 0, 0.05);
-  --stroke: rgba(15, 40, 80, 0.16);
+  --stroke: rgba(0, 0, 0, 0.12);
   --stroke-hi: rgba(0, 0, 0, 0.13);
   --hl: rgba(255, 255, 255, 0.8);
   --text: #1a1a1a;
@@ -123,9 +126,9 @@
   --wave-ecoute-veil-mid: rgba(90, 62, 200, 0.25);
   --wave-ecoute-veil-edge: rgba(90, 62, 200, 0);
   --wave-ecoute-rest-mid: rgba(90, 62, 200, 0.22);
-  --field: #7c91b0;
+  --field: #81868c;
   --code: var(--accent);
   --code-soft: var(--accent-soft);
-  --menu-bg: rgba(250, 251, 253, 0.98);
+  --menu-bg: rgba(252, 252, 252, 0.98);
   color-scheme: light;
 }

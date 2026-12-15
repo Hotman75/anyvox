@@ -5,6 +5,7 @@
 //! streams stay closed and nothing is reported missing.
 
 use crate::engine::engine::Engine;
+use crate::engine::source_target::SourceTarget;
 use crate::error::ErrorCode;
 use crate::ports::devices::DeviceId;
 
@@ -12,7 +13,11 @@ impl Engine {
     /// Opens, keeps or closes the inbound streams: the listening chain's
     /// application and the `headphones`.
     pub(super) fn sync_inbound_streams(&mut self, headphones: Option<&DeviceId>) {
-        let Some(source) = self.inbound_source() else {
+        let source = self.inbound_source();
+        self.inbound
+            .state
+            .set_app_missing(self.is_app_missing(source.as_ref()));
+        let Some(source) = source else {
             self.inbound.close_streams();
             return;
         };
@@ -24,6 +29,18 @@ impl Engine {
             ErrorCode::DeviceNotFound,
             &mut self.events,
         );
+    }
+
+    /// Whether `source` is an application absent from the list. An open
+    /// capture says nothing of it: it waits for its application to return.
+    fn is_app_missing(&self, source: Option<&SourceTarget>) -> bool {
+        let devices = &self.snapshot.devices;
+        match source {
+            Some(SourceTarget::App(app)) => {
+                devices.app_capture_supported && devices.apps.iter().all(|a| &a.id != app)
+            }
+            _ => false,
+        }
     }
 
     /// Applies the playback settings: speaker mode (the microphone closes

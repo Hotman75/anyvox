@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { EngineEvent, Snapshot } from "../ipc/types";
 import { snapshot } from "../test/snapshot";
 import { invokeMock, listenMock } from "../test/tauri";
+import { currentError } from "../lib/currentError";
 import { useEngine } from "./engine";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -183,6 +184,49 @@ describe("engine store", () => {
     emit({ type: "error", data: { direction: "outbound", code: "device_not_found" } });
     emit({ type: "modeChanged", data: "tryVoice" });
     expect(useEngine.getState().lastError).toBeNull();
+    stop();
+  });
+
+  it("keeps a missing application through streaming, and tells it anew", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    let appMissing = true;
+    invokeMock.mockImplementation(() =>
+      Promise.resolve(
+        snapshot((s) => {
+          s.mode = "listen";
+          s.translationEnabled = true;
+          s.inbound.appMissing = appMissing;
+        }),
+      ),
+    );
+    const shown = () => currentError(useEngine.getState());
+    const stop = useEngine.getState().connect();
+    await flush();
+    // Told by the snapshot alone: a window opened late shows it too.
+    expect(shown()).toBe("app_not_found");
+    emit({ type: "error", data: { direction: "inbound", code: "network" } });
+    emit({ type: "error", data: { direction: "inbound", code: "app_not_found" } });
+    expect(shown()).toBe("network");
+    emit({
+      type: "stateChanged",
+      data: { direction: "inbound", state: { name: "streaming", blockCause: null } },
+    });
+    await flush();
+    expect(shown()).toBe("app_not_found");
+    useEngine.getState().setError(null);
+    emit({ type: "devicesChanged" });
+    await flush();
+    expect(shown()).toBeNull();
+    // Back, then closed again.
+    for (appMissing of [false, true]) {
+      emit({ type: "devicesChanged" });
+      await flush();
+    }
+    expect(shown()).toBe("app_not_found");
     stop();
   });
 

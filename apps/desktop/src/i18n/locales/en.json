@@ -385,6 +385,8 @@
   },
   "bubble": {
     "label": "Anyvox floating bubble",
+    "idleStopped": "Stopped: 10 min without speech",
+    "idleStoppedDetail": "Press to resume translating",
     "backToMain": "Back to the main window",
     "openMain": "Open the main window to see why",
     "activity": "Voice activity",

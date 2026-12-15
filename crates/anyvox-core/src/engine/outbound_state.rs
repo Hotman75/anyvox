@@ -260,6 +260,14 @@ impl OutboundState {
         self.changed = true;
     }
 
+    /// Records whether the application listened to is missing.
+    pub fn set_app_missing(&mut self, missing: bool) {
+        if missing != self.snapshot.app_missing {
+            self.snapshot.app_missing = missing;
+            self.changed = true;
+        }
+    }
+
     /// Clears the last error if `which` selects it.
     pub fn clear_error_if(&mut self, which: impl Fn(ErrorCode) -> bool) {
         if self.snapshot.last_error.is_some_and(which) {

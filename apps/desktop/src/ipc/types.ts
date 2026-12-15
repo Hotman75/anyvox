@@ -36,6 +36,8 @@ export interface DirectionSnapshot {
   state: SessionState;
   output: OutputRoute;
   lastError: ErrorCode | null;
+  /** The application listened to is not found at the moment. */
+  appMissing: boolean;
   lastLatencyMs: number | null;
   medianLatencyMs: number | null;
   playbackBacklogMs: number;

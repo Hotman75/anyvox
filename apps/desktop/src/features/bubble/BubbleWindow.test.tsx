@@ -59,6 +59,16 @@ describe("BubbleWindow", () => {
     expect(calls("show_main_window")).toEqual([undefined]);
   });
 
+  it("says why it stopped by itself, instead of ready", () => {
+    render(<BubbleWindow />);
+    show(snapshot());
+    expect(screen.getByText("Ready")).toBeTruthy();
+    act(() => useEngine.setState({ lastError: "idle_stopped" }));
+    expect(screen.queryByText("Ready")).toBeNull();
+    expect(screen.getByText("Stopped: 10 min without speech")).toBeTruthy();
+    expect(screen.getByTitle("Press to resume translating")).toBeTruthy();
+  });
+
   it("changes mode and, in a call, who is translated", async () => {
     render(<BubbleWindow />);
     show(snapshot());

@@ -26,7 +26,7 @@ html.view-bubble body {
   font-size: 13px;
   color: var(--text);
   /* No desktop blur behind a web view: nearly opaque instead. */
-  background: rgba(14, 22, 42, 0.95);
+  background: var(--bubble-bg);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
     0 4px 10px rgba(0, 0, 0, 0.35),
@@ -34,33 +34,22 @@ html.view-bubble body {
   cursor: grab;
 }
 .light .bulle {
-  background: rgba(246, 250, 255, 0.97);
   border-color: var(--stroke-hi);
   box-shadow:
-    0 4px 10px rgba(20, 40, 90, 0.2),
+    0 4px 10px rgba(0, 0, 0, 0.18),
     inset 0 1px 0 var(--hl);
 }
 .bulle.actif {
-  background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(14, 22, 42, 0.95);
-  border-color: rgba(96, 205, 255, 0.4);
-}
-.light .bulle.actif {
-  background: linear-gradient(var(--accent-soft), var(--accent-soft)), rgba(246, 250, 255, 0.97);
-  border-color: rgba(0, 104, 156, 0.4);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bubble-bg);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .bulle.faible {
-  background: linear-gradient(var(--warn-soft), var(--warn-soft)), rgba(14, 22, 42, 0.95);
+  background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bubble-bg);
   border-color: var(--warn-stroke);
 }
-.light .bulle.faible {
-  background: linear-gradient(var(--warn-soft), var(--warn-soft)), rgba(246, 250, 255, 0.97);
-}
 .bulle.erreur {
-  background: linear-gradient(var(--err-soft), var(--err-soft)), rgba(14, 22, 42, 0.95);
+  background: linear-gradient(var(--err-soft), var(--err-soft)), var(--bubble-bg);
   border-color: var(--err-stroke);
-}
-.light .bulle.erreur {
-  background: linear-gradient(var(--err-soft), var(--err-soft)), rgba(246, 250, 255, 0.97);
 }
 .bulle .grip {
   display: grid;
@@ -140,6 +129,15 @@ html.view-bubble body {
   border-radius: 50%;
   flex: none;
   background: var(--ok);
+}
+/* Stopped by itself: longer than "Ready", on two lines. */
+.bulle .pret.arret .pt {
+  background: var(--warn);
+}
+.bulle .arret-t {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.25;
 }
 .bulle .etat-t {
   overflow: hidden;

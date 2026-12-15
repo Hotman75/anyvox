@@ -385,6 +385,8 @@
   },
   "bubble": {
     "label": "Bulle flottante Anyvox",
+    "idleStopped": "Arrêtée : 10 min sans parole",
+    "idleStoppedDetail": "Appuie pour reprendre la traduction",
     "backToMain": "Revenir à la fenêtre principale",
     "openMain": "Ouvre la fenêtre principale pour voir pourquoi",
     "activity": "Activité des voix",

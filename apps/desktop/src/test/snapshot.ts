@@ -4,6 +4,7 @@ const direction = (): DirectionSnapshot => ({
   state: { name: "off", blockCause: null },
   output: "original",
   lastError: null,
+  appMissing: false,
   lastLatencyMs: null,
   medianLatencyMs: null,
   playbackBacklogMs: 0,

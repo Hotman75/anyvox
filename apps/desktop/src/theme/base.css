@@ -12,10 +12,7 @@ body {
   color: var(--text);
   font: 14px/1.4 var(--f-text);
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(90% 70% at 50% 72%, var(--win-glow) 0, transparent 70%),
-    radial-gradient(60% 50% at 8% 6%, var(--win-glow-2) 0, transparent 70%),
-    var(--win-base);
+  background: linear-gradient(180deg, var(--win-top), var(--win-bottom)) var(--win-base);
   overflow: hidden;
   user-select: none;
 }

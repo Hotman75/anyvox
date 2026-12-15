@@ -16,6 +16,7 @@ use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::app_levels::AppLevels;
 use anyvox_core::ports::volume_restore::{SavedVolume, VolumeRestoreStore};
 use anyvox_core::session::policy::Policy;
+use anyvox_core::session::state::SessionState;
 use anyvox_testkit::fake_app_volume::FakeAppVolume;
 use anyvox_testkit::memory_volume_restore::MemoryVolumeRestore;
 use anyvox_testkit::signals;
@@ -121,6 +122,37 @@ fn choosing_no_application_is_refused_while_live() {
     assert_restored(&h);
     h.command(EngineCommand::SelectListenApp(None));
     assert_eq!(h.snapshot().settings.listen_app, None, "free once stopped");
+}
+
+/// A closed application stays reported as missing while the session works
+/// on silence, until it is back.
+#[test]
+fn a_closed_application_stays_missing_while_streaming() {
+    let mut h = Harness::listen(Policy::default());
+    assert!(!h.snapshot().inbound.app_missing);
+    let apps = h.snapshot().devices.apps.clone();
+    h.devices.set_apps(Vec::new());
+    h.step(&[0.0; BLOCK_SAMPLES]);
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    let silence = signals::silence(RATE, Duration::from_secs(2));
+    play(&mut h, &mut echo(), &silence);
+    let inbound = h.snapshot().inbound.clone();
+    assert_eq!(inbound.state, SessionState::Streaming);
+    assert!(inbound.app_missing, "still missing once streaming");
+
+    h.devices.set_apps(apps);
+    play(&mut h, &mut echo(), &silence);
+    assert!(!h.snapshot().inbound.app_missing, "found again");
+
+    h.events.clear();
+    h.devices.set_apps_keeping_captures(Vec::new());
+    play(&mut h, &mut echo(), &silence);
+    assert!(h.snapshot().inbound.app_missing, "closed while translating");
+    assert!(h.events.contains(&EngineEvent::DevicesChanged), "told");
+    h.command(EngineCommand::SetTranslationEnabled(false));
+    h.command(EngineCommand::SelectListenApp(None));
+    h.step(&[0.0; BLOCK_SAMPLES]);
+    assert!(!h.snapshot().inbound.app_missing, "nothing to look for");
 }
 
 #[test]
