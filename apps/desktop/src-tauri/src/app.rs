@@ -31,6 +31,7 @@ use crate::toggle_shortcut::windows_keys::WindowsKeys;
 use crate::translation_model::TranslationModelService;
 use crate::tray;
 use crate::ui_sink::TauriSink;
+use crate::voices::Voices;
 use crate::wiring::{self, Wiring};
 use crate::{floating, window};
 
@@ -209,8 +210,13 @@ fn start_translation_model(data_dir: &DataDir) -> std::io::Result<ModelCell> {
     Ok(service.cell())
 }
 
-/// Stops the engine (sessions closed, events drained) before the process ends.
+/// Stops the preview of a voice, then the engine (sessions closed, events
+/// drained), before the process ends.
 fn shut_down(app: &AppHandle) {
+    // First: the voice would go on while the engine stops.
+    if let Some(voices) = app.try_state::<Voices>() {
+        voices.stop_preview();
+    }
     let wiring = app
         .try_state::<EngineSlot>()
         .and_then(|slot| slot.0.lock().unwrap_or_else(PoisonError::into_inner).take());

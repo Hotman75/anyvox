@@ -64,6 +64,8 @@ where
         })??;
     // The reply is dropped unanswered only when the engine stopped.
     answer.recv().map_err(|_| ShellError::EngineStopped)??;
+    // What was asked of the service until now may have used the old key.
+    shell.key_generations().confirm(slot);
     Ok(())
 }
 

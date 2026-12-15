@@ -5,12 +5,14 @@ import { Segmented } from "../../components/ui/Segmented";
 import type { VoiceInfo } from "../../ipc/voices";
 import {
   ANY_GENDER,
+  chosenFirst,
   gendersOf,
   MAX_SHOWN,
   namedGender,
   searchVoices,
   voiceEntries,
 } from "../../lib/voices";
+import type { PreviewPhase } from "./useVoicePreview";
 import { VoiceLine } from "./VoiceLine";
 
 interface VoiceMenuProps {
@@ -19,21 +21,25 @@ interface VoiceMenuProps {
   /** `null` while loading. */
   voices: VoiceInfo[] | null;
   selected: string | null;
-  isPlaying: (voice: string) => boolean;
+  /** The search field takes the focus: the user asked for the list. */
+  takeFocus: boolean;
+  phaseOf: (voice: string) => PreviewPhase | null;
   onPreview: (voice: string) => void;
   onChoose: (voice: string) => void;
 }
 
 /**
- * Searchable list of voices, with a filter by gender. The up and down
- * arrows move between the search field and the lines.
+ * Searchable list of voices, with a filter by gender; the chosen voice
+ * comes first until something is searched. The up and down arrows move
+ * between the search field and the lines.
  */
 export function VoiceMenu({
   id,
   label,
   voices,
   selected,
-  isPlaying,
+  takeFocus,
+  phaseOf,
   onPreview,
   onChoose,
 }: VoiceMenuProps) {
@@ -44,13 +50,18 @@ export function VoiceMenu({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
 
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => {
+    if (takeFocus) input.current?.focus();
+  }, [takeFocus]);
   // The section scrolls to show the whole list, once it has its height.
   useEffect(() => root.current?.scrollIntoView?.({ block: "nearest" }), [voices]);
 
   const entries = useMemo(() => voiceEntries(voices ?? [], i18n.language), [voices, i18n.language]);
   const genders = useMemo(() => gendersOf(entries), [entries]);
-  const matches = useMemo(() => searchVoices(entries, query, gender), [entries, query, gender]);
+  const matches = useMemo(() => {
+    const found = searchVoices(entries, query, gender);
+    return query.trim() === "" ? chosenFirst(found, selected) : found;
+  }, [entries, query, gender, selected]);
 
   const genderText = (value: string) => {
     const named = namedGender(value);
@@ -118,7 +129,7 @@ export function VoiceMenu({
                 entry={entry}
                 genderText={entry.gender ? genderText(entry.gender) : null}
                 selected={name === selected}
-                playing={isPlaying(name)}
+                phase={phaseOf(name)}
                 onPreview={() => onPreview(name)}
                 onChoose={() => onChoose(name)}
               />

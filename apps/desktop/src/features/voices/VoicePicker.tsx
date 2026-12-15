@@ -1,10 +1,11 @@
-import { useId, useRef, useState } from "react";
+import { type FocusEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { useDismiss } from "../../components/ui/useDismiss";
 import type { VoiceInfo } from "../../ipc/voices";
 import { chosenLabel } from "../../lib/voices";
 import { PreviewButton } from "./PreviewButton";
+import type { PreviewPhase } from "./useVoicePreview";
 import { VoiceMenu } from "./VoiceMenu";
 
 interface VoicePickerProps {
@@ -17,14 +18,19 @@ interface VoicePickerProps {
   disabled: boolean;
   /** Listening is impossible (no key). */
   previewDisabled: boolean;
-  isPlaying: (voice: string) => boolean;
+  phaseOf: (voice: string) => PreviewPhase | null;
   onPreview: (voice: string) => void;
+  /**
+   * Only the voice `kept`, if any, still has its button on screen: any
+   * other one must stop. Must be stable between renders.
+   */
+  onStopOthers: (kept: string | null) => void;
   onChoose: (voice: string) => void;
 }
 
 /**
  * The chosen voice, with its list and a button to listen to it. The list
- * is open at once when no voice is chosen yet.
+ * is open at once, without taking the focus, when no voice is chosen yet.
  */
 export function VoicePicker({
   labelledBy,
@@ -32,13 +38,19 @@ export function VoicePicker({
   chosen,
   disabled,
   previewDisabled,
-  isPlaying,
+  phaseOf,
   onPreview,
+  onStopOthers,
   onChoose,
 }: VoicePickerProps) {
   const { t } = useTranslation();
   const [wanted, setWanted] = useState(chosen === null);
+  const [byButton, setByButton] = useState(false);
+  // Voice just picked, until the settings say so.
+  const [picked, setPicked] = useState<string | null>(null);
   const open = wanted && !disabled;
+  const linesShown = open && voices !== null;
+  const kept = picked ?? chosen;
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -54,8 +66,24 @@ export function VoicePicker({
     (reason) => (reason === "escape" ? close() : setWanted(false)),
   );
 
+  useEffect(() => {
+    if (!linesShown) onStopOthers(kept);
+  }, [linesShown, kept, onStopOthers]);
+  useEffect(() => () => onStopOthers(null), [onStopOthers]);
+
+  const toggleList = () => {
+    setWanted(!open);
+    setByButton(true);
+    setPicked(null);
+  };
+  // The focus went elsewhere by itself: it stays there.
+  const onBlur = (e: FocusEvent) => {
+    if (e.relatedTarget && !root.current?.contains(e.relatedTarget)) setWanted(false);
+  };
+  const chosenPhase = chosen === null ? null : phaseOf(chosen);
+
   return (
-    <div className="voix-choisie" ref={root}>
+    <div className="voix-choisie" ref={root} onBlur={onBlur}>
       <button
         ref={button}
         type="button"
@@ -65,7 +93,7 @@ export function VoicePicker({
         aria-controls={open ? menuId : undefined}
         aria-labelledby={`${labelledBy} ${valueId}`}
         disabled={disabled}
-        onClick={() => setWanted(!open)}
+        onClick={toggleList}
       >
         <Icon name="speaker" />
         <span id={valueId} className={chosen === null ? "placeholder" : undefined}>
@@ -77,8 +105,8 @@ export function VoicePicker({
         <PreviewButton
           className="grand"
           label={chosenLabel(voices, chosen)}
-          playing={isPlaying(chosen)}
-          disabled={previewDisabled}
+          phase={chosenPhase}
+          disabled={previewDisabled && chosenPhase === null}
           onToggle={() => onPreview(chosen)}
         />
       )}
@@ -88,10 +116,12 @@ export function VoicePicker({
           label={t("voices.list")}
           voices={voices}
           selected={chosen}
-          isPlaying={isPlaying}
+          takeFocus={byButton}
+          phaseOf={phaseOf}
           onPreview={onPreview}
           onChoose={(voice) => {
             close();
+            setPicked(voice);
             if (voice !== chosen) onChoose(voice);
           }}
         />

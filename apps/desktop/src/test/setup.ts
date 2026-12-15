@@ -21,7 +21,12 @@ afterEach(() => {
 
 // The Tauri bridge does not exist in tests: every call is a mock that the
 // tests drive (see tauri.ts).
-vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(() => Promise.resolve()) }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(() => Promise.resolve()),
+  Channel: class {
+    constructor(public onmessage: (message: unknown) => void = () => {}) {}
+  },
+}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
 vi.mock("@tauri-apps/api/dpi", () => ({
   LogicalSize: class {

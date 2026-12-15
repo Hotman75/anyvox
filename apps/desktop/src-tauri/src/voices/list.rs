@@ -9,10 +9,11 @@ use anyvox_core::config::voices::VoiceName;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 
+use crate::key_generations::SlotContent;
 use crate::shell::Shell;
 
-/// The key a list was loaded with: its slot and that slot's generation.
-type KeyTag = (KeySlot, u64);
+/// The key a list was loaded with: its slot and that slot's content.
+type KeyTag = (KeySlot, SlotContent);
 
 /// A list and the key it was loaded with.
 type Loaded = (KeyTag, Arc<[VoiceInfo]>);
@@ -67,5 +68,5 @@ impl fmt::Debug for VoiceList {
 
 fn key_tag(shell: &Shell) -> KeyTag {
     let slot = shell.engine().snapshot().api_keys.active;
-    (slot, shell.key_generations().current(slot))
+    (slot, shell.key_generations().content(slot))
 }

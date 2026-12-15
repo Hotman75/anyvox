@@ -1,7 +1,9 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Note } from "../../components/ui/Note";
 import { Segmented } from "../../components/ui/Segmented";
 import type { Direction, Voice } from "../../ipc/types";
+import { isNotListed } from "../../lib/voices";
 import { Row } from "../settings/Row";
 import type { VoiceListState } from "./useVoiceList";
 import type { VoicePreview } from "./useVoicePreview";
@@ -20,7 +22,8 @@ interface VoiceDirectionGroupProps {
 
 /**
  * Voice of one direction: the speaker's own, or one from the list. Asking
- * for a voice from the list saves nothing until one is picked.
+ * for a voice from the list saves nothing until one is picked. A saved
+ * voice the list no longer has is told.
  */
 export function VoiceDirectionGroup({
   direction,
@@ -34,10 +37,20 @@ export function VoiceDirectionGroup({
   const id = useId();
   const [picking, setPicking] = useState(false);
   const kind: Kind = picking ? "prebuilt" : voice.kind;
+  const chosen = voice.kind === "prebuilt" ? voice.name : null;
+  const notListed = chosen !== null && isNotListed(list.voices, chosen);
+  const { stopOthers } = preview;
+  const onStopOthers = useCallback(
+    (kept: string | null) => stopOthers(direction, kept),
+    [stopOthers, direction],
+  );
 
   const chooseKind = (next: Kind) => {
     setPicking(next === "prebuilt");
-    if (next === "reproduced" && voice.kind !== "reproduced") onChange({ kind: "reproduced" });
+    if (next !== "reproduced") return;
+    // At once: the listen buttons are about to go.
+    onStopOthers(null);
+    if (voice.kind !== "reproduced") onChange({ kind: "reproduced" });
   };
 
   return (
@@ -68,16 +81,22 @@ export function VoiceDirectionGroup({
             <VoicePicker
               labelledBy={`${id}-voice`}
               voices={list.voices}
-              chosen={voice.kind === "prebuilt" ? voice.name : null}
+              chosen={chosen}
               disabled={!hasKey || list.error !== null}
-              previewDisabled={!hasKey}
-              isPlaying={(name) => preview.isPlaying(direction, name)}
+              previewDisabled={!hasKey || notListed}
+              phaseOf={(name) => preview.phaseOf(direction, name)}
               onPreview={(name) => preview.toggle(direction, name)}
+              onStopOthers={onStopOthers}
               onChoose={(name) => onChange({ kind: "prebuilt", name })}
             />
           </Row>
         )}
       </div>
+      {notListed && (
+        <Note tone="warn" role="status">
+          <p>{t("voices.notListed", { voice: chosen })}</p>
+        </Note>
+      )}
     </>
   );
 }

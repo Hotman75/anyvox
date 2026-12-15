@@ -1,10 +1,10 @@
 import { Trans, useTranslation } from "react-i18next";
-import { Note } from "../../components/ui/Note";
 import { setVoice } from "../../ipc/settings";
-import type { Snapshot } from "../../ipc/types";
+import type { Direction, Snapshot, Voice } from "../../ipc/types";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { SectionError } from "../settings/SectionError";
 import { useReportError } from "../settings/useReportError";
+import { PreviewErrorNote } from "./PreviewErrorNote";
 import { useVoiceList } from "./useVoiceList";
 import { useVoicePreview } from "./useVoicePreview";
 import { VoiceDirectionGroup } from "./VoiceDirectionGroup";
@@ -28,18 +28,21 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
   const preview = useVoicePreview();
   const { error, clear, run } = useReportError();
 
+  const choose = (direction: Direction, saved: Voice, voice: Voice) =>
+    run(
+      setVoice(direction, voice).catch((e: unknown) => {
+        // Not chosen after all: its button is not on screen.
+        preview.stopOthers(direction, saved.kind === "prebuilt" ? saved.name : null);
+        throw e;
+      }),
+    );
+
   return (
     <section aria-labelledby="voice-title">
       <h1 id="voice-title">{t("settings.nav.voice")}</h1>
       <p className="intro">{t("voices.intro")}</p>
       <SectionError code={error} onDismiss={clear} />
-      {preview.error === "voice_unknown" ? (
-        <Note tone="err" role="alert" onDismiss={preview.clearError}>
-          <p>{t("voices.noPreview")}</p>
-        </Note>
-      ) : (
-        <SectionError code={preview.error} onDismiss={preview.clearError} />
-      )}
+      <PreviewErrorNote code={preview.error} onDismiss={preview.clearError} />
       <VoiceListNote hasKey={hasKey} list={list} onOpenKey={onOpenKey} />
       <VoiceDirectionGroup
         direction="outbound"
@@ -47,7 +50,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         hasKey={hasKey}
         list={list}
         preview={preview}
-        onChange={(voice) => run(setVoice("outbound", voice))}
+        onChange={(voice) => choose("outbound", settings.voiceOutbound, voice)}
       />
       <VoiceDirectionGroup
         direction="inbound"
@@ -55,7 +58,7 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         hasKey={hasKey}
         list={list}
         preview={preview}
-        onChange={(voice) => run(setVoice("inbound", voice))}
+        onChange={(voice) => choose("inbound", settings.voiceInbound, voice)}
       />
       {languages !== null && languages.mine === languages.theirs && <SameLanguageNote />}
       {hasKey && (

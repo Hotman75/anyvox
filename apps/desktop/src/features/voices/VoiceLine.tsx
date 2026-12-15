@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { type VoiceEntry, voiceDetails } from "../../lib/voices";
 import { PreviewButton } from "./PreviewButton";
+import type { PreviewPhase } from "./useVoicePreview";
 
 interface VoiceLineProps {
   entry: VoiceEntry;
   /** Gender in words; `null` when the service does not say. */
   genderText: string | null;
   selected: boolean;
-  playing: boolean;
+  phase: PreviewPhase | null;
   onPreview: () => void;
   onChoose: () => void;
 }
@@ -18,7 +19,7 @@ export function VoiceLine({
   entry,
   genderText,
   selected,
-  playing,
+  phase,
   onPreview,
   onChoose,
 }: VoiceLineProps) {
@@ -26,7 +27,7 @@ export function VoiceLine({
   const details = voiceDetails(entry, genderText, i18n.language);
   return (
     <li>
-      <PreviewButton label={entry.label} playing={playing} onToggle={onPreview} />
+      <PreviewButton label={entry.label} phase={phase} onToggle={onPreview} />
       <button
         type="button"
         className="voix-choix"

@@ -53,7 +53,7 @@ impl Default for ClientConfig {
             event_queue_audio: 256,
             http_timeout: Duration::from_secs(15),
             preview_model: DEFAULT_PREVIEW_MODEL.to_owned(),
-            preview_timeout: Duration::from_secs(30),
+            preview_timeout: Duration::from_secs(15),
         }
     }
 }

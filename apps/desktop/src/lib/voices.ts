@@ -35,6 +35,10 @@ export function chosenLabel(voices: readonly VoiceInfo[] | null, name: string): 
   return voice ? voiceLabel(voice) : name;
 }
 
+/** Whether a loaded list lacks `name`: that voice is no longer offered. */
+export const isNotListed = (voices: readonly VoiceInfo[] | null, name: string): boolean =>
+  voices !== null && !voices.some((v) => v.name === name);
+
 /** Entries of `voices`, sorted by name; languages named in `uiLanguage`. */
 export function voiceEntries(voices: readonly VoiceInfo[], uiLanguage: string): VoiceEntry[] {
   const collator = new Intl.Collator(uiLanguage);
@@ -75,6 +79,12 @@ export function searchVoices(
   return entries.filter(
     (e) => (gender === ANY_GENDER || e.gender === gender) && words.every((w) => e.text.includes(w)),
   );
+}
+
+/** `entries` with the `chosen` voice first, when it is one of them. */
+export function chosenFirst(entries: readonly VoiceEntry[], chosen: string | null): VoiceEntry[] {
+  const isChosen = (e: VoiceEntry) => e.voice.name === chosen;
+  return [...entries.filter(isChosen), ...entries.filter((e) => !isChosen(e))];
 }
 
 /**

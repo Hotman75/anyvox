@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { voice, VOICES } from "../test/voices";
 import {
   ANY_GENDER,
+  chosenFirst,
   chosenLabel,
   gendersOf,
+  isNotListed,
   namedGender,
   searchVoices,
   voiceDetails,
@@ -51,6 +53,19 @@ describe("voices", () => {
     });
     const [bare] = voiceEntries([voice("x")], "en");
     expect(voiceDetails(bare!, null, "en")).toBe("");
+  });
+
+  it("put the chosen one first, the others in their order", () => {
+    const first = (chosen: string | null) => chosenFirst(entries, chosen).map((e) => e.label);
+    expect(first("test-zoe")).toEqual(["Zoé", "Bob", "test-ana"]);
+    expect(first("gone")).toEqual(["Bob", "test-ana", "Zoé"]);
+    expect(first(null)).toEqual(["Bob", "test-ana", "Zoé"]);
+  });
+
+  it("are told missing only once the list is loaded", () => {
+    expect(isNotListed(VOICES, "gone")).toBe(true);
+    expect(isNotListed(VOICES, "test-zoe")).toBe(false);
+    expect(isNotListed(null, "gone")).toBe(false);
   });
 
   it("show the chosen voice by its own name when it is not in the list", () => {

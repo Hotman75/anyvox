@@ -5,8 +5,7 @@
 //! translation sessions.
 
 use std::fmt;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use anyvox_core::api::snapshot::EngineSnapshot;
 use anyvox_core::config::direction::Direction;
@@ -21,21 +20,16 @@ use anyvox_store::voice_sentences_file::VoiceSentences;
 
 use super::output::PreviewOutput;
 use super::player;
-use super::sound_cache::SoundCache;
+use super::sounds::Sounds;
+use super::turns::{Ticket, Turns};
 use crate::shell::Shell;
-
-/// A preview's turn: over as soon as another one starts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Ticket(u64);
 
 /// Speaks and plays the previews.
 pub struct VoicePreviews {
-    speaker: Arc<dyn VoicePreview>,
+    sounds: Sounds,
     output: Arc<dyn PreviewOutput>,
     sentences: VoiceSentences,
-    turn: AtomicU64,
-    /// Also held during a request: quick presses never pile requests up.
-    sounds: Mutex<SoundCache>,
+    turns: Turns,
     /// Held while playing: never two voices at once.
     playing: Mutex<()>,
 }
@@ -48,71 +42,50 @@ impl VoicePreviews {
         sentences: VoiceSentences,
     ) -> Self {
         Self {
-            speaker,
+            sounds: Sounds::new(speaker),
             output,
             sentences,
-            turn: AtomicU64::new(0),
-            sounds: Mutex::default(),
+            turns: Turns::default(),
             playing: Mutex::default(),
         }
     }
 
-    /// Starts a new turn, which ends the previous one.
-    pub fn begin(&self) -> Ticket {
-        Ticket(self.turn.fetch_add(1, Ordering::AcqRel) + 1)
+    /// The turns: starting one ends the preview before.
+    pub fn turns(&self) -> &Turns {
+        &self.turns
     }
 
     /// Plays `voice`, in the language `direction` translates into. Blocking;
     /// `Ok` too when the turn ended before the sentence did. Nothing is
     /// asked of the service without headphones, nor once the month's cap is
-    /// spent and stops spending.
+    /// spent and stops spending. `on_start` is called once the sentence is
+    /// ready, as it starts playing.
     pub fn play(
         &self,
         shell: &Shell,
         ticket: Ticket,
         direction: Direction,
         voice: &VoiceName,
+        on_start: &dyn Fn(),
     ) -> Result<(), ErrorCode> {
+        let over = || self.turns.is_over(ticket);
         let snapshot = shell.engine().snapshot();
         if cap_spent(&snapshot) {
             return Err(ErrorCode::BudgetReached);
         }
         let device = headphones(&snapshot).ok_or(ErrorCode::DeviceNotFound)?;
         let language = spoken_language(&snapshot, direction);
-        let Some(sound) = self.sound(ticket, voice, language)? else {
+        let (language, sentence) = self.sentences.pick(language);
+        let Some(sound) = self.sounds.get(voice, language, sentence, &over)? else {
             return Ok(());
         };
-        let _playing = lock(&self.playing);
-        if self.is_over(ticket) {
+        let _playing = self.playing.lock().unwrap_or_else(PoisonError::into_inner);
+        if over() {
             return Ok(());
         }
         let mut sink = self.output.open(&device)?;
-        player::play(sink.as_mut(), &sound, &|| self.is_over(ticket))
-    }
-
-    /// The sentence said by `voice`, from memory when already heard; `None`
-    /// when the turn is over before asking for it.
-    fn sound(
-        &self,
-        ticket: Ticket,
-        voice: &VoiceName,
-        language: Option<&str>,
-    ) -> Result<Option<Arc<[i16]>>, ErrorCode> {
-        let (language, sentence) = self.sentences.pick(language);
-        let mut sounds = lock(&self.sounds);
-        if self.is_over(ticket) {
-            return Ok(None);
-        }
-        if let Some(sound) = sounds.get(voice, language) {
-            return Ok(Some(sound));
-        }
-        let sound: Arc<[i16]> = self.speaker.speak(voice, sentence)?.into();
-        sounds.insert(voice.clone(), language.to_owned(), Arc::clone(&sound));
-        Ok(Some(sound))
-    }
-
-    fn is_over(&self, ticket: Ticket) -> bool {
-        self.turn.load(Ordering::Acquire) != ticket.0
+        on_start();
+        player::play(sink.as_mut(), &sound, &over)
     }
 }
 
@@ -147,8 +120,4 @@ fn spoken_language(snapshot: &EngineSnapshot, direction: Direction) -> Option<&s
         Direction::Outbound => languages.theirs.as_str(),
         Direction::Inbound => languages.mine.as_str(),
     })
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }

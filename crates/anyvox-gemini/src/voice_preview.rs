@@ -12,8 +12,8 @@ use ureq::Agent;
 use crate::config::ClientConfig;
 use crate::endpoint::Endpoint;
 use crate::http::{self, error_kind};
-use crate::protocol::close::classify_http;
 use crate::protocol::interaction::{speech_request, speech_samples};
+use crate::protocol::speech_refusal::refusal;
 use crate::transport::{KEY_HEADER, key_header};
 
 /// Largest answer read: about a minute of base64 audio, far beyond a short
@@ -29,7 +29,8 @@ const MAX_BODY: u64 = 4 * 1024 * 1024;
 ///
 /// HYPOTHESIS: the documentation shows this model with a few named voices
 /// only. That it also takes the ids of the extended voice library is not
-/// confirmed; a refusal is reported as [`ErrorCode::VoiceUnknown`].
+/// confirmed; a refusal that tells no other cause is reported as
+/// [`ErrorCode::VoiceUnknown`].
 pub struct GeminiVoicePreview {
     secrets: Arc<dyn SecretStore>,
     endpoint: Endpoint,
@@ -109,42 +110,5 @@ impl fmt::Debug for GeminiVoicePreview {
             .field("endpoint", &self.endpoint)
             .field("model", &self.model)
             .finish_non_exhaustive()
-    }
-}
-
-/// Error code of a refused request. The request is fixed but for the
-/// voice: a refusal of its content is a refusal of the voice. A 404 that
-/// names the model is about the model.
-fn refusal(status: u16, body: &str) -> ErrorCode {
-    let code = classify_http(status, body)
-        .error_code()
-        .unwrap_or(ErrorCode::Protocol);
-    match status {
-        400 if code != ErrorCode::ApiKeyRejected => ErrorCode::VoiceUnknown,
-        404 if body.to_ascii_lowercase().contains("model") => ErrorCode::ConfigurationRejected,
-        404 => ErrorCode::VoiceUnknown,
-        _ => code,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn refusals_are_told_apart() {
-        assert_eq!(refusal(400, "bad voice"), ErrorCode::VoiceUnknown);
-        assert_eq!(
-            refusal(400, "API key not valid."),
-            ErrorCode::ApiKeyRejected
-        );
-        assert_eq!(refusal(403, ""), ErrorCode::ApiKeyRejected);
-        assert_eq!(refusal(404, "no such voice"), ErrorCode::VoiceUnknown);
-        assert_eq!(
-            refusal(404, "Model x is not found"),
-            ErrorCode::ConfigurationRejected
-        );
-        assert_eq!(refusal(503, ""), ErrorCode::Network);
-        assert_eq!(refusal(302, ""), ErrorCode::Protocol);
     }
 }

@@ -18,6 +18,7 @@ pub mod levels;
 pub mod mode;
 pub mod pricing;
 pub mod recording;
+pub mod request;
 pub mod settings;
 pub mod snapshot;
 pub mod speak;

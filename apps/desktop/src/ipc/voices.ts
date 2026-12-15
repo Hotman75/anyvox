@@ -1,4 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { nextRequest } from "./requests";
 import type { Direction } from "./types";
 
 /** A prebuilt voice; what the service does not say is `null`. */
@@ -18,8 +19,16 @@ export interface VoiceInfo {
 export const voiceList = () => invoke<VoiceInfo[]>("voice_list");
 /**
  * Plays `voice` to the headphones, in the language `direction` translates
- * into; ends the preview under way. Resolves once over or stopped.
+ * into; ends the preview under way. `onStart` is called as the sound
+ * starts. Resolves once over or stopped.
  */
-export const playVoicePreview = (direction: Direction, voice: string) =>
-  invoke<void>("play_voice_preview", { direction, voice });
-export const stopVoicePreview = () => invoke<void>("stop_voice_preview");
+export const playVoicePreview = (direction: Direction, voice: string, onStart: () => void) =>
+  invoke<void>("play_voice_preview", {
+    request: nextRequest(),
+    direction,
+    voice,
+    onStart: new Channel<null>(onStart),
+  });
+/** Ends the preview under way, unless another one is asked for after. */
+export const stopVoicePreview = () =>
+  invoke<void>("stop_voice_preview", { request: nextRequest() });

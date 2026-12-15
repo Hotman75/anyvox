@@ -54,6 +54,11 @@
   width: 13px;
   height: 13px;
 }
+/* The sentence is being prepared. */
+.ecoute .spin {
+  width: 13px;
+  height: 13px;
+}
 .ecoute:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);

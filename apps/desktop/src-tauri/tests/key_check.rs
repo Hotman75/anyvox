@@ -16,6 +16,7 @@ use anyvox_desktop::commands::{api_key, engine};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::error::ShellError;
+use anyvox_desktop::key_generations::KeyGenerations;
 use support::{KEY, Key, Rig, wait_for};
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -103,6 +104,18 @@ fn a_confirmed_key_is_stored_when_the_command_returns() {
         .expect("readable")
         .expect("stored");
     assert_eq!(stored.expose(), KEY);
+}
+
+#[test]
+fn a_stored_key_is_counted_when_sent_then_when_written() {
+    let rig = Rig::start(Key::Missing);
+    api_key::verify_and_store_api_key(&rig.shell, KeySlotDto::Free, KEY.to_owned(), FakeCatalog)
+        .expect("stored");
+    let expected = KeyGenerations::default();
+    expected.change(KeySlot::Free, || ());
+    expected.confirm(KeySlot::Free);
+    let content = rig.shell.key_generations().content(KeySlot::Free);
+    assert_eq!(content, expected.content(KeySlot::Free));
 }
 
 #[test]

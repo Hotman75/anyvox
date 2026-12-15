@@ -18,7 +18,13 @@ const section = (s: Snapshot, onOpenKey = () => {}, onOpenTryVoice = () => {}) =
   <VoiceSection snapshot={s} onOpenKey={onOpenKey} onOpenTryVoice={onOpenTryVoice} />
 );
 
+/** Place of a request; its numbers are checked apart. */
+const request = { page: expect.any(Number), number: expect.any(Number) };
+const placeOf = (args: unknown) => (args as { request: { number: number } }).request.number;
+
 interface Pending {
+  /** The sound starts. */
+  start: () => void;
   resolve: () => void;
   reject: (code: string) => void;
 }
@@ -40,10 +46,12 @@ describe("VoiceSection", () => {
     void i18n.changeLanguage("en");
     previews = [];
     list = () => Promise.resolve(VOICES);
-    invokeMock.mockImplementation((command) => {
+    invokeMock.mockImplementation((command, args) => {
       if (command === "voice_list") return list();
       if (command === "play_voice_preview") {
-        return new Promise<void>((resolve, reject) => previews.push({ resolve, reject }));
+        const { onStart } = args as unknown as { onStart: { onmessage: (message: null) => void } };
+        const start = () => onStart.onmessage(null);
+        return new Promise<void>((resolve, reject) => previews.push({ start, resolve, reject }));
       }
       return Promise.resolve(undefined);
     });
@@ -56,7 +64,7 @@ describe("VoiceSection", () => {
     expect(calls("set_voice")).toEqual([]);
     await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
     expect(calls("set_voice")).toEqual([
-      { direction: "outbound", voice: { kind: "prebuilt", name: "test-bob" } },
+      { request, direction: "outbound", voice: { kind: "prebuilt", name: "test-bob" } },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -64,7 +72,9 @@ describe("VoiceSection", () => {
   it("goes back to the speaker's own voice", async () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("radio", { name: "Their voice" }));
-    expect(calls("set_voice")).toEqual([{ direction: "inbound", voice: { kind: "reproduced" } }]);
+    expect(calls("set_voice")).toEqual([
+      { request, direction: "inbound", voice: { kind: "reproduced" } },
+    ]);
   });
 
   it("searches the list, filters it by gender and describes each voice", async () => {
@@ -84,8 +94,11 @@ describe("VoiceSection", () => {
   it("moves in the list with the arrows and closes it with Escape", async () => {
     await show(section(chosen()));
     await openList();
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
-    expect(document.activeElement?.textContent).toContain("test-ana");
+    // The chosen voice comes first.
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toContain("Zoé");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toContain("Bob");
     await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     expect(document.activeElement).toBe(menu().getByRole("textbox"));
     await userEvent.keyboard("{Escape}");
@@ -104,15 +117,114 @@ describe("VoiceSection", () => {
   it("plays one voice at a time; a second press stops it", async () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("button", { name: "Listen to Zoé" }));
-    expect(calls("play_voice_preview")).toEqual([{ direction: "inbound", voice: "test-zoe" }]);
+    expect(calls("play_voice_preview")).toEqual([
+      { request, direction: "inbound", voice: "test-zoe", onStart: expect.anything() },
+    ]);
     await openList();
     await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));
     // The first one ends, replaced: the second still plays.
+    await act(async () => previews[1]!.start());
     await act(async () => previews[0]!.resolve());
     expect(screen.getAllByRole("button", { name: /^Stop / })).toHaveLength(1);
     await userEvent.click(menu().getByRole("button", { name: "Stop Bob" }));
     expect(calls("stop_voice_preview")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /^Stop / })).toBeNull();
+  });
+
+  it("tells a voice being prepared from one playing; both can be ended", async () => {
+    await show(section(chosen()));
+    const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+    await press("Listen to Zoé");
+    const preparing = screen.getByRole("button", { name: "Cancel listening to Zoé" });
+    expect(preparing.getAttribute("aria-busy")).toBe("true");
+    await press("Cancel listening to Zoé");
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+    // Too late: it was cancelled.
+    await act(async () => previews[0]!.start());
+    expect(screen.getByRole("button", { name: "Listen to Zoé" })).toBeTruthy();
+    await press("Listen to Zoé");
+    await act(async () => previews[1]!.start());
+    const playing = screen.getByRole("button", { name: "Stop Zoé" });
+    expect(playing.getAttribute("aria-busy")).toBe("false");
+    await press("Stop Zoé");
+    expect(calls("stop_voice_preview")).toHaveLength(2);
+  });
+
+  it("numbers the requests in the order they are made", async () => {
+    await show(section(chosen()));
+    const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+    await press("Listen to Zoé");
+    await press("Cancel listening to Zoé");
+    await press("Listen to Zoé");
+    const [first, second] = calls("play_voice_preview").map(placeOf);
+    const [stop] = calls("stop_voice_preview").map(placeOf);
+    expect(first).toBeLessThan(stop!);
+    expect(stop).toBeLessThan(second!);
+  });
+
+  it("stops a voice whose button goes away with the list", async () => {
+    await show(section(chosen()));
+    await openList();
+    await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));
+    await userEvent.keyboard("{Escape}");
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+  });
+
+  it("keeps playing the chosen voice when the list closes", async () => {
+    await show(section(chosen()));
+    await openList();
+    await userEvent.click(menu().getByRole("button", { name: "Listen to Zoé" }));
+    await userEvent.keyboard("{Escape}");
+    expect(calls("stop_voice_preview")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Cancel listening to Zoé" })).toBeTruthy();
+  });
+
+  it("keeps playing the voice just picked, unless it could not be saved", async () => {
+    await show(section(chosen()));
+    const pickWhilePlaying = async () => {
+      await openList();
+      await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));
+      await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
+    };
+    await pickWhilePlaying();
+    expect(calls("stop_voice_preview")).toHaveLength(0);
+    await act(async () => previews[0]!.resolve());
+    const answer = invokeMock.getMockImplementation()!;
+    invokeMock.mockImplementation((command, ...rest) =>
+      command === "set_voice" ? Promise.reject("network") : answer(command, ...rest),
+    );
+    await pickWhilePlaying();
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+  });
+
+  it("stops the voice when going back to the speaker's own", async () => {
+    await show(section(chosen()));
+    await userEvent.click(screen.getByRole("button", { name: "Listen to Zoé" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Their voice" }));
+    expect(calls("stop_voice_preview")).toHaveLength(1);
+  });
+
+  it("takes the focus only when opened by its button, and closes when it leaves", async () => {
+    await show(section(snapshot()));
+    const own = screen.getByRole("radiogroup", { name: "Your translated voice" });
+    await userEvent.click(within(own).getByRole("radio", { name: "Pick a voice" }));
+    expect(document.activeElement).not.toBe(menu().getByRole("textbox"));
+    await openList();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await openList();
+    expect(document.activeElement).toBe(menu().getByRole("textbox"));
+    const other = screen.getByRole("button", { name: "Try my voice" });
+    act(() => other.focus());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("tells that the saved voice is no longer in the list", async () => {
+    list = () => Promise.resolve(VOICES.filter((v) => v.name !== "test-zoe"));
+    await show(section(chosen()));
+    expect(screen.getByText(i18n.t("voices.notListed", { voice: "test-zoe" }))).toBeTruthy();
+    const listen = screen.getByRole("button", { name: "Listen to test-zoe" });
+    expect((listen as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows a finished preview as stopped, and stops one under way when left", async () => {
@@ -134,6 +246,9 @@ describe("VoiceSection", () => {
     await play();
     await act(async () => previews[1]!.reject("budget_reached"));
     expect(screen.getByRole("alert").textContent).toBe(i18n.t("errors.budget_reached"));
+    await play();
+    await act(async () => previews[2]!.reject("configuration_rejected"));
+    expect(screen.getByRole("alert").textContent).toBe(i18n.t("voices.previewRefused"));
   });
 
   it("keeps the choice on screen while loading, then after an error with a retry", async () => {

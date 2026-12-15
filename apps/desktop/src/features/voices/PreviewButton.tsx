@@ -1,35 +1,45 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import type { PreviewPhase } from "./useVoicePreview";
 
 interface PreviewButtonProps {
   /** Name of the voice, as shown. */
   label: string;
-  playing: boolean;
+  /** `null` when this voice is not listened to. */
+  phase: PreviewPhase | null;
   onToggle: () => void;
   disabled?: boolean;
   className?: string;
 }
 
-/** Round button that plays a voice, then stops it. */
+/** What a press does, by phase. */
+const ACTION = { preparing: "voices.cancel", playing: "voices.stop" } as const;
+
+/** Round button that plays a voice, then cancels or stops it. */
 export function PreviewButton({
   label,
-  playing,
+  phase,
   onToggle,
   disabled = false,
   className,
 }: PreviewButtonProps) {
   const { t } = useTranslation();
-  const text = t(playing ? "voices.stop" : "voices.play", { voice: label });
+  const text = t(phase ? ACTION[phase] : "voices.play", { voice: label });
   return (
     <button
       type="button"
       className={className ? `ecoute ${className}` : "ecoute"}
       aria-label={text}
       title={text}
+      aria-busy={phase === "preparing"}
       disabled={disabled}
       onClick={onToggle}
     >
-      <Icon name={playing ? "stop" : "play"} />
+      {phase === "preparing" ? (
+        <i className="spin" aria-hidden="true" />
+      ) : (
+        <Icon name={phase === "playing" ? "stop" : "play"} />
+      )}
     </button>
   );
 }

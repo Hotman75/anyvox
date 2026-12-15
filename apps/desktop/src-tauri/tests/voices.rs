@@ -3,11 +3,12 @@
 
 mod support;
 
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::voice_info::VoiceInfo;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::error::ErrorCode;
@@ -20,6 +21,7 @@ use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_desktop::commands::{api_key, devices, settings, spending, voices as commands};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
+use anyvox_desktop::dto::request::RequestDto;
 use anyvox_desktop::dto::settings::VoiceDto;
 use anyvox_desktop::dto::state::DirectionDto;
 use anyvox_desktop::error::ShellError;
@@ -63,20 +65,27 @@ impl VoiceCatalog for FakeCatalog {
     }
 }
 
-/// Keeps what it was asked to say; answers one second of sound.
+/// Keeps what it was asked to say; answers one second of sound, for
+/// [`KNOWN`] only once no longer `holding`.
 #[derive(Default)]
-struct FakeSpeaker(Mutex<Vec<(String, String)>>);
+struct FakeSpeaker {
+    said: Mutex<Vec<(String, String)>>,
+    holding: AtomicBool,
+}
 
 impl FakeSpeaker {
     fn said(&self) -> Vec<(String, String)> {
-        self.0.lock().unwrap().clone()
+        self.said.lock().unwrap().clone()
     }
 }
 
 impl VoicePreview for FakeSpeaker {
     fn speak(&self, voice: &VoiceName, text: &str) -> Result<Vec<i16>, ErrorCode> {
         let said = (voice.as_str().to_owned(), text.to_owned());
-        self.0.lock().unwrap().push(said);
+        self.said.lock().unwrap().push(said);
+        if voice.as_str() == KNOWN {
+            wait_for(WAIT, || !self.holding.load(Ordering::SeqCst));
+        }
         Ok(vec![8_192; 24_000])
     }
 }
@@ -124,6 +133,12 @@ struct Fakes {
     catalog: Arc<FakeCatalog>,
     speaker: Arc<FakeSpeaker>,
     output: Arc<FakeOutput>,
+    asked: AtomicU64,
+}
+
+/// What the user asked for in `number`th place.
+const fn request(number: u64) -> RequestDto {
+    RequestDto { page: 1, number }
 }
 
 impl Fakes {
@@ -141,6 +156,7 @@ impl Fakes {
             catalog,
             speaker,
             output,
+            asked: AtomicU64::new(0),
         }
     }
 
@@ -148,9 +164,26 @@ impl Fakes {
         self.catalog.requests.load(Ordering::SeqCst)
     }
 
+    /// The user's next request.
+    fn next(&self) -> RequestDto {
+        request(self.asked.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+
     fn play(&self, shell: &Shell, direction: DirectionDto, voice: &str) -> Result<(), ShellError> {
-        let ticket = self.voices.begin_preview();
-        commands::play_voice_preview(shell, &self.voices, ticket, direction, voice.to_owned())
+        self.play_asked(shell, self.next(), direction, voice, &|| ())
+    }
+
+    fn play_asked(
+        &self,
+        shell: &Shell,
+        request: RequestDto,
+        direction: DirectionDto,
+        voice: &str,
+        on_start: &dyn Fn(),
+    ) -> Result<(), ShellError> {
+        let ticket = self.voices.begin_preview(request);
+        let voice = voice.to_owned();
+        commands::play_voice_preview(shell, &self.voices, ticket, direction, voice, on_start)
     }
 }
 
@@ -177,6 +210,16 @@ fn the_list_is_loaded_once_per_key() {
     }
     assert_eq!(fakes.requests(), 1);
     api_key::set_api_key(&rig.shell, KeySlotDto::Free, KEY.to_owned()).unwrap();
+    commands::voice_list(&rig.shell, &fakes.voices).unwrap();
+    assert_eq!(fakes.requests(), 2);
+}
+
+#[test]
+fn a_list_loaded_before_the_key_is_written_is_not_kept() {
+    let rig = Rig::start(Key::Stored);
+    let fakes = Fakes::new();
+    commands::voice_list(&rig.shell, &fakes.voices).unwrap();
+    rig.shell.key_generations().confirm(KeySlot::Free);
     commands::voice_list(&rig.shell, &fakes.voices).unwrap();
     assert_eq!(fakes.requests(), 2);
 }
@@ -209,7 +252,8 @@ fn only_a_listed_voice_is_chosen() {
         let voice = VoiceDto::Prebuilt {
             name: name.to_owned(),
         };
-        commands::set_voice(&rig.shell, &fakes.voices, DirectionDto::Outbound, voice)
+        let outbound = DirectionDto::Outbound;
+        commands::set_voice(&rig.shell, &fakes.voices, fakes.next(), outbound, voice)
     };
     let chosen = || rig.shell.engine().snapshot().settings.voice_outbound;
     assert_eq!(choose("made-up"), Err(code(ErrorCode::VoiceUnknown)));
@@ -221,12 +265,34 @@ fn only_a_listed_voice_is_chosen() {
 }
 
 #[test]
+fn the_voice_chosen_last_stays_whatever_the_arrival() {
+    let rig = Rig::start(Key::Stored);
+    let fakes = Fakes::new();
+    let choose = |number, direction, name: &str| {
+        let voice = VoiceDto::Prebuilt {
+            name: name.to_owned(),
+        };
+        commands::set_voice(&rig.shell, &fakes.voices, request(number), direction, voice).unwrap();
+    };
+    choose(3, DirectionDto::Outbound, OTHER);
+    choose(2, DirectionDto::Outbound, KNOWN);
+    // The other direction has its own order; its change comes last, so the
+    // engine has handled the ones before.
+    choose(1, DirectionDto::Inbound, KNOWN);
+    let voice = |name| VoiceChoice::Prebuilt(VoiceName::new(name).unwrap());
+    let settings = || rig.shell.engine().snapshot().settings;
+    assert!(wait_for(WAIT, || settings().voice_inbound == voice(KNOWN)));
+    assert_eq!(settings().voice_outbound, voice(OTHER));
+}
+
+#[test]
 fn the_reproduced_voice_needs_no_list() {
     let rig = Rig::start(Key::Missing);
     let fakes = Fakes::new();
     commands::set_voice(
         &rig.shell,
         &fakes.voices,
+        fakes.next(),
         DirectionDto::Inbound,
         VoiceDto::Reproduced,
     )
@@ -305,11 +371,82 @@ fn stopping_or_playing_another_ends_the_preview() {
 }
 
 #[test]
+fn a_preview_does_not_wait_for_the_request_of_the_one_before() {
+    let rig = Rig::start(Key::Stored);
+    add_headphones(&rig);
+    let fakes = Fakes::new();
+    fakes.speaker.holding.store(true, Ordering::SeqCst);
+    thread::scope(|scope| {
+        let first = scope.spawn(|| fakes.play(&rig.shell, DirectionDto::Outbound, KNOWN));
+        assert!(wait_for(WAIT, || fakes.speaker.said().len() == 1));
+        let second = fakes.play(&rig.shell, DirectionDto::Outbound, OTHER);
+        assert_eq!(second, Ok(()));
+        assert_eq!(fakes.output.devices().len(), 1);
+        assert!(!first.is_finished());
+        fakes.speaker.holding.store(false, Ordering::SeqCst);
+        assert_eq!(first.join().unwrap(), Ok(()));
+    });
+    // The first one, no longer wanted, was never heard.
+    assert_eq!(fakes.output.devices().len(), 1);
+}
+
+#[test]
+fn the_start_of_the_sound_is_told_once_and_only_if_heard() {
+    let rig = Rig::start(Key::Stored);
+    add_headphones(&rig);
+    let fakes = Fakes::new();
+    let started = AtomicUsize::new(0);
+    let on_start = || {
+        assert_eq!(fakes.speaker.said().len(), 1);
+        started.fetch_add(1, Ordering::SeqCst);
+    };
+    let play = |number| {
+        let outbound = DirectionDto::Outbound;
+        fakes.play_asked(&rig.shell, request(number), outbound, KNOWN, &on_start)
+    };
+    play(2).unwrap();
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    // Asked before, arrived after.
+    play(1).unwrap();
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn a_late_stop_spares_the_preview_asked_after_it() {
+    let rig = Rig::start(Key::Stored);
+    add_headphones(&rig);
+    let fakes = Fakes::new();
+    let ticket = fakes.voices.begin_preview(request(2));
+    fakes.voices.stop_preview_asked(request(1));
+    commands::play_voice_preview(
+        &rig.shell,
+        &fakes.voices,
+        ticket,
+        DirectionDto::Outbound,
+        KNOWN.to_owned(),
+        &|| (),
+    )
+    .unwrap();
+    assert_eq!(fakes.output.devices().len(), 1);
+    // And a preview arrived after its own stop is not played.
+    fakes.voices.stop_preview_asked(request(4));
+    let late = fakes.play_asked(
+        &rig.shell,
+        request(3),
+        DirectionDto::Outbound,
+        OTHER,
+        &|| (),
+    );
+    assert_eq!(late, Ok(()));
+    assert_eq!(fakes.output.devices().len(), 1);
+}
+
+#[test]
 fn a_turn_already_over_asks_for_nothing() {
     let rig = Rig::start(Key::Stored);
     add_headphones(&rig);
     let fakes = Fakes::new();
-    let ticket = fakes.voices.begin_preview();
+    let ticket = fakes.voices.begin_preview(fakes.next());
     fakes.voices.stop_preview();
     let played = commands::play_voice_preview(
         &rig.shell,
@@ -317,6 +454,7 @@ fn a_turn_already_over_asks_for_nothing() {
         ticket,
         DirectionDto::Outbound,
         KNOWN.to_owned(),
+        &|| (),
     );
     assert_eq!(played, Ok(()));
     assert!(fakes.speaker.said().is_empty());

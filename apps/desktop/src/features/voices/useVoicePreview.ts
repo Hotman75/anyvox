@@ -3,56 +3,80 @@ import { errorCode } from "../../ipc/errors";
 import type { Direction, ErrorCode } from "../../ipc/types";
 import { playVoicePreview, stopVoicePreview } from "../../ipc/voices";
 
-interface Playing {
+/** Sentence asked of the service, then heard. */
+export type PreviewPhase = "preparing" | "playing";
+
+interface Preview {
   direction: Direction;
   voice: string;
+  phase: PreviewPhase;
 }
 
 export interface VoicePreview {
-  isPlaying: (direction: Direction, voice: string) => boolean;
-  /** Plays a voice, or stops it when it is the one playing. */
+  /** Where the preview of a voice stands; `null` when not under way. */
+  phaseOf: (direction: Direction, voice: string) => PreviewPhase | null;
+  /** Plays a voice, or stops it when it is the one under way. */
   toggle: (direction: Direction, voice: string) => void;
+  /** Stops the preview of `direction`, unless it is of the voice `kept`. */
+  stopOthers: (direction: Direction, kept: string | null) => void;
   error: ErrorCode | null;
   clearError: () => void;
 }
 
 /** The voice being listened to, one at a time; stops with the section. */
 export function useVoicePreview(): VoicePreview {
-  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
-  // Turn of the latest press: the end of an earlier preview is ignored.
+  // Turn of the latest press: news of an earlier preview is ignored.
   const turn = useRef(0);
-  const active = useRef(false);
+  // Same as the state, known at once.
+  const latest = useRef<Preview | null>(null);
 
-  const stop = useCallback(() => {
-    turn.current += 1;
-    setPlaying(null);
-    if (!active.current) return;
-    active.current = false;
-    // A preview that cannot be stopped ends by itself.
-    stopVoicePreview().catch(() => {});
+  const show = useCallback((next: Preview | null) => {
+    latest.current = next;
+    setPreview(next);
   }, []);
 
-  const isPlaying = (direction: Direction, voice: string) =>
-    playing?.direction === direction && playing.voice === voice;
+  const stop = useCallback(() => {
+    if (latest.current === null) return;
+    turn.current += 1;
+    show(null);
+    // A preview that cannot be stopped ends by itself.
+    stopVoicePreview().catch(() => {});
+  }, [show]);
+
+  const stopOthers = useCallback(
+    (direction: Direction, kept: string | null) => {
+      const { current } = latest;
+      if (current?.direction === direction && current.voice !== kept) stop();
+    },
+    [stop],
+  );
+
+  const phaseOf = (direction: Direction, voice: string) =>
+    preview?.direction === direction && preview.voice === voice ? preview.phase : null;
 
   const toggle = (direction: Direction, voice: string) => {
     setError(null);
-    if (isPlaying(direction, voice)) {
+    const { current } = latest;
+    if (current?.direction === direction && current.voice === voice) {
       stop();
       return;
     }
     turn.current += 1;
     const mine = turn.current;
-    active.current = true;
-    setPlaying({ direction, voice });
+    show({ direction, voice, phase: "preparing" });
+    const started = () => {
+      if (turn.current === mine) show({ direction, voice, phase: "playing" });
+    };
     const over = (code: ErrorCode | null) => {
       if (turn.current !== mine) return;
-      active.current = false;
-      setPlaying(null);
+      // The news of the start may still be on its way.
+      turn.current += 1;
+      show(null);
       setError(code);
     };
-    playVoicePreview(direction, voice).then(
+    playVoicePreview(direction, voice, started).then(
       () => over(null),
       (e: unknown) => over(errorCode(e)),
     );
@@ -60,5 +84,5 @@ export function useVoicePreview(): VoicePreview {
 
   useEffect(() => stop, [stop]);
 
-  return { isPlaying, toggle, error, clearError: () => setError(null) };
+  return { phaseOf, toggle, stopOthers, error, clearError: () => setError(null) };
 }
