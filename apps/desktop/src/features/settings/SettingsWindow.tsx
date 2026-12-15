@@ -11,6 +11,7 @@ import { VoiceSection } from "../voices/VoiceSection";
 import { SettingsNav } from "./SettingsNav";
 import { UsageSection } from "./UsageSection";
 import { SectionError } from "./SectionError";
+import { useResumeShortcut } from "./useResumeShortcut";
 import { useSettingsSection } from "./useSettingsSection";
 import "./settings.css";
 
@@ -21,6 +22,7 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
   const lastError = useEngine(currentError);
   const setError = useEngine((s) => s.setError);
   const [section, setSection] = useSettingsSection(initial);
+  useResumeShortcut();
   const content = useRef<HTMLElement>(null);
 
   // Each section opens at its top: the scroll of the one left behind does

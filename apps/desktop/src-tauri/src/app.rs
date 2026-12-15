@@ -15,14 +15,13 @@ use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
-    shortcut, speak, spending, voices, window as window_cmd,
+    shortcut, speak, spending, usage, voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
-use crate::labels;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
 use crate::main_placement::MainPlacement;
-use crate::settings_window::SettingsRequests;
+use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
 use crate::startup_dialog;
@@ -91,6 +90,7 @@ pub fn run() {
             spending::ipc::set_daily_cap,
             spending::ipc::set_stop_at_cap,
             spending::ipc::set_notify_spending,
+            usage::ipc::dismiss_usage_reset,
             settings::ipc::set_start_mode,
             shortcut::ipc::set_toggle_shortcut,
             shortcut::ipc::toggle_shortcut_problem,
@@ -142,15 +142,13 @@ pub fn run() {
                 mut wiring,
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
-            let ui_language = shell.engine().snapshot().settings.ui_language;
-            // Before the bridge: the spending notification reads it.
+            // Before the bridge: the spending notification and the tray read it.
             app.manage(shell.clone());
             app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
-            let labels = labels::tray_labels(ui_language.as_ref().map(|l| l.as_str()));
-            tray::build(app.handle(), &labels)?;
+            tray::build(app.handle())?;
             let keys = ToggleShortcut::new(Box::new(WindowsKeys::new(app.handle().clone())));
             // Before the windows: the only call from the main thread.
             keys.start(&shell);

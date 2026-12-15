@@ -10,6 +10,7 @@
 use std::time::Duration;
 
 use crate::api::event::EngineEvent;
+use crate::api::saved_usage::SavedUsage;
 use crate::config::key_slot::KeySlot;
 use crate::engine::direction::Events;
 use crate::engine::engine::{Engine, EngineDeps};
@@ -33,8 +34,6 @@ const READ_INTERVAL: Duration = Duration::from_secs(5);
 #[derive(Debug)]
 pub(super) struct UsageAccounts {
     pub(super) ledger: UsageLedger,
-    /// The saved usage is still to be read: nothing may be saved.
-    unread: bool,
     last_read: Timestamp,
     last_date_check: Option<Timestamp>,
     last_save: Option<Timestamp>,
@@ -46,26 +45,30 @@ pub(super) struct UsageAccounts {
 impl UsageAccounts {
     /// Goes on from the saved accounts. Failing to read them is reported
     /// once; they count from zero meanwhile (for good if what was saved made
-    /// no sense).
-    pub(super) fn load(deps: &EngineDeps, events: &mut Events) -> Self {
-        let mut unread = false;
+    /// no sense), and told by the state returned for the snapshot.
+    pub(super) fn load(deps: &EngineDeps, events: &mut Events) -> (Self, SavedUsage) {
+        let mut state = SavedUsage::Read;
         let saved = deps.usage.load().unwrap_or_else(|code| {
-            unread = code != ErrorCode::UsageInvalid;
+            state = if code == ErrorCode::UsageInvalid {
+                SavedUsage::Reset
+            } else {
+                SavedUsage::Unread
+            };
             events.push_back(EngineEvent::Error {
                 direction: None,
                 code,
             });
             None
         });
-        Self {
+        let accounts = Self {
             ledger: UsageLedger::new(deps.pricing.clone(), deps.calendar.today(), saved),
-            unread,
             last_read: deps.clock.now(),
             last_date_check: None,
             last_save: None,
             save_soon: false,
             save_failed: false,
-        }
+        };
+        (accounts, state)
     }
 
     /// Saves at the next publication instead of waiting for the interval.
@@ -120,7 +123,7 @@ impl Engine {
                 show |= self.accounts.ledger.roll_over(today);
             }
         }
-        if self.accounts.unread && due(Some(self.accounts.last_read), now, READ_INTERVAL) {
+        if self.usage_unread() && due(Some(self.accounts.last_read), now, READ_INTERVAL) {
             show |= self.read_saved_usage(now);
         }
         if show {
@@ -138,19 +141,30 @@ impl Engine {
         self.save_usage(now);
     }
 
+    /// Whether the saved usage is still to be read: nothing may be saved.
+    fn usage_unread(&self) -> bool {
+        self.snapshot.saved_usage == SavedUsage::Unread
+    }
+
     /// Tries again to read the saved usage; returns whether nothing is left
     /// to read.
     fn read_saved_usage(&mut self, now: Timestamp) -> bool {
         self.accounts.last_read = now;
-        match self.deps.usage.load() {
-            Ok(Some(saved)) => self.accounts.ledger.add_to_saved(saved),
-            Ok(None) => {}
+        let state = match self.deps.usage.load() {
+            Ok(Some(saved)) => {
+                self.accounts.ledger.add_to_saved(saved);
+                SavedUsage::Read
+            }
+            Ok(None) => SavedUsage::Read,
             // Put aside by the store: what was counted is all there is.
-            Err(ErrorCode::UsageInvalid) => self.report(ErrorCode::UsageInvalid),
+            Err(ErrorCode::UsageInvalid) => {
+                self.report(ErrorCode::UsageInvalid);
+                SavedUsage::Reset
+            }
             // Already reported at start.
             Err(_) => return false,
-        }
-        self.accounts.unread = false;
+        };
+        self.set_saved_usage(state);
         true
     }
 
@@ -160,7 +174,7 @@ impl Engine {
             self.account_usage(now);
         }
         // Closing is the last chance to read what was saved.
-        if self.accounts.unread && !(self.shut_down && self.read_saved_usage(now)) {
+        if self.usage_unread() && !(self.shut_down && self.read_saved_usage(now)) {
             return;
         }
         // The first interval runs from the start.

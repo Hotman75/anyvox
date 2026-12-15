@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core events, its own title bar (move, minimise, close, settings, floating mode), the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start; devices, volumes and \"speak\" output live in Settings), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, and only the application's commands it invokes.",
+  "description": "Main window: core events, its own title bar (move, minimise, close, settings, floating mode), the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start; devices, volumes and \"speak\" output live in Settings), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, closing the message about a reset usage, and only the application's commands it invokes.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -23,6 +23,7 @@
     "allow-open-recording-folder",
     "allow-set-onboarding-done",
     "allow-set-consent-accepted",
+    "allow-dismiss-usage-reset",
     "allow-verify-and-store-api-key",
     "allow-open-api-key-page",
     "allow-set-levels-subscribed",

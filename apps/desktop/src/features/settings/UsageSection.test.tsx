@@ -76,6 +76,22 @@ describe("UsageSection", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
+  it("tells that past usage is not read, until it is", () => {
+    const { rerender } = show(used((s) => void (s.savedUsage = "unread")));
+    expect(screen.getByRole("status").textContent).toContain("cannot be read right now");
+    // Goes by itself: nothing to close.
+    expect(screen.queryByRole("button", { name: i18n.t("common.dismiss") })).toBeNull();
+    rerender(<UsageSection snapshot={used()} onOpenKey={() => {}} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("tells that usage was reset, until closed", async () => {
+    show(used((s) => void (s.savedUsage = "reset")));
+    expect(screen.getByRole("status").textContent).toContain("starts again from zero");
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("common.dismiss") }));
+    expect(calls("dismiss_usage_reset")).toEqual([undefined]);
+  });
+
   it("switches the notification and the stop at the cap", async () => {
     show(paid());
     await userEvent.click(screen.getByRole("switch", { name: "Tell me with a notification" }));

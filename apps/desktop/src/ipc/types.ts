@@ -277,6 +277,12 @@ export interface TryVoice {
 export type Sentence = TryVoice;
 
 /** Engine state. Holds whether a key is stored, never the key. */
+/**
+ * What became of the usage saved by the previous runs: included in the
+ * figures, not readable for now, or put aside (counting from zero).
+ */
+export type SavedUsage = "read" | "unread" | "reset";
+
 export interface Snapshot {
   mode: Mode;
   /** Chains of the current mode. */
@@ -290,6 +296,7 @@ export interface Snapshot {
   settings: Settings;
   devices: Devices;
   usage: Usage;
+  savedUsage: SavedUsage;
   pricing: Pricing;
   /** Whether the key in use is stored. */
   apiKeyPresent: boolean;
@@ -306,6 +313,7 @@ export type EngineEvent =
   | { type: "error"; data: { direction: Direction | null; code: ErrorCode } }
   | { type: "devicesChanged" }
   | { type: "usageChanged"; data: Usage }
+  | { type: "savedUsageChanged"; data: SavedUsage }
   | { type: "spendingAlert"; data: { period: "day" | "month" } }
   | { type: "apiKeyPresenceChanged"; data: boolean }
   | { type: "apiKeysChanged"; data: ApiKeys }

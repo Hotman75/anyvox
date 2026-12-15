@@ -407,6 +407,11 @@
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
     "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox.",
+    "saved": {
+      "unread": "Ton usage passé est illisible pour le moment : ces chiffres ne comptent que depuis le lancement d'Anyvox. Anyvox réessaie tout seul.",
+      "capUnread": "Ton usage passé est illisible pour le moment : le plafond du mois ne compte que depuis le lancement d'Anyvox.",
+      "capReset": "Ton usage a été remis à zéro : le plafond du mois repart de zéro."
+    },
     "free": {
       "title": "Tu utilises le palier gratuit de Google",
       "text": "Anyvox ne te facture rien. Rien à payer tant que tu restes dans ces limites.",

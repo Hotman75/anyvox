@@ -34,6 +34,7 @@ pub mod ipc {
     use crate::bubble_fit::{self, BubbleRoom};
     use crate::error::ShellError;
     use crate::floating;
+    use crate::settings_requests::SettingsRequests;
     use crate::settings_window;
     use crate::shell::Shell;
 
@@ -75,7 +76,7 @@ pub mod ipc {
     #[tauri::command]
     pub async fn open_settings_window(
         app: AppHandle,
-        requests: State<'_, settings_window::SettingsRequests>,
+        requests: State<'_, SettingsRequests>,
         section: Option<String>,
     ) -> Result<(), ShellError> {
         let section = super::settings_section(section)?;
@@ -86,7 +87,7 @@ pub mod ipc {
     /// Last section requested, read by the settings window once it listens
     /// for later requests (one sent while it loaded reached nobody).
     #[tauri::command]
-    pub fn settings_section(requests: State<'_, settings_window::SettingsRequests>) -> String {
+    pub fn settings_section(requests: State<'_, SettingsRequests>) -> String {
         requests.current()
     }
 

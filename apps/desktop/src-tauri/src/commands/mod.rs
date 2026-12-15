@@ -19,5 +19,6 @@ pub mod settings;
 pub mod shortcut;
 pub mod speak;
 pub mod spending;
+pub mod usage;
 pub mod voices;
 pub mod window;

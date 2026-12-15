@@ -163,6 +163,9 @@ describe("engine store", () => {
     await flush();
     emit({ type: "error", data: { direction: "outbound", code: "network" } });
     expect(useEngine.getState().lastError).toBe("network");
+    // Told by the snapshot: it does not take the place of another error.
+    emit({ type: "error", data: { direction: null, code: "usage_invalid" } });
+    expect(useEngine.getState().lastError).toBe("network");
     emit({
       type: "stateChanged",
       data: { direction: "outbound", state: { name: "streaming", blockCause: null } },

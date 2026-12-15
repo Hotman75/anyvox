@@ -87,6 +87,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       month: { ...totals },
       peakInputPerMinute: 0,
     },
+    savedUsage: "read",
     pricing: { retrieved: "2026-12-15", freeInputTokensPerMinute: 20_000 },
     apiKeyPresent: true,
     apiKeys: { free: true, paid: false, active: "free" },

@@ -155,18 +155,32 @@ fn the_shortcut_is_released_while_a_new_one_is_pressed() {
     let windows = FakeKeys::default();
     let service = started(&rig, &windows);
 
-    shortcut::suspend_toggle_shortcut(&service, true);
+    shortcut::suspend_toggle_shortcut(&service, true, || true);
     assert!(windows.registered().is_empty());
-    shortcut::suspend_toggle_shortcut(&service, false);
-    shortcut::suspend_toggle_shortcut(&service, false);
+    shortcut::suspend_toggle_shortcut(&service, false, || true);
+    shortcut::suspend_toggle_shortcut(&service, false, || true);
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
 
     // Refused while released: taking it back brings the previous one.
     windows.take_elsewhere(OTHER);
-    shortcut::suspend_toggle_shortcut(&service, true);
+    shortcut::suspend_toggle_shortcut(&service, true, || true);
     let set = shortcut::set_toggle_shortcut(&rig.shell, &service, Some(OTHER));
     assert_eq!(set, Err(ShellError::ShortcutTaken));
-    shortcut::suspend_toggle_shortcut(&service, false);
+    shortcut::suspend_toggle_shortcut(&service, false, || true);
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+}
+
+#[test]
+fn a_window_closed_before_the_release_gives_the_shortcut_back() {
+    let rig = Rig::start(Key::Stored);
+    let windows = FakeKeys::default();
+    let service = started(&rig, &windows);
+    // Closing came first, when there was nothing to take back.
+    service.resume();
+    shortcut::suspend_toggle_shortcut(&service, true, || {
+        assert!(windows.registered().is_empty(), "looked at once released");
+        false
+    });
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
 }
 

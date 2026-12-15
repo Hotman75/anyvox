@@ -167,10 +167,11 @@ impl Engine {
         let api_keys = startup.snapshot();
         deps.active_key.set(api_keys.active);
         let watch = DeviceWatch::with_apps(deps.devices.as_ref(), deps.apps.as_ref());
-        let accounts = UsageAccounts::load(&deps, &mut events);
+        let (accounts, saved_usage) = UsageAccounts::load(&deps, &mut events);
         let snapshot = EngineSnapshot {
             mode: settings.start_mode.into(),
             usage: accounts.ledger.snapshot(),
+            saved_usage,
             pricing: deps.pricing.clone(),
             settings,
             api_key_present: api_keys.active_present(),

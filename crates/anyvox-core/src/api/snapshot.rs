@@ -6,6 +6,7 @@ use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::assembly::Assembly;
 use crate::api::connection::ConnectionQuality;
 use crate::api::recording::RecordingSnapshot;
+use crate::api::saved_usage::SavedUsage;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
@@ -147,6 +148,8 @@ pub struct EngineSnapshot {
     pub devices: DevicesSnapshot,
     /// Usage and cost.
     pub usage: UsageSnapshot,
+    /// Whether `usage` goes on from what the previous runs saved.
+    pub saved_usage: SavedUsage,
     /// Prices the costs are estimated from, and the free tier's limit.
     pub pricing: PriceList,
     /// Whether the API key in use (the active slot) is stored.

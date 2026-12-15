@@ -3,6 +3,7 @@ import type { Snapshot } from "../../ipc/types";
 import { EstimatedCost } from "./EstimatedCost";
 import { FreeTierCard } from "./FreeTierCard";
 import { FreeTierLimits } from "./FreeTierLimits";
+import { SavedUsageNote } from "./SavedUsageNote";
 import { SpendingAlerts } from "./SpendingAlerts";
 import { TranslatedTime } from "./TranslatedTime";
 
@@ -19,13 +20,14 @@ interface UsageSectionProps {
  */
 export function UsageSection({ snapshot, onOpenKey }: UsageSectionProps) {
   const { t, i18n } = useTranslation();
-  const { usage, pricing, settings, apiKeys } = snapshot;
+  const { usage, savedUsage, pricing, settings, apiKeys } = snapshot;
   const paid = apiKeys.active === "paid";
   // Local midnight: a date alone would be read in UTC, a day off westwards.
   const date = new Date(`${pricing.retrieved}T00:00:00`);
   return (
     <section aria-labelledby="usage-title">
       <h1 id="usage-title">{t("settings.nav.usage")}</h1>
+      <SavedUsageNote state={savedUsage} />
       {paid ? <EstimatedCost usage={usage} /> : <FreeTierCard />}
       <TranslatedTime usage={usage} />
       {paid ? (

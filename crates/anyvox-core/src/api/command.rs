@@ -68,6 +68,9 @@ pub enum EngineCommand {
     SetStopAtCap(bool),
     /// Shows a Windows notification when a threshold is reached, or not.
     SetNotifySpending(bool),
+    /// Closes the message telling that the saved usage was reset; does
+    /// nothing while it is only unread.
+    DismissUsageReset,
     /// Chooses the mode the application starts in.
     SetStartMode(StartMode),
     /// Sets the global shortcut switching translation; `None` for none.

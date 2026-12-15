@@ -1,5 +1,6 @@
 //! Usage and cost figures.
 
+use anyvox_core::api::saved_usage::SavedUsage;
 use anyvox_core::metrics::budget::SpendingPeriod;
 use anyvox_core::metrics::usage::{UsageSnapshot, UsageTotals};
 use serde::Serialize;
@@ -46,6 +47,28 @@ impl From<SpendingPeriod> for SpendingPeriodDto {
         match period {
             SpendingPeriod::Day => Self::Day,
             SpendingPeriod::Month => Self::Month,
+        }
+    }
+}
+
+/// What became of the usage saved by the previous runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SavedUsageDto {
+    /// Included in the figures.
+    Read,
+    /// Not readable for now: left out of the figures.
+    Unread,
+    /// Put aside: the figures start again from zero.
+    Reset,
+}
+
+impl From<SavedUsage> for SavedUsageDto {
+    fn from(state: SavedUsage) -> Self {
+        match state {
+            SavedUsage::Read => Self::Read,
+            SavedUsage::Unread => Self::Unread,
+            SavedUsage::Reset => Self::Reset,
         }
     }
 }

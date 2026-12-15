@@ -21,9 +21,19 @@ pub fn toggle_shortcut_problem(keys: &ToggleShortcut) -> Option<ShellError> {
 }
 
 /// Releases the shortcut while a new one is being pressed, or takes it back.
-pub fn suspend_toggle_shortcut(keys: &ToggleShortcut, suspended: bool) {
+/// `window_open` tells whether the window capturing it still exists: one
+/// closed just before the release has already taken the shortcut back, in
+/// vain, and nothing would do it again.
+pub fn suspend_toggle_shortcut(
+    keys: &ToggleShortcut,
+    suspended: bool,
+    window_open: impl FnOnce() -> bool,
+) {
     if suspended {
         keys.suspend();
+        if !window_open() {
+            keys.resume();
+        }
     } else {
         keys.resume();
     }
@@ -32,9 +42,10 @@ pub fn suspend_toggle_shortcut(keys: &ToggleShortcut, suspended: bool) {
 /// Tauri wrappers. Async on purpose: registering waits for the main thread,
 /// where synchronous commands run.
 pub mod ipc {
-    use tauri::State;
+    use tauri::{AppHandle, Manager, State};
 
     use crate::error::ShellError;
+    use crate::settings_window::SETTINGS;
     use crate::shell::Shell;
     use crate::toggle_shortcut::ToggleShortcut;
 
@@ -56,10 +67,13 @@ pub mod ipc {
 
     #[tauri::command]
     pub async fn suspend_toggle_shortcut(
+        app: AppHandle,
         keys: State<'_, ToggleShortcut>,
         suspended: bool,
     ) -> Result<(), ShellError> {
-        super::suspend_toggle_shortcut(&keys, suspended);
+        super::suspend_toggle_shortcut(&keys, suspended, || {
+            app.get_webview_window(SETTINGS).is_some()
+        });
         Ok(())
     }
 }

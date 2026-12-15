@@ -13,7 +13,7 @@ use crate::dto::pricing::PricingDto;
 use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
-use crate::dto::usage::UsageDto;
+use crate::dto::usage::{SavedUsageDto, UsageDto};
 
 /// State of one direction.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -89,6 +89,8 @@ pub struct SnapshotDto {
     pub devices: DevicesDto,
     /// Usage and cost.
     pub usage: UsageDto,
+    /// Whether `usage` goes on from what the previous runs saved.
+    pub saved_usage: SavedUsageDto,
     /// Date of the prices and limit of the free tier.
     pub pricing: PricingDto,
     /// Whether the API key in use is stored.
@@ -113,6 +115,7 @@ impl From<EngineSnapshot> for SnapshotDto {
             settings: (&snapshot.settings).into(),
             devices: snapshot.devices.into(),
             usage: snapshot.usage.into(),
+            saved_usage: snapshot.saved_usage.into(),
             pricing: snapshot.pricing.into(),
             api_key_present: snapshot.api_key_present,
             api_keys: snapshot.api_keys.into(),
@@ -124,6 +127,7 @@ impl From<EngineSnapshot> for SnapshotDto {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyvox_core::api::saved_usage::SavedUsage;
 
     #[test]
     fn default_snapshot_is_off_without_key() {
@@ -147,5 +151,18 @@ mod tests {
             serde_json::json!({ "state": "empty", "durationMs": 0, "saving": false })
         );
         assert!(json["assembly"].is_object());
+        assert_eq!(json["savedUsage"], "read");
+    }
+
+    #[test]
+    fn a_window_opened_later_reads_what_became_of_the_usage() {
+        for (state, name) in [(SavedUsage::Unread, "unread"), (SavedUsage::Reset, "reset")] {
+            let snapshot = EngineSnapshot {
+                saved_usage: state,
+                ..EngineSnapshot::default()
+            };
+            let json = serde_json::to_value(SnapshotDto::from(snapshot)).unwrap();
+            assert_eq!(json["savedUsage"], name);
+        }
     }
 }

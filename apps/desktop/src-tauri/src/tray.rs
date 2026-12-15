@@ -1,49 +1,35 @@
 //! Notification-area icon. Left click or "Open" shows the main window (in
 //! place of the floating bubble); the menu also starts or stops translation
-//! and opens the settings. "Quit" exits the application (the only way to
-//! stop the engine), after asking when a recording waits unsaved.
+//! and opens the settings (its texts: [`crate::tray_menu`]). "Quit" exits
+//! the application (the only way to stop the engine), after asking when a
+//! recording waits unsaved.
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Result, Wry};
+use tauri::{AppHandle, Manager, Result};
 
-use crate::labels::TrayLabels;
-use crate::settings_window::{self, SettingsRequests};
+use crate::settings_requests::SettingsRequests;
+use crate::settings_window;
 use crate::shell::Shell;
+use crate::tray_menu::{self, OPEN, QUIT, SETTINGS, TOGGLE, TRAY, TrayMenu};
+use crate::tray_texts::TrayTexts;
 use crate::{floating, outside_toggle, quit};
 
-const OPEN: &str = "open";
-const TOGGLE: &str = "toggle";
-const SETTINGS: &str = "settings";
-const QUIT: &str = "quit";
-
-/// The menu item that starts or stops translation, with both its labels.
-struct ToggleItem {
-    item: MenuItem<Wry>,
-    start: String,
-    stop: String,
-}
-
-/// Creates the tray icon.
-pub fn build(app: &AppHandle, labels: &TrayLabels) -> Result<()> {
-    let open = MenuItem::with_id(app, OPEN, &labels.open, true, None::<&str>)?;
-    let toggle = MenuItem::with_id(app, TOGGLE, &labels.start, true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, SETTINGS, &labels.settings, true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, QUIT, &labels.quit, true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &toggle, &settings, &separator, &quit])?;
-    let quit_labels = labels.clone();
-    let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip(&labels.tooltip)
+/// Creates the tray icon. The [`Shell`] is managed already.
+pub fn build(app: &AppHandle) -> Result<()> {
+    let state = tray_menu::state(&app.state::<Shell>());
+    let tooltip = TrayTexts::of(&state).tooltip;
+    let (items, menu) = TrayMenu::new(app, state)?;
+    let mut tray = TrayIconBuilder::with_id(TRAY)
+        .tooltip(&tooltip)
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(move |app, event| match event.id.as_ref() {
+        .on_menu_event(|app, event| match event.id.as_ref() {
             OPEN => floating::to_main(app),
             TOGGLE => outside_toggle::toggle(app),
             SETTINGS => open_settings(app),
             QUIT => {
                 log::info!("quit requested from the tray");
-                quit::request(app, &quit_labels);
+                quit::request(app);
             }
             _ => {}
         })
@@ -61,36 +47,10 @@ pub fn build(app: &AppHandle, labels: &TrayLabels) -> Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
-    app.manage(ToggleItem {
-        item: toggle,
-        start: labels.start.clone(),
-        stop: labels.stop.clone(),
-    });
-    // Translation may have been switched before the item was there.
-    refresh(app);
+    app.manage(items);
+    // Something may have changed before the items were there.
+    tray_menu::refresh(app);
     Ok(())
-}
-
-/// Makes the menu say what it does now: start or stop. Only posts to the
-/// main thread, where menus live, so the caller never waits for it.
-pub fn refresh(app: &AppHandle) {
-    let handle = app.clone();
-    let posted = app.run_on_main_thread(move || {
-        let (Some(toggle), Some(shell)) = (
-            handle.try_state::<ToggleItem>(),
-            handle.try_state::<Shell>(),
-        ) else {
-            return;
-        };
-        let on = shell.engine().snapshot().translation_enabled;
-        let label = if on { &toggle.stop } else { &toggle.start };
-        if toggle.item.set_text(label).is_err() {
-            log::warn!("tray menu not updated");
-        }
-    });
-    if posted.is_err() {
-        log::debug!("tray menu not updated: the application is closing");
-    }
 }
 
 /// Opens the settings, from another thread: a command opening them at the

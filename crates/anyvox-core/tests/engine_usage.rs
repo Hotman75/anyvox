@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
+use anyvox_core::api::saved_usage::SavedUsage;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::settings::Settings;
@@ -142,6 +143,16 @@ fn spent(cost: u64) -> UsageRecord {
     record
 }
 
+fn saved_usage_changes(h: &Harness) -> Vec<SavedUsage> {
+    h.events
+        .iter()
+        .filter_map(|event| match event {
+            EngineEvent::SavedUsageChanged(state) => Some(*state),
+            _ => None,
+        })
+        .collect()
+}
+
 fn errors(h: &Harness) -> Vec<ErrorCode> {
     h.events
         .iter()
@@ -229,6 +240,58 @@ fn invalid_usage_starts_from_zero_and_is_saved_again() {
     use_some(&mut h);
     h.command(EngineCommand::SetTranslationEnabled(false));
     assert_eq!(usage.saved().expect("saved").month.cost, UsdMicros(200));
+}
+
+#[test]
+fn unread_usage_is_told_until_it_is_read() {
+    let usage = MemoryUsageStore::with(spent(5_000));
+    usage.set_failure(Some(ErrorCode::UsageUnavailable));
+    let mut h = start(KeySlot::Paid, &usage);
+    assert_eq!(h.snapshot().saved_usage, SavedUsage::Unread);
+    h.command(EngineCommand::DismissUsageReset);
+    h.run(&silence(6.0));
+    assert_eq!(h.snapshot().saved_usage, SavedUsage::Unread);
+    // Told, never a reason to refuse the start, even with a cap that stops.
+    h.command(EngineCommand::SetMonthlyCap(Some(UsdMicros(9_000))));
+    h.command(EngineCommand::SetStopAtCap(true));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    assert!(h.snapshot().translation_enabled);
+
+    usage.set_failure(None);
+    h.run(&silence(6.0));
+    assert_eq!(h.snapshot().saved_usage, SavedUsage::Read);
+    assert_eq!(saved_usage_changes(&h), [SavedUsage::Read]);
+}
+
+#[test]
+fn usage_found_invalid_later_is_a_reset() {
+    let usage = MemoryUsageStore::new();
+    usage.set_failure(Some(ErrorCode::UsageUnavailable));
+    let mut h = start(KeySlot::Paid, &usage);
+    usage.set_failure(Some(ErrorCode::UsageInvalid));
+    h.run(&silence(6.0));
+    assert_eq!(h.snapshot().saved_usage, SavedUsage::Reset);
+    assert_eq!(saved_usage_changes(&h), [SavedUsage::Reset]);
+}
+
+#[test]
+fn a_reset_is_told_until_dismissed_and_not_at_the_next_start() {
+    let usage = MemoryUsageStore::new();
+    for dismissed in [true, false] {
+        usage.set_failure(Some(ErrorCode::UsageInvalid));
+        let mut h = start(KeySlot::Paid, &usage);
+        // The store put the file aside: the next reads work.
+        usage.set_failure(None);
+        h.run(&silence(6.0));
+        assert_eq!(h.snapshot().saved_usage, SavedUsage::Reset);
+        if dismissed {
+            h.command(EngineCommand::DismissUsageReset);
+            assert_eq!(h.snapshot().saved_usage, SavedUsage::Read);
+        }
+        h.command(EngineCommand::Shutdown);
+        let next = start(KeySlot::Paid, &usage);
+        assert_eq!(next.snapshot().saved_usage, SavedUsage::Read);
+    }
 }
 
 #[test]

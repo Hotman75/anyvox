@@ -3,10 +3,12 @@
 //!
 //! Only the latest totals matter: those still waiting when newer ones come
 //! are replaced. Totals that could not be written wait for another try.
-//! Dropping the store writes what is waiting, trying a few times at most,
-//! then returns.
+//! Dropping the store writes what is waiting, trying a few times and for a
+//! few seconds at most, then returns: a disk that no longer answers never
+//! keeps the program from ending.
 
 use std::fmt;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -25,7 +27,17 @@ pub struct DeferredUsageStore {
     store: Arc<dyn UsageStore>,
     shared: Arc<Shared>,
     /// `None` when the thread could not start: saves are then direct.
-    writer: Option<JoinHandle<()>>,
+    writer: Option<Writer>,
+    /// Longest time spent closing.
+    closing_limit: Duration,
+}
+
+/// The thread that writes.
+struct Writer {
+    thread: JoinHandle<()>,
+    /// Disconnected once the thread ends, even by a panic. Locked only so
+    /// that the store can be shared between threads.
+    ended: Mutex<Receiver<()>>,
 }
 
 impl fmt::Debug for DeferredUsageStore {
@@ -36,19 +48,23 @@ impl fmt::Debug for DeferredUsageStore {
     }
 }
 
-/// Time left after a failed write before the next try.
+/// How long things take.
 #[derive(Clone, Copy, Debug)]
-struct RetryDelays {
+struct Delays {
+    /// Left after a failed write before the next try.
     running: Duration,
-    /// Short: the program is waiting to end.
+    /// Same while closing. Short: the program is waiting to end.
     closing: Duration,
+    /// Longest time spent closing, a write that hangs included.
+    closing_limit: Duration,
 }
 
-impl Default for RetryDelays {
+impl Default for Delays {
     fn default() -> Self {
         Self {
             running: Duration::from_secs(5),
             closing: Duration::from_millis(100),
+            closing_limit: Duration::from_secs(3),
         }
     }
 }
@@ -78,22 +94,32 @@ impl Shared {
 impl DeferredUsageStore {
     /// Saves to `store`.
     pub fn new(store: Arc<dyn UsageStore>) -> Self {
-        Self::with_delays(store, RetryDelays::default())
+        Self::with_delays(store, Delays::default())
     }
 
-    fn with_delays(store: Arc<dyn UsageStore>, delays: RetryDelays) -> Self {
+    fn with_delays(store: Arc<dyn UsageStore>, delays: Delays) -> Self {
         let shared = Arc::new(Shared::default());
+        let (running, ended) = channel();
         let writer = std::thread::Builder::new()
             .name("anyvox-usage".into())
             .spawn({
                 let (store, shared) = (Arc::clone(&store), Arc::clone(&shared));
-                move || write_all(store.as_ref(), &shared, delays)
+                move || {
+                    // Dropped when the thread ends, which closing waits for.
+                    let _running: Sender<()> = running;
+                    write_all(store.as_ref(), &shared, delays);
+                }
             })
-            .ok();
+            .ok()
+            .map(|thread| Writer {
+                thread,
+                ended: Mutex::new(ended),
+            });
         Self {
             store,
             shared,
             writer,
+            closing_limit: delays.closing_limit,
         }
     }
 }
@@ -123,15 +149,24 @@ impl Drop for DeferredUsageStore {
             state.retry_at = None;
         }
         self.shared.wake.notify_one();
-        if let Some(writer) = self.writer.take() {
-            let _ = writer.join();
+        let Some(writer) = self.writer.take() else {
+            return;
+        };
+        let ended = writer
+            .ended
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        // Past the limit the thread is left to itself: it ends with its
+        // write, or with the program.
+        if ended.recv_timeout(self.closing_limit) != Err(RecvTimeoutError::Timeout) {
+            let _ = writer.thread.join();
         }
     }
 }
 
 /// Writes what is waiting until the store closes with nothing left, or with
 /// totals that cannot be written.
-fn write_all(store: &dyn UsageStore, shared: &Shared, delays: RetryDelays) {
+fn write_all(store: &dyn UsageStore, shared: &Shared, delays: Delays) {
     let mut closing_tries = 0;
     let mut state = shared.lock();
     loop {
@@ -187,7 +222,6 @@ fn write_all(store: &dyn UsageStore, shared: &Shared, delays: RetryDelays) {
 mod tests {
     use super::*;
     use anyvox_core::ports::calendar::LocalDate;
-    use std::sync::mpsc::{Receiver, Sender, channel};
 
     const FAILURE: Result<(), ErrorCode> = Err(ErrorCode::UsageUnavailable);
 
@@ -226,15 +260,27 @@ mod tests {
         Receiver<UsageRecord>,
         Sender<Result<(), ErrorCode>>,
     ) {
+        gated_closing_within(Duration::from_secs(60), running)
+    }
+
+    fn gated_closing_within(
+        closing_limit: Duration,
+        running: Duration,
+    ) -> (
+        DeferredUsageStore,
+        Receiver<UsageRecord>,
+        Sender<Result<(), ErrorCode>>,
+    ) {
         let (started, starts) = channel();
         let (send_result, results) = channel();
         let store = GatedStore {
             started: Mutex::new(started),
             results: Mutex::new(results),
         };
-        let delays = RetryDelays {
+        let delays = Delays {
             running,
             closing: AT_ONCE,
+            closing_limit,
         };
         let store = DeferredUsageStore::with_delays(Arc::new(store), delays);
         (store, starts, send_result)
@@ -304,6 +350,22 @@ mod tests {
         results.send(Ok(())).unwrap();
         drop(store);
         assert_eq!(starts.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn closing_does_not_wait_for_a_write_that_hangs() {
+        let (store, starts, results) = gated_closing_within(Duration::from_millis(50), NEVER);
+        assert_eq!(store.save(&record(1)), Ok(()));
+        next(&starts);
+        // The write gets no answer while the store is dropped.
+        let (send_closed, closed) = channel();
+        std::thread::spawn(move || {
+            drop(store);
+            let _ = send_closed.send(());
+        });
+        assert_eq!(closed.recv_timeout(Duration::from_secs(10)), Ok(()));
+        // Lets the thread end.
+        results.send(Ok(())).unwrap();
     }
 
     #[test]

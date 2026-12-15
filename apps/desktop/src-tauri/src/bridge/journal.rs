@@ -33,6 +33,7 @@ pub fn record(event: &EngineEvent) {
         EngineEvent::SpendingAlert(alert) => {
             log::info!("spending threshold reached: {:?}", alert.period)
         }
+        EngineEvent::SavedUsageChanged(state) => log::info!("saved usage: {state:?}"),
         EngineEvent::KeyInUseChanged => log::info!("API key in use changed"),
         EngineEvent::DevicesChanged => log::info!("devices changed"),
         EngineEvent::LatencyMeasured { direction, latency } => {

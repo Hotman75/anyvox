@@ -1,0 +1,75 @@
+//! Texts of the tray icon and its menu for a given state: the interface
+//! language and the translation switch.
+
+use crate::labels;
+
+/// What the texts depend on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrayState {
+    /// Interface language; `None` follows the Windows display language.
+    pub language: Option<String>,
+    /// Whether translation is on.
+    pub translating: bool,
+}
+
+/// Texts shown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrayTexts {
+    /// Tooltip of the icon.
+    pub tooltip: String,
+    /// Shows the main window.
+    pub open: String,
+    /// Starts or stops translation.
+    pub toggle: String,
+    /// Opens the settings.
+    pub settings: String,
+    /// Exits.
+    pub quit: String,
+}
+
+impl TrayTexts {
+    /// Texts for `state`.
+    pub fn of(state: &TrayState) -> Self {
+        let labels = labels::tray_labels(state.language.as_deref());
+        Self {
+            tooltip: labels.tooltip,
+            open: labels.open,
+            toggle: if state.translating {
+                labels.stop
+            } else {
+                labels.start
+            },
+            settings: labels.settings,
+            quit: labels.quit,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(language: &str, translating: bool) -> TrayTexts {
+        TrayTexts::of(&TrayState {
+            language: Some(language.to_owned()),
+            translating,
+        })
+    }
+
+    #[test]
+    fn every_menu_text_follows_the_language() {
+        let (english, french) = (texts("en", false), texts("fr", false));
+        assert_ne!(english.open, french.open);
+        assert_ne!(english.toggle, french.toggle);
+        assert_ne!(english.settings, french.settings);
+        assert_ne!(english.quit, french.quit);
+    }
+
+    #[test]
+    fn only_the_switch_text_follows_the_translation() {
+        let (off, on) = (texts("fr", false), texts("fr", true));
+        assert_ne!(off.toggle, on.toggle);
+        let toggle = on.toggle.clone();
+        assert_eq!(TrayTexts { toggle, ..off }, on);
+    }
+}

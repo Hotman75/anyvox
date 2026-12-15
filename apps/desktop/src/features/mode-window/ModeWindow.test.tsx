@@ -69,6 +69,41 @@ describe("ModeWindow", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  describe("past usage missing under a cap that stops", () => {
+    const capped = (change: (s: Snapshot) => void = () => {}) =>
+      snapshot((s) => {
+        s.apiKeys = { free: true, paid: true, active: "paid" };
+        s.settings.stopAtCap = true;
+        s.settings.monthlyCapUsdMicros = 10_000_000;
+        s.savedUsage = "unread";
+        change(s);
+      });
+
+    it("is told without an amount, and a reset can be closed", async () => {
+      invokeMock.mockResolvedValue(undefined);
+      render(<Bound />);
+      show(capped());
+      const note = screen.getByText(/monthly cap only counts since Anyvox started/);
+      expect(note.textContent).not.toMatch(/[$\d]/);
+      show(capped((s) => void (s.savedUsage = "reset")));
+      expect(screen.getByText(/monthly cap counts again from zero/)).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: i18n.t("common.dismiss") }));
+      expect(calls("dismiss_usage_reset")).toEqual([undefined]);
+      show(capped((s) => void (s.savedUsage = "read")));
+      expect(screen.queryByText(/monthly cap/)).toBeNull();
+    });
+
+    it.each<[string, (s: Snapshot) => void]>([
+      ["a free key", (s) => void (s.apiKeys.active = "free")],
+      ["a cap that does not stop", (s) => void (s.settings.stopAtCap = false)],
+      ["no cap", (s) => void (s.settings.monthlyCapUsdMicros = null)],
+    ])("is not told with %s", (_name, change) => {
+      render(<Bound />);
+      show(capped(change));
+      expect(screen.queryByText(/monthly cap/)).toBeNull();
+    });
+  });
+
   describe("composition", () => {
     it("chooses who a call translates, with no device in the window", () => {
       render(<Bound />);

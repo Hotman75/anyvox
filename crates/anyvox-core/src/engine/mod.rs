@@ -24,6 +24,7 @@ mod playback_summary;
 mod publish;
 mod publish_envelope;
 mod quota_share;
+mod saved_usage;
 pub mod source_target;
 mod speak;
 mod speak_recording;

@@ -31,7 +31,7 @@ describe("ShortcutRow", () => {
     expect(keyCap().textContent).toBe("Press the keys");
     fireEvent.keyDown(keyCap(), ctrlShiftY);
     await waitFor(() =>
-      expect(calls("suspend_toggle_shortcut")).toEqual([SUSPENDED, RESUMED]),
+      expect(calls("suspend_toggle_shortcut")).toEqual([RESUMED, SUSPENDED, RESUMED]),
     );
     expect(calls("set_toggle_shortcut")).toEqual([{ shortcut: "Ctrl+Shift+Y" }]);
     const order = invokeMock.mock.calls.map(([name]) => name);
@@ -49,7 +49,7 @@ describe("ShortcutRow", () => {
     fireEvent.blur(keyCap());
     expect(keyCap().textContent).toBe("Ctrl + Alt + T");
     await waitFor(() =>
-      expect(calls("suspend_toggle_shortcut")).toEqual([SUSPENDED, RESUMED, SUSPENDED, RESUMED]),
+      expect(calls("suspend_toggle_shortcut")).toEqual([RESUMED, SUSPENDED, RESUMED, SUSPENDED, RESUMED]),
     );
     expect(calls("set_toggle_shortcut")).toEqual([]);
   });
@@ -59,8 +59,18 @@ describe("ShortcutRow", () => {
     await userEvent.click(keyCap());
     unmount();
     await waitFor(() =>
-      expect(calls("suspend_toggle_shortcut")).toEqual([SUSPENDED, RESUMED]),
+      expect(calls("suspend_toggle_shortcut")).toEqual([RESUMED, SUSPENDED, RESUMED]),
     );
+  });
+
+  it("takes back first what a page gone during a capture left released", async () => {
+    render(<ShortcutRow shortcut="Ctrl+Alt+T" />);
+    await waitFor(() => expect(calls("toggle_shortcut_problem")).toHaveLength(1));
+    expect(invokeMock.mock.calls.slice(0, 2).map(([name]) => name)).toEqual([
+      "suspend_toggle_shortcut",
+      "toggle_shortcut_problem",
+    ]);
+    expect(calls("suspend_toggle_shortcut")).toEqual([RESUMED]);
   });
 
   it("goes on capturing after a key that will not do", async () => {

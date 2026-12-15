@@ -6,6 +6,7 @@ import { discardRecording } from "../../ipc/recording";
 import { setCallScope, setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { selectListenApp } from "../../ipc/listen";
+import { dismissUsageReset } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { openSettingsWindow } from "../../ipc/window";
 import { currentError } from "../../lib/currentError";
@@ -24,6 +25,7 @@ import { RecordingArea } from "../speak/RecordingArea";
 import { StartBlock, type StartMode } from "../start/StartBlock";
 import { TitleBar } from "../title-bar/TitleBar";
 import { CableMissingNote } from "./CableMissingNote";
+import { CapUsageNote } from "./CapUsageNote";
 import { ModeLanes } from "./ModeLanes";
 import { StartOverConfirm } from "./StartOverConfirm";
 import "./mode-window.css";
@@ -177,6 +179,10 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
         <div className="mode-alerts">
           {sameLanguage && !live && <SameLanguageNote />}
           {cableMissing && <CableMissingNote onSetUp={openAudio} />}
+          <CapUsageNote
+            snapshot={snapshot}
+            onDismissReset={() => dismissUsageReset().catch(report)}
+          />
           {lastError && !modeShowsError(view, lastError) && (
             <Note tone="err" role="alert" onDismiss={() => setError(null)}>
               <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>

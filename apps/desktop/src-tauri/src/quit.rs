@@ -9,7 +9,7 @@ use anyvox_core::api::recording::RecordingState;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-use crate::labels::TrayLabels;
+use crate::labels;
 use crate::shell::Shell;
 
 /// Whether a question is already on screen.
@@ -22,8 +22,9 @@ enum Stake {
     Pending,
 }
 
-/// Exits, or asks first while a recording is at stake.
-pub fn request(app: &AppHandle, labels: &TrayLabels) {
+/// Exits, or asks first while a recording is at stake, in the language the
+/// interface has at that moment.
+pub fn request(app: &AppHandle) {
     let Some(stake) = stake(app) else {
         app.exit(0);
         return;
@@ -31,6 +32,10 @@ pub fn request(app: &AppHandle, labels: &TrayLabels) {
     if ASKING.swap(true, Ordering::AcqRel) {
         return;
     }
+    let language = app
+        .try_state::<Shell>()
+        .and_then(|shell| shell.engine().snapshot().settings.ui_language);
+    let labels = labels::tray_labels(language.as_ref().map(|code| code.as_str()));
     let message = match stake {
         Stake::Recording => &labels.quit_recording,
         Stake::Saving => &labels.quit_saving,

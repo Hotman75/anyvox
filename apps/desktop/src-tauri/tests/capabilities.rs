@@ -190,3 +190,13 @@ fn the_direction_switch_is_gone() {
     assert!(!COMMANDS.contains(&"set_direction_enabled"));
     assert!(!COMMANDS.contains(&"set_listen_volume"));
 }
+
+#[test]
+fn the_usage_reset_is_closed_where_it_is_told() {
+    for file in FILES {
+        let granted = all_permissions(file)
+            .iter()
+            .any(|p| p == "allow-dismiss-usage-reset");
+        assert_eq!(granted, file != "bubble.json", "{file}");
+    }
+}

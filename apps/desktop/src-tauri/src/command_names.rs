@@ -25,6 +25,7 @@ pub const COMMANDS: &[&str] = &[
     "set_daily_cap",
     "set_stop_at_cap",
     "set_notify_spending",
+    "dismiss_usage_reset",
     "set_start_mode",
     "set_toggle_shortcut",
     "toggle_shortcut_problem",

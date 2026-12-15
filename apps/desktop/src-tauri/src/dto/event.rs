@@ -10,7 +10,7 @@ use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{DirectionDto, OutputRouteDto, SessionStateDto};
-use crate::dto::usage::{SpendingPeriodDto, UsageDto};
+use crate::dto::usage::{SavedUsageDto, SpendingPeriodDto, UsageDto};
 
 /// Change notification for the interface. Level frames travel apart (see
 /// [`crate::dto::levels::LevelsDto`]).
@@ -48,6 +48,8 @@ pub enum EventDto {
     DevicesChanged,
     /// Usage figures changed.
     UsageChanged(UsageDto),
+    /// The saved usage was read at last, reset, or its reset dismissed.
+    SavedUsageChanged(SavedUsageDto),
     /// A spending threshold was reached. Without the amounts: windows that
     /// must never show a cost receive it too.
     SpendingAlert {
@@ -107,6 +109,7 @@ impl EventDto {
             },
             EngineEvent::DevicesChanged => Self::DevicesChanged,
             EngineEvent::UsageChanged(usage) => Self::UsageChanged((*usage).into()),
+            EngineEvent::SavedUsageChanged(state) => Self::SavedUsageChanged((*state).into()),
             EngineEvent::SpendingAlert(alert) => Self::SpendingAlert {
                 period: alert.period.into(),
             },

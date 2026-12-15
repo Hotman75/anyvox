@@ -11,7 +11,8 @@ import { type KeyRefusal, readKeyPress } from "../../lib/shortcutKeys";
 /**
  * Capture of the global shortcut. The current one is released while the
  * user presses keys, since Windows would keep it from the window, and taken
- * back as soon as the capture ends, whatever the way.
+ * back as soon as the capture ends, whatever the way. Also taken back first
+ * thing: a page that crashed or reloaded during a capture left it released.
  */
 export function useShortcutCapture() {
   const [capturing, setCapturing] = useState(false);
@@ -48,9 +49,10 @@ export function useShortcutCapture() {
   }, [enqueue, readProblem]);
 
   useEffect(() => {
+    enqueue(() => suspendToggleShortcut(false));
     readProblem();
     return stop;
-  }, [readProblem, stop]);
+  }, [enqueue, readProblem, stop]);
 
   const start = () => {
     if (active.current) return;

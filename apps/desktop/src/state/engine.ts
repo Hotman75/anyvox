@@ -18,6 +18,9 @@ export interface EngineStore {
 /** Errors that a new key can lift. */
 const KEY_ERRORS: ErrorCode[] = ["api_key_missing", "api_key_rejected", "quota_exceeded"];
 
+/** Errors told by the snapshot for as long as they last. */
+const SNAPSHOT_ERRORS: ErrorCode[] = ["app_not_found", "usage_invalid"];
+
 const isKeyError = (code: ErrorCode | null): boolean => code !== null && KEY_ERRORS.includes(code);
 
 export const useEngine = create<EngineStore>((set, get) => {
@@ -72,8 +75,9 @@ export const useEngine = create<EngineStore>((set, get) => {
     switch (event.type) {
       case "error":
         // A missing application is read in the snapshot, which tells for how
-        // long it lasts; here it would only hide another error.
-        if (event.data.code !== "app_not_found") set({ lastError: event.data.code });
+        // long it lasts; here it would only hide another error. Same for a
+        // usage reset.
+        if (!SNAPSHOT_ERRORS.includes(event.data.code)) set({ lastError: event.data.code });
         break;
       case "translationEnabledChanged":
         switched = true;

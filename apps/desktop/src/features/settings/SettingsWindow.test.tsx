@@ -52,6 +52,12 @@ describe("SettingsWindow", () => {
     expect(calls("set_translation_enabled")).toEqual([]);
   });
 
+  it("takes the shortcut back when it loads, whatever its section", async () => {
+    section = "usage";
+    render(<SettingsWindow initial="usage" />);
+    await waitFor(() => expect(calls("suspend_toggle_shortcut")).toEqual([{ suspended: false }]));
+  });
+
   it("does not touch the mode when moving between other sections", async () => {
     section = "general";
     render(<SettingsWindow initial="general" />);

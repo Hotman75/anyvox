@@ -8,6 +8,7 @@ use crate::api::connection::ConnectionQuality;
 use crate::api::envelope::EnvelopeBatch;
 use crate::api::levels::LevelsFrame;
 use crate::api::recording::RecordingSnapshot;
+use crate::api::saved_usage::SavedUsage;
 use crate::api::snapshot::OutputRoute;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
@@ -58,6 +59,8 @@ pub enum EngineEvent {
     DevicesChanged,
     /// Usage and cost figures changed.
     UsageChanged(UsageSnapshot),
+    /// The saved usage was read at last, reset, or its reset dismissed.
+    SavedUsageChanged(SavedUsage),
     /// A spending threshold is reached (told once per day or month).
     SpendingAlert(SpendingAlert),
     /// An API key was stored, deleted or selected; carries whether the key
