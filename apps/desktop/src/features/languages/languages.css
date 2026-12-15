@@ -37,7 +37,6 @@
 /* The whole language name, on two lines if it must, rather than cut short. */
 .langs .sel {
   gap: 7px;
-  padding: 0 8px 0 10px;
 }
 .langs .sel > .nom {
   white-space: normal;

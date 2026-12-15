@@ -1,0 +1,8 @@
+/* Language buttons: pills, like the mode tabs and the other buttons. */
+.field > .sel.lang,
+.field > .sel.lang:focus-visible {
+  border-radius: 9999px;
+}
+.field > .sel.lang {
+  padding: 0 14px;
+}

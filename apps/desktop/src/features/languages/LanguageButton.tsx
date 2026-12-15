@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { flagUrl } from "../../lib/flags";
 import { type LanguageOption, optionFor } from "../../lib/languages";
 import { LanguageFlag } from "./LanguageFlag";
+import "./language-button.css";
 
 interface LanguageButtonProps {
   /** Prefix of the ids: `<prefix>-label`, `<prefix>-value`, `<prefix>-list`. */
@@ -45,7 +46,7 @@ export function LanguageButton({
       <button
         ref={buttonRef}
         type="button"
-        className={open ? "sel open" : "sel"}
+        className={open ? "sel lang open" : "sel lang"}
         aria-labelledby={`${labelId} ${valueId}`}
         aria-describedby={describedBy}
         aria-haspopup="listbox"
