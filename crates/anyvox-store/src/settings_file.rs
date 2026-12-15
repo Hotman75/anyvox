@@ -72,6 +72,7 @@ mod tests {
     use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
+    use anyvox_core::config::start_mode::StartMode;
     use anyvox_core::config::theme::Theme;
     use anyvox_core::config::voices::{VoiceChoice, VoiceName};
     use anyvox_core::config::volume::Volume;
@@ -100,7 +101,13 @@ mod tests {
                 mine: lang("fr"),
                 theirs: lang("pt-BR"),
             }),
-            voice: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
+            voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
+            voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
+            daily_cap: Some(UsdMicros(500_000)),
+            stop_at_cap: false,
+            notify_spending: false,
+            start_mode: StartMode::Listen,
+            toggle_shortcut: None,
             call_scope: CallScope::Other,
             microphone: Some(DeviceId::new("{0.0.1.00000000}.{mic}")),
             headphones: Some(DeviceId::new("{0.0.0.00000000}.{hp}")),

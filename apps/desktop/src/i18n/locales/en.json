@@ -9,6 +9,12 @@
     "quitAnyway": "Quit without saving",
     "quitKeep": "Keep it"
   },
+  "spendingNotice": {
+    "dayTitle": "Daily spending threshold reached",
+    "monthTitle": "Monthly spending threshold reached",
+    "body": "See the Usage section of the Settings for details.",
+    "bodyStopped": "Translation is stopped. To resume, raise the threshold in the Usage section of the Settings."
+  },
   "common": {
     "soon": "Soon",
     "soonHint": "Coming in a later version",
@@ -381,7 +387,34 @@
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
-    "note": "Time of your voice sent for translation, counted by Anyvox."
+    "note": "Time of your voice sent for translation, counted by Anyvox.",
+    "free": {
+      "title": "You are on Google's free tier",
+      "text": "Anyvox never bills you. Nothing to pay as long as you stay within these limits.",
+      "badge": "Free",
+      "limits": "Free tier limits",
+      "perMinute": "Rate per minute",
+      "perMinuteHint": "Google limits how much is translated each minute",
+      "peak": "Today's peak: {{percent}} of the limit",
+      "perDay": "Per day",
+      "perDayHint": "No daily limit on the free tier",
+      "more": "Need more? A paid key lifts them.",
+      "learnMore": "Learn more"
+    },
+    "paid": {
+      "cost": "Estimated cost",
+      "badge": "Paid key",
+      "alerts": "Spending alerts",
+      "daily": "Daily threshold",
+      "monthly": "Monthly threshold",
+      "monthlyHint": "Also the cap when stopping is on",
+      "none": "None",
+      "notify": "Tell me with a notification",
+      "stop": "Stop translating at the cap",
+      "stopHint": "Stops as soon as the month's threshold is reached",
+      "note": "Estimate based on Google's prices of {{date}}. Google's bill prevails.",
+      "lessThan": "< {{amount}}"
+    }
   },
   "bubble": {
     "label": "Anyvox floating bubble",

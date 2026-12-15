@@ -16,10 +16,12 @@ pub mod input;
 pub mod language_catalog;
 pub mod levels;
 pub mod mode;
+pub mod pricing;
 pub mod recording;
 pub mod settings;
 pub mod snapshot;
 pub mod speak;
+pub mod start_mode;
 pub mod state;
 pub mod usage;
 

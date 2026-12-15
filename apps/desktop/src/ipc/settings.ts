@@ -1,10 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CloseAction, LanguagePair, Theme, Voice } from "./types";
+import type { CloseAction, Direction, LanguagePair, StartMode, Theme, Voice } from "./types";
 
 export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
-export const setVoice = (voice: Voice) => invoke<void>("set_voice", { voice });
+/** Changes the voice of a direction: `outbound` is what the other side hears. */
+export const setVoice = (direction: Direction, voice: Voice) =>
+  invoke<void>("set_voice", { direction, voice });
+/** Monthly spending threshold; `null`: none. */
 export const setMonthlyCap = (capUsdMicros: number | null) =>
   invoke<void>("set_monthly_cap", { capUsdMicros });
+/** Daily spending threshold; `null`: none. */
+export const setDailyCap = (capUsdMicros: number | null) =>
+  invoke<void>("set_daily_cap", { capUsdMicros });
+/** Whether reaching the monthly threshold stops translation. */
+export const setStopAtCap = (enabled: boolean) => invoke<void>("set_stop_at_cap", { enabled });
+/** Whether a threshold reached shows a notification. */
+export const setNotifySpending = (enabled: boolean) =>
+  invoke<void>("set_notify_spending", { enabled });
 export const setCurrency = (currency: string | null) => invoke<void>("set_currency", { currency });
 export const setUiLanguage = (language: string | null) =>
   invoke<void>("set_ui_language", { language });
@@ -15,6 +26,11 @@ export const setFavoriteLanguages = (codes: string[]): Promise<void> =>
 /** Chooses what closing the main window does. */
 export const setCloseAction = (action: CloseAction): Promise<void> =>
   invoke<void>("set_close_action", { action });
+/** Chooses the mode the application starts in. */
+export const setStartMode = (mode: StartMode) => invoke<void>("set_start_mode", { mode });
+/** Changes the global shortcut (`Ctrl+Alt+T`); `null`: none. */
+export const setToggleShortcut = (shortcut: string | null) =>
+  invoke<void>("set_toggle_shortcut", { shortcut });
 export const setSpeakerMode = (enabled: boolean) => invoke<void>("set_speaker_mode", { enabled });
 export const setTranslationVolume = (percent: number) =>
   invoke<void>("set_translation_volume", { percent });

@@ -4,6 +4,7 @@
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::favorite_languages::MAX_FAVORITE_LANGUAGES;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::shortcut::Shortcut;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 
 use crate::dto::settings::{LanguagePairDto, VoiceDto};
@@ -41,6 +42,11 @@ pub fn voice(voice: VoiceDto) -> Result<VoiceChoice, ShellError> {
     }
 }
 
+/// A keyboard shortcut, only its length checked.
+pub fn shortcut(keys: &str) -> Result<Shortcut, ShellError> {
+    Shortcut::new(keys).ok_or(ShellError::InvalidArgument)
+}
+
 /// A currency code.
 pub fn currency(code: &str) -> Result<CurrencyCode, ShellError> {
     CurrencyCode::new(code).ok_or(ShellError::InvalidArgument)
@@ -61,6 +67,7 @@ mod tests {
             name: " ".to_owned(),
         };
         assert_eq!(voice(blank), Err(ShellError::InvalidArgument));
+        assert_eq!(shortcut(" "), Err(ShellError::InvalidArgument));
         assert_eq!(currency("EURO"), Err(ShellError::InvalidArgument));
         assert_eq!(
             favorite_languages(vec!["fr".to_owned(), "pt BR".to_owned()]),

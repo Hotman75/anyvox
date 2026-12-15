@@ -126,16 +126,34 @@ fn only_the_settings_window_sets_what_closing_does() {
 }
 
 #[test]
+fn only_the_settings_window_sets_voices_spending_start_and_shortcut() {
+    granted_only_in(
+        "settings.json",
+        &[
+            "allow-set-voice",
+            "allow-set-monthly-cap",
+            "allow-set-daily-cap",
+            "allow-set-stop-at-cap",
+            "allow-set-notify-spending",
+            "allow-set-start-mode",
+            "allow-set-toggle-shortcut",
+        ],
+    );
+}
+
+#[test]
 fn only_the_settings_window_leaves_its_try_my_voice() {
     granted_only_in("settings.json", &["allow-leave-try-voice"]);
 }
 
 #[test]
-fn no_window_is_granted_the_dialog_or_file_plugins() {
+fn no_window_is_granted_the_dialog_file_or_notification_plugins() {
     for file in FILES {
         for permission in all_permissions(file) {
             assert!(
-                !permission.starts_with("dialog:") && !permission.starts_with("fs:"),
+                !["dialog:", "fs:", "notification:"]
+                    .iter()
+                    .any(|plugin| permission.starts_with(plugin)),
                 "{file}: {permission}"
             );
         }

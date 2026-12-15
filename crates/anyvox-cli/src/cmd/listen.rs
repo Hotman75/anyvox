@@ -30,6 +30,7 @@ use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::mode::Mode;
 use anyvox_core::config::original_volume::original_depth;
+use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::engine::engine::EngineDeps;
@@ -38,7 +39,9 @@ use anyvox_core::ports::app_audio::AppAudioCatalog;
 use anyvox_core::ports::app_volume::AppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::session::policy::Policy;
+use anyvox_store::LocalCalendar;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_usage::MemoryUsageStore;
 use anyvox_testkit::wav::{read_wav, write_wav};
 
 use crate::app_lookup::{APP_WAIT, wait_for_app};
@@ -127,6 +130,9 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
         settings: Arc::new(MemorySettingsStore::with(settings)),
         app_volume: Arc::new(WasapiAppVolume::new()?),
         volume_restore: journal.store(),
+        usage: Arc::new(MemoryUsageStore::new()),
+        calendar: Arc::new(LocalCalendar),
+        pricing: PriceList::default(),
     };
 
     let probe = LevelProbe::start(Arc::clone(&probe_volume), app.id.clone());

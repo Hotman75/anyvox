@@ -15,7 +15,7 @@ use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, app_icon, devices, engine, external, languages, listen, mode, recording, settings,
-    speak, window as window_cmd,
+    speak, spending, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::labels;
@@ -59,6 +59,9 @@ pub fn run() {
         // "Save as" for the "speak" recording, opened from Rust only (see
         // `commands::recording`): no webview is granted the plugin itself.
         .plugin(tauri_plugin_dialog::init())
+        // Spending notifications, shown from Rust only (see
+        // `spending_notice`): no webview is granted the plugin itself.
+        .plugin(tauri_plugin_notification::init())
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
@@ -73,6 +76,11 @@ pub fn run() {
             settings::ipc::set_languages,
             settings::ipc::set_voice,
             settings::ipc::set_monthly_cap,
+            spending::ipc::set_daily_cap,
+            spending::ipc::set_stop_at_cap,
+            spending::ipc::set_notify_spending,
+            settings::ipc::set_start_mode,
+            settings::ipc::set_toggle_shortcut,
             settings::ipc::set_currency,
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
@@ -120,9 +128,10 @@ pub fn run() {
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
             let ui_language = shell.engine().snapshot().settings.ui_language;
+            // Before the bridge: the spending notification reads it.
+            app.manage(shell.clone());
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);
-            app.manage(shell);
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
             let labels = labels::tray_labels(ui_language.as_ref().map(|l| l.as_str()));
             tray::build(app.handle(), &labels)?;

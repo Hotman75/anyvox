@@ -20,21 +20,26 @@ use anyvox_core::api::snapshot::EngineSnapshot;
 use anyvox_core::audio::convert::f32_to_pcm16;
 use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, DOWNLINK_SAMPLE_RATE};
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::{Engine, EngineDeps};
+use anyvox_core::metrics::cost::UsdMicros;
 use anyvox_core::ports::active_key::ActiveKeyCell;
+use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::{Clock, MonotonicClock, Timestamp};
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::session::policy::Policy;
 use anyvox_testkit::fake_app_volume::FakeAppVolume;
+use anyvox_testkit::fake_calendar::FakeCalendar;
 use anyvox_testkit::fake_clock::FakeClock;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
 use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
 use anyvox_testkit::fake_sink::{FakeSinkHandle, Recording};
 use anyvox_testkit::memory_secrets::MemorySecretStore;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_usage::MemoryUsageStore;
 use anyvox_testkit::memory_volume_restore::MemoryVolumeRestore;
 use anyvox_testkit::signals;
 
@@ -57,6 +62,10 @@ pub struct Harness {
     pub app_volume: FakeAppVolume,
     /// Journal of the listened application's own volume.
     pub volume_restore: MemoryVolumeRestore,
+    /// Saved usage totals.
+    pub usage: MemoryUsageStore,
+    /// Local date.
+    pub calendar: FakeCalendar,
     /// Slot in use, as the connector would read it.
     pub active_key: ActiveKeyCell,
     pub events: Vec<EngineEvent>,
@@ -74,6 +83,21 @@ pub fn settings_with_languages() -> Settings {
             theirs: LanguageCode::new("en").expect("valid code"),
         }),
         ..Settings::default()
+    }
+}
+
+/// Day the tests run on.
+pub fn test_date() -> LocalDate {
+    LocalDate::new(2026, 11, 15).expect("valid date")
+}
+
+/// Round prices: one micro-dollar per input token, two per output token.
+pub fn test_prices() -> PriceList {
+    PriceList {
+        retrieved: "2026-11-01".to_owned(),
+        input_per_million: UsdMicros(1_000_000),
+        output_per_million: UsdMicros(2_000_000),
+        free_input_tokens_per_minute: 1_000,
     }
 }
 
@@ -124,6 +148,24 @@ impl Harness {
         )
     }
 
+    /// Like [`Harness::with_stores`] on a usage store and a calendar
+    /// prepared by the test.
+    pub fn with_usage(
+        saved: Settings,
+        secrets: MemorySecretStore,
+        usage: MemoryUsageStore,
+        calendar: FakeCalendar,
+    ) -> Self {
+        Self::build_with_volumes(
+            Policy::default(),
+            MemorySettingsStore::with(saved),
+            secrets,
+            Recording::All,
+            (FakeAppVolume::new(), MemoryVolumeRestore::new()),
+            (usage, calendar),
+        )
+    }
+
     fn build(
         policy: Policy,
         settings: MemorySettingsStore,
@@ -135,8 +177,8 @@ impl Harness {
             settings,
             secrets,
             recording,
-            FakeAppVolume::new(),
-            MemoryVolumeRestore::new(),
+            (FakeAppVolume::new(), MemoryVolumeRestore::new()),
+            (MemoryUsageStore::new(), FakeCalendar::new(test_date())),
         )
     }
 
@@ -153,8 +195,8 @@ impl Harness {
             MemorySettingsStore::with(saved),
             MemorySecretStore::with_key("test-key").expect("valid key"),
             Recording::All,
-            app_volume,
-            volume_restore,
+            (app_volume, volume_restore),
+            (MemoryUsageStore::new(), FakeCalendar::new(test_date())),
         )
     }
 
@@ -163,8 +205,8 @@ impl Harness {
         settings: MemorySettingsStore,
         secrets: MemorySecretStore,
         recording: Recording,
-        app_volume: FakeAppVolume,
-        volume_restore: MemoryVolumeRestore,
+        (app_volume, volume_restore): (FakeAppVolume, MemoryVolumeRestore),
+        (usage, calendar): (MemoryUsageStore, FakeCalendar),
     ) -> Self {
         let clock = FakeClock::new();
         let (connector, service) = FakeConnector::with_clock(clock.clone());
@@ -195,6 +237,9 @@ impl Harness {
             settings: Arc::new(settings.clone()),
             app_volume: Arc::new(app_volume.clone()),
             volume_restore: Arc::new(volume_restore.clone()),
+            usage: Arc::new(usage.clone()),
+            calendar: Arc::new(calendar.clone()),
+            pricing: test_prices(),
         };
         let engine = Engine::new(deps, policy);
         let mut harness = Self {
@@ -206,6 +251,8 @@ impl Harness {
             secrets,
             app_volume,
             volume_restore,
+            usage,
+            calendar,
             active_key,
             events: Vec::new(),
             steps: 0,
@@ -485,6 +532,9 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         settings: Arc::new(MemorySettingsStore::with(settings_with_languages())),
         app_volume: Arc::new(FakeAppVolume::new()),
         volume_restore: Arc::new(MemoryVolumeRestore::new()),
+        usage: Arc::new(MemoryUsageStore::new()),
+        calendar: Arc::new(FakeCalendar::new(test_date())),
+        pricing: test_prices(),
     };
     (deps, devices, service)
 }

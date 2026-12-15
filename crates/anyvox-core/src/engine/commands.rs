@@ -24,8 +24,8 @@ impl Engine {
                     self.configure_session();
                 }
             }
-            EngineCommand::SetVoice(voice) => {
-                if self.edit_settings(|s| s.voice = voice) {
+            EngineCommand::SetVoice { direction, voice } => {
+                if self.edit_settings(|s| s.set_voice(direction, voice)) {
                     self.configure_session();
                 }
             }
@@ -59,8 +59,20 @@ impl Engine {
                     self.apply_original_volume();
                 }
             }
-            EngineCommand::SetMonthlyCap(cap) => {
-                self.edit_settings(|s| s.monthly_cap = cap);
+            EngineCommand::SetDailyCap(cap) => self.set_daily_cap(cap),
+            EngineCommand::SetMonthlyCap(cap) => self.set_monthly_cap(cap),
+            EngineCommand::SetStopAtCap(on) => {
+                // Applied by the publication below (`spending.rs`).
+                self.edit_settings(|s| s.stop_at_cap = on);
+            }
+            EngineCommand::SetNotifySpending(on) => {
+                self.edit_settings(|s| s.notify_spending = on);
+            }
+            EngineCommand::SetStartMode(mode) => {
+                self.edit_settings(|s| s.start_mode = mode);
+            }
+            EngineCommand::SetToggleShortcut(shortcut) => {
+                self.edit_settings(|s| s.toggle_shortcut = shortcut);
             }
             EngineCommand::SetCurrency(currency) => {
                 self.edit_settings(|s| s.currency = currency);
@@ -144,10 +156,16 @@ impl Engine {
 
     /// Flips the global switch and applies it to the chains. Refused with
     /// [`ErrorCode::RecordingPending`](crate::error::ErrorCode::RecordingPending)
-    /// when it would record over the recording not saved yet.
+    /// when it would record over the recording not saved yet, and with
+    /// [`ErrorCode::BudgetReached`](crate::error::ErrorCode::BudgetReached)
+    /// while the month's cap is spent.
     pub(super) fn switch_translation(&mut self, on: bool) {
         if on && !self.toggle.is_on() && self.recording_pending() {
             self.report(crate::error::ErrorCode::RecordingPending);
+            return;
+        }
+        if on && !self.toggle.is_on() && self.budget_reached() {
+            self.report(crate::error::ErrorCode::BudgetReached);
             return;
         }
         let now = self.deps.clock.now();
@@ -156,7 +174,9 @@ impl Engine {
         }
         if on {
             self.start_playback_summary();
+            self.start_usage_session(now);
         } else {
+            self.accounts.save_soon();
             self.emit_playback_summary();
         }
         self.snapshot.translation_enabled = on;
@@ -192,6 +212,10 @@ impl Engine {
         self.inbound.forget_output_error();
         self.refresh_devices();
         self.apply_activity();
+        if self.assembly().always_on() && self.budget_reached() {
+            // Its sessions stay blocked: say why.
+            self.report(crate::error::ErrorCode::BudgetReached);
+        }
     }
 
     fn shutdown(&mut self) {

@@ -1,6 +1,6 @@
 //! Test doubles: fake sources, sinks, sessions, devices, clock and calendar;
-//! fake application volumes; in-memory credential, settings and volume
-//! journal stores; signals and WAV helpers.
+//! fake application volumes; in-memory credential, settings, usage and
+//! volume journal stores; signals and WAV helpers.
 
 pub mod assert_audio;
 pub mod fake_app_volume;
@@ -12,6 +12,7 @@ pub mod fake_sink;
 pub mod fake_source;
 pub mod memory_secrets;
 pub mod memory_settings;
+pub mod memory_usage;
 pub mod memory_volume_restore;
 pub mod onset;
 pub mod segments;

@@ -29,6 +29,7 @@ pub mod recording;
 pub mod settings_placement;
 pub mod settings_window;
 pub mod shell;
+pub mod spending_notice;
 pub mod startup_dialog;
 pub mod translation_model;
 pub mod tray;

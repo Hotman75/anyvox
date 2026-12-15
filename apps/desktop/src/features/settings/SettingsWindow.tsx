@@ -49,7 +49,9 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
               busy={keySwitchBusy(snapshot)}
             />
           )}
-          {snapshot && section === "usage" && <UsageSection usage={snapshot.usage} />}
+          {snapshot && section === "usage" && (
+            <UsageSection snapshot={snapshot} onOpenKey={() => setSection("key")} />
+          )}
         </main>
       </div>
     </div>

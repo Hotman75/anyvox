@@ -167,6 +167,8 @@ impl Engine {
     /// Points the connector's cell and the settings at `slot` (saved only
     /// when `persist`); the snapshot's key presence is left to the caller.
     fn point_to(&mut self, slot: KeySlot, persist: bool) {
+        // What was used so far is priced by the key that used it.
+        self.account_usage(self.deps.clock.now());
         self.deps.active_key.set(slot);
         if persist {
             self.edit_settings(|s| s.active_key = slot);

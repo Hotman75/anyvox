@@ -1,7 +1,10 @@
-//! Texts the shell shows itself (tray menu, start-up failure), read from the interface's
-//! translation files so every text lives in one place.
+//! Texts the shell shows itself (tray menu, spending notification, start-up
+//! failure), read from the interface's translation files so every text lives
+//! in one place.
 
 use serde_json::Value;
+
+use crate::dto::usage::SpendingPeriodDto;
 
 /// Interface translation files, by primary language subtag.
 const LOCALES: &[(&str, &str)] = &[
@@ -46,6 +49,36 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         quit_saving: text(locale, "tray", "quitSaving"),
         quit_anyway: text(locale, "tray", "quitAnyway"),
         quit_keep: text(locale, "tray", "quitKeep"),
+    }
+}
+
+/// Texts of a spending notification.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpendingNoticeLabels {
+    /// Title.
+    pub title: String,
+    /// Message.
+    pub body: String,
+}
+
+/// Texts telling that the threshold of `period` is reached, in
+/// `ui_language` if set, else in the Windows display language; `stops`:
+/// reaching the month's stops translation.
+pub fn spending_notice_labels(
+    ui_language: Option<&str>,
+    period: SpendingPeriodDto,
+    stops: bool,
+) -> SpendingNoticeLabels {
+    let system = sys_locale::get_locale();
+    let locale = pick_locale(ui_language.or(system.as_deref()));
+    let (title, body) = match period {
+        SpendingPeriodDto::Day => ("dayTitle", "body"),
+        SpendingPeriodDto::Month if stops => ("monthTitle", "bodyStopped"),
+        SpendingPeriodDto::Month => ("monthTitle", "body"),
+    };
+    SpendingNoticeLabels {
+        title: text(locale, "spendingNotice", title),
+        body: text(locale, "spendingNotice", body),
     }
 }
 
@@ -123,6 +156,26 @@ mod tests {
                 assert!(lookup(code, "tray", key).is_some(), "{code}: tray.{key}");
             }
         }
+    }
+
+    #[test]
+    fn every_locale_has_the_spending_notices() {
+        for (code, _) in LOCALES {
+            for key in ["dayTitle", "monthTitle", "body", "bodyStopped"] {
+                assert!(
+                    lookup(code, "spendingNotice", key).is_some(),
+                    "{code}: spendingNotice.{key}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn only_the_month_tells_that_translation_stopped() {
+        let body = |period, stops| spending_notice_labels(Some("en"), period, stops).body;
+        let told = body(SpendingPeriodDto::Month, true);
+        assert_ne!(told, body(SpendingPeriodDto::Month, false));
+        assert_ne!(told, body(SpendingPeriodDto::Day, true));
     }
 
     #[test]

@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::dto::api_keys::KeySlotDto;
 use crate::dto::call_scope::CallScopeDto;
 use crate::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
+use crate::dto::start_mode::StartModeDto;
 
 /// "My language ⇄ the other person's language", as BCP-47 codes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -122,8 +123,10 @@ impl From<CloseActionDto> for CloseAction {
 pub struct SettingsDto {
     /// Selected languages, unset until the user chooses.
     pub languages: Option<LanguagePairDto>,
-    /// Voice of the translated speech.
-    pub voice: VoiceDto,
+    /// Voice the other side hears.
+    pub voice_outbound: VoiceDto,
+    /// Voice the user hears.
+    pub voice_inbound: VoiceDto,
     /// Voices a call translates.
     pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
@@ -140,6 +143,12 @@ pub struct SettingsDto {
     pub original_volume: u8,
     /// Monthly spending cap in micro-dollars; `null` when disabled.
     pub monthly_cap_usd_micros: Option<u64>,
+    /// Daily spending threshold in micro-dollars; `null` when disabled.
+    pub daily_cap_usd_micros: Option<u64>,
+    /// Whether reaching the monthly cap stops translation.
+    pub stop_at_cap: bool,
+    /// Whether a threshold reached shows a notification.
+    pub notify_spending: bool,
     /// Display currency; `null` follows the Windows region.
     pub currency: Option<String>,
     /// Interface language; `null` follows the Windows display language.
@@ -177,6 +186,10 @@ pub struct SettingsDto {
     pub recording_folder: Option<String>,
     /// What closing the main window does.
     pub close_action: CloseActionDto,
+    /// Mode the application starts in.
+    pub start_mode: StartModeDto,
+    /// Global shortcut that switches translation; `null` when disabled.
+    pub toggle_shortcut: Option<String>,
 }
 
 /// What the interface shows of a folder: its own name; for a drive root
@@ -201,7 +214,8 @@ impl From<&Settings> for SettingsDto {
     fn from(settings: &Settings) -> Self {
         Self {
             languages: settings.languages.as_ref().map(Into::into),
-            voice: (&settings.voice).into(),
+            voice_outbound: (&settings.voice_outbound).into(),
+            voice_inbound: (&settings.voice_inbound).into(),
             call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
@@ -218,6 +232,9 @@ impl From<&Settings> for SettingsDto {
                 .map(|id| id.as_str().to_owned()),
             original_volume: settings.original_volume.percent(),
             monthly_cap_usd_micros: settings.monthly_cap.map(|cap| cap.0),
+            daily_cap_usd_micros: settings.daily_cap.map(|cap| cap.0),
+            stop_at_cap: settings.stop_at_cap,
+            notify_spending: settings.notify_spending,
             currency: settings.currency.as_ref().map(|c| c.as_str().to_owned()),
             ui_language: settings.ui_language.as_ref().map(|l| l.as_str().to_owned()),
             recent_languages: settings
@@ -246,6 +263,11 @@ impl From<&Settings> for SettingsDto {
                 .as_deref()
                 .map(folder_display_name),
             close_action: settings.close_action.into(),
+            start_mode: settings.start_mode.into(),
+            toggle_shortcut: settings
+                .toggle_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
         }
     }
 }
@@ -341,6 +363,17 @@ mod tests {
         assert_eq!(json["closeAction"], json!("tray"));
         let quit: CloseActionDto = serde_json::from_value(json!("quit")).unwrap();
         assert_eq!(CloseAction::from(quit), CloseAction::Quit);
+    }
+
+    #[test]
+    fn spending_start_and_shortcut_are_sent_in_camel_case() {
+        let json = serde_json::to_value(SettingsDto::from(&Settings::default())).unwrap();
+        assert_eq!(json["dailyCapUsdMicros"], json!(null));
+        assert_eq!(json["stopAtCap"], json!(true));
+        assert_eq!(json["notifySpending"], json!(true));
+        assert_eq!(json["startMode"], json!("call"));
+        assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
+        assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
     }
 
     #[test]

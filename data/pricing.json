@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "source": "https://aistudio.google.com/docs/pricing",
+  "retrieved": "2026-12-15",
+  "note": "Prices of Gemini Live Translate, in US dollars per million audio tokens (25 tokens per second of audio), and limit of its free tier, which has no daily cap. Embedded at build time: the cost shown is an estimate, Google's bill prevails. Keep `schema` at 1 for additive changes.",
+  "input_audio_usd_per_million_tokens": 3.50,
+  "output_audio_usd_per_million_tokens": 21.00,
+  "free_tier": {
+    "input_tokens_per_minute": 20000
+  }
+}

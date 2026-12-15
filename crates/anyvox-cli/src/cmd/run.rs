@@ -32,6 +32,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::DirectionSnapshot;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker;
@@ -45,7 +46,9 @@ use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_core::session::state::SessionState;
 use anyvox_fake_gemini::ConnectionRecord;
+use anyvox_store::LocalCalendar;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_usage::MemoryUsageStore;
 use anyvox_testkit::wav::{read_wav, write_wav};
 
 use crate::analysis;
@@ -214,6 +217,9 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         settings: Arc::new(MemorySettingsStore::with(settings)),
         app_volume: Arc::new(NoAppVolume),
         volume_restore: Arc::new(NoVolumeRestore),
+        usage: Arc::new(MemoryUsageStore::new()),
+        calendar: Arc::new(LocalCalendar),
+        pricing: PriceList::default(),
     };
 
     let mut policy = Policy::default();

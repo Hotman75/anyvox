@@ -3,10 +3,13 @@
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
+use crate::config::direction::Direction;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::original_volume::DEFAULT_ORIGINAL_VOLUME;
+use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
+use crate::config::start_mode::StartMode;
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
@@ -22,8 +25,10 @@ pub struct Settings {
     pub version: u32,
     /// Selected languages, unset until the user chooses.
     pub languages: Option<LanguagePair>,
-    /// Voice of the translated speech.
-    pub voice: VoiceChoice,
+    /// Voice of the user's translation, the one the others hear.
+    pub voice_outbound: VoiceChoice,
+    /// Voice of the others' translation, the one the user hears.
+    pub voice_inbound: VoiceChoice,
     /// Directions translated in the call mode.
     pub call_scope: CallScope,
     /// Microphone; `None` follows the system default.
@@ -32,8 +37,15 @@ pub struct Settings {
     pub headphones: Option<DeviceId>,
     /// Call application captured for the inbound direction.
     pub call_app: Option<AppId>,
-    /// Optional monthly spending cap; `None` disables it.
+    /// Daily spending threshold, which only warns; `None` disables it.
+    pub daily_cap: Option<UsdMicros>,
+    /// Monthly spending threshold, also the cap translation stops at (see
+    /// [`Settings::stop_at_cap`]); `None` disables it.
     pub monthly_cap: Option<UsdMicros>,
+    /// Whether translation stops once the month's threshold is reached.
+    pub stop_at_cap: bool,
+    /// Whether a Windows notification tells a spending threshold reached.
+    pub notify_spending: bool,
     /// Currency costs are shown in; `None` follows the Windows region.
     pub currency: Option<CurrencyCode>,
     /// Interface language; `None` follows the Windows display language.
@@ -82,11 +94,31 @@ pub struct Settings {
     pub recording_folder: Option<PathBuf>,
     /// What closing the main window does.
     pub close_action: CloseAction,
+    /// Mode the application starts in.
+    pub start_mode: StartMode,
+    /// Global shortcut switching translation; `None` for none.
+    pub toggle_shortcut: Option<Shortcut>,
 }
 
 impl Settings {
     /// Current schema version.
     pub const CURRENT_VERSION: u32 = 1;
+
+    /// Voice of the translation of `direction`.
+    pub fn voice(&self, direction: Direction) -> &VoiceChoice {
+        match direction {
+            Direction::Outbound => &self.voice_outbound,
+            Direction::Inbound => &self.voice_inbound,
+        }
+    }
+
+    /// Chooses the voice of the translation of `direction`.
+    pub fn set_voice(&mut self, direction: Direction, voice: VoiceChoice) {
+        match direction {
+            Direction::Outbound => self.voice_outbound = voice,
+            Direction::Inbound => self.voice_inbound = voice,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -94,12 +126,16 @@ impl Default for Settings {
         Self {
             version: Self::CURRENT_VERSION,
             languages: None,
-            voice: VoiceChoice::default(),
+            voice_outbound: VoiceChoice::default(),
+            voice_inbound: VoiceChoice::default(),
             call_scope: CallScope::Both,
             microphone: None,
             headphones: None,
             call_app: None,
+            daily_cap: None,
             monthly_cap: None,
+            stop_at_cap: true,
+            notify_spending: true,
             currency: None,
             ui_language: None,
             recent_languages: Vec::new(),
@@ -119,6 +155,8 @@ impl Default for Settings {
             speak_echo_guard: true,
             recording_folder: None,
             close_action: CloseAction::Tray,
+            start_mode: StartMode::default(),
+            toggle_shortcut: Some(Shortcut::default()),
         }
     }
 }

@@ -9,6 +9,12 @@
     "quitAnyway": "Quitter sans sauvegarder",
     "quitKeep": "Le garder"
   },
+  "spendingNotice": {
+    "dayTitle": "Seuil de dépense du jour atteint",
+    "monthTitle": "Seuil de dépense du mois atteint",
+    "body": "Le détail est dans les Réglages, section Usage.",
+    "bodyStopped": "La traduction est arrêtée. Pour la reprendre, relève le seuil dans les Réglages, section Usage."
+  },
   "common": {
     "soon": "Bientôt",
     "soonHint": "Arrive dans une prochaine version",
@@ -381,7 +387,34 @@
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "hoursMinutes": "{{hours}} h {{minutes}}",
-    "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox."
+    "note": "Durée de ta voix envoyée à la traduction, comptée par Anyvox.",
+    "free": {
+      "title": "Tu utilises le palier gratuit de Google",
+      "text": "Anyvox ne te facture rien. Rien à payer tant que tu restes dans ces limites.",
+      "badge": "Gratuit",
+      "limits": "Limites du palier gratuit",
+      "perMinute": "Débit par minute",
+      "perMinuteHint": "Google limite la quantité traduite chaque minute",
+      "peak": "Pic d'aujourd'hui : {{percent}} de la limite",
+      "perDay": "Par jour",
+      "perDayHint": "Pas de limite par jour sur le palier gratuit",
+      "more": "Besoin de plus ? Une clé payante les lève.",
+      "learnMore": "En savoir plus"
+    },
+    "paid": {
+      "cost": "Coût estimé",
+      "badge": "Clé payante",
+      "alerts": "Alertes de dépense",
+      "daily": "Seuil par jour",
+      "monthly": "Seuil par mois",
+      "monthlyHint": "C'est aussi le plafond si l'arrêt est activé",
+      "none": "Aucun",
+      "notify": "Me prévenir par une notification",
+      "stop": "Arrêter la traduction au plafond",
+      "stopHint": "Coupe dès que le seuil du mois est atteint",
+      "note": "Estimation d'après le tarif de Google du {{date}}. La facture de Google fait foi.",
+      "lessThan": "< {{amount}}"
+    }
   },
   "bubble": {
     "label": "Bulle flottante Anyvox",

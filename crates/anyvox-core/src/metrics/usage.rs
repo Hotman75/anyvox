@@ -54,6 +54,9 @@ pub struct UsageSnapshot {
     pub today: UsageTotals,
     /// Since the start of the calendar month.
     pub month: UsageTotals,
+    /// Most input tokens used within a minute today, what the free tier
+    /// limits.
+    pub peak_input_per_minute: u64,
 }
 
 #[cfg(test)]

@@ -84,9 +84,15 @@ export type SpeakPlayback = "continuous" | "bySentence";
 /** What closing the main window does: keep running in the tray, or quit. */
 export type CloseAction = "tray" | "quit";
 
+/** Modes the application can start in. */
+export type StartMode = "call" | "listen" | "speak";
+
 export interface Settings {
   languages: LanguagePair | null;
-  voice: Voice;
+  /** Voice the other side hears. */
+  voiceOutbound: Voice;
+  /** Voice the user hears. */
+  voiceInbound: Voice;
   /** Voices a call translates. */
   callScope: CallScope;
   microphone: string | null;
@@ -100,6 +106,11 @@ export interface Settings {
    */
   originalVolume: number;
   monthlyCapUsdMicros: number | null;
+  dailyCapUsdMicros: number | null;
+  /** Reaching the monthly cap stops translation (paid key only). */
+  stopAtCap: boolean;
+  /** A threshold reached shows a Windows notification. */
+  notifySpending: boolean;
   currency: string | null;
   uiLanguage: string | null;
   recentLanguages: string[];
@@ -127,6 +138,10 @@ export interface Settings {
   recordingFolder: string | null;
   /** What closing the main window does. */
   closeAction: CloseAction;
+  /** Mode the application starts in. */
+  startMode: StartMode;
+  /** Global shortcut that switches translation; `null` when disabled. */
+  toggleShortcut: string | null;
 }
 
 export interface Device {
@@ -183,6 +198,16 @@ export interface Usage {
   session: UsageTotals;
   today: UsageTotals;
   month: UsageTotals;
+  /** Most input tokens used within a minute today. */
+  peakInputPerMinute: number;
+}
+
+/** What the interface needs of the dated price list. */
+export interface Pricing {
+  /** Day the prices were read (`YYYY-MM-DD`). */
+  retrieved: string;
+  /** Input tokens the free tier accepts per minute. */
+  freeInputTokensPerMinute: number;
 }
 
 /** Use of the engine; one at a time. */
@@ -265,6 +290,7 @@ export interface Snapshot {
   settings: Settings;
   devices: Devices;
   usage: Usage;
+  pricing: Pricing;
   /** Whether the key in use is stored. */
   apiKeyPresent: boolean;
   apiKeys: ApiKeys;
@@ -280,6 +306,7 @@ export type EngineEvent =
   | { type: "error"; data: { direction: Direction | null; code: ErrorCode } }
   | { type: "devicesChanged" }
   | { type: "usageChanged"; data: Usage }
+  | { type: "spendingAlert"; data: { period: "day" | "month" } }
   | { type: "apiKeyPresenceChanged"; data: boolean }
   | { type: "apiKeysChanged"; data: ApiKeys }
   | { type: "keyInUseChanged" }

@@ -29,12 +29,11 @@ fn key_is_never_written_to_the_data_folder() {
         .unwrap();
     JsonUsageStore::new(&data.dir)
         .save(&UsageRecord {
-            date: LocalDate::new(2026, 12, 12).unwrap(),
             today: UsageTotals {
                 sent_audio: Duration::from_secs(1),
                 ..UsageTotals::default()
             },
-            month: UsageTotals::default(),
+            ..UsageRecord::starting(LocalDate::new(2026, 12, 12).unwrap())
         })
         .unwrap();
 

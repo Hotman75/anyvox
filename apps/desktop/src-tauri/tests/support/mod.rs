@@ -12,11 +12,13 @@ use std::time::{Duration, Instant};
 
 use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
 use anyvox_core::engine::worker::{self, EngineWorker};
 use anyvox_core::ports::active_key::{ActiveKeyCell, ActiveKeyStore};
 use anyvox_core::ports::app_volume::NoAppVolume;
+use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
@@ -29,9 +31,11 @@ use anyvox_desktop::dto::levels::LevelsDto;
 use anyvox_desktop::shell::Shell;
 use anyvox_fake_gemini::{FakeConfig, FakeGemini};
 use anyvox_gemini::{Endpoint, GeminiConnector};
+use anyvox_testkit::fake_calendar::FakeCalendar;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
 use anyvox_testkit::memory_secrets::MemorySecretStore;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_usage::MemoryUsageStore;
 use anyvox_testkit::signals;
 use tokio::runtime::Runtime;
 
@@ -168,6 +172,11 @@ impl Rig {
             settings: Arc::new(MemorySettingsStore::with(settings)),
             app_volume: Arc::new(NoAppVolume),
             volume_restore: Arc::new(NoVolumeRestore),
+            usage: Arc::new(MemoryUsageStore::new()),
+            calendar: Arc::new(FakeCalendar::new(
+                LocalDate::new(2026, 11, 15).expect("date"),
+            )),
+            pricing: PriceList::default(),
         };
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");
         let shell = Shell::new(handle);

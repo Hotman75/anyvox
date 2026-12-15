@@ -15,6 +15,33 @@ pub struct UsageRecord {
     pub today: UsageTotals,
     /// Totals for the month of `date`.
     pub month: UsageTotals,
+    /// Most input tokens used within a minute on `date`.
+    pub peak_input_per_minute: u64,
+    /// Spending alerts already given for `date` and its month.
+    pub told: AlertsTold,
+}
+
+impl UsageRecord {
+    /// Nothing used yet on `date` nor in its month.
+    pub fn starting(date: LocalDate) -> Self {
+        Self {
+            date,
+            today: UsageTotals::default(),
+            month: UsageTotals::default(),
+            peak_input_per_minute: 0,
+            told: AlertsTold::default(),
+        }
+    }
+}
+
+/// Spending alerts already given, so each is given once per period, a
+/// restart included.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AlertsTold {
+    /// Threshold of the day.
+    pub day: bool,
+    /// Threshold of the month.
+    pub month: bool,
 }
 
 /// Loads and saves usage totals.

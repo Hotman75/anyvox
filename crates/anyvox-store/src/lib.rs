@@ -3,7 +3,11 @@
 //! - [`secrets::CredentialSecretStore`]: the free and paid API keys, in the
 //!   Windows Credential Manager only, never in a file.
 //! - [`settings_file::JsonSettingsStore`]: versioned user settings.
-//! - [`usage_file::JsonUsageStore`]: daily and monthly usage totals.
+//! - [`usage_file::JsonUsageStore`]: daily and monthly usage totals;
+//!   [`deferred_usage::DeferredUsageStore`] writes them off the engine's
+//!   thread, [`local_calendar::LocalCalendar`] tells when a new day starts.
+//! - [`pricing_file`]: prices and free tier of the service, shipped with
+//!   the program.
 //! - [`language_catalog_cache::LanguageCatalogCache`]: last language
 //!   catalog downloaded, read through [`language_catalog_file::parse`].
 //! - [`model_cache::ModelCache`]: last model file downloaded, read through
@@ -13,22 +17,28 @@
 //! - [`paths::DataDir`]: where the files live (standard Windows location).
 
 mod credential_manager;
+pub mod deferred_usage;
 mod json_file;
 pub mod language_catalog_cache;
 pub mod language_catalog_file;
+pub mod local_calendar;
 pub mod model_cache;
 pub mod model_file;
 pub mod paths;
+pub mod pricing_file;
 pub mod secrets;
 pub mod settings_file;
 mod settings_migration;
 mod settings_schema;
 mod settings_speak;
+mod settings_voice;
 pub mod usage_file;
 pub mod volume_restore_file;
 mod wipe;
 
+pub use deferred_usage::DeferredUsageStore;
 pub use language_catalog_cache::LanguageCatalogCache;
+pub use local_calendar::LocalCalendar;
 pub use model_cache::ModelCache;
 pub use paths::DataDir;
 pub use secrets::CredentialSecretStore;

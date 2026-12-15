@@ -24,6 +24,7 @@ use anyvox_core::api::recording::RecordingState;
 use anyvox_core::api::reply::Reply;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::mode::Mode;
+use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::speak::SpeakOutput;
 use anyvox_core::engine::engine::EngineDeps;
@@ -37,7 +38,9 @@ use anyvox_core::ports::devices::{DeviceCatalog, DeviceId};
 use anyvox_core::ports::virtual_mic::{VirtualMic, VirtualMicStatus};
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
+use anyvox_store::LocalCalendar;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
+use anyvox_testkit::memory_usage::MemoryUsageStore;
 use anyvox_testkit::wav::read_wav;
 
 use crate::args::{SpeakArgs, SpeakTarget};
@@ -222,6 +225,9 @@ pub fn run(args: &SpeakArgs) -> Result<(), CommandError> {
         settings: Arc::new(MemorySettingsStore::with(settings)),
         app_volume: Arc::new(NoAppVolume),
         volume_restore: Arc::new(NoVolumeRestore),
+        usage: Arc::new(MemoryUsageStore::new()),
+        calendar: Arc::new(LocalCalendar),
+        pricing: PriceList::default(),
     };
 
     let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)?;

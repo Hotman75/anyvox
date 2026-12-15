@@ -10,7 +10,7 @@ use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{DirectionDto, OutputRouteDto, SessionStateDto};
-use crate::dto::usage::UsageDto;
+use crate::dto::usage::{SpendingPeriodDto, UsageDto};
 
 /// Change notification for the interface. Level frames travel apart (see
 /// [`crate::dto::levels::LevelsDto`]).
@@ -48,6 +48,12 @@ pub enum EventDto {
     DevicesChanged,
     /// Usage figures changed.
     UsageChanged(UsageDto),
+    /// A spending threshold was reached. Without the amounts: windows that
+    /// must never show a cost receive it too.
+    SpendingAlert {
+        /// Period whose threshold is reached.
+        period: SpendingPeriodDto,
+    },
     /// After a key was stored, deleted or selected: whether the key in use
     /// is stored.
     ApiKeyPresenceChanged(bool),
@@ -101,6 +107,9 @@ impl EventDto {
             },
             EngineEvent::DevicesChanged => Self::DevicesChanged,
             EngineEvent::UsageChanged(usage) => Self::UsageChanged((*usage).into()),
+            EngineEvent::SpendingAlert(alert) => Self::SpendingAlert {
+                period: alert.period.into(),
+            },
             EngineEvent::ApiKeyPresenceChanged(present) => Self::ApiKeyPresenceChanged(*present),
             EngineEvent::ApiKeysChanged(keys) => Self::ApiKeysChanged((*keys).into()),
             EngineEvent::KeyInUseChanged => Self::KeyInUseChanged,
@@ -174,6 +183,21 @@ mod tests {
                 "type": "recordingChanged",
                 "data": { "state": "recording", "durationMs": 3000, "saving": false }
             })
+        );
+    }
+
+    #[test]
+    fn spending_alerts_name_the_period_only() {
+        use anyvox_core::metrics::budget::{SpendingAlert, SpendingPeriod};
+        use anyvox_core::metrics::cost::UsdMicros;
+        let event = EngineEvent::SpendingAlert(SpendingAlert {
+            period: SpendingPeriod::Month,
+            spent: UsdMicros(2),
+            cap: UsdMicros(1),
+        });
+        assert_eq!(
+            serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
+            json!({ "type": "spendingAlert", "data": { "period": "month" } })
         );
     }
 

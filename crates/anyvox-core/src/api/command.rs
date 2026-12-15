@@ -7,10 +7,13 @@ use crate::api::reply::Reply;
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
+use crate::config::direction::Direction;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::mode::Mode;
+use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
+use crate::config::start_mode::StartMode;
 use crate::config::theme::Theme;
 use crate::config::voices::VoiceChoice;
 use crate::config::volume::Volume;
@@ -35,8 +38,13 @@ pub enum EngineCommand {
     SetCallScope(CallScope),
     /// Changes the language pair (applied without a gap through a new session).
     SetLanguages(LanguagePair),
-    /// Changes the voice of the translated speech.
-    SetVoice(VoiceChoice),
+    /// Changes the voice of one direction's translation.
+    SetVoice {
+        /// Direction translated.
+        direction: Direction,
+        /// Its voice.
+        voice: VoiceChoice,
+    },
     /// Selects the microphone; `None` follows the system default.
     SelectMicrophone(Option<DeviceId>),
     /// Selects the headphones; `None` follows the system default.
@@ -52,8 +60,18 @@ pub enum EngineCommand {
     /// Sets the level of the original sound (the listened or call
     /// application) while the translation plays (raised to 5 %).
     SetOriginalVolume(Volume),
-    /// Sets or clears the monthly spending cap.
+    /// Sets or clears the daily spending threshold (zero clears it).
+    SetDailyCap(Option<UsdMicros>),
+    /// Sets or clears the monthly spending threshold (zero clears it).
     SetMonthlyCap(Option<UsdMicros>),
+    /// Stops translation once the month's threshold is reached, or not.
+    SetStopAtCap(bool),
+    /// Shows a Windows notification when a threshold is reached, or not.
+    SetNotifySpending(bool),
+    /// Chooses the mode the application starts in.
+    SetStartMode(StartMode),
+    /// Sets the global shortcut switching translation; `None` for none.
+    SetToggleShortcut(Option<Shortcut>),
     /// Sets the display currency; `None` follows the Windows region.
     SetCurrency(Option<CurrencyCode>),
     /// Sets the interface language; `None` follows the Windows display language.

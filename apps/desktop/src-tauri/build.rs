@@ -3,7 +3,7 @@
 //!
 //! The list lives in `src/command_names.rs`, shared with the library (and
 //! the capability test) so it is written once. Commands granted to no
-//! window yet (`toggle_translation`, `set_voice`, `set_monthly_cap`…) are
+//! window yet (`toggle_translation`, `set_currency`…) are
 //! reserved for milestones 2 and 3: see the list's documentation.
 
 include!("src/command_names.rs");

@@ -10,9 +10,11 @@ use anyvox_core::config::favorite_languages::normalize_favorites;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::settings::Settings;
+use anyvox_core::config::shortcut::Shortcut;
+use anyvox_core::config::start_mode::StartMode;
 use anyvox_core::config::theme::Theme;
-use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::config::volume::Volume;
+use anyvox_core::metrics::budget::normalized;
 use anyvox_core::metrics::cost::UsdMicros;
 use anyvox_core::ports::app_audio::AppId;
 use anyvox_core::ports::devices::DeviceId;
@@ -20,10 +22,13 @@ use serde::{Deserialize, Serialize};
 
 use std::path::PathBuf;
 
-use crate::settings_migration::{call_scope_name, read_call_scope, read_original_volume};
+use crate::settings_migration::{
+    call_scope_name, read_call_scope, read_original_volume, read_voice,
+};
 use crate::settings_speak::{
     read_speak_output, read_speak_playback, speak_output_fields, speak_playback_name,
 };
+use crate::settings_voice::VoiceV1;
 
 /// Schema version written by this module.
 pub(crate) const SCHEMA_VERSION: u32 = 1;
@@ -43,7 +48,13 @@ pub(crate) struct VersionHeader {
 pub(crate) struct SettingsV1 {
     version: u32,
     languages: Option<LanguagePairV1>,
-    voice: VoiceV1,
+    /// Voice per direction; absent in files written when both shared
+    /// `voice`.
+    voice_outbound: Option<VoiceV1>,
+    voice_inbound: Option<VoiceV1>,
+    /// Former single voice, read only.
+    #[serde(skip_serializing)]
+    voice: Option<VoiceV1>,
     /// `"both"`, `"mine"` or `"other"`; absent in files written before it
     /// replaced the two booleans below.
     call_scope: Option<String>,
@@ -55,7 +66,11 @@ pub(crate) struct SettingsV1 {
     microphone: Option<String>,
     headphones: Option<String>,
     call_app: Option<String>,
+    /// Spending thresholds; absent, `null` or zero: none.
     monthly_cap_usd_micros: Option<u64>,
+    daily_cap_usd_micros: Option<u64>,
+    stop_at_cap: bool,
+    notify_spending: bool,
     currency: Option<String>,
     ui_language: Option<String>,
     recent_languages: Vec<String>,
@@ -93,22 +108,17 @@ pub(crate) struct SettingsV1 {
     /// `"tray"` or `"quit"`; absent in files written before it existed
     /// (then `"tray"`).
     close_action: String,
+    /// `"call"`, `"listen"` or `"speak"`; absent in files written before it
+    /// existed (then `"call"`).
+    start_mode: String,
+    /// Global shortcut; absent: the default one, `null`: none.
+    toggle_shortcut: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 struct LanguagePairV1 {
     mine: String,
     theirs: String,
-}
-
-#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-enum VoiceV1 {
-    #[default]
-    Reproduced,
-    Prebuilt {
-        name: String,
-    },
 }
 
 impl Default for SettingsV1 {
@@ -118,6 +128,8 @@ impl Default for SettingsV1 {
         Self {
             call_scope: None,
             original_volume_percent: None,
+            voice_outbound: None,
+            voice_inbound: None,
             ..Self::from(&Settings::default())
         }
     }
@@ -131,12 +143,9 @@ impl From<&Settings> for SettingsV1 {
                 mine: pair.mine.as_str().to_owned(),
                 theirs: pair.theirs.as_str().to_owned(),
             }),
-            voice: match &s.voice {
-                VoiceChoice::Reproduced => VoiceV1::Reproduced,
-                VoiceChoice::Prebuilt(name) => VoiceV1::Prebuilt {
-                    name: name.as_str().to_owned(),
-                },
-            },
+            voice_outbound: Some(VoiceV1::from(&s.voice_outbound)),
+            voice_inbound: Some(VoiceV1::from(&s.voice_inbound)),
+            voice: None,
             call_scope: Some(call_scope_name(s.call_scope).to_owned()),
             outbound_enabled: None,
             inbound_enabled: None,
@@ -144,6 +153,9 @@ impl From<&Settings> for SettingsV1 {
             headphones: s.headphones.as_ref().map(|id| id.as_str().to_owned()),
             call_app: s.call_app.as_ref().map(|id| id.as_str().to_owned()),
             monthly_cap_usd_micros: s.monthly_cap.map(|cap| cap.0),
+            daily_cap_usd_micros: s.daily_cap.map(|cap| cap.0),
+            stop_at_cap: s.stop_at_cap,
+            notify_spending: s.notify_spending,
             currency: s.currency.as_ref().map(|code| code.as_str().to_owned()),
             ui_language: s.ui_language.as_ref().map(|code| code.as_str().to_owned()),
             recent_languages: s
@@ -177,6 +189,11 @@ impl From<&Settings> for SettingsV1 {
                 .map(|code| code.as_str().to_owned())
                 .collect(),
             close_action: close_action_name(s.close_action).to_owned(),
+            start_mode: start_mode_name(s.start_mode).to_owned(),
+            toggle_shortcut: s
+                .toggle_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
         }
     }
 }
@@ -194,12 +211,8 @@ impl SettingsV1 {
                     theirs: LanguageCode::new(pair.theirs)?,
                 })
             }),
-            voice: match self.voice {
-                VoiceV1::Reproduced => VoiceChoice::Reproduced,
-                VoiceV1::Prebuilt { name } => VoiceName::new(name)
-                    .map(VoiceChoice::Prebuilt)
-                    .unwrap_or(defaults.voice),
-            },
+            voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
+            voice_inbound: read_voice(self.voice_inbound.as_ref(), self.voice.as_ref()),
             call_scope: read_call_scope(
                 self.call_scope.as_deref(),
                 self.outbound_enabled,
@@ -208,7 +221,10 @@ impl SettingsV1 {
             microphone: non_empty(self.microphone).map(DeviceId::new),
             headphones: non_empty(self.headphones).map(DeviceId::new),
             call_app: non_empty(self.call_app).map(AppId::new),
-            monthly_cap: self.monthly_cap_usd_micros.map(UsdMicros),
+            monthly_cap: normalized(self.monthly_cap_usd_micros.map(UsdMicros)),
+            daily_cap: normalized(self.daily_cap_usd_micros.map(UsdMicros)),
+            stop_at_cap: self.stop_at_cap,
+            notify_spending: self.notify_spending,
             currency: self.currency.as_deref().and_then(CurrencyCode::new),
             ui_language: self.ui_language.and_then(LanguageCode::new),
             recent_languages: self
@@ -239,6 +255,11 @@ impl SettingsV1 {
                     .filter_map(LanguageCode::new),
             ),
             close_action: parse_close_action(&self.close_action).unwrap_or(defaults.close_action),
+            start_mode: parse_start_mode(&self.start_mode).unwrap_or(defaults.start_mode),
+            // Invalid text is the default; only `null` means none.
+            toggle_shortcut: self
+                .toggle_shortcut
+                .map(|keys| Shortcut::new(keys).unwrap_or_default()),
         }
     }
 }
@@ -275,6 +296,23 @@ fn parse_close_action(name: &str) -> Option<CloseAction> {
     }
 }
 
+fn start_mode_name(mode: StartMode) -> &'static str {
+    match mode {
+        StartMode::Call => "call",
+        StartMode::Listen => "listen",
+        StartMode::Speak => "speak",
+    }
+}
+
+fn parse_start_mode(name: &str) -> Option<StartMode> {
+    match name {
+        "call" => Some(StartMode::Call),
+        "listen" => Some(StartMode::Listen),
+        "speak" => Some(StartMode::Speak),
+        _ => None,
+    }
+}
+
 fn key_slot_name(slot: KeySlot) -> &'static str {
     match slot {
         KeySlot::Free => "free",
@@ -295,6 +333,55 @@ mod tests {
     use super::*;
     use anyvox_core::config::call_scope::CallScope;
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
+    use anyvox_core::config::voices::{VoiceChoice, VoiceName};
+
+    fn read(json: &str) -> Settings {
+        serde_json::from_str::<SettingsV1>(json)
+            .unwrap()
+            .into_settings()
+    }
+
+    #[test]
+    fn the_former_single_voice_applies_to_both_directions() {
+        let voice = |name: &str| VoiceChoice::Prebuilt(VoiceName::new(name).unwrap());
+        let former = r#""voice": { "kind": "prebuilt", "name": "Kore" }"#;
+        let settings = read(&format!(r#"{{ "version": 1, {former} }}"#));
+        assert_eq!(settings.voice_outbound, voice("Kore"));
+        assert_eq!(settings.voice_inbound, voice("Kore"));
+        // The new fields win, each for its direction.
+        let settings = read(&format!(
+            r#"{{ {former}, "voice_inbound": {{ "kind": "prebuilt", "name": "Puck" }} }}"#
+        ));
+        assert_eq!(settings.voice_outbound, voice("Kore"));
+        assert_eq!(settings.voice_inbound, voice("Puck"));
+        // Never written again.
+        let written = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
+        assert!(written.get("voice").is_none());
+        assert!(written.get("voice_outbound").is_some());
+    }
+
+    #[test]
+    fn an_absent_shortcut_is_the_default_and_null_is_none() {
+        let shortcut = |json| read(json).toggle_shortcut;
+        assert_eq!(shortcut("{}"), Some(Shortcut::default()));
+        assert_eq!(shortcut(r#"{ "toggle_shortcut": null }"#), None);
+        assert_eq!(
+            shortcut(r#"{ "toggle_shortcut": " " }"#),
+            Some(Shortcut::default())
+        );
+        assert_eq!(
+            shortcut(r#"{ "toggle_shortcut": "Ctrl+F9" }"#),
+            Shortcut::new("Ctrl+F9")
+        );
+    }
+
+    #[test]
+    fn spending_and_start_mode_default_when_absent_or_invalid() {
+        let settings = read(r#"{ "monthly_cap_usd_micros": 0, "start_mode": "try_voice" }"#);
+        assert_eq!((settings.monthly_cap, settings.daily_cap), (None, None));
+        assert!(settings.stop_at_cap && settings.notify_spending);
+        assert_eq!(settings.start_mode, StartMode::Call);
+    }
 
     #[test]
     fn invalid_values_fall_back_to_defaults() {
@@ -312,7 +399,8 @@ mod tests {
             .unwrap()
             .into_settings();
         assert_eq!(settings.languages, None);
-        assert_eq!(settings.voice, VoiceChoice::Reproduced);
+        assert_eq!(settings.voice_outbound, VoiceChoice::Reproduced);
+        assert_eq!(settings.voice_inbound, VoiceChoice::Reproduced);
         assert_eq!(settings.microphone, None);
         assert_eq!(settings.currency, None);
         assert_eq!(

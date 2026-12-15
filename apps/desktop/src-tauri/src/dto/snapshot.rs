@@ -9,6 +9,7 @@ use crate::dto::connection::ConnectionDto;
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
+use crate::dto::pricing::PricingDto;
 use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
@@ -88,6 +89,8 @@ pub struct SnapshotDto {
     pub devices: DevicesDto,
     /// Usage and cost.
     pub usage: UsageDto,
+    /// Date of the prices and limit of the free tier.
+    pub pricing: PricingDto,
     /// Whether the API key in use is stored.
     pub api_key_present: bool,
     /// Which keys are stored and which one is in use.
@@ -110,6 +113,7 @@ impl From<EngineSnapshot> for SnapshotDto {
             settings: (&snapshot.settings).into(),
             devices: snapshot.devices.into(),
             usage: snapshot.usage.into(),
+            pricing: snapshot.pricing.into(),
             api_key_present: snapshot.api_key_present,
             api_keys: snapshot.api_keys.into(),
             dropped_events: snapshot.dropped_events,

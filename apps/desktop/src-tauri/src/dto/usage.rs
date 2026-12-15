@@ -1,5 +1,6 @@
 //! Usage and cost figures.
 
+use anyvox_core::metrics::budget::SpendingPeriod;
 use anyvox_core::metrics::usage::{UsageSnapshot, UsageTotals};
 use serde::Serialize;
 
@@ -30,6 +31,25 @@ impl From<UsageTotals> for UsageTotalsDto {
     }
 }
 
+/// Period a spending threshold covers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SpendingPeriodDto {
+    /// The local day.
+    Day,
+    /// The calendar month.
+    Month,
+}
+
+impl From<SpendingPeriod> for SpendingPeriodDto {
+    fn from(period: SpendingPeriod) -> Self {
+        match period {
+            SpendingPeriod::Day => Self::Day,
+            SpendingPeriod::Month => Self::Month,
+        }
+    }
+}
+
 /// Usage of the current session, today and this month.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +60,8 @@ pub struct UsageDto {
     pub today: UsageTotalsDto,
     /// This month.
     pub month: UsageTotalsDto,
+    /// Most input tokens used within a minute today.
+    pub peak_input_per_minute: u64,
 }
 
 impl From<UsageSnapshot> for UsageDto {
@@ -48,6 +70,7 @@ impl From<UsageSnapshot> for UsageDto {
             session: usage.session.into(),
             today: usage.today.into(),
             month: usage.month.into(),
+            peak_input_per_minute: usage.peak_input_per_minute,
         }
     }
 }

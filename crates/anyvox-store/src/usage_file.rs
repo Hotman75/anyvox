@@ -8,7 +8,7 @@ use anyvox_core::error::ErrorCode;
 use anyvox_core::metrics::cost::UsdMicros;
 use anyvox_core::metrics::usage::{TokenUsage, UsageTotals};
 use anyvox_core::ports::calendar::LocalDate;
-use anyvox_core::ports::usage_store::{UsageRecord, UsageStore};
+use anyvox_core::ports::usage_store::{AlertsTold, UsageRecord, UsageStore};
 use serde::{Deserialize, Serialize};
 
 use crate::json_file;
@@ -63,6 +63,14 @@ struct UsageFileV1 {
     date: String,
     today: TotalsV1,
     month: TotalsV1,
+    // Added after version 1 shipped: a file without them reads as no peak
+    // and nothing told yet.
+    #[serde(default)]
+    peak_input_per_minute: u64,
+    #[serde(default)]
+    day_alert_told: bool,
+    #[serde(default)]
+    month_alert_told: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -82,6 +90,9 @@ impl From<&UsageRecord> for UsageFileV1 {
             date: format!("{:04}-{:02}-{:02}", d.year(), d.month(), d.day()),
             today: TotalsV1::from(&record.today),
             month: TotalsV1::from(&record.month),
+            peak_input_per_minute: record.peak_input_per_minute,
+            day_alert_told: record.told.day,
+            month_alert_told: record.told.month,
         }
     }
 }
@@ -95,6 +106,11 @@ impl UsageFileV1 {
             date: parse_date(&self.date).ok_or(ErrorCode::SettingsUnavailable)?,
             today: self.today.into(),
             month: self.month.into(),
+            peak_input_per_minute: self.peak_input_per_minute,
+            told: AlertsTold {
+                day: self.day_alert_told,
+                month: self.month_alert_told,
+            },
         })
     }
 }
@@ -159,6 +175,11 @@ mod tests {
             date: LocalDate::new(2026, 12, 12).unwrap(),
             today: totals(60),
             month: totals(3_600),
+            peak_input_per_minute: 1_500,
+            told: AlertsTold {
+                day: true,
+                month: false,
+            },
         }
     }
 
@@ -172,6 +193,28 @@ mod tests {
         let dir = scratch("round-trip");
         JsonUsageStore::new(&dir).save(&record()).unwrap();
         assert_eq!(JsonUsageStore::new(&dir).load(), Ok(Some(record())));
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+
+    #[test]
+    fn a_file_written_before_the_peak_and_the_alerts_is_read() {
+        let dir = scratch("older");
+        let mut file = serde_json::to_value(UsageFileV1::from(&record())).unwrap();
+        for added in [
+            "peak_input_per_minute",
+            "day_alert_told",
+            "month_alert_told",
+        ] {
+            file.as_object_mut().unwrap().remove(added).unwrap();
+        }
+        std::fs::create_dir_all(dir.root()).unwrap();
+        std::fs::write(dir.usage_path(), serde_json::to_vec(&file).unwrap()).unwrap();
+        let expected = UsageRecord {
+            peak_input_per_minute: 0,
+            told: AlertsTold::default(),
+            ..record()
+        };
+        assert_eq!(JsonUsageStore::new(&dir).load(), Ok(Some(expected)));
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 

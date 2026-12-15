@@ -10,6 +10,7 @@ use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::config::mode::Mode;
+use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
@@ -146,6 +147,8 @@ pub struct EngineSnapshot {
     pub devices: DevicesSnapshot,
     /// Usage and cost.
     pub usage: UsageSnapshot,
+    /// Prices the costs are estimated from, and the free tier's limit.
+    pub pricing: PriceList,
     /// Whether the API key in use (the active slot) is stored.
     pub api_key_present: bool,
     /// Which keys are stored and which slot is in use.

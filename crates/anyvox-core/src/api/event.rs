@@ -14,6 +14,7 @@ use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::config::settings::Settings;
 use crate::error::ErrorCode;
+use crate::metrics::budget::SpendingAlert;
 use crate::metrics::usage::UsageSnapshot;
 use crate::session::state::SessionState;
 
@@ -57,6 +58,8 @@ pub enum EngineEvent {
     DevicesChanged,
     /// Usage and cost figures changed.
     UsageChanged(UsageSnapshot),
+    /// A spending threshold is reached (told once per day or month).
+    SpendingAlert(SpendingAlert),
     /// An API key was stored, deleted or selected; carries whether the key
     /// in use is stored.
     ApiKeyPresenceChanged(bool),

@@ -10,10 +10,12 @@ use crate::bridge::{ENVELOPE_CHANNEL, EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
 use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
+use crate::spending_notice;
 
 /// [`UiSink`] emitting engine events to every webview of the application,
 /// and level frames and sound trace batches to the subscribed windows only. Without a window,
-/// emitting does nothing.
+/// emitting does nothing. A spending threshold reached also shows a Windows
+/// notification.
 pub struct TauriSink {
     app: AppHandle,
     levels: Arc<LevelSubscriptions>,
@@ -36,6 +38,9 @@ impl UiSink for TauriSink {
     fn event(&self, event: &EventDto) {
         if self.app.emit(EVENT_CHANNEL, event).is_err() {
             log::debug!("event not delivered");
+        }
+        if let EventDto::SpendingAlert { period } = event {
+            spending_notice::show(&self.app, *period);
         }
     }
 

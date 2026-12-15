@@ -1,6 +1,6 @@
 //! What the [`Engine`] publishes after each command and tick: each direction's
 //! snapshot (the counters alone, sending and dropped translation, at most
-//! once a second), usage (at most once a second while audio is sent), the
+//! once a second), usage (at most once a second, `usage_accounts.rs`), the
 //! elapsed translation time and the level meters (30 Hz at most, when
 //! subscribed), the sound traces (`publish_envelope.rs`), and the "try my
 //! voice" state when it changes. At shutdown,
@@ -16,9 +16,6 @@ use crate::ports::clock::Timestamp;
 /// Shortest time between two level events (30 Hz at most).
 const LEVELS_INTERVAL: Duration = Duration::from_millis(33);
 
-/// Shortest time between two usage events caused by audio sent.
-const USAGE_INTERVAL: Duration = Duration::from_secs(1);
-
 /// Shortest time between two snapshots published for the sending counters
 /// alone (refusals and dropped chunks may change on every block).
 const COUNTERS_INTERVAL: Duration = Duration::from_secs(1);
@@ -26,12 +23,14 @@ const COUNTERS_INTERVAL: Duration = Duration::from_secs(1);
 impl Engine {
     /// Copies what changed into the snapshot and emits periodic events.
     pub(super) fn publish(&mut self, now: Timestamp) {
+        // First: reaching the cap stops both directions, copied below.
+        self.publish_usage(now);
+        self.apply_budget();
         self.publish_elapsed(now);
         let mut changed = false;
         for direction in [&mut self.outbound, &mut self.inbound] {
             let state = direction.state_mut();
             self.counters_pending |= state.take_counters_changed();
-            self.usage_pending |= state.take_usage_changed();
             changed |= state.take_changed();
         }
         let counters_due = self
@@ -46,21 +45,6 @@ impl Engine {
                 self.counters_pending = false;
                 self.last_counters = Some(now);
             }
-        }
-        let usage_due = self
-            .last_usage
-            .is_none_or(|at| now.saturating_duration_since(at) >= USAGE_INTERVAL);
-        if self.usage_pending && usage_due {
-            self.usage_pending = false;
-            self.last_usage = Some(now);
-            self.snapshot.usage.session = self
-                .outbound
-                .state()
-                .usage()
-                .saturating_add(self.inbound.state().usage());
-            self.changed = true;
-            self.events
-                .push_back(EngineEvent::UsageChanged(self.snapshot.usage));
         }
         self.publish_try_voice();
         self.publish_recording();

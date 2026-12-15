@@ -6,7 +6,7 @@
 /// window.
 ///
 /// Some are granted to no window yet and wait for milestones 2 and 3:
-/// `toggle_translation`, `set_voice`, `set_monthly_cap`, `set_currency`,
+/// `toggle_translation`, `set_currency`,
 /// `set_pill_visible`, `set_hear_own_translation`.
 pub const COMMANDS: &[&str] = &[
     "get_snapshot",
@@ -18,6 +18,11 @@ pub const COMMANDS: &[&str] = &[
     "set_languages",
     "set_voice",
     "set_monthly_cap",
+    "set_daily_cap",
+    "set_stop_at_cap",
+    "set_notify_spending",
+    "set_start_mode",
+    "set_toggle_shortcut",
     "set_currency",
     "set_ui_language",
     "set_pill_visible",

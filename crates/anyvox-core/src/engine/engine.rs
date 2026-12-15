@@ -25,6 +25,7 @@ use crate::api::snapshot::EngineSnapshot;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::config::original_volume::original_depth;
+use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
 use crate::engine::device_watch::{
     DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan, scan_apps,
@@ -34,6 +35,7 @@ use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
+use crate::engine::usage_accounts::UsageAccounts;
 use crate::error::ErrorCode;
 use crate::listen::app_lowering::AppLowering;
 use crate::listen::ducker::DuckerConfig;
@@ -41,12 +43,14 @@ use crate::pipeline::recording::RecordedAudio;
 use crate::ports::active_key::ActiveKeyCell;
 use crate::ports::app_audio::AppAudioCatalog;
 use crate::ports::app_volume::AppVolume;
+use crate::ports::calendar::Calendar;
 use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::{DeviceCatalog, DeviceId};
 use crate::ports::key_vault::KeyVault;
 use crate::ports::notify::Notify;
 use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
+use crate::ports::usage_store::UsageStore;
 use crate::ports::virtual_mic::VirtualMic;
 use crate::ports::volume_restore::VolumeRestoreStore;
 use crate::session::gate::RenewalGate;
@@ -83,6 +87,13 @@ pub struct EngineDeps {
     /// Journal of the listened application's own volume, so it is set
     /// back even after a crash.
     pub volume_restore: Arc<dyn VolumeRestoreStore>,
+    /// Storage of the day's and the month's usage. Saved on the engine's
+    /// thread: a store writing to a disk defers it.
+    pub usage: Arc<dyn UsageStore>,
+    /// Local date, for the day's and the month's usage.
+    pub calendar: Arc<dyn Calendar>,
+    /// Prices and free tier of the service.
+    pub pricing: PriceList,
 }
 
 impl fmt::Debug for EngineDeps {
@@ -128,12 +139,17 @@ pub struct Engine {
     pub(super) quiet_since: Option<Timestamp>,
     /// Playback counters (outbound, inbound) when translation was switched on.
     pub(super) playback_at_start: [PlaybackStats; 2],
+    /// Usage of the session, the day and the month.
+    pub(super) accounts: UsageAccounts,
+    /// Whether the month's cap held translation back at the last check.
+    pub(super) budget_spent: bool,
 }
 
 impl Engine {
     /// Loads settings and key presence, scans devices and opens streams.
     /// Translation starts off. The saved key slot is used unless it is
-    /// empty while the other holds a key.
+    /// empty while the other holds a key. The engine starts in the mode the
+    /// settings choose.
     pub fn new(deps: EngineDeps, policy: Policy) -> Self {
         let mut events = Events::new();
         let (settings, settings_read) = match deps.settings.load() {
@@ -151,7 +167,11 @@ impl Engine {
         let api_keys = startup.snapshot();
         deps.active_key.set(api_keys.active);
         let watch = DeviceWatch::with_apps(deps.devices.as_ref(), deps.apps.as_ref());
+        let accounts = UsageAccounts::load(&deps, &mut events);
         let snapshot = EngineSnapshot {
+            mode: settings.start_mode.into(),
+            usage: accounts.ledger.snapshot(),
+            pricing: deps.pricing.clone(),
             settings,
             api_key_present: api_keys.active_present(),
             api_keys,
@@ -189,9 +209,11 @@ impl Engine {
             recording_saving: false,
             quiet_since: None,
             playback_at_start: [PlaybackStats::default(); 2],
+            accounts,
+            budget_spent: false,
         };
         engine.reassemble();
-        engine.apply_mic_closing();
+        engine.enter_assembly();
         engine.settle_startup_key(&startup, settings_read);
         engine.recover_app_volume();
         engine.configure_session();
@@ -295,7 +317,7 @@ impl Engine {
         };
         let config = SessionConfig {
             target_language,
-            voice: self.snapshot.settings.voice.clone(),
+            voice: self.snapshot.settings.voice(direction).clone(),
         };
         if let Some(supervisor) = self.direction_mut(direction).supervisor_mut() {
             supervisor.set_config(config);

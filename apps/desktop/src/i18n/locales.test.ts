@@ -11,8 +11,11 @@ const sources = Object.values(
   }),
 ).join("\n");
 
-/** Sections the Rust shell reads itself (tray menu, start-up failure). */
-const SHELL_SECTIONS = ["tray.", "startup."];
+/**
+ * Sections the Rust shell reads itself (tray menu, start-up failure,
+ * spending notification).
+ */
+const SHELL_SECTIONS = ["tray.", "startup.", "spendingNotice."];
 
 /**
  * Texts no longer asked for, kept until their removal is decided: the
