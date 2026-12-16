@@ -10,8 +10,8 @@ Anyvox sits between your microphone and your call app (Discord, Teams, Zoom, Mee
 Translation is direct speech-to-speech through the Gemini Live Translate API, with no separate
 transcription, translation and text-to-speech steps. You bring your own Gemini API key.
 
-> **Status: early development.** There is no release and no installer yet. Test builds made by the
-> CI can be downloaded (see [Installation](#installation)); expect rough edges.
+> **Status: early development.** Only pre-releases are published, for testing (see
+> [Installation](#installation)); expect rough edges.
 
 ## What it does
 
@@ -42,15 +42,15 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 
 ### 1. Anyvox
 
-1. Sign in to GitHub (it only lets signed-in users download test builds), open the
-   [latest CI runs](https://github.com/Hotman75/anyvox/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess)
-   and choose the first one.
-2. Under **Artifacts**, download `anyvox-windows-…`, then extract the whole archive. Test builds
-   are kept for 30 days.
-3. Optional, recommended: check the file. In PowerShell, in the extracted folder, run
-   `Get-FileHash Anyvox.exe`; the result must match `SHA256SUMS.txt` and the summary on the page
-   of the run (capital or small letters make no difference).
-4. Run `Anyvox.exe`. There is nothing to install.
+1. Open the [releases](https://github.com/Hotman75/anyvox/releases) and, under **Assets** of the
+   first one, download `Anyvox_…_x64-setup.exe`.
+2. Optional, recommended: check the file. In PowerShell, in the folder of the download, run
+   `Get-FileHash Anyvox_*_x64-setup.exe`; the result must match `SHA256SUMS.txt`, next to the
+   installer (capital or small letters make no difference).
+3. Run it. Anyvox is installed for your Windows account only, without administrator rights.
+
+To remove Anyvox, use **Settings > Apps > Installed apps** in Windows. Your settings and your key
+are kept, unless you tick the box that deletes the application data.
 
 **Windows SmartScreen** may show "Windows protected your PC", because Anyvox is not signed with a
 paid certificate. If you downloaded it from this repository and the SHA-256 matches, click
@@ -146,8 +146,9 @@ For work or confidential conversations, use a paid key.
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
-French interface. Next: tests in real calls, automatic updates and an installer, then a first
-release. Later ideas: on-screen subtitles, a virtual audio device of its own, voice effects.
+French interface, installer, updates. Next: tests in real calls, VB-CABLE in the installer, then a
+first public version. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
+effects.
 
 ## Built with
 
