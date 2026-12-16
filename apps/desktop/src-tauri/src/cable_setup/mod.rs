@@ -14,6 +14,8 @@ mod package;
 mod presence;
 mod service;
 mod unpacked;
+#[cfg(test)]
+mod without_admin;
 
 pub use error::CableError;
 pub use service::{CableSetup, Presence, System};

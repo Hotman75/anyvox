@@ -191,6 +191,7 @@ mod tests {
     use zip::ZipWriter;
     use zip::write::SimpleFileOptions;
 
+    use super::super::without_admin::WithoutAdmin;
     use super::*;
 
     fn package(files: &[(&str, &str)]) -> Vec<u8> {
@@ -206,6 +207,7 @@ mod tests {
 
     #[test]
     fn holds_the_files_then_deletes_them() {
+        let _rights = WithoutAdmin::new();
         let unpacked =
             Unpacked::new(&package(&[(PROGRAM, "setup"), ("driver.inf", "inf")])).unwrap();
         let folder = unpacked.folder().to_owned();
@@ -219,6 +221,7 @@ mod tests {
 
     #[test]
     fn nothing_can_be_added_next_to_the_program() {
+        let _rights = WithoutAdmin::new();
         let unpacked = Unpacked::new(&package(&[(PROGRAM, "setup")])).unwrap();
         let planted = unpacked.folder().join("version.dll");
         assert!(fs::write(&planted, "planted").is_err());
@@ -228,6 +231,7 @@ mod tests {
 
     #[test]
     fn a_folder_being_filled_cannot_be_opened_to_change_its_access() {
+        let _rights = WithoutAdmin::new();
         let folder = tempfile::tempdir().unwrap();
         let open = |access| {
             OpenOptions::new()
