@@ -53,6 +53,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       dailyCapUsdMicros: null,
       stopAtCap: true,
       notifySpending: true,
+      checkUpdates: true,
       currency: null,
       uiLanguage: null,
       recentLanguages: [],

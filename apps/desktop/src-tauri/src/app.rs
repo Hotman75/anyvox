@@ -15,7 +15,8 @@ use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::commands::{
     api_key, app_icon, devices, engine, external, languages, listen, mode, onboarding, recording,
-    settings, shortcut, speak, spending, usage, voices, window as window_cmd,
+    settings, shortcut, speak, spending, updates as updates_cmd, usage, voices,
+    window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
@@ -31,6 +32,7 @@ use crate::toggle_shortcut::windows_keys::WindowsKeys;
 use crate::translation_model::TranslationModelService;
 use crate::tray;
 use crate::ui_sink::TauriSink;
+use crate::updates;
 use crate::voices::Voices;
 use crate::wiring::{self, Wiring};
 use crate::{floating, window};
@@ -69,6 +71,9 @@ pub fn run() {
         // Shortcut that switches translation, registered from Rust only (see
         // `toggle_shortcut`): no webview is granted the plugin itself.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        // Updates of the application, from Rust only (see `updates`): no
+        // webview is granted the plugin itself.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
@@ -93,6 +98,10 @@ pub fn run() {
             spending::ipc::set_stop_at_cap,
             spending::ipc::set_notify_spending,
             usage::ipc::dismiss_usage_reset,
+            updates_cmd::ipc::update_status,
+            updates_cmd::ipc::install_update,
+            updates_cmd::ipc::postpone_update,
+            updates_cmd::ipc::set_check_updates,
             settings::ipc::set_start_mode,
             shortcut::ipc::set_toggle_shortcut,
             shortcut::ipc::toggle_shortcut_problem,
@@ -149,6 +158,7 @@ pub fn run() {
             let shell = Shell::new(handle);
             // Before the bridge: the spending notification and the tray read it.
             app.manage(shell.clone());
+            updates::start(app.handle(), &shell, shut_down)?;
             app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);

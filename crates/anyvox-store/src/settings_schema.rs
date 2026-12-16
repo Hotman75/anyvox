@@ -73,6 +73,7 @@ pub(crate) struct SettingsV1 {
     daily_cap_usd_micros: Option<u64>,
     stop_at_cap: bool,
     notify_spending: bool,
+    check_updates: bool,
     currency: Option<String>,
     ui_language: Option<String>,
     recent_languages: Vec<String>,
@@ -161,6 +162,7 @@ impl From<&Settings> for SettingsV1 {
             daily_cap_usd_micros: s.daily_cap.map(|cap| cap.0),
             stop_at_cap: s.stop_at_cap,
             notify_spending: s.notify_spending,
+            check_updates: s.check_updates,
             currency: s.currency.as_ref().map(|code| code.as_str().to_owned()),
             ui_language: s.ui_language.as_ref().map(|code| code.as_str().to_owned()),
             recent_languages: s
@@ -235,6 +237,7 @@ impl SettingsV1 {
             daily_cap: normalized(self.daily_cap_usd_micros.map(UsdMicros)),
             stop_at_cap: self.stop_at_cap,
             notify_spending: self.notify_spending,
+            check_updates: self.check_updates,
             currency: self.currency.as_deref().and_then(CurrencyCode::new),
             ui_language: self.ui_language.and_then(LanguageCode::new),
             recent_languages: self
@@ -393,6 +396,7 @@ mod tests {
         let settings = read(r#"{ "monthly_cap_usd_micros": 0, "start_mode": "try_voice" }"#);
         assert_eq!((settings.monthly_cap, settings.daily_cap), (None, None));
         assert!(settings.stop_at_cap && settings.notify_spending);
+        assert!(settings.check_updates);
         assert_eq!(settings.start_mode, StartMode::Call);
     }
 

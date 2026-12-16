@@ -34,6 +34,8 @@
   },
   "plugins": {
     "updater": {
+      "endpoints": ["https://github.com/Hotman75/anyvox/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDczNDgwRUJBNzBFQjkzMTUKUldRVmsrdHd1ZzVJYzZKbDF5aTB1SmZEY0hYZTB3UytVaDZSdUFBcDVOSWZTbGRZSy9QdnpVTDEK"
     }
   }

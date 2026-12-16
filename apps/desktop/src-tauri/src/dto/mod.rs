@@ -24,6 +24,7 @@ pub mod snapshot;
 pub mod speak;
 pub mod start_mode;
 pub mod state;
+pub mod update;
 pub mod usage;
 pub mod voice_info;
 

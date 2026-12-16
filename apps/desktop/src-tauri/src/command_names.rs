@@ -5,9 +5,10 @@
 /// `capabilities/`). A command missing here cannot be called from any
 /// window.
 ///
-/// Some are granted to no window yet and wait for milestones 2 and 3:
-/// `toggle_translation`, `set_currency`,
-/// `set_pill_visible`, `set_hear_own_translation`.
+/// Some are granted to no window yet, until the interface uses them:
+/// `toggle_translation`, `set_currency`, `set_pill_visible`,
+/// `set_hear_own_translation`, `update_status`, `install_update`,
+/// `postpone_update`, `set_check_updates`.
 pub const COMMANDS: &[&str] = &[
     "get_snapshot",
     "set_translation_enabled",
@@ -26,6 +27,10 @@ pub const COMMANDS: &[&str] = &[
     "set_stop_at_cap",
     "set_notify_spending",
     "dismiss_usage_reset",
+    "update_status",
+    "install_update",
+    "postpone_update",
+    "set_check_updates",
     "set_start_mode",
     "set_toggle_shortcut",
     "toggle_shortcut_problem",

@@ -69,6 +69,9 @@ impl Engine {
             EngineCommand::SetNotifySpending(on) => {
                 self.edit_settings(|s| s.notify_spending = on);
             }
+            EngineCommand::SetCheckUpdates(on) => {
+                self.edit_settings(|s| s.check_updates = on);
+            }
             EngineCommand::DismissUsageReset => self.dismiss_usage_reset(),
             EngineCommand::SetStartMode(mode) => {
                 self.edit_settings(|s| s.start_mode = mode);

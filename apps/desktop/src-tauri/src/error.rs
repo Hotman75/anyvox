@@ -4,6 +4,8 @@ use anyvox_core::error::ErrorCode;
 use anyvox_recording::{RecordingError, RecordingErrorCode};
 use serde::{Serialize, Serializer};
 
+use crate::updates::UpdateError;
+
 /// Why a command failed. Serialized as its code (a snake_case string), which
 /// the interface maps to a translated message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,6 +33,8 @@ pub enum ShellError {
     ShortcutTaken,
     /// Windows refused the key combination for another reason.
     ShortcutUnavailable,
+    /// The application's update was not started.
+    Update(UpdateError),
 }
 
 impl ShellError {
@@ -58,6 +62,7 @@ impl ShellError {
             Self::ShortcutInvalid => "shortcut_invalid",
             Self::ShortcutTaken => "shortcut_taken",
             Self::ShortcutUnavailable => "shortcut_unavailable",
+            Self::Update(error) => error.code(),
         }
     }
 }
@@ -71,6 +76,12 @@ impl From<ErrorCode> for ShellError {
 impl From<RecordingError> for ShellError {
     fn from(error: RecordingError) -> Self {
         Self::RecordingWrite(error.code())
+    }
+}
+
+impl From<UpdateError> for ShellError {
+    fn from(error: UpdateError) -> Self {
+        Self::Update(error)
     }
 }
 
@@ -103,7 +114,10 @@ mod tests {
             ShellError::RecordingWrite(RecordingErrorCode::TooLong),
             ShellError::RecordingWrite(RecordingErrorCode::InvalidName),
             ShellError::RecordingWrite(RecordingErrorCode::Other),
-        ] {
+        ]
+        .into_iter()
+        .chain(UpdateError::ALL.map(ShellError::Update))
+        {
             assert!(
                 ErrorCode::ALL
                     .iter()

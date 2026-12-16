@@ -68,6 +68,8 @@ pub enum EngineCommand {
     SetStopAtCap(bool),
     /// Shows a Windows notification when a threshold is reached, or not.
     SetNotifySpending(bool),
+    /// Looks for updates of the application, or not.
+    SetCheckUpdates(bool),
     /// Closes the message telling that the saved usage was reset; does
     /// nothing while it is only unread.
     DismissUsageReset,

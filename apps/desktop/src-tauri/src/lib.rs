@@ -44,6 +44,7 @@ pub mod tray_menu;
 pub mod tray_texts;
 pub mod try_voice_owner;
 pub mod ui_sink;
+pub mod updates;
 pub mod voices;
 pub mod webview_process;
 pub mod window;

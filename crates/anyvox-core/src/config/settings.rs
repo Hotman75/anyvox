@@ -46,6 +46,9 @@ pub struct Settings {
     pub stop_at_cap: bool,
     /// Whether a Windows notification tells a spending threshold reached.
     pub notify_spending: bool,
+    /// Whether the application looks for its own updates (at start, then
+    /// once a day). Off: no request at all.
+    pub check_updates: bool,
     /// Currency costs are shown in; `None` follows the Windows region.
     pub currency: Option<CurrencyCode>,
     /// Interface language; `None` follows the Windows display language.
@@ -140,6 +143,7 @@ impl Default for Settings {
             monthly_cap: None,
             stop_at_cap: true,
             notify_spending: true,
+            check_updates: true,
             currency: None,
             ui_language: None,
             recent_languages: Vec::new(),

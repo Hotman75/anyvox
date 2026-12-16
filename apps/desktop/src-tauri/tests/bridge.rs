@@ -526,3 +526,26 @@ fn a_speak_recording_is_saved_then_released() {
     recording_cmd::discard_recording(&rig.shell).expect("sent");
     std::fs::remove_dir_all(&folder).expect("cleaned");
 }
+
+/// Installing an update closes the application: nothing it would cut can
+/// start meanwhile, whoever asks (windows, tray, shortcut).
+#[test]
+fn nothing_starts_while_an_update_is_being_installed() {
+    let rig = Rig::start(Key::Stored);
+    rig.shell.set_installing(true);
+    for refused in [
+        engine::set_translation_enabled(&rig.shell, true),
+        engine::toggle_translation(&rig.shell),
+        mode::set_mode(&rig.shell, ModeDto::TryVoice),
+    ] {
+        assert_eq!(refused.map_err(ShellError::code), Err("update_busy"));
+    }
+    engine::set_translation_enabled(&rig.shell, false).expect("stopping is allowed");
+
+    // The installation failed: everything works again.
+    rig.shell.set_installing(false);
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::TranslationEnabledChanged(true)
+    })));
+}

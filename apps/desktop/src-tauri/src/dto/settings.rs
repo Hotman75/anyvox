@@ -149,6 +149,8 @@ pub struct SettingsDto {
     pub stop_at_cap: bool,
     /// Whether a threshold reached shows a notification.
     pub notify_spending: bool,
+    /// Whether the application looks for its own updates.
+    pub check_updates: bool,
     /// Display currency; `null` follows the Windows region.
     pub currency: Option<String>,
     /// Interface language; `null` follows the Windows display language.
@@ -237,6 +239,7 @@ impl From<&Settings> for SettingsDto {
             daily_cap_usd_micros: settings.daily_cap.map(|cap| cap.0),
             stop_at_cap: settings.stop_at_cap,
             notify_spending: settings.notify_spending,
+            check_updates: settings.check_updates,
             currency: settings.currency.as_ref().map(|c| c.as_str().to_owned()),
             ui_language: settings.ui_language.as_ref().map(|l| l.as_str().to_owned()),
             recent_languages: settings
@@ -379,6 +382,7 @@ mod tests {
         assert_eq!(json["dailyCapUsdMicros"], json!(null));
         assert_eq!(json["stopAtCap"], json!(true));
         assert_eq!(json["notifySpending"], json!(true));
+        assert_eq!(json["checkUpdates"], json!(true));
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
         assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));

@@ -86,7 +86,9 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri signer sign "../../bundle/Anyvox_${env:VERSION}_x64-setup.exe"
+        # The signature carries the version: the application refuses an older
+        # signed installer announced under a newer number (requireSignedVersion).
+        run: npx tauri signer sign --app-version $env:VERSION "../../bundle/Anyvox_${env:VERSION}_x64-setup.exe"
       - name: Gather the files to publish
         shell: pwsh
         env:

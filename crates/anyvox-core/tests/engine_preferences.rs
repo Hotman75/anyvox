@@ -67,12 +67,14 @@ fn the_new_settings_are_saved() {
     h.command(EngineCommand::SetMonthlyCap(Some(UsdMicros(9))));
     h.command(EngineCommand::SetStopAtCap(false));
     h.command(EngineCommand::SetNotifySpending(false));
+    h.command(EngineCommand::SetCheckUpdates(false));
     h.command(EngineCommand::SetStartMode(StartMode::Speak));
     h.command(EngineCommand::SetToggleShortcut(Some(shortcut.clone())));
     let saved = h.settings.saved().expect("saved");
     assert_eq!(saved.daily_cap, Some(UsdMicros(5)));
     assert_eq!(saved.monthly_cap, Some(UsdMicros(9)));
     assert!(!saved.stop_at_cap && !saved.notify_spending);
+    assert!(!saved.check_updates);
     assert_eq!(saved.start_mode, StartMode::Speak);
     assert_eq!(saved.toggle_shortcut, Some(shortcut));
     assert_eq!(h.snapshot().mode, Mode::Call, "only at the next start");

@@ -106,6 +106,7 @@ mod tests {
             daily_cap: Some(UsdMicros(500_000)),
             stop_at_cap: false,
             notify_spending: false,
+            check_updates: false,
             start_mode: StartMode::Listen,
             toggle_shortcut: None,
             call_scope: CallScope::Other,

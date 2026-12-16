@@ -166,13 +166,19 @@ fn only_the_settings_window_leaves_its_try_my_voice() {
 }
 
 #[test]
-fn no_window_is_granted_the_dialog_file_notification_or_shortcut_plugins() {
+fn no_window_is_granted_the_dialog_file_notification_shortcut_or_updater_plugins() {
     for file in FILES {
         for permission in all_permissions(file) {
             assert!(
-                !["dialog:", "fs:", "notification:", "global-shortcut:"]
-                    .iter()
-                    .any(|plugin| permission.starts_with(plugin)),
+                ![
+                    "dialog:",
+                    "fs:",
+                    "notification:",
+                    "global-shortcut:",
+                    "updater:"
+                ]
+                .iter()
+                .any(|plugin| permission.starts_with(plugin)),
                 "{file}: {permission}"
             );
         }

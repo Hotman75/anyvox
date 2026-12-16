@@ -118,6 +118,8 @@ export interface Settings {
   stopAtCap: boolean;
   /** A threshold reached shows a Windows notification. */
   notifySpending: boolean;
+  /** Looks for updates of the application at start, then once a day. */
+  checkUpdates: boolean;
   currency: string | null;
   uiLanguage: string | null;
   recentLanguages: string[];
