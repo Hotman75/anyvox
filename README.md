@@ -136,6 +136,7 @@ For work or confidential conversations, use a paid key.
 | The call app is not in the list | Applications appear once they play sound: join the call first. |
 | The translation comes back to the other person | Use headphones, or turn on **Call without headphones: mute the microphone while the translation plays** in Settings > Audio. |
 | "Your key was refused" | Copy the whole key again, then replace it in Settings > Gemini key. |
+| "Google wants to verify your key's project first", "Google has stopped your key's project" | The key is good, its project is not ready: see the [key guide](docs/gemini-key.md#when-google-refuses-a-good-key). |
 | "Your usage limit is reached" | Wait a minute. If it happens often, see the limits in the [key guide](docs/gemini-key.md#limits-of-the-free-tier). |
 | The shortcut does nothing | Another application may use it: choose another one in Settings > General. |
 | Anything else | Open an [issue](https://github.com/Hotman75/anyvox/issues). The log is `%LOCALAPPDATA%\Anyvox\logs\anyvox.log`; read it before sharing it. |

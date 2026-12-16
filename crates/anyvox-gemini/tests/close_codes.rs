@@ -72,6 +72,7 @@ fn inactivity() {
 #[test]
 fn handshake_refusals() {
     for (status, reason) in [
+        (402, CloseReason::BillingStopped),
         (403, CloseReason::KeyRejected),
         (429, CloseReason::Quota),
         (503, CloseReason::ServiceUnavailable),

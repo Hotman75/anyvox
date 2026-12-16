@@ -9,6 +9,11 @@ fn key_and_configuration_block_without_retry() {
     for (reason, cause) in [
         (CloseReason::KeyMissing, BlockCause::KeyMissing),
         (CloseReason::KeyRejected, BlockCause::KeyRejected),
+        (
+            CloseReason::VerificationRequired,
+            BlockCause::VerificationRequired,
+        ),
+        (CloseReason::BillingStopped, BlockCause::BillingStopped),
         (CloseReason::Configuration, BlockCause::Configuration),
     ] {
         let mut rig = Rig::new();

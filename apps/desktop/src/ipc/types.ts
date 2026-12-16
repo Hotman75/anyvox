@@ -13,7 +13,14 @@ export type SessionStateName =
   | "backoff"
   | "blocked";
 
-export type BlockCause = "keyMissing" | "keyRejected" | "quota" | "budget" | "configuration";
+export type BlockCause =
+  | "keyMissing"
+  | "keyRejected"
+  | "keyVerification"
+  | "billingStopped"
+  | "quota"
+  | "budget"
+  | "configuration";
 
 export interface SessionState {
   name: SessionStateName;

@@ -77,6 +77,8 @@ fn other_blocks_are_never_tried_again() {
     for cause in [
         BlockCause::KeyMissing,
         BlockCause::KeyRejected,
+        BlockCause::VerificationRequired,
+        BlockCause::BillingStopped,
         BlockCause::Budget,
         BlockCause::Configuration,
     ] {

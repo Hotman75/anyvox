@@ -8,6 +8,8 @@ describe("connection", () => {
     expect(unavailableCause("service_unreachable")).toBe("service");
     expect(unavailableCause("key_missing")).toBe("noKey");
     expect(unavailableCause("key_rejected")).toBe("key");
+    expect(unavailableCause("verification_required")).toBe("verification");
+    expect(unavailableCause("billing_stopped")).toBe("billing");
     expect(unavailableCause("quota")).toBe("quota");
     expect(unavailableCause("budget")).toBe("budget");
     expect(unavailableCause("region_unsupported")).toBe("region");

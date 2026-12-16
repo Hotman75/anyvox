@@ -4,6 +4,8 @@ import type { Connection, Snapshot } from "../ipc/types";
 export type ImpossibleCause =
   | "noKey"
   | "key"
+  | "verification"
+  | "billing"
   | "quota"
   | "budget"
   | "settings"
@@ -22,6 +24,8 @@ const UNAVAILABLE_CAUSES: Record<string, ImpossibleCause> = {
   service_unreachable: "service",
   key_missing: "noKey",
   key_rejected: "key",
+  verification_required: "verification",
+  billing_stopped: "billing",
   quota: "quota",
   budget: "budget",
   region_unsupported: "region",

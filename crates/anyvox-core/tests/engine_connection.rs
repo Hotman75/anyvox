@@ -139,14 +139,17 @@ fn network_cut_is_unavailable_then_normal() {
     assert!(h.played().iter().any(|s| s.abs() > 0.1));
 }
 
-/// A refused model, language or region: nothing is tried again alone, but
-/// switching off and on is a retry, and works once the refusal is over.
+/// A refused model, language or region, or a key or project to put right on the
+/// service's side: nothing is tried again alone, but switching off and on is a retry, and works once the refusal is over.
 #[test]
-fn a_refused_configuration_is_tried_again_when_switched_back_on() {
+fn a_refusal_fixed_elsewhere_is_tried_again_when_switched_back_on() {
     for reason in [
         CloseReason::ModelUnavailable,
         CloseReason::Configuration,
         CloseReason::RegionUnsupported,
+        CloseReason::KeyRejected,
+        CloseReason::VerificationRequired,
+        CloseReason::BillingStopped,
     ] {
         let (mut h, mut echo) = translating();
         h.service.set_open_behavior(OpenBehavior::Fail(reason));
@@ -177,6 +180,14 @@ fn each_cause_has_its_code() {
         ),
         (CloseReason::Protocol, UnavailableCause::ServiceUnreachable),
         (CloseReason::KeyRejected, UnavailableCause::KeyRejected),
+        (
+            CloseReason::VerificationRequired,
+            UnavailableCause::VerificationRequired,
+        ),
+        (
+            CloseReason::BillingStopped,
+            UnavailableCause::BillingStopped,
+        ),
         (CloseReason::KeyMissing, UnavailableCause::KeyMissing),
         (CloseReason::Quota, UnavailableCause::Quota),
         (

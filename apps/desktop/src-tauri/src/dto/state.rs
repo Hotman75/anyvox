@@ -40,8 +40,8 @@ pub struct SessionStateDto {
     /// State name (`off`, `dormant`, `connecting`, `streaming`, `idle`,
     /// `renewing`, `warm`, `backoff`, `blocked`).
     pub name: &'static str,
-    /// Why the direction is blocked (`keyMissing`, `keyRejected`, `quota`,
-    /// `budget`, `configuration`).
+    /// Why the direction is blocked (`keyMissing`, `keyRejected`,
+    /// `keyVerification`, `billingStopped`, `quota`, `budget`, `configuration`).
     pub block_cause: Option<&'static str>,
 }
 
@@ -66,6 +66,8 @@ fn block_cause_name(cause: BlockCause) -> &'static str {
     match cause {
         BlockCause::KeyMissing => "keyMissing",
         BlockCause::KeyRejected => "keyRejected",
+        BlockCause::VerificationRequired => "keyVerification",
+        BlockCause::BillingStopped => "billingStopped",
         BlockCause::Quota => "quota",
         BlockCause::Budget => "budget",
         BlockCause::Configuration => "configuration",

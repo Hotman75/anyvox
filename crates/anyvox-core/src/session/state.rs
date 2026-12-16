@@ -10,6 +10,10 @@ pub enum BlockCause {
     KeyMissing,
     /// The service rejected the API key.
     KeyRejected,
+    /// The service wants the key's project verified first.
+    VerificationRequired,
+    /// The service stopped the key's project over its billing.
+    BillingStopped,
     /// Service quota exhausted.
     Quota,
     /// Local monthly spending cap reached.
@@ -24,6 +28,8 @@ impl BlockCause {
         match self {
             Self::KeyMissing => ErrorCode::ApiKeyMissing,
             Self::KeyRejected => ErrorCode::ApiKeyRejected,
+            Self::VerificationRequired => ErrorCode::KeyVerificationRequired,
+            Self::BillingStopped => ErrorCode::BillingStopped,
             Self::Quota => ErrorCode::QuotaExceeded,
             Self::Budget => ErrorCode::BudgetReached,
             Self::Configuration => ErrorCode::ConfigurationRejected,

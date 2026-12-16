@@ -26,6 +26,19 @@ describe("CallErrorCard", () => {
     expect(onAction).toHaveBeenCalledWith({ kind: "retry" });
   });
 
+  it.each([
+    ["verification", "Google wants to verify your key's project first"],
+    ["billing", "Google has stopped your key's project"],
+  ] as const)("leads to Google AI Studio, then to a new try (%s)", async (cause, text) => {
+    const onAction = vi.fn();
+    render(<CallErrorCard cause={cause} onAction={onAction} />);
+    const card = screen.getByRole("alert");
+    expect(card.textContent).toContain(text);
+    expect(card.textContent).toContain("Google AI Studio");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onAction).toHaveBeenCalledWith({ kind: "retry" });
+  });
+
   it("has no button when nothing can be done in Anyvox (region)", () => {
     render(<CallErrorCard cause="region" onAction={() => {}} />);
     expect(screen.getByRole("alert").textContent).toContain(

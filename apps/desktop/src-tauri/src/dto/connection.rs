@@ -11,7 +11,8 @@ pub struct ConnectionDto {
     pub quality: &'static str,
     /// Why translation goes badly (`overloaded`, `network`, `slow`) or is
     /// impossible (`no_internet`, `service_unreachable`,
-    /// `key_missing`, `key_rejected`, `quota`, `budget`,
+    /// `key_missing`, `key_rejected`, `verification_required`,
+    /// `billing_stopped`, `quota`, `budget`,
     /// `region_unsupported`, `model_unavailable`, `language_unsupported`).
     pub cause: Option<&'static str>,
 }

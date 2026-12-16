@@ -108,8 +108,18 @@
     },
     "key": {
       "cause": "Your key was refused",
-      "hint": "Paste a new key in the settings.",
+      "hint": "Paste a new key in the settings, or check its project in Google AI Studio and turn translation back on.",
       "action": "Change the key"
+    },
+    "verification": {
+      "cause": "Google wants to verify your key's project first",
+      "hint": "Your key is fine. On the Projects page of Google AI Studio, verify its project with your phone, then try again.",
+      "action": "Try again"
+    },
+    "billing": {
+      "cause": "Google has stopped your key's project",
+      "hint": "Its prepaid credit may be used up. Check the project's billing in Google AI Studio, then try again.",
+      "action": "Try again"
     },
     "quota": {
       "cause": "Your usage limit is reached",
@@ -297,7 +307,11 @@
     "placeholder": "Paste your key",
     "checking": "Checking with Google…",
     "rejected": "Google refused this key.",
-    "rejectedHint": "It may be incomplete. Copy it again in full, then paste it here.",
+    "rejectedHint": "Copy it again in full, then paste it here. If Google still refuses it, check this key's project in Google AI Studio.",
+    "verification": "Google wants to verify this key's project first.",
+    "verificationHint": "Your key is fine. In <site>Google AI Studio</site>, open the Projects page and verify the project with your phone, then paste your key here again.",
+    "billing": "Google has stopped this key's project.",
+    "billingHint": "Its prepaid credit may be used up. Check the project's billing in <site>Google AI Studio</site>, then paste your key here again.",
     "verify": "Check and save",
     "freeTierNote": "With a free key, Google may use the exchanges to improve its products, depending on your country.",
     "howTo": {
@@ -396,7 +410,7 @@
           "text": "Come back here, paste it as your paid key in the <ui>{{field}}</ui> field, then click <ui>{{verify}}</ui>. Anyvox checks it with Google before saving it."
         }
       },
-      "project": "Billing applies to the whole project: all its keys become paid. To also keep a free key, create it in another project without billing.",
+      "project": "Billing applies to the whole project: all its keys become paid. To also keep a free key, create it in another project without billing. If this key is saved as your free key in Anyvox, delete it there: Anyvox would not show its cost.",
       "prepaid": "With prepaid credit, when the balance reaches zero, Google stops all the keys of that billing account.",
       "budget": "Set budget alerts on Google's side to keep an eye on your spending.",
       "estimates": "Anyvox's usage figures are estimates: Google's bill is what counts."
@@ -532,6 +546,8 @@
     "favorite_voices_full": "Too many favorite voices, all languages together: remove one before adding another.",
     "api_key_missing": "No Gemini key is stored. Add one in Settings > Gemini key.",
     "api_key_rejected": "This Gemini key was refused. Check it in Settings > Gemini key.",
+    "key_verification_required": "Google wants to verify your key's project first. Do it in Google AI Studio, then try again.",
+    "billing_stopped": "Google has stopped your key's project: its prepaid credit may be used up. Check its billing in Google AI Studio.",
     "quota_exceeded": "Your key's usage limit is reached. Wait a little, or see Settings > Usage.",
     "budget_reached": "Your monthly spending limit is reached.",
     "configuration_rejected": "The service refused the session settings. Try another language or another voice.",

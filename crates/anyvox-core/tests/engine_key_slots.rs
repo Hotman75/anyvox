@@ -432,6 +432,24 @@ fn selecting_the_other_key_lifts_a_rejected_key_block() {
 }
 
 #[test]
+fn selecting_the_other_key_lifts_a_block_on_the_project() {
+    for (reason, cause) in [
+        (
+            CloseReason::VerificationRequired,
+            BlockCause::VerificationRequired,
+        ),
+        (CloseReason::BillingStopped, BlockCause::BillingStopped),
+    ] {
+        let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
+        blocked_by(&mut h, reason, cause);
+
+        assert_eq!(select(&mut h, KeySlot::Paid), Ok(()), "{cause:?}");
+        assert_eq!(h.snapshot().outbound.state, SessionState::Dormant);
+        assert_eq!(h.snapshot().outbound.last_error, None);
+    }
+}
+
+#[test]
 fn selecting_the_other_key_lifts_a_quota_block() {
     let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
     blocked_by(&mut h, CloseReason::Quota, BlockCause::Quota);

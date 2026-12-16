@@ -63,7 +63,8 @@ create another one.
 4. Choose how to pay. New accounts usually prepay credit (**Prepay**), from $5; Google may also
    offer **Postpay**.
 5. Your key now uses the paid tier: the same one keeps working. In Anyvox, add it as your **paid**
-   key in Settings > Gemini key, so that the app shows the estimated cost.
+   key in Settings > Gemini key, so that the app shows the estimated cost. If this key is
+   saved as your **free** key in Anyvox, delete it there: Anyvox would not show its cost.
 
 Good to know before paying:
 
@@ -74,6 +75,37 @@ Good to know before paying:
 - **Automatic reload** is optional: leave it off if you want the credit to be a hard limit.
 - In Anyvox, Settings > Usage can warn you at an amount, and stop translating at a monthly one.
   Its figures are estimates: Google's bill is what counts.
+
+## Already a Google AI Pro or Ultra subscriber?
+
+Google's [plans page](https://aistudio.google.com/docs/google-ai-plans), read on 2026-12-16, states
+that these plans include monthly credit for the Gemini API: $10 with Pro, $40 or $100 with Ultra.
+The credit pays for a **paid** key, in Anyvox too.
+
+1. In [Google AI Studio](https://aistudio.google.com), click **Claim monthly credits** (or
+   **Redeem credits**) in the left menu, and choose the project of your key.
+2. Set up billing if it is not done. With **Prepay**, Google asks for a first payment of at least
+   $5.
+3. Accept Google's terms, and leave the automatic application of future credits checked.
+
+Good to know:
+
+- Google uses this credit before your prepaid balance, but pauses it if that balance reaches zero.
+- Each month's credit lasts 12 months. It is for the main subscriber, on a personal Google account:
+  family members and Google AI Plus are not eligible.
+- $10 is about four and a half hours of continuous speech in one direction, half that when both
+  sides are translated.
+- Anyvox does not know about this credit: it shows the cost before it is deducted. Your remaining
+  credit is on the **Billing** page of Google AI Studio.
+
+## When Google refuses a good key
+
+- **"Google wants to verify this key's project first":** on the
+  [Projects](https://aistudio.google.com/projects) page of Google AI Studio, click **Verify
+  project** and scan the code with an Android phone or an iPhone, then try again in Anyvox. Setting
+  up billing for the project also works, without verification.
+- **"Google has stopped this key's project":** the prepaid credit may be used up. Check the
+  project's billing in Google AI Studio.
 
 Official pages: [prices](https://aistudio.google.com/docs/pricing),
 [billing](https://aistudio.google.com/docs/billing),

@@ -108,8 +108,18 @@
     },
     "key": {
       "cause": "Ta clé a été refusée",
-      "hint": "Colle une nouvelle clé dans les réglages.",
+      "hint": "Colle une nouvelle clé dans les réglages, ou vérifie son projet dans Google AI Studio et relance la traduction.",
       "action": "Changer la clé"
+    },
+    "verification": {
+      "cause": "Google veut d'abord vérifier le projet de ta clé",
+      "hint": "Ta clé est bonne. Sur la page Projets de Google AI Studio, vérifie son projet avec ton téléphone, puis réessaie.",
+      "action": "Réessayer"
+    },
+    "billing": {
+      "cause": "Google a arrêté le projet de ta clé",
+      "hint": "Son crédit prépayé est peut-être épuisé. Vérifie la facturation du projet dans Google AI Studio, puis réessaie.",
+      "action": "Réessayer"
     },
     "quota": {
       "cause": "Ta limite d'utilisation est atteinte",
@@ -297,7 +307,11 @@
     "placeholder": "Colle ta clé",
     "checking": "Vérification auprès de Google…",
     "rejected": "Google a refusé cette clé.",
-    "rejectedHint": "Elle est peut-être incomplète. Copie-la de nouveau en entier, puis colle-la ici.",
+    "rejectedHint": "Copie-la de nouveau en entier, puis colle-la ici. Si Google la refuse encore, vérifie le projet de cette clé dans Google AI Studio.",
+    "verification": "Google veut d'abord vérifier le projet de cette clé.",
+    "verificationHint": "Ta clé est bonne. Dans <site>Google AI Studio</site>, ouvre la page Projets et vérifie le projet avec ton téléphone, puis colle de nouveau ta clé ici.",
+    "billing": "Google a arrêté le projet de cette clé.",
+    "billingHint": "Son crédit prépayé est peut-être épuisé. Vérifie la facturation du projet dans <site>Google AI Studio</site>, puis colle de nouveau ta clé ici.",
     "verify": "Vérifier et enregistrer",
     "freeTierNote": "Avec une clé gratuite, Google peut se servir des échanges pour améliorer ses produits, selon ton pays.",
     "howTo": {
@@ -396,7 +410,7 @@
           "text": "Reviens ici, colle-la comme clé payante dans le champ <ui>{{field}}</ui>, puis clique sur <ui>{{verify}}</ui>. Anyvox la vérifie auprès de Google avant de l'enregistrer."
         }
       },
-      "project": "La facturation s'applique à tout le projet : toutes ses clés deviennent payantes. Pour garder aussi une clé gratuite, crée-la dans un autre projet, sans facturation.",
+      "project": "La facturation s'applique à tout le projet : toutes ses clés deviennent payantes. Pour garder aussi une clé gratuite, crée-la dans un autre projet, sans facturation. Si cette clé est enregistrée comme clé gratuite dans Anyvox, supprime-la de cet emplacement : Anyvox n'afficherait pas son coût.",
       "prepaid": "Avec du crédit prépayé, quand le solde atteint zéro, Google arrête toutes les clés de ce compte de facturation.",
       "budget": "Définis des alertes de budget côté Google pour suivre tes dépenses.",
       "estimates": "Les chiffres d'usage d'Anyvox sont des estimations : c'est la facture de Google qui compte."
@@ -532,6 +546,8 @@
     "favorite_voices_full": "Trop de voix favorites, toutes langues confondues : retires-en une avant d'en ajouter une autre.",
     "api_key_missing": "Aucune clé Gemini n'est enregistrée. Ajoute-la dans Réglages > Clé Gemini.",
     "api_key_rejected": "Cette clé Gemini a été refusée. Vérifie-la dans Réglages > Clé Gemini.",
+    "key_verification_required": "Google veut d'abord vérifier le projet de ta clé. Fais-le dans Google AI Studio, puis réessaie.",
+    "billing_stopped": "Google a arrêté le projet de ta clé : son crédit prépayé est peut-être épuisé. Vérifie sa facturation dans Google AI Studio.",
     "quota_exceeded": "La limite d'utilisation de ta clé est atteinte. Patiente un peu, ou regarde Réglages > Usage.",
     "budget_reached": "Ta limite de dépense du mois est atteinte.",
     "configuration_rejected": "Le service a refusé les réglages de la session. Essaie une autre langue ou une autre voix.",

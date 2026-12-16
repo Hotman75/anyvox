@@ -9,8 +9,8 @@
 //! Whenever the key in use changes (another slot, or a new key in the same
 //! slot), every session opened with the previous key is closed, the warm
 //! one kept after a stop included: no audio goes out on the old key. Blocks
-//! tied to the key (missing, rejected, quota: limits are per project) are
-//! lifted; the others (budget, configuration) stay. Both directions use the
+//! tied to the key (missing, rejected, project to verify or stopped over its
+//! billing, quota: limits are per project) are lifted; the others (budget, configuration) stay. Both directions use the
 //! same key: everything here applies to both.
 
 use crate::api::api_keys::ApiKeysSnapshot;
@@ -25,7 +25,11 @@ use crate::session::state::{BlockCause, SessionState};
 const fn is_key_block(cause: BlockCause) -> bool {
     matches!(
         cause,
-        BlockCause::KeyMissing | BlockCause::KeyRejected | BlockCause::Quota
+        BlockCause::KeyMissing
+            | BlockCause::KeyRejected
+            | BlockCause::VerificationRequired
+            | BlockCause::BillingStopped
+            | BlockCause::Quota
     )
 }
 
@@ -33,7 +37,11 @@ const fn is_key_block(cause: BlockCause) -> bool {
 const fn is_key_error(code: ErrorCode) -> bool {
     matches!(
         code,
-        ErrorCode::ApiKeyMissing | ErrorCode::ApiKeyRejected | ErrorCode::QuotaExceeded
+        ErrorCode::ApiKeyMissing
+            | ErrorCode::ApiKeyRejected
+            | ErrorCode::KeyVerificationRequired
+            | ErrorCode::BillingStopped
+            | ErrorCode::QuotaExceeded
     )
 }
 

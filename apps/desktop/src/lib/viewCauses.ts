@@ -11,6 +11,8 @@ export type RetryCause = "internet" | "google";
 const BLOCK_CAUSES: Record<BlockCause, ImpossibleCause> = {
   keyMissing: "noKey",
   keyRejected: "key",
+  keyVerification: "verification",
+  billingStopped: "billing",
   quota: "quota",
   budget: "budget",
   configuration: "settings",
@@ -32,6 +34,8 @@ export function retryCause(code: ErrorCode | null): RetryCause | null {
 const CAUSE_CODES: Record<ImpossibleCause, ErrorCode[]> = {
   noKey: ["api_key_missing"],
   key: ["api_key_rejected"],
+  verification: ["key_verification_required"],
+  billing: ["billing_stopped"],
   quota: ["quota_exceeded"],
   budget: ["budget_reached"],
   settings: ["configuration_rejected"],

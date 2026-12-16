@@ -16,7 +16,13 @@ export interface EngineStore {
 }
 
 /** Errors that a new key can lift. */
-const KEY_ERRORS: ErrorCode[] = ["api_key_missing", "api_key_rejected", "quota_exceeded"];
+const KEY_ERRORS: ErrorCode[] = [
+  "api_key_missing",
+  "api_key_rejected",
+  "key_verification_required",
+  "billing_stopped",
+  "quota_exceeded",
+];
 
 /** Errors told by the snapshot for as long as they last. */
 const SNAPSHOT_ERRORS: ErrorCode[] = ["app_not_found", "usage_invalid"];

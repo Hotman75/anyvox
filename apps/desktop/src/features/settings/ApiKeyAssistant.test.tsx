@@ -43,6 +43,23 @@ describe("Gemini key", () => {
     keyIsNowhere();
   });
 
+  it.each([
+    ["key_verification_required", "Google wants to verify this key's project first."],
+    ["billing_stopped", "Google has stopped this key's project."],
+  ])("sends to Google AI Studio for %s, with the key shown nowhere", async (code, title) => {
+    invokeMock.mockImplementation((command) =>
+      command === "verify_and_store_api_key" ? Promise.reject(code) : Promise.resolve(),
+    );
+    render(<ApiKeyAssistant hadKey={false} onStart={() => {}} onDone={() => {}} />);
+    await userEvent.type(screen.getByLabelText("Gemini key"), KEY);
+    await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
+    await screen.findByText(title);
+    expect(screen.queryByText("Key accepted.")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Google AI Studio" }));
+    expect(calls("open_api_key_page")).toEqual([undefined]);
+    keyIsNowhere();
+  });
+
   it("translates other failures", async () => {
     invokeMock.mockImplementation((command) =>
       command === "verify_and_store_api_key" ? Promise.reject("network") : Promise.resolve(),

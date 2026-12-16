@@ -67,7 +67,9 @@ fuite, supprime-la dans Google AI Studio et crées-en une autre.
 4. Choisis comment payer. Les nouveaux comptes prépaient en général du crédit (**Prepay**), à partir
    de 5 $ ; Google peut aussi proposer **Postpay**.
 5. Ta clé utilise maintenant le palier payant : la même continue de fonctionner. Dans Anyvox,
-   ajoute-la comme clé **payante** dans Réglages > Clé Gemini, pour voir le coût estimé.
+   ajoute-la comme clé **payante** dans Réglages > Clé Gemini, pour voir le coût estimé. Si cette clé
+   est enregistrée comme clé **gratuite** dans Anyvox, supprime-la de cet emplacement : Anyvox
+   n'afficherait pas son coût.
 
 Bon à savoir avant de payer :
 
@@ -79,6 +81,38 @@ Bon à savoir avant de payer :
   une limite ferme.
 - Dans Anyvox, Réglages > Usage peut te prévenir à un certain montant, et arrêter la traduction à un
   montant mensuel. Ses chiffres sont des estimations : c'est la facture de Google qui compte.
+
+## Déjà abonné à Google AI Pro ou Ultra ?
+
+La [page des abonnements](https://aistudio.google.com/docs/google-ai-plans) de Google, lue le
+16 décembre 2026, indique qu'ils incluent chaque mois du crédit pour l'API Gemini : 10 $ avec Pro,
+40 $ ou 100 $ avec Ultra. Ce crédit paie une clé **payante**, y compris dans Anyvox.
+
+1. Dans [Google AI Studio](https://aistudio.google.com), clique sur **Claim monthly credits** (ou
+   **Redeem credits**) dans le menu de gauche, et choisis le projet de ta clé.
+2. Configure la facturation si ce n'est pas fait. Avec **Prepay**, Google demande un premier
+   paiement d'au moins 5 $.
+3. Accepte les conditions de Google, et laisse cochée l'application automatique des prochains
+   crédits.
+
+Bon à savoir :
+
+- Google utilise ce crédit avant ton solde prépayé, mais le met en pause si ce solde atteint zéro.
+- Le crédit de chaque mois dure 12 mois. Il est réservé à l'abonné principal, avec un compte Google
+  personnel : les membres de la famille et Google AI Plus n'y ont pas droit.
+- 10 $ représentent environ quatre heures et demie de parole continue dans un sens, moitié moins si
+  les deux côtés sont traduits.
+- Anyvox ne connaît pas ce crédit : il affiche le coût avant déduction. Ton crédit restant est sur
+  la page **Billing** (facturation) de Google AI Studio.
+
+## Quand Google refuse une bonne clé
+
+- **« Google veut d'abord vérifier le projet de cette clé » :** sur la page
+  [Projects](https://aistudio.google.com/projects) (Projets) de Google AI Studio, clique sur
+  **Verify project** et scanne le code avec un téléphone Android ou un iPhone, puis réessaie dans
+  Anyvox. Configurer la facturation du projet marche aussi, sans vérification.
+- **« Google a arrêté le projet de cette clé » :** le crédit prépayé est peut-être épuisé. Vérifie
+  la facturation du projet dans Google AI Studio.
 
 Pages officielles : [tarifs](https://aistudio.google.com/docs/pricing),
 [facturation](https://aistudio.google.com/docs/billing),

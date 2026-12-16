@@ -17,6 +17,12 @@ pub enum CloseReason {
     KeyMissing,
     /// API key invalid or expired.
     KeyRejected,
+    /// The service wants the key's project verified first (the key itself is
+    /// good).
+    VerificationRequired,
+    /// The service stopped the key's project over its billing (prepaid
+    /// credit used up, for instance).
+    BillingStopped,
     /// Quota exhausted on the service side.
     Quota,
     /// Session configuration rejected (language, voice, parameters).
@@ -47,6 +53,8 @@ impl CloseReason {
             Self::Inactivity | Self::Deadline | Self::Local => None,
             Self::KeyMissing => Some(ErrorCode::ApiKeyMissing),
             Self::KeyRejected => Some(ErrorCode::ApiKeyRejected),
+            Self::VerificationRequired => Some(ErrorCode::KeyVerificationRequired),
+            Self::BillingStopped => Some(ErrorCode::BillingStopped),
             Self::Quota => Some(ErrorCode::QuotaExceeded),
             Self::Configuration | Self::RegionUnsupported | Self::ModelUnavailable => {
                 Some(ErrorCode::ConfigurationRejected)
@@ -69,6 +77,8 @@ impl CloseReason {
         match self {
             Self::KeyMissing => Some(BlockCause::KeyMissing),
             Self::KeyRejected => Some(BlockCause::KeyRejected),
+            Self::VerificationRequired => Some(BlockCause::VerificationRequired),
+            Self::BillingStopped => Some(BlockCause::BillingStopped),
             Self::Quota => Some(BlockCause::Quota),
             Self::Configuration | Self::RegionUnsupported | Self::ModelUnavailable => {
                 Some(BlockCause::Configuration)
@@ -88,11 +98,13 @@ impl CloseReason {
 mod tests {
     use super::*;
 
-    const ALL: [CloseReason; 13] = [
+    const ALL: [CloseReason; 15] = [
         CloseReason::Inactivity,
         CloseReason::Deadline,
         CloseReason::KeyMissing,
         CloseReason::KeyRejected,
+        CloseReason::VerificationRequired,
+        CloseReason::BillingStopped,
         CloseReason::Quota,
         CloseReason::Configuration,
         CloseReason::Network,

@@ -195,6 +195,8 @@ impl ConnectionMonitor {
         match cause {
             BlockCause::KeyMissing => UnavailableCause::KeyMissing,
             BlockCause::KeyRejected => UnavailableCause::KeyRejected,
+            BlockCause::VerificationRequired => UnavailableCause::VerificationRequired,
+            BlockCause::BillingStopped => UnavailableCause::BillingStopped,
             BlockCause::Quota => UnavailableCause::Quota,
             BlockCause::Budget => UnavailableCause::Budget,
             BlockCause::Configuration => match self.last_close {
@@ -287,6 +289,16 @@ mod tests {
         let cases = [
             (None, BlockCause::KeyMissing, UnavailableCause::KeyMissing),
             (None, BlockCause::KeyRejected, UnavailableCause::KeyRejected),
+            (
+                None,
+                BlockCause::VerificationRequired,
+                UnavailableCause::VerificationRequired,
+            ),
+            (
+                None,
+                BlockCause::BillingStopped,
+                UnavailableCause::BillingStopped,
+            ),
             (None, BlockCause::Quota, UnavailableCause::Quota),
             (None, BlockCause::Budget, UnavailableCause::Budget),
             (

@@ -203,22 +203,22 @@ fn a_block_of_another_cause_is_kept() {
     let mut h = harness(paid_settings());
     translate(&mut h);
     h.service
-        .set_open_behavior(OpenBehavior::Fail(CloseReason::KeyRejected));
+        .set_open_behavior(OpenBehavior::Fail(CloseReason::KeyMissing));
     let session = h.service.last().expect("open");
     session.emit(SessionEvent::Usage(TokenUsage {
         input_tokens: CAP.0,
         output_tokens: 0,
     }));
-    session.emit(SessionEvent::Closed(CloseReason::KeyRejected));
+    session.emit(SessionEvent::Closed(CloseReason::KeyMissing));
     h.run(&silence(1.5));
     assert!(!h.snapshot().translation_enabled, "stopped at the cap");
-    // The budget's way out must not lift the rejected key's block.
+    // The budget's way out must not lift the missing key's block.
     h.command(EngineCommand::SetMonthlyCap(None));
     switch(&mut h, true);
     h.run(&silence(0.2));
     assert_eq!(
         h.snapshot().outbound.state,
-        SessionState::Blocked(BlockCause::KeyRejected)
+        SessionState::Blocked(BlockCause::KeyMissing)
     );
 }
 

@@ -14,6 +14,10 @@ pub enum UnavailableCause {
     KeyMissing,
     /// The service rejected the API key.
     KeyRejected,
+    /// The service wants the key's project verified first.
+    VerificationRequired,
+    /// The service stopped the key's project over its billing.
+    BillingStopped,
     /// The service quota is exhausted.
     Quota,
     /// The local monthly spending cap is reached.
@@ -28,11 +32,13 @@ pub enum UnavailableCause {
 
 impl UnavailableCause {
     /// Every cause, in declaration order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::NoInternet,
         Self::ServiceUnreachable,
         Self::KeyMissing,
         Self::KeyRejected,
+        Self::VerificationRequired,
+        Self::BillingStopped,
         Self::Quota,
         Self::Budget,
         Self::RegionUnsupported,
@@ -47,6 +53,8 @@ impl UnavailableCause {
             Self::ServiceUnreachable => "service_unreachable",
             Self::KeyMissing => "key_missing",
             Self::KeyRejected => "key_rejected",
+            Self::VerificationRequired => "verification_required",
+            Self::BillingStopped => "billing_stopped",
             Self::Quota => "quota",
             Self::Budget => "budget",
             Self::RegionUnsupported => "region_unsupported",

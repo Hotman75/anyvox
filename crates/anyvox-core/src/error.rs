@@ -15,6 +15,11 @@ pub enum ErrorCode {
     ApiKeyMissing,
     /// The service rejected the API key.
     ApiKeyRejected,
+    /// The service wants the key's project verified first (the key itself is
+    /// good).
+    KeyVerificationRequired,
+    /// The service stopped the key's project over its billing.
+    BillingStopped,
     /// The service reported an exhausted quota.
     QuotaExceeded,
     /// The local monthly spending cap is reached.
@@ -80,9 +85,11 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 28] = [
+    pub const ALL: [ErrorCode; 30] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
+        Self::KeyVerificationRequired,
+        Self::BillingStopped,
         Self::QuotaExceeded,
         Self::BudgetReached,
         Self::ConfigurationRejected,
@@ -116,6 +123,8 @@ impl ErrorCode {
         match self {
             Self::ApiKeyMissing => "api_key_missing",
             Self::ApiKeyRejected => "api_key_rejected",
+            Self::KeyVerificationRequired => "key_verification_required",
+            Self::BillingStopped => "billing_stopped",
             Self::QuotaExceeded => "quota_exceeded",
             Self::BudgetReached => "budget_reached",
             Self::ConfigurationRejected => "configuration_rejected",

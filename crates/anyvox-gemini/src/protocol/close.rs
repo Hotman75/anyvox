@@ -17,13 +17,19 @@
 //! Documented, not observed: `1006` for a network cut; `1008` for
 //! inactivity ("Session closed due to client inactivity."), for an invalid
 //! or expired key and for an unsupported region; `1011` for
-//! `429 RESOURCE_EXHAUSTED` and for `500`, `503`, `504`.
+//! `429 RESOURCE_EXHAUSTED` and for `500`, `503`, `504`; HTTP `403` carrying
+//! `FREE_TIER_VERIFICATION_REQUIRED`, or a message saying that the project
+//! "must be verified", for a project to verify first (the key itself is
+//! good); HTTP `402` for depleted prepaid credit. Other `403` answers cover a
+//! refused key as well as a project denied access or with a payment issue:
+//! nothing tells them apart for sure, so all read as a refused key.
 //!
 //! Hypotheses, to confirm against the real service: `1007` without a key
 //! message is a refused configuration; `1011` is a quota closure only when
 //! its reason mentions `RESOURCE_EXHAUSTED` or quota, otherwise a server
 //! failure (retried as network); a `1000` the client did not ask for is
-//! treated as a network loss so the session is reopened. Matching on reason
+//! treated as a network loss so the session is reopened; a `1008` with
+//! the verification wording means the same as the `403`. Matching on reason
 //! text is case-insensitive.
 //!
 //! The documentation lists four causes for `1008`: inactivity, ignored
@@ -38,6 +44,17 @@
 
 use anyvox_core::session::close_reason::CloseReason;
 
+/// Documented wording of a refusal until the key's project is verified: the
+/// error's reason, and its message.
+const VERIFICATION_WORDING: [&str; 2] = ["free_tier_verification_required", "must be verified"];
+
+/// Whether `text`, in lower case, asks to verify the key's project.
+fn asks_verification(text: &str) -> bool {
+    VERIFICATION_WORDING
+        .iter()
+        .any(|wording| text.contains(wording))
+}
+
 /// Close frame received from the server; `ready` tells whether the session
 /// had received `setupComplete`.
 pub(crate) fn classify_close(code: u16, reason: &str, ready: bool) -> CloseReason {
@@ -48,6 +65,7 @@ pub(crate) fn classify_close(code: u16, reason: &str, ready: bool) -> CloseReaso
         1007 if mentions("setup message must only be sent once") => CloseReason::Protocol,
         1007 if mentions("setup.model") => CloseReason::ModelUnavailable,
         1007 => CloseReason::Configuration,
+        1008 if asks_verification(&reason) => CloseReason::VerificationRequired,
         1008 if mentions("inactivity") => CloseReason::Inactivity,
         1008 if mentions("goaway") => CloseReason::Deadline,
         1008 if mentions("api key") => CloseReason::KeyRejected,
@@ -67,10 +85,17 @@ pub(crate) fn classify_close(code: u16, reason: &str, ready: bool) -> CloseReaso
 }
 
 /// HTTP answer instead of a WebSocket upgrade (or to the voice list).
+///
+/// The body of a refused upgrade may be cut or missing (the WebSocket client
+/// keeps only what came with the headers): a project to verify then reads as
+/// a refused key.
 pub(crate) fn classify_http(status: u16, body: &str) -> CloseReason {
+    let body = body.to_ascii_lowercase();
     match status {
+        402 => CloseReason::BillingStopped,
+        403 if asks_verification(&body) => CloseReason::VerificationRequired,
         401 | 403 => CloseReason::KeyRejected,
-        400 if body.to_ascii_lowercase().contains("api key") => CloseReason::KeyRejected,
+        400 if body.contains("api key") => CloseReason::KeyRejected,
         400 => CloseReason::Configuration,
         429 => CloseReason::Quota,
         500..=599 => CloseReason::ServiceUnavailable,
@@ -175,7 +200,35 @@ mod tests {
     }
 
     #[test]
+    fn a_project_to_verify_is_not_a_refused_key() {
+        // The shape of the body around the documented wording is made up.
+        for body in [
+            r#"{"error":{"message":"free_tier_verification_required"}}"#,
+            "API key: FREE_TIER_VERIFICATION_REQUIRED",
+            "Project 123456789012 must be verified before it can use the Gemini API Free tier.",
+        ] {
+            assert_eq!(
+                classify_http(403, body),
+                CloseReason::VerificationRequired,
+                "{body}"
+            );
+            for ready in [false, true] {
+                assert_eq!(
+                    classify_close(1008, body, ready),
+                    CloseReason::VerificationRequired,
+                    "{body}"
+                );
+            }
+        }
+        assert_eq!(
+            classify_http(403, r#"{"error":{"message":"Permission denied."}}"#),
+            CloseReason::KeyRejected
+        );
+    }
+
+    #[test]
     fn http_refusals() {
+        assert_eq!(classify_http(402, ""), CloseReason::BillingStopped);
         assert_eq!(classify_http(403, ""), CloseReason::KeyRejected);
         assert_eq!(
             classify_http(400, r#"{"error":{"message":"API key not valid."}}"#),

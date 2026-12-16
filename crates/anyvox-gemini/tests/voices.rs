@@ -94,6 +94,7 @@ fn service_errors() {
     for (status, code) in [
         (429, ErrorCode::QuotaExceeded),
         (503, ErrorCode::Network),
+        (402, ErrorCode::BillingStopped),
         (403, ErrorCode::ApiKeyRejected),
     ] {
         let mut config = FakeConfig::new(KEY);

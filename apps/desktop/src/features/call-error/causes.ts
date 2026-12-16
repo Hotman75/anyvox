@@ -19,6 +19,9 @@ export interface CauseInfo {
 export const CAUSES: Record<ImpossibleCause, CauseInfo> = {
   noKey: { icon: "key", action: { kind: "settings", section: "key" } },
   key: { icon: "key", action: { kind: "settings", section: "key" } },
+  // Put right in Google AI Studio, not in Anyvox: then only a new try is left.
+  verification: { icon: "key", action: { kind: "retry" } },
+  billing: { icon: "chart", action: { kind: "retry" } },
   quota: { icon: "chart", action: { kind: "settings", section: "usage" } },
   budget: { icon: "chart", action: { kind: "settings", section: "usage" } },
   settings: { icon: "globe", action: { kind: "languages" } },

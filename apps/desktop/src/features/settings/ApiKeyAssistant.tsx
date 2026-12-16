@@ -5,6 +5,7 @@ import { Segmented } from "../../components/ui/Segmented";
 import { openApiKeyPage, verifyAndStoreApiKey } from "../../ipc/apiKey";
 import { errorCode } from "../../ipc/errors";
 import type { ErrorCode, KeySlot } from "../../ipc/types";
+import { KeyCheckFailure } from "./KeyCheckFailure";
 import { KeyHowTo } from "./KeyHowTo";
 import { PaidKeyHowTo } from "./PaidKeyHowTo";
 import "./settings.css";
@@ -27,9 +28,6 @@ interface ApiKeyAssistantProps {
   onDone: () => void;
   onCancel?: () => void;
 }
-
-/** Codes that mean the key was accepted but the vault did not take it. */
-const STORE_FAILURES: ErrorCode[] = ["secret_store_unavailable"];
 
 const STEPS = ["open", "create", "paste"] as const;
 
@@ -200,29 +198,9 @@ export function ApiKeyAssistant({
           {t("apiKey.checking")}
         </div>
       )}
-      {step.kind === "failed" &&
-        (STORE_FAILURES.includes(step.code) ? (
-          <Note tone="err" role="alert">
-            <p>
-              <b>{t("apiKey.storeFailed")}</b>
-            </p>
-            <p>
-              {t(`errors.${step.code}`, { defaultValue: t("errors.unknown") })}
-              {hadKey && ` ${t("apiKey.storeFailedKept")}`}
-            </p>
-          </Note>
-        ) : step.code === "api_key_rejected" ? (
-          <Note tone="err" role="alert">
-            <p>
-              <b>{t("apiKey.rejected")}</b>
-            </p>
-            <p>{t("apiKey.rejectedHint")}</p>
-          </Note>
-        ) : (
-          <Note tone="err" role="alert">
-            <p>{t(`errors.${step.code}`, { defaultValue: t("errors.unknown") })}</p>
-          </Note>
-        ))}
+      {step.kind === "failed" && (
+        <KeyCheckFailure code={step.code} hadKey={hadKey} onOpenKeyPage={openKeyPage} />
+      )}
       <div className="btns">
         <button type="submit" className="btn" disabled={checking || empty}>
           {t("apiKey.verify")}

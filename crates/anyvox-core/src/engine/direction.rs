@@ -383,9 +383,19 @@ impl OutboundDirection {
         if let Some(supervisor) = self.supervisor.as_mut() {
             if active {
                 // Switching on again is the user's retry: the language or
-                // the model refused before may have been changed since.
-                // Other blocks have their own way out (a key, a budget).
-                if supervisor.block_cause() == Some(BlockCause::Configuration) {
+                // the model refused before may have been changed since, or
+                // the key or its project put right on the service's side,
+                // which nothing here can see. Other blocks have their own
+                // way out (a key to add, a limit).
+                if matches!(
+                    supervisor.block_cause(),
+                    Some(
+                        BlockCause::Configuration
+                            | BlockCause::KeyRejected
+                            | BlockCause::VerificationRequired
+                            | BlockCause::BillingStopped
+                    )
+                ) {
                     supervisor.unblock();
                 }
                 supervisor.enable();
