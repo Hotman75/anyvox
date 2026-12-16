@@ -165,7 +165,12 @@ npm run build
 npm test
 npx tauri dev                  # run the app
 npx tauri build --no-bundle    # target/release/anyvox-desktop.exe
+npx tauri build                # also the installer, in target/release/bundle/nsis
 ```
+
+To publish, set the version in `Cargo.toml` (then `cargo update --workspace`), wait for the CI to pass
+on `main`, and push the tag `vX.Y.Z`: `.github/workflows/release.yml` builds and signs the installer,
+then publishes it as a pre-release. Run by hand, that workflow publishes nothing.
 
 The Rust workspace, from the root:
 

@@ -13,7 +13,8 @@ members = [
 ]
 
 [workspace.package]
-version = "0.0.0"
+# The version of the app and of its installer: a release tag must match it.
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
