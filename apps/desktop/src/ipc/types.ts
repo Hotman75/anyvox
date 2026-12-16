@@ -39,6 +39,23 @@ export type OutputRoute = "translation" | "silence" | "original";
  */
 export type ErrorCode = string;
 
+/** Where an update stands; `none`: nothing newer known. */
+export type UpdateStage = "none" | "available" | "downloading" | "installing";
+
+/** The update offered (see `UpdateStatusDto`). */
+export interface UpdateStatus {
+  /** Whether this copy can be updated (put there by the installer). */
+  supported: boolean;
+  stage: UpdateStage;
+  version: string | null;
+  /** Percentage downloaded; `null` when unknown or not downloading. */
+  progress: number | null;
+  /** Put off until the next start, or a newer version. */
+  postponed: boolean;
+  /** Why the last installation failed. */
+  error: ErrorCode | null;
+}
+
 export interface DirectionSnapshot {
   state: SessionState;
   output: OutputRoute;

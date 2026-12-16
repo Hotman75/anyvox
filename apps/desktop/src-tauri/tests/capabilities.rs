@@ -207,6 +207,22 @@ fn the_direction_switch_is_gone() {
 }
 
 #[test]
+fn updates_are_chosen_in_settings_and_put_off_in_the_main_window() {
+    granted_only_in("settings.json", &["allow-set-check-updates"]);
+    granted_only_in("default.json", &["allow-postpone-update"]);
+}
+
+#[test]
+fn the_bubble_neither_tells_nor_installs_an_update() {
+    for command in ["allow-update-status", "allow-install-update"] {
+        for file in FILES {
+            let granted = all_permissions(file).iter().any(|p| p == command);
+            assert_eq!(granted, file != "bubble.json", "{file}: {command}");
+        }
+    }
+}
+
+#[test]
 fn the_usage_reset_is_closed_where_it_is_told() {
     for file in FILES {
         let granted = all_permissions(file)

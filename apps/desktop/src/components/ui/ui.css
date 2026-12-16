@@ -33,14 +33,6 @@
 .btn:hover {
   filter: brightness(1.07);
 }
-.btn:disabled {
-  background: var(--layer);
-  color: var(--text3);
-  opacity: 1;
-  filter: none;
-  box-shadow: none;
-  border-color: var(--stroke);
-}
 .btn.sec {
   color: var(--text);
   background: var(--layer-h);
@@ -73,6 +65,19 @@
 .btn.danger:hover:not(:disabled) {
   filter: none;
   background: var(--err-soft);
+}
+/* Disabled: whatever the kind of button, pointed at or not. */
+.btn.btn:disabled {
+  background: var(--layer);
+  color: var(--text3);
+  opacity: 1;
+  filter: none;
+  box-shadow: none;
+  border-color: var(--stroke);
+}
+.btn.ghost:disabled {
+  background: none;
+  border-color: transparent;
 }
 /* Pressed: after the hover rules, and as strong as them (class doubled). */
 .btn.btn:active:not(:disabled) {

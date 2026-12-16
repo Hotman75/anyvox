@@ -590,7 +590,30 @@
     "recording_write_failed": "Le fichier n'a pas pu être écrit.",
     "recording_busy": "L'enregistrement est déjà en cours de sauvegarde.",
     "folder_unavailable": "Le dossier ne peut pas être ouvert.",
+    "update_unreachable": "La mise à jour n'a pas pu être téléchargée. Vérifie ta connexion internet, puis réessaie.",
+    "update_untrusted": "Le fichier téléchargé ne vient pas d'Anyvox : il n'a pas été installé.",
+    "update_failed": "La mise à jour n'a pas pu être installée. Réessaie.",
+    "update_blocked": "Rien n'a été installé : une traduction ou un enregistrement était en cours. Réessaie.",
+    "update_no_offer": "Il n'y a plus de mise à jour à installer.",
+    "update_busy": "La mise à jour est déjà en cours.",
     "unknown": "Erreur inconnue."
+  },
+  "updates": {
+    "available": "Anyvox {{version}} est disponible",
+    "restarts": "Anyvox se fermera, puis se rouvrira tout seul.",
+    "install": "Mettre à jour",
+    "retry": "Réessayer",
+    "later": "Plus tard",
+    "downloading": "Téléchargement d'Anyvox {{version}}…",
+    "installing": "Installation : Anyvox va se fermer, puis se rouvrir.",
+    "percent": "{{value}} %",
+    "blocked": {
+      "translation": "Arrête la traduction ou l'essai de ta voix pour mettre à jour.",
+      "recording": "Sauvegarde ou supprime ton enregistrement pour mettre à jour."
+    },
+    "check": "Chercher les mises à jour",
+    "checkHint": "Sur GitHub, au démarrage puis chaque jour. Rien ne s'installe sans ton accord.",
+    "unsupported": "Seulement pour Anyvox installé avec son installateur."
   },
   "scope": {
     "label": "Qui est traduit ?",

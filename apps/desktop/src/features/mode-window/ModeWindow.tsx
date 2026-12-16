@@ -26,6 +26,7 @@ import { ScopeSelector } from "../scope/ScopeSelector";
 import { RecordingArea } from "../speak/RecordingArea";
 import { StartBlock, type StartMode } from "../start/StartBlock";
 import { TitleBar } from "../title-bar/TitleBar";
+import { UpdateNote } from "../updates/UpdateNote";
 import { CableMissingNote } from "./CableMissingNote";
 import { CapUsageNote } from "./CapUsageNote";
 import { ModeLanes } from "./ModeLanes";
@@ -156,6 +157,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             <Note>
               <p>{t("tryVoice.inProgress")}</p>
             </Note>
+            <UpdateNote snapshot={snapshot} onError={report} />
           </div>
         </main>
       </div>
@@ -208,6 +210,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
                 <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
               </Note>
             )}
+            <UpdateNote snapshot={snapshot} onError={report} />
           </div>
           <div className="mode-act">
             {live && busyIn === null && (

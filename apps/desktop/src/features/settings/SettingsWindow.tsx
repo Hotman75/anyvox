@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { currentError } from "../../lib/currentError";
+import { updateBlock } from "../../lib/updateStatus";
 import { useEngine } from "../../state/engine";
 import { TitleBar } from "../title-bar/TitleBar";
 import { ApiKeySection } from "./ApiKeySection";
@@ -42,6 +43,7 @@ export function SettingsWindow({ initial }: { initial: string | null }) {
             <GeneralSection
               settings={snapshot.settings}
               replayBlocked={snapshot.translationEnabled || snapshot.mode === "tryVoice"}
+              updateBlock={updateBlock(snapshot)}
             />
           )}
           {snapshot && section === "tryVoice" && <TryVoiceSection snapshot={snapshot} />}

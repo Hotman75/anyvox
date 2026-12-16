@@ -3,6 +3,7 @@ import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 import coreErrors from "../../../../crates/anyvox-core/src/error.rs?raw";
 import shellErrors from "../../src-tauri/src/error.rs?raw";
+import updateErrors from "../../src-tauri/src/updates/error.rs?raw";
 
 /** Sources of the interface (tests aside): where a text must be asked for. */
 const sources = Object.values(
@@ -107,10 +108,11 @@ describe("locales", () => {
   it("have a text for every error code of the engine and the shell", () => {
     const codes = (source: string) =>
       [...source.matchAll(/=>\s*(?:\{\s*)?"([a-z_]+)"/g)].map((m) => m[1]);
-    const all = [...codes(coreErrors), ...codes(shellErrors)];
+    const all = [...codes(coreErrors), ...codes(shellErrors), ...codes(updateErrors)];
     // The codes are read from the sources: fewer means they were not found.
     expect(codes(coreErrors).length).toBeGreaterThan(20);
     expect(codes(shellErrors).length).toBeGreaterThan(10);
+    expect(codes(updateErrors)).toHaveLength(6);
     expect(all.filter((c) => !(c in en.errors))).toEqual([]);
     expect(all.filter((c) => !(c in fr.errors))).toEqual([]);
   });

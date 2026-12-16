@@ -20,6 +20,9 @@ export const setStopAtCap = (enabled: boolean) => invoke<void>("set_stop_at_cap"
 /** Whether a threshold reached shows a notification. */
 export const setNotifySpending = (enabled: boolean) =>
   invoke<void>("set_notify_spending", { enabled });
+/** Whether newer versions are looked for, at start then daily. */
+export const setCheckUpdates = (enabled: boolean) =>
+  invoke<void>("set_check_updates", { enabled });
 /** Closes the message telling that the saved usage was reset. */
 export const dismissUsageReset = () => invoke<void>("dismiss_usage_reset");
 export const setCurrency = (currency: string | null) => invoke<void>("set_currency", { currency });

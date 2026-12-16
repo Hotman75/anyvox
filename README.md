@@ -123,8 +123,10 @@ For work or confidential conversations, use a paid key.
   contain audio, translated text or your key.
 - **Connections:** Google, for the translation and the voices; and GitHub, to fetch the
   current list of languages and the model name from this repository: at each start, every 12 hours
-  for the model name while the app runs, and when Google refuses the model. GitHub sees your IP
-  address, as for any download. Anyvox has no server and collects no statistics.
+  for the model name while the app runs, and when Google refuses the model. Once installed, Anyvox
+  also looks there for a newer version, at start then every day (every hour while GitHub cannot be
+  reached): turn it off in Settings > General. Nothing is installed unless you ask. GitHub sees your
+  IP address, as for any download. Anyvox has no server and collects no statistics.
 
 ## Troubleshooting
 

@@ -590,7 +590,30 @@
     "recording_write_failed": "The file could not be written.",
     "recording_busy": "The recording is already being saved.",
     "folder_unavailable": "The folder cannot be opened.",
+    "update_unreachable": "The update could not be downloaded. Check your internet connection, then try again.",
+    "update_untrusted": "The downloaded file does not come from Anyvox: it was not installed.",
+    "update_failed": "The update could not be installed. Try again.",
+    "update_blocked": "Nothing was installed: a translation or a recording was in progress. Try again.",
+    "update_no_offer": "There is no update to install any more.",
+    "update_busy": "The update is already under way.",
     "unknown": "Unknown error."
+  },
+  "updates": {
+    "available": "Anyvox {{version}} is available",
+    "restarts": "Anyvox will close, then open again by itself.",
+    "install": "Update",
+    "retry": "Try again",
+    "later": "Later",
+    "downloading": "Downloading Anyvox {{version}}…",
+    "installing": "Installing: Anyvox will close, then open again.",
+    "percent": "{{value}}%",
+    "blocked": {
+      "translation": "Stop translating or trying your voice to update.",
+      "recording": "Save or delete your recording to update."
+    },
+    "check": "Look for updates",
+    "checkHint": "On GitHub, at start then every day. Nothing is installed unless you ask.",
+    "unsupported": "Only for Anyvox set up with its installer."
   },
   "scope": {
     "label": "Who is translated?",

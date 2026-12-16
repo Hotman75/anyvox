@@ -12,6 +12,8 @@ import type { CloseAction, Settings, StartMode, Theme } from "../../ipc/types";
 import { showMainWindow } from "../../ipc/window";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
+import type { UpdateBlock } from "../../lib/updateStatus";
+import { UpdateRows } from "../updates/UpdateRows";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
 import { ShortcutRow } from "./ShortcutRow";
@@ -26,13 +28,19 @@ interface GeneralSectionProps {
    * again under it.
    */
   replayBlocked?: boolean;
+  /** What keeps Anyvox from closing to update itself now. */
+  updateBlock?: UpdateBlock | null;
 }
 
 /**
  * Start-up mode, interface language, theme, what closing the window does,
- * global shortcut and first use shown again.
+ * global shortcut, updates and first use shown again.
  */
-export function GeneralSection({ settings, replayBlocked = false }: GeneralSectionProps) {
+export function GeneralSection({
+  settings,
+  replayBlocked = false,
+  updateBlock = null,
+}: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
   const { error, clear, run } = useReportError();
 
@@ -99,6 +107,7 @@ export function GeneralSection({ settings, replayBlocked = false }: GeneralSecti
           />
         </Row>
         <ShortcutRow shortcut={settings.toggleShortcut} />
+        <UpdateRows enabled={settings.checkUpdates} block={updateBlock} run={run} />
         <Row
           id="g-replay"
           title={t("settings.general.replay")}

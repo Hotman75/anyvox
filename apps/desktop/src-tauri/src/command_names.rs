@@ -7,8 +7,7 @@
 ///
 /// Some are granted to no window yet, until the interface uses them:
 /// `toggle_translation`, `set_currency`, `set_pill_visible`,
-/// `set_hear_own_translation`, `update_status`, `install_update`,
-/// `postpone_update`, `set_check_updates`.
+/// `set_hear_own_translation`.
 pub const COMMANDS: &[&str] = &[
     "get_snapshot",
     "set_translation_enabled",
