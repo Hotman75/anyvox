@@ -58,11 +58,13 @@ jobs:
           retention-days: 1
 
   # Apart from the build: the dependencies compiled there run their own code,
-  # which must never see the signing key.
+  # which must never see the signing key. The key lives in the "release"
+  # environment: the owner approves each run before it is handed over.
   sign:
     name: Update signature
     needs: build
     runs-on: windows-latest
+    environment: release
     permissions:
       contents: read
     steps:
