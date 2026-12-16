@@ -17,6 +17,7 @@ use tauri::utils::config::BundleType;
 use tauri::utils::platform::bundle_type;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::cable_setup::CableSetup;
 use crate::dto::update::UpdateStatusDto;
 use crate::shell::Shell;
 
@@ -38,12 +39,18 @@ pub fn start(app: &AppHandle, shell: &Shell, shut_down: fn(&AppHandle)) -> io::R
     let handle = app.clone();
     let source = PluginSource::new(app.clone(), move || shut_down(&handle));
     let engine = shell.engine().clone();
+    let cable = app
+        .try_state::<Arc<CableSetup>>()
+        .map(|setup| Arc::clone(&setup));
     let emitter = app.clone();
     let held = shell.clone();
     let service = Arc::new(UpdateService::new(
         supported,
         source,
-        move || guard::is_blocked(&engine.snapshot()),
+        move || {
+            guard::is_blocked(&engine.snapshot())
+                || cable.as_ref().is_some_and(|setup| setup.is_running())
+        },
         move |status| {
             held.set_installing(status.stage == UpdateStage::Installing);
             if emitter

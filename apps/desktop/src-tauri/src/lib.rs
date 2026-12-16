@@ -11,6 +11,7 @@ pub mod app_icon;
 pub mod bridge;
 pub mod bubble_fit;
 pub mod bubble_window;
+pub mod cable_setup;
 pub mod command_names;
 pub mod commands;
 pub mod dto;

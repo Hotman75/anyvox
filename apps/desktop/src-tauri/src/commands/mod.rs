@@ -8,6 +8,7 @@
 
 pub mod api_key;
 pub mod app_icon;
+pub mod cable;
 pub mod devices;
 pub mod engine;
 pub mod external;

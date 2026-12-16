@@ -47,9 +47,20 @@ jobs:
       - name: Install web dependencies (package-lock.json)
         working-directory: apps/desktop
         run: npm ci
+      # Off unless the repository's variable BUNDLE_VB_CABLE is "true": VB-Audio
+      # must first agree to its package being shipped with Anyvox.
+      - name: Download the VB-CABLE package
+        if: vars.BUNDLE_VB_CABLE == 'true'
+        shell: pwsh
+        run: scripts/release/Get-VbCable.ps1
       - name: Build the installer
         working-directory: apps/desktop
-        run: npx tauri build -- --locked
+        shell: pwsh
+        env:
+          BUNDLE_VB_CABLE: ${{ vars.BUNDLE_VB_CABLE }}
+        run: |
+          $config = $env:BUNDLE_VB_CABLE -ceq 'true' ? @('--config', 'src-tauri/installer/vb-cable.conf.json') : @()
+          npx tauri build @config -- --locked
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-installer

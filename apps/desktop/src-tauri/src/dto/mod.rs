@@ -7,6 +7,7 @@
 
 pub mod api_keys;
 pub mod assembly;
+pub mod cable;
 pub mod call_scope;
 pub mod connection;
 pub mod devices;

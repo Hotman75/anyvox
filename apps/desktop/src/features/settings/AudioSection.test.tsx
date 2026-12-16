@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
 import type { Device, Snapshot } from "../../ipc/types";
 import { snapshot } from "../../test/snapshot";
-import { calls } from "../../test/tauri";
+import { calls, invokeMock } from "../../test/tauri";
 import { AudioSection } from "./AudioSection";
 
 const render_ = (id: string, name: string, kind: Device["kind"] = "physical"): Device => ({
@@ -30,6 +30,21 @@ const WITHOUT_HEADPHONES =
 
 describe("AudioSection", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
+
+  it("offers to install the cable only while it is missing", async () => {
+    invokeMock.mockImplementation((command) =>
+      Promise.resolve(
+        command === "cable_setup_status" ? { shipped: true, presence: "absent" } : undefined,
+      ),
+    );
+    const view = render(<AudioSection snapshot={snapshot()} />);
+    expect(await screen.findByRole("button", { name: "Install VB-CABLE" })).toBeTruthy();
+    const ready = snapshot((s) => {
+      s.devices.virtualMic = { status: "ready", renderDevice: "cable-in", isDefaultMicrophone: false };
+    });
+    view.rerender(<AudioSection snapshot={ready} />);
+    expect(screen.queryByRole("button", { name: "Install VB-CABLE" })).toBeNull();
+  });
 
   it("chooses the headphones among physical outputs, Windows' by default", async () => {
     render(<AudioSection snapshot={snapshot(withDevices)} />);

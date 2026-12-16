@@ -1,30 +1,35 @@
 //! "Quit" from the tray: exits at once, unless a "speak" recording runs,
-//! waits unsaved or is being saved; then Windows asks first (a native
+//! waits unsaved or is being saved, or VB-Audio's setup program for the
+//! virtual cable is open; then Windows asks first (a native
 //! dialog: the main window may be closed), and "Keep it" leaves the
 //! application running. One question at a time. Ignored while an update is
 //! being installed: the application is already stopping, and exiting before
 //! the installer starts would drop the update and what is being saved.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyvox_core::api::recording::RecordingState;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
+use crate::cable_setup::CableSetup;
 use crate::labels;
 use crate::shell::Shell;
 
 /// Whether a question is already on screen.
 static ASKING: AtomicBool = AtomicBool::new(false);
 
-/// What the engine holds that quitting would lose.
+/// What quitting would lose or cut.
 enum Stake {
     Recording,
     Saving,
     Pending,
+    /// The cable's package is only kept safe, then deleted, by Anyvox.
+    Cable,
 }
 
-/// Exits, or asks first while a recording is at stake, in the language the
+/// Exits, or asks first while something is at stake, in the language the
 /// interface has at that moment.
 pub fn request(app: &AppHandle) {
     if app
@@ -49,6 +54,11 @@ pub fn request(app: &AppHandle) {
         Stake::Recording => &labels.quit_recording,
         Stake::Saving => &labels.quit_saving,
         Stake::Pending => &labels.quit_pending,
+        Stake::Cable => &labels.quit_cable,
+    };
+    let (anyway, keep) = match stake {
+        Stake::Cable => (&labels.quit_cable_anyway, &labels.quit_cable_keep),
+        _ => (&labels.quit_anyway, &labels.quit_keep),
     };
     let handle = app.clone();
     app.dialog()
@@ -56,13 +66,13 @@ pub fn request(app: &AppHandle) {
         .title(&labels.tooltip)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            labels.quit_anyway.clone(),
-            labels.quit_keep.clone(),
+            anyway.clone(),
+            keep.clone(),
         ))
         .show(move |quit| {
             ASKING.store(false, Ordering::Release);
             if quit {
-                log::info!("quit confirmed, recording dropped");
+                log::info!("quit confirmed");
                 handle.exit(0);
             }
         });
@@ -70,6 +80,15 @@ pub fn request(app: &AppHandle) {
 
 /// What a quit would lose now, if anything.
 fn stake(app: &AppHandle) -> Option<Stake> {
+    let cable = || {
+        app.try_state::<Arc<CableSetup>>()
+            .is_some_and(|setup| setup.is_running())
+            .then_some(Stake::Cable)
+    };
+    recording_stake(app).or_else(cable)
+}
+
+fn recording_stake(app: &AppHandle) -> Option<Stake> {
     let recording = app.try_state::<Shell>()?.engine().snapshot().recording;
     if recording.saving {
         Some(Stake::Saving)

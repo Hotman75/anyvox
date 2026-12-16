@@ -4,6 +4,7 @@ use anyvox_core::error::ErrorCode;
 use anyvox_recording::{RecordingError, RecordingErrorCode};
 use serde::{Serialize, Serializer};
 
+use crate::cable_setup::CableError;
 use crate::updates::UpdateError;
 
 /// Why a command failed. Serialized as its code (a snake_case string), which
@@ -35,6 +36,8 @@ pub enum ShellError {
     ShortcutUnavailable,
     /// The application's update was not started.
     Update(UpdateError),
+    /// The virtual cable was not installed.
+    Cable(CableError),
 }
 
 impl ShellError {
@@ -63,6 +66,7 @@ impl ShellError {
             Self::ShortcutTaken => "shortcut_taken",
             Self::ShortcutUnavailable => "shortcut_unavailable",
             Self::Update(error) => error.code(),
+            Self::Cable(error) => error.code(),
         }
     }
 }
@@ -82,6 +86,12 @@ impl From<RecordingError> for ShellError {
 impl From<UpdateError> for ShellError {
     fn from(error: UpdateError) -> Self {
         Self::Update(error)
+    }
+}
+
+impl From<CableError> for ShellError {
+    fn from(error: CableError) -> Self {
+        Self::Cable(error)
     }
 }
 
@@ -117,6 +127,7 @@ mod tests {
         ]
         .into_iter()
         .chain(UpdateError::ALL.map(ShellError::Update))
+        .chain(CableError::ALL.map(ShellError::Cable))
         {
             assert!(
                 ErrorCode::ALL

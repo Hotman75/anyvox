@@ -191,10 +191,16 @@ describe("ModeWindow", () => {
 
   describe("virtual cable", () => {
     it("says when the virtual cable is missing and leads to its set-up", async () => {
+      invokeMock.mockImplementation((command: string) =>
+        Promise.resolve(
+          command === "cable_setup_status" ? { shipped: true, presence: "absent" } : undefined,
+        ),
+      );
       render(<Bound />);
       show(snapshot());
-      expect(screen.getByText(/The virtual cable is not installed/)).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Set it up" }));
+      expect(screen.getByText(/Virtual cable not found/)).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Install VB-CABLE" })).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Audio settings" }));
       expect(calls("open_settings_window")).toEqual([{ section: "audio" }]);
     });
 
@@ -205,9 +211,9 @@ describe("ModeWindow", () => {
           s.devices.virtualMic = { status: "ready", renderDevice: "cable-in", isDefaultMicrophone: false };
         }),
       );
-      expect(screen.queryByText(/The virtual cable is not installed/)).toBeNull();
+      expect(screen.queryByText(/Virtual cable not found/)).toBeNull();
       show(snapshot((s) => (s.assembly = CALL_OTHER)));
-      expect(screen.queryByText(/The virtual cable is not installed/)).toBeNull();
+      expect(screen.queryByText(/Virtual cable not found/)).toBeNull();
     });
   });
 

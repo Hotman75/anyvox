@@ -56,6 +56,19 @@ export interface UpdateStatus {
   error: ErrorCode | null;
 }
 
+/**
+ * Where the virtual cable stands; `hidden`: installed, but Windows does not
+ * show it yet; `unknown`: Windows could not tell.
+ */
+export type CablePresence = "ready" | "hidden" | "absent" | "unknown";
+
+/** What can be done about the cable (see `CableSetupDto`). */
+export interface CableSetupStatus {
+  /** Whether this copy of Anyvox holds VB-Audio's package. */
+  shipped: boolean;
+  presence: CablePresence;
+}
+
 export interface DirectionSnapshot {
   state: SessionState;
   output: OutputRoute;

@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import type { VirtualMic } from "../../ipc/types";
+import { CableSetup } from "../cable/CableSetup";
 import { CableGuide } from "../settings/CableGuide";
 import { StepFooter } from "./StepFooter";
 
@@ -36,6 +37,7 @@ export function CallsStep({ cable, headingRef, alert, onBack, onFinish }: CallsS
             <b>{t(`onboarding.calls.${state}`)}</b> {t(`onboarding.calls.${state}Hint`)}
           </p>
         </Note>
+        {!ready && <CableSetup />}
         {cable.status === "ready" && cable.isDefaultMicrophone && (
           <Note tone="warn">
             <p>{t("audio.cableIsDefault")}</p>

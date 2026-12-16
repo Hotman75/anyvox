@@ -270,6 +270,9 @@ describe("Onboarding", () => {
   });
 
   it("goes on to the calls with Skip, and finishes with Later without a cable", async () => {
+    answers("replayed", (command) =>
+      command === "cable_setup_status" ? { shipped: true, presence: "absent" } : undefined,
+    );
     render(<MainWindow />);
     await show(
       firstStart((s) => {
@@ -284,7 +287,8 @@ describe("Onboarding", () => {
     expect(calls("set_onboarding_done")).toEqual([]);
     expect(heading().textContent).toBe("For your calls");
     expect(document.activeElement).toBe(heading());
-    expect(screen.getByText("Virtual cable not installed.")).toBeTruthy();
+    expect(screen.getByText("Virtual cable not found.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Install VB-CABLE" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
     await userEvent.click(button("Later"));
     expect(calls("set_onboarding_done")).toEqual([{ done: true }]);

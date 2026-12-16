@@ -1,22 +1,24 @@
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
+import { CableSetup } from "../cable/CableSetup";
 
 interface CableMissingNoteProps {
-  /** Opens Settings > Audio, where the cable is set up. */
+  /** Opens Settings > Audio, with the steps and the choice of the outputs. */
   onSetUp: () => void;
 }
 
 /**
  * The translated voice goes to the virtual cable, which is not installed:
- * said in short, with the way to the audio settings.
+ * said in short, with what installs it and the way to the audio settings.
  */
 export function CableMissingNote({ onSetUp }: CableMissingNoteProps) {
   const { t } = useTranslation();
   return (
     <Note tone="warn" className="cable-missing">
       <p>{t("voice.cableMissing")}</p>
+      <CableSetup />
       <button type="button" className="lien" onClick={onSetUp}>
-        {t("voice.cableSetUp")}
+        {t("voice.audioSettings")}
       </button>
     </Note>
   );

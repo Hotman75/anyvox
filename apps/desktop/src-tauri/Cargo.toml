@@ -30,6 +30,8 @@ base64 = "=0.23.1"
 png = "=0.18.1"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
+# Checks VB-Audio's package against the expected one before it is run.
+sha2 = "=0.11.3"
 # Windows display language, for the tray menu labels.
 sys-locale = "=0.3.2"
 tauri = { version = "=2.13.0", features = ["tray-icon"] }
@@ -55,15 +57,29 @@ tauri-plugin-updater = { version = "=2.14.1", default-features = false, features
     "rustls-tls",
     "system-proxy",
 ] }
+# Folder where VB-Audio's package is unpacked, removed once its program ended.
+tempfile = "=3.27.0"
 # Runtime of the Gemini client's sessions, separate from Tauri's.
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 # Native dialog when start-up fails. Same version as the audio crate's: no
 # second copy in the build.
-# Also the local time that names a recording, and the applications' icons.
+# Also the local time that names a recording, the applications' icons, and the
+# virtual cable: whether it is installed, and its setup program run elevated.
 windows = { version = "=0.62.2", features = [
+    "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Registry",
     "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
+] }
+# Unpacks VB-Audio's package, which only uses deflate.
+zip = { version = "=9.9.0", default-features = false, features = [
+    "deflate-flate2-zlib-rs",
 ] }
 
 [dev-dependencies]

@@ -13,9 +13,10 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use crate::bridge;
 use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
+use crate::cable_setup;
 use crate::commands::{
-    api_key, app_icon, devices, engine, external, languages, listen, mode, onboarding, recording,
-    settings, shortcut, speak, spending, updates as updates_cmd, usage, voices,
+    api_key, app_icon, cable, devices, engine, external, languages, listen, mode, onboarding,
+    recording, settings, shortcut, speak, spending, updates as updates_cmd, usage, voices,
     window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
@@ -80,6 +81,7 @@ pub fn run() {
         .manage(MainPlacement::default())
         .manage(StartRefusals::default())
         .manage(OnboardingSession::default())
+        .manage(Arc::new(cable_setup::installed()))
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
@@ -142,6 +144,9 @@ pub fn run() {
             window_cmd::ipc::fit_bubble,
             window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
+            external::ipc::open_cable_page,
+            cable::ipc::cable_setup_status,
+            cable::ipc::install_cable,
             languages::ipc::language_catalog,
             app_icon::ipc::app_icon,
         ])

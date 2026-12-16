@@ -223,6 +223,20 @@ fn the_bubble_neither_tells_nor_installs_an_update() {
 }
 
 #[test]
+fn the_bubble_has_nothing_to_do_with_the_cable_setup() {
+    for command in [
+        "allow-open-cable-page",
+        "allow-cable-setup-status",
+        "allow-install-cable",
+    ] {
+        for file in FILES {
+            let granted = all_permissions(file).iter().any(|p| p == command);
+            assert_eq!(granted, file != "bubble.json", "{file}: {command}");
+        }
+    }
+}
+
+#[test]
 fn the_usage_reset_is_closed_where_it_is_told() {
     for file in FILES {
         let granted = all_permissions(file)

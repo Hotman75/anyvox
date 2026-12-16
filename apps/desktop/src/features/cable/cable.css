@@ -1,0 +1,20 @@
+/* Installing the virtual cable (CableSetup.tsx). */
+.cable-setup {
+  margin: 8px 0 0;
+}
+.cable-setup p {
+  margin: 0;
+}
+.cable-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cable-actions .btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.cable-setup .cable-error {
+  margin-top: 8px;
+}

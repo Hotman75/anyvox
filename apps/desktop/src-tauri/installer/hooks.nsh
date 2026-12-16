@@ -27,6 +27,12 @@
   System::Call 'advapi32::CredDeleteW(w "${ANYVOX_CREDENTIAL}-paid", i 1, i 0)'
 !macroend
 
+!include /CHARSET=UTF8 "${__FILEDIR__}\vb-cable.nsh"
+
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro ANYVOX_INSTALL_CABLE
+!macroend
+
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1

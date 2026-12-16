@@ -10,7 +10,10 @@
     "quitRecording": "Un enregistrement est en cours. Quitter et le perdre ?",
     "quitSaving": "Un enregistrement est en cours de sauvegarde. Quitter maintenant risque de laisser un fichier incomplet ?",
     "quitAnyway": "Quitter sans sauvegarder",
-    "quitKeep": "Le garder"
+    "quitKeep": "Le garder",
+    "quitCable": "VB-CABLE est en cours d'installation. Quitter quand même ?",
+    "quitCableAnyway": "Quitter quand même",
+    "quitCableKeep": "Continuer l'installation"
   },
   "spendingNotice": {
     "dayTitle": "Limite de dépense du jour atteinte",
@@ -250,10 +253,10 @@
     "cableHint": "Dans ton application d'appel, choisis-le comme micro.",
     "howTo": "Comment faire ?",
     "cableReady": "Détecté, prêt",
-    "cableMissing": "Non installé",
+    "cableMissing": "Introuvable",
     "cableIsDefault": "Le câble virtuel est le micro par défaut de Windows : remets ton vrai micro par défaut, et choisis le câble seulement dans ton application d'appel.",
     "guide": {
-      "install": "Installe VB-Cable depuis vb-audio.com (Windows te demande l'autorisation).",
+      "install": "Installe VB-CABLE comme indiqué ci-dessus, ou depuis vb-audio.com (Windows te demande l'autorisation).",
       "restart": "Redémarre ton ordinateur, puis reviens ici.",
       "select": "Dans les réglages audio de ton application d'appel, choisis « CABLE Output » comme micro.",
       "check": "Démarre Anyvox et parle : l'autre t'entend traduit."
@@ -537,7 +540,7 @@
       "intro": "Ton application d'appel reçoit ta voix traduite par un câble virtuel : un micro fictif, gratuit, à installer une seule fois.",
       "ready": "Câble virtuel détecté.",
       "readyHint": "Il reste à le choisir dans ton application d'appel.",
-      "missing": "Câble virtuel non installé.",
+      "missing": "Câble virtuel introuvable.",
       "missingHint": "Pas pressé ? Choisis « Plus tard » : tu retrouveras ces étapes dans Réglages > Audio. Sans lui, tu peux déjà écouter une vidéo ou une application traduite."
     }
   },
@@ -559,7 +562,7 @@
     "device_unavailable": "Ce périphérique audio ne peut pas être ouvert. Ferme ce qui l'utilise peut-être, ou choisis-en un autre dans Réglages > Audio.",
     "app_capture_unsupported": "La capture du son d'une application n'est pas prise en charge sur ce système.",
     "app_not_found": "Cette application ne joue pas de son.",
-    "virtual_mic_missing": "Le câble virtuel n'est pas installé.",
+    "virtual_mic_missing": "Le câble virtuel est introuvable.",
     "virtual_mic_is_default": "Le câble virtuel est le micro par défaut.",
     "secret_store_unavailable": "Le coffre d'identifiants de Windows est inutilisable.",
     "settings_unavailable": "Les réglages ne peuvent être ni lus ni enregistrés.",
@@ -593,9 +596,16 @@
     "update_unreachable": "La mise à jour n'a pas pu être téléchargée. Vérifie ta connexion internet, puis réessaie.",
     "update_untrusted": "Le fichier téléchargé ne vient pas d'Anyvox : il n'a pas été installé.",
     "update_failed": "La mise à jour n'a pas pu être installée. Réessaie.",
-    "update_blocked": "Rien n'a été installé : une traduction ou un enregistrement était en cours. Réessaie.",
+    "update_blocked": "Rien n'a été installé : une traduction, un enregistrement ou l'installation de VB-CABLE était en cours. Réessaie.",
     "update_no_offer": "Il n'y a plus de mise à jour à installer.",
     "update_busy": "La mise à jour est déjà en cours.",
+    "cable_not_shipped": "Cette copie d'Anyvox ne contient pas VB-CABLE : télécharge-le sur sa page officielle.",
+    "cable_untrusted": "Le fichier d'installation de VB-CABLE a été modifié : Anyvox ne l'a pas lancé. Télécharge-le sur sa page officielle.",
+    "cable_declined": "Windows n'a pas reçu ton autorisation : VB-CABLE n'est pas installé. Tu peux réessayer.",
+    "cable_not_installed": "VB-CABLE n'est toujours pas installé. Réessaie, et clique sur « Install Driver » dans sa fenêtre.",
+    "cable_busy": "L'installation de VB-CABLE est déjà en cours.",
+    "cable_closing": "Anyvox va se fermer pour se mettre à jour : installe VB-CABLE ensuite.",
+    "cable_failed": "VB-CABLE n'a pas pu être installé. Réessaie, ou télécharge-le sur sa page officielle.",
     "unknown": "Erreur inconnue."
   },
   "updates": {
@@ -770,8 +780,16 @@
     "costPaid": "Écouter une voix consomme un peu de ta clé : un coût infime, absent de la section Usage.",
     "tryIt": "Pour entendre le résultat, passe par <go>Essayer ma voix</go>."
   },
+  "cable": {
+    "about": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com). Windows va te demander l'autorisation, puis clique sur « Install Driver » dans sa fenêtre.",
+    "aboutPage": "Anyvox utilise VB-CABLE, un donationware de VB-Audio : télécharge-le sur sa page officielle, puis lance son programme d'installation en tant qu'administrateur.",
+    "install": "Installer VB-CABLE",
+    "installing": "Installation…",
+    "openPage": "Ouvrir la page officielle",
+    "restart": "VB-CABLE est installé, mais Windows ne l'affiche pas encore : redémarre ton ordinateur. Déjà fait ? Vérifie dans les réglages de son de Windows que « CABLE Input » n'est pas désactivé."
+  },
   "voice": {
-    "cableMissing": "Le câble virtuel n'est pas installé : l'autre ne peut pas entendre ta traduction.",
-    "cableSetUp": "L'installer"
+    "cableMissing": "Câble virtuel introuvable : l'autre ne peut pas entendre ta traduction.",
+    "audioSettings": "Réglages audio"
   }
 }

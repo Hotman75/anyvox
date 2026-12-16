@@ -70,6 +70,9 @@ pub const COMMANDS: &[&str] = &[
     "fit_bubble",
     "bubble_room",
     "open_api_key_page",
+    "open_cable_page",
+    "cable_setup_status",
+    "install_cable",
     "language_catalog",
     "app_icon",
 ];

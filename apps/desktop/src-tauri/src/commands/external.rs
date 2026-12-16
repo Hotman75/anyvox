@@ -5,6 +5,9 @@
 /// Google's page where a Gemini API key is created.
 pub const API_KEY_PAGE: &str = "https://aistudio.google.com/apikey";
 
+/// VB-Audio's page where the virtual cable is downloaded.
+pub const CABLE_PAGE: &str = "https://vb-audio.com/Cable/";
+
 /// Tauri wrappers.
 pub mod ipc {
     use tauri::AppHandle;
@@ -15,12 +18,20 @@ pub mod ipc {
     /// Opens Google's API key page in the default browser.
     #[tauri::command]
     pub fn open_api_key_page(app: AppHandle) -> Result<(), ShellError> {
-        app.opener()
-            .open_url(super::API_KEY_PAGE, None::<&str>)
-            .map_err(|error| {
-                log::warn!("browser not opened: {error}");
-                ShellError::BrowserUnavailable
-            })
+        open(&app, super::API_KEY_PAGE)
+    }
+
+    /// Opens VB-Audio's page of the virtual cable in the default browser.
+    #[tauri::command]
+    pub fn open_cable_page(app: AppHandle) -> Result<(), ShellError> {
+        open(&app, super::CABLE_PAGE)
+    }
+
+    fn open(app: &AppHandle, page: &'static str) -> Result<(), ShellError> {
+        app.opener().open_url(page, None::<&str>).map_err(|error| {
+            log::warn!("browser not opened: {error}");
+            ShellError::BrowserUnavailable
+        })
     }
 }
 
@@ -31,5 +42,10 @@ mod tests {
     #[test]
     fn the_key_page_is_google_over_https() {
         assert_eq!(API_KEY_PAGE, "https://aistudio.google.com/apikey");
+    }
+
+    #[test]
+    fn the_cable_page_is_vb_audio_over_https() {
+        assert_eq!(CABLE_PAGE, "https://vb-audio.com/Cable/");
     }
 }

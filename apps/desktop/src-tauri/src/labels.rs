@@ -40,6 +40,12 @@ pub struct TrayLabels {
     pub quit_anyway: String,
     /// Button that keeps the application (and the recording).
     pub quit_keep: String,
+    /// Same question while the virtual cable is being installed.
+    pub quit_cable: String,
+    /// Button that quits during that installation.
+    pub quit_cable_anyway: String,
+    /// Button that lets that installation go on.
+    pub quit_cable_keep: String,
 }
 
 /// Tray labels in `ui_language` if set, else in the Windows display language.
@@ -58,6 +64,9 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         quit_saving: text(locale, "tray", "quitSaving"),
         quit_anyway: text(locale, "tray", "quitAnyway"),
         quit_keep: text(locale, "tray", "quitKeep"),
+        quit_cable: text(locale, "tray", "quitCable"),
+        quit_cable_anyway: text(locale, "tray", "quitCableAnyway"),
+        quit_cable_keep: text(locale, "tray", "quitCableKeep"),
     }
 }
 
@@ -164,6 +173,9 @@ mod tests {
                 "quitSaving",
                 "quitAnyway",
                 "quitKeep",
+                "quitCable",
+                "quitCableAnyway",
+                "quitCableKeep",
             ] {
                 assert!(lookup(code, "tray", key).is_some(), "{code}: tray.{key}");
             }
@@ -217,6 +229,7 @@ mod tests {
             .iter()
             .map(|code| code.as_str())
             .chain(shell.iter().map(|error| error.code()))
+            .chain(crate::cable_setup::CableError::ALL.map(|error| error.code()))
             .chain(["unknown"]);
         for code in codes {
             for (locale, _) in LOCALES {
