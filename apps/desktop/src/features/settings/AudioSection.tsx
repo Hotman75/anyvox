@@ -9,7 +9,7 @@ import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import { setSpeakEchoGuard, setSpeakOutput, setSpeakPlayback } from "../../ipc/speak";
 import type { Snapshot } from "../../ipc/types";
 import { translates } from "../../lib/callScope";
-import { CableSetup } from "../cable/CableSetup";
+import { CableSteps } from "../cable/CableSteps";
 import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "../devices/deviceOptions";
 import { CableGuide } from "./CableGuide";
 import { CallAppNotes } from "./CallAppNotes";
@@ -92,8 +92,11 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
           <p>{t("audio.cableIsDefault")}</p>
         </Note>
       )}
-      {cable.status !== "ready" && <CableSetup />}
-      {guide && <CableGuide installed={cable.status === "ready"} />}
+      {cable.status !== "ready" ? (
+        <CableSteps guide={guide} framed />
+      ) : (
+        guide && <CableGuide from="select" />
+      )}
 
       <h2>{t("audio.callMode")}</h2>
       <div className="group">

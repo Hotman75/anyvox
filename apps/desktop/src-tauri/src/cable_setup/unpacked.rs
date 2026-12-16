@@ -2,32 +2,33 @@
 //! program runs.
 //!
 //! That program runs as administrator and loads what lies next to it, from a
-//! folder the user's other programs can write to. So every file is opened
-//! without sharing writing nor deletion, the folder and its files become read
-//! only (a library cannot be planted while Windows asks for the permission),
-//! and only then is everything compared with the package.
+//! place the user's other programs can write to. So the folder is held
+//! and locked (`locked_folder`), every file is opened without sharing writing nor
+//! deletion, nothing can be added once they are all there (a library cannot
+//! be planted while Windows asks for the permission), and only then is
+//! everything compared with the package.
 //!
 //! This is no absolute barrier: a program of the same user that opens the
 //! folder between its creation and its first restriction, the very next
-//! step, or that alters Anyvox itself, is not stopped.
+//! call, or that alters Anyvox itself, is not stopped.
 //!
-//! Were Anyvox killed meanwhile, the folder would stay, and only an
-//! administrator could delete it.
+//! The protection also lasts only as long as Anyvox runs. Were it closed or
+//! killed meanwhile, the folder would stay, and only an administrator could
+//! delete it; but nothing would hold it in place any more, and the user's
+//! rights over the temporary files are enough to move it and put another one
+//! there before the permission is given.
 
+use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Cursor, Read, Write};
+use std::io::{self, Cursor, Read, Seek, Write};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
-use tempfile::TempDir;
-use windows::Win32::Storage::FileSystem::{
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_READ, FILE_SHARE_READ,
-    FILE_SHARE_WRITE,
-};
+use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
 use zip::ZipArchive;
 
 use super::CableError;
-use super::access::{CHANGE_ACCESS, give_back, make_fillable, make_read_only};
+use super::locked_folder::{LockedFolder, real_path};
 
 /// Setup program for 64-bit Windows, ARM64 included (VB-Audio's manual).
 const PROGRAM: &str = "VBCABLE_Setup_x64.exe";
@@ -38,34 +39,32 @@ pub struct Unpacked {
     // Before the folder: fields are dropped in order, and what is still held
     // cannot be deleted.
     held: Vec<File>,
-    /// Gives the folder back when dropped, so that it can be deleted.
-    _lock: FolderLock,
-    folder: TempDir,
+    folder: LockedFolder,
 }
 
 impl Unpacked {
     /// Unpacks `package`, whose bytes are already checked.
     pub fn new(package: &[u8]) -> Result<Self, CableError> {
         let files = read_files(package).map_err(|error| failed(&error))?;
-        // The real path: a link on the way could be turned elsewhere later.
-        let parent = fs::canonicalize(std::env::temp_dir()).map_err(|error| failed(&error))?;
-        let folder = tempfile::Builder::new()
-            .prefix("anyvox-vb-cable-")
-            .tempdir_in(plain(&parent))
-            .map_err(|error| failed(&error))?;
-        let lock = FolderLock::open(folder.path()).map_err(|error| failed(&error))?;
-        let mut held = Vec::with_capacity(files.len());
-        for (name, content) in &files {
-            let path = folder.path().join(name);
-            held.push(write_and_hold(&path, content).map_err(|error| failed(&error))?);
+        let mut unpacked = Self::write(&files).map_err(|error| failed(&error))?;
+        if unpacked.holds(&files).map_err(|error| failed(&error))? {
+            Ok(unpacked)
+        } else {
+            log::warn!("vb-cable: unpacked package changed by another program");
+            Err(CableError::Untrusted)
         }
-        lock.close().map_err(|error| failed(&error))?;
+    }
+
+    fn write(files: &[(String, Vec<u8>)]) -> io::Result<Self> {
         let mut unpacked = Self {
-            held,
-            _lock: lock,
-            folder,
+            held: Vec::with_capacity(files.len()),
+            folder: LockedFolder::create()?,
         };
-        unpacked.check(&files)?;
+        for (name, content) in files {
+            let file = write_and_hold(&unpacked.folder().join(name), content)?;
+            unpacked.held.push(file);
+        }
+        unpacked.folder.close()?;
         Ok(unpacked)
     }
 
@@ -79,83 +78,39 @@ impl Unpacked {
         self.folder.path()
     }
 
-    /// The folder is the one created, with the package's files as they are
-    /// in it, and nothing else. Checked once the folder is locked.
-    fn check(&mut self, files: &[(String, Vec<u8>)]) -> Result<(), CableError> {
-        let real = fs::canonicalize(self.folder()).map_err(|error| failed(&error))?;
-        let mut as_expected = plain(&real) == self.folder();
-        for (file, (_, content)) in self.held.iter_mut().zip(files) {
+    /// Whether the folder is the one created, with `files` as they are in the
+    /// package, and nothing else. Only lasts once the folder is closed.
+    fn holds(&mut self, files: &[(String, Vec<u8>)]) -> io::Result<bool> {
+        if !self.folder.is_in_place()? || self.held.len() != files.len() {
+            return Ok(false);
+        }
+        for (file, (name, content)) in self.held.iter_mut().zip(files) {
             let mut found = Vec::with_capacity(content.len());
-            file.read_to_end(&mut found)
-                .map_err(|error| failed(&error))?;
-            as_expected &= found == *content;
+            file.rewind()?;
+            file.read_to_end(&mut found)?;
+            if found != *content || real_path(file)? != self.folder.path().join(name) {
+                return Ok(false);
+            }
         }
-        // The held files cannot go away: more entries means one was added.
-        let entries = fs::read_dir(self.folder())
-            .map_err(|error| failed(&error))?
-            .count();
-        if as_expected && entries == files.len() {
-            Ok(())
-        } else {
-            log::warn!("vb-cable: unpacked package changed by another program");
-            Err(CableError::Untrusted)
-        }
+        let mut present = fs::read_dir(self.folder.path())?
+            .map(|entry| Ok(entry?.file_name()))
+            .collect::<io::Result<Vec<_>>>()?;
+        let mut expected: Vec<_> = files.iter().map(|(name, _)| OsString::from(name)).collect();
+        present.sort();
+        expected.sort();
+        Ok(present == expected)
     }
 }
 
-/// The folder, kept open: its rights are given back through the same handle,
-/// the only one left that may do it, so that it can be deleted.
-#[derive(Debug)]
-struct FolderLock(File);
-
-impl FolderLock {
-    /// Opens the folder itself, not what a link put in its place leads to.
-    /// From here on, its access can only be changed through this handle.
-    fn open(folder: &Path) -> io::Result<Self> {
-        let lock = OpenOptions::new()
-            .access_mode(FILE_GENERIC_READ.0 | CHANGE_ACCESS)
-            .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0)
-            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
-            .open(folder)
-            .map(Self)?;
-        make_fillable(&lock.0)?;
-        Ok(lock)
-    }
-
-    /// From here on, only an administrator can add a file.
-    fn close(&self) -> io::Result<()> {
-        make_read_only(&self.0)
-    }
-}
-
-impl Drop for FolderLock {
-    fn drop(&mut self) {
-        if let Err(error) = give_back(&self.0) {
-            log::warn!("vb-cable: folder left behind: {:?}", error.kind());
-        }
-    }
-}
-
-/// Writes a new file, then opens it so that nobody can change it any more,
-/// even after Anyvox is closed. It must be closed in between: Windows does
-/// not run a program still open for writing.
+/// Writes a new file, then opens it so that nobody can delete it any more. It
+/// must be closed in between: Windows does not run a program still open for
+/// writing. Nobody can write to it meanwhile: the folder sees to that.
 fn write_and_hold(path: &Path, content: &[u8]) -> io::Result<File> {
     File::create_new(path)?.write_all(content)?;
-    let file = OpenOptions::new()
-        .access_mode(FILE_GENERIC_READ.0 | CHANGE_ACCESS)
+    OpenOptions::new()
+        .read(true)
         .share_mode(FILE_SHARE_READ.0)
-        .open(path)?;
-    make_read_only(&file)?;
-    Ok(file)
-}
-
-/// `path` without the `\\\\?\\` of a canonical path, which older programs do
-/// not understand; kept as it is when it cannot do without.
-fn plain(path: &Path) -> PathBuf {
-    path.to_str()
-        .and_then(|text| text.strip_prefix(r"\\?\"))
-        .filter(|rest| rest.as_bytes().get(1) == Some(&b':'))
-        .map_or_else(|| path.to_owned(), PathBuf::from)
+        .open(path)
 }
 
 /// Every file of the package, which has no folder; the setup program must be
@@ -205,6 +160,13 @@ mod tests {
         writer.finish().unwrap().into_inner()
     }
 
+    fn owned(files: &[(&str, &str)]) -> Vec<(String, Vec<u8>)> {
+        files
+            .iter()
+            .map(|(name, content)| ((*name).into(), (*content).into()))
+            .collect()
+    }
+
     #[test]
     fn holds_the_files_then_deletes_them() {
         let _rights = WithoutAdmin::new();
@@ -230,48 +192,32 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_being_filled_cannot_be_opened_to_change_its_access() {
-        let _rights = WithoutAdmin::new();
-        let folder = tempfile::tempdir().unwrap();
-        let open = |access| {
-            OpenOptions::new()
-                .access_mode(access)
-                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
-                .open(folder.path())
-        };
-        assert!(open(CHANGE_ACCESS).is_ok());
-        let lock = FolderLock::open(folder.path()).unwrap();
-        assert!(open(FILE_GENERIC_READ.0).is_ok());
-        assert!(open(CHANGE_ACCESS).is_err());
-        fs::write(folder.path().join("added"), "still possible").unwrap();
-        lock.close().unwrap();
-        assert!(fs::write(folder.path().join("late"), "").is_err());
-        drop(lock);
-        folder.close().unwrap();
-    }
-
-    #[test]
     fn refuses_what_does_not_come_from_the_package() {
-        let files = |name: &str, content: &str| vec![(name.to_owned(), content.into())];
-        let mut unpacked = Unpacked::new(&package(&[(PROGRAM, "setup")])).unwrap();
-        // Already read to its end: the content no longer matches.
-        assert_eq!(
-            unpacked.check(&files(PROGRAM, "setup")),
-            Err(CableError::Untrusted)
-        );
-        let mut more = files(PROGRAM, "");
-        assert_eq!(unpacked.check(&more), Ok(()));
-        more.push(("other".into(), Vec::new()));
-        assert_eq!(unpacked.check(&more), Err(CableError::Untrusted));
+        let written = owned(&[(PROGRAM, "setup"), ("driver.inf", "inf")]);
+        let mut unpacked = Unpacked::write(&written).unwrap();
+        assert!(unpacked.holds(&written).unwrap());
+        for other in [
+            &[(PROGRAM, "other"), ("driver.inf", "inf")][..],
+            &[(PROGRAM, "setup"), ("renamed.inf", "inf")][..],
+            &[(PROGRAM, "setup")][..],
+        ] {
+            assert!(!unpacked.holds(&owned(other)).unwrap());
+        }
     }
 
     #[test]
-    fn plain_paths_keep_their_drive() {
-        assert_eq!(plain(Path::new(r"\\?\C:\Temp")), Path::new(r"C:\Temp"));
-        assert_eq!(
-            plain(Path::new(r"\\?\UNC\server\x")),
-            Path::new(r"\\?\UNC\server\x")
-        );
+    fn refuses_a_file_added_while_the_folder_was_filled() {
+        let folder = LockedFolder::create().unwrap();
+        let program = write_and_hold(&folder.path().join(PROGRAM), b"setup").unwrap();
+        let mut unpacked = Unpacked {
+            held: vec![program],
+            folder,
+        };
+        let written = owned(&[(PROGRAM, "setup")]);
+        assert!(unpacked.holds(&written).unwrap());
+        fs::write(unpacked.folder().join("version.dll"), "planted").unwrap();
+        unpacked.folder.close().unwrap();
+        assert!(!unpacked.holds(&written).unwrap());
     }
 
     #[test]

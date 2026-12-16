@@ -10,6 +10,7 @@ mod access;
 pub mod cli;
 mod elevated;
 mod error;
+mod locked_folder;
 mod package;
 mod presence;
 mod service;

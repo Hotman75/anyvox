@@ -225,3 +225,9 @@
 .onb-pied .btn.onb-passer {
   flex: 1;
 }
+
+/* Step 4: as large as the steps that follow (cable.css). */
+.onb-defile > .cable-setup {
+  font-size: 13px;
+  line-height: 1.45;
+}

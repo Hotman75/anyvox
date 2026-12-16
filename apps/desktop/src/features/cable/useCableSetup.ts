@@ -3,6 +3,8 @@ import { cableSetupStatus, installCable, openCablePage } from "../../ipc/cable";
 import { errorCode } from "../../ipc/errors";
 import type { CableSetupStatus, ErrorCode } from "../../ipc/types";
 
+export type CableSetupState = ReturnType<typeof useCableSetup>;
+
 /**
  * The virtual cable's set-up: where it stands, read again each time the
  * window comes back (the user may have installed it by hand), and the two

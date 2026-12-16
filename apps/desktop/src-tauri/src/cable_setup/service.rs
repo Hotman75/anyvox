@@ -4,6 +4,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use super::elevated::Followed;
 use super::package::read_verified;
 use super::unpacked::Unpacked;
 use super::{CableError, Owner, elevated, presence};
@@ -39,7 +40,15 @@ impl System for Windows {
 
     fn run_setup(&self, package: &Path, owner: Owner) -> Result<(), CableError> {
         let unpacked = Unpacked::new(&read_verified(package)?)?;
-        elevated::run(&unpacked.program(), unpacked.folder(), owner)
+        match elevated::run(&unpacked.program(), unpacked.folder(), owner)? {
+            Followed::ToItsEnd => Ok(()),
+            Followed::Lost => {
+                // It may still load files from there, as administrator: the
+                // folder stays locked, at the cost of being left behind.
+                std::mem::forget(unpacked);
+                Err(CableError::Failed)
+            }
+        }
     }
 }
 

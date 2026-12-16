@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
 
-/** How to set up the virtual cable, step by step. */
-export function CableGuide({ installed }: { installed: boolean }) {
+const STEPS = ["install", "restart", "select", "check"] as const;
+
+/** How to set up the virtual cable, step by step, from the first one left. */
+export function CableGuide({ from }: { from: (typeof STEPS)[number] }) {
   const { t } = useTranslation();
-  const steps = installed ? ["select", "check"] : ["install", "restart", "select", "check"];
   return (
     <div className="guide" role="region" aria-label={t("audio.howTo")}>
       <ol className="etapes">
-        {steps.map((step, i) => (
+        {STEPS.slice(STEPS.indexOf(from)).map((step, i) => (
           <li key={step}>
             <b>{i + 1}</b>
             <span>{t(`audio.guide.${step}`)}</span>

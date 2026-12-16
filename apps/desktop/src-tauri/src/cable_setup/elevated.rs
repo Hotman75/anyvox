@@ -3,9 +3,10 @@
 #![allow(unsafe_code)]
 
 use std::ffi::c_void;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 
-use windows::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, HWND, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{ERROR_CANCELLED, HANDLE, HWND, WAIT_OBJECT_0};
 use windows::Win32::System::Com::{
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
 };
@@ -18,20 +19,32 @@ use windows::core::{HSTRING, PCWSTR, w};
 
 use super::{CableError, Owner};
 
-/// Runs `program` in `folder` as administrator and waits for its end.
+/// What is known of a program that was started.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Followed {
+    /// It ended.
+    ToItsEnd,
+    /// Windows does not tell when it ends: it may still run.
+    Lost,
+}
+
+/// Runs `program` in `folder` as administrator and waits for its end. An
+/// error means that it was not started.
 /// Blocks: never call it from a window's thread.
-pub fn run(program: &Path, folder: &Path, owner: Owner) -> Result<(), CableError> {
+pub fn run(program: &Path, folder: &Path, owner: Owner) -> Result<Followed, CableError> {
     // The shell asks for an apartment; a thread of its own leaves the
     // caller's as it was.
     std::thread::scope(|scope| {
         scope
-            .spawn(|| in_apartment(|| run_and_wait(program, folder, owner)))
+            .spawn(|| in_apartment(|| start(program, folder, owner)))
             .join()
             .unwrap_or(Err(CableError::Failed))
     })
+    // Out of the apartment, whose thread would have to answer messages.
+    .map(|started| started.map_or(Followed::Lost, |program| wait(&program)))
 }
 
-fn in_apartment(work: impl FnOnce() -> Result<(), CableError>) -> Result<(), CableError> {
+fn in_apartment<T>(work: impl FnOnce() -> Result<T, CableError>) -> Result<T, CableError> {
     // SAFETY: first COM call of this thread, balanced below.
     let started =
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
@@ -45,7 +58,8 @@ fn in_apartment(work: impl FnOnce() -> Result<(), CableError>) -> Result<(), Cab
     result
 }
 
-fn run_and_wait(program: &Path, folder: &Path, owner: Owner) -> Result<(), CableError> {
+/// Returns the started program, unless Windows gives no hold on it.
+fn start(program: &Path, folder: &Path, owner: Owner) -> Result<Option<OwnedHandle>, CableError> {
     let program = HSTRING::from(program);
     let folder = HSTRING::from(folder);
     let mut request = SHELLEXECUTEINFOW {
@@ -69,17 +83,21 @@ fn run_and_wait(program: &Path, folder: &Path, owner: Owner) -> Result<(), Cable
     }
     if request.hProcess.is_invalid() {
         log::warn!("vb-cable: setup program started but not followed");
-        return Err(CableError::Failed);
+        return Ok(None);
     }
-    // SAFETY: the process handle was just given to us and is closed once.
-    let ended = unsafe {
-        let ended = WaitForSingleObject(request.hProcess, INFINITE);
-        let _ = CloseHandle(request.hProcess);
-        ended
-    };
+    // SAFETY: the process handle was just given to us, its only owner.
+    Ok(Some(unsafe {
+        OwnedHandle::from_raw_handle(request.hProcess.0)
+    }))
+}
+
+fn wait(program: &OwnedHandle) -> Followed {
+    // SAFETY: the handle is open for the whole call.
+    let ended = unsafe { WaitForSingleObject(HANDLE(program.as_raw_handle()), INFINITE) };
     if ended == WAIT_OBJECT_0 {
-        Ok(())
+        Followed::ToItsEnd
     } else {
-        Err(CableError::Failed)
+        log::warn!("vb-cable: setup program no longer followed");
+        Followed::Lost
     }
 }

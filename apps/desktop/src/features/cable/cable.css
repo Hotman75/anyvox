@@ -8,13 +8,39 @@
 .cable-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: 10px;
 }
 .cable-actions .btn[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }
-.cable-setup .cable-error {
+/* The text after the note's first line is as important as it. */
+.note p.cable-setup {
   margin-top: 8px;
+  color: inherit;
+}
+.cable-frame .cable-setup,
+.cable-frame p.cable-setup {
+  margin-top: 0;
+}
+.cable-setup .cable-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cable-alert .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--text2);
+}
+.cable-alert.err {
+  color: var(--err);
+}
+.cable-alert.err .i {
+  color: inherit;
 }

@@ -32,17 +32,17 @@ enum Stake {
 /// Exits, or asks first while something is at stake, in the language the
 /// interface has at that moment.
 pub fn request(app: &AppHandle) {
-    if app
-        .try_state::<Shell>()
-        .is_some_and(|shell| shell.is_installing())
-    {
-        log::info!("quit ignored: an update is being installed");
+    if is_updating(app) {
         return;
     }
     let Some(stake) = stake(app) else {
         app.exit(0);
         return;
     };
+    ask(app, stake);
+}
+
+fn ask(app: &AppHandle, stake: Stake) {
     if ASKING.swap(true, Ordering::AcqRel) {
         return;
     }
@@ -60,6 +60,7 @@ pub fn request(app: &AppHandle) {
         Stake::Cable => (&labels.quit_cable_anyway, &labels.quit_cable_keep),
         _ => (&labels.quit_anyway, &labels.quit_keep),
     };
+    let cable_told = matches!(stake, Stake::Cable);
     let handle = app.clone();
     app.dialog()
         .message(message)
@@ -71,21 +72,40 @@ pub fn request(app: &AppHandle) {
         ))
         .show(move |quit| {
             ASKING.store(false, Ordering::Release);
-            if quit {
-                log::info!("quit confirmed");
-                handle.exit(0);
+            // An update may have started since the question was asked.
+            if !quit || is_updating(&handle) {
+                return;
             }
+            // The question was about a recording: the answer does not cover
+            // the cable being installed.
+            if !cable_told && is_installing_cable(&handle) {
+                ask(&handle, Stake::Cable);
+                return;
+            }
+            log::info!("quit confirmed");
+            handle.exit(0);
         });
+}
+
+/// Whether an update is being installed, which quitting would drop.
+fn is_updating(app: &AppHandle) -> bool {
+    let updating = app
+        .try_state::<Shell>()
+        .is_some_and(|shell| shell.is_installing());
+    if updating {
+        log::info!("quit ignored: an update is being installed");
+    }
+    updating
 }
 
 /// What a quit would lose now, if anything.
 fn stake(app: &AppHandle) -> Option<Stake> {
-    let cable = || {
-        app.try_state::<Arc<CableSetup>>()
-            .is_some_and(|setup| setup.is_running())
-            .then_some(Stake::Cable)
-    };
-    recording_stake(app).or_else(cable)
+    recording_stake(app).or_else(|| is_installing_cable(app).then_some(Stake::Cable))
+}
+
+fn is_installing_cable(app: &AppHandle) -> bool {
+    app.try_state::<Arc<CableSetup>>()
+        .is_some_and(|setup| setup.is_running())
 }
 
 fn recording_stake(app: &AppHandle) -> Option<Stake> {

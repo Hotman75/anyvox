@@ -77,8 +77,10 @@
 }
 
 /* The virtual cable is missing (CableMissingNote.tsx). */
-.cable-missing .lien {
+.cable-missing .note-body > .lien {
   margin-top: 4px;
+}
+.cable-missing .lien {
   border: 0;
   padding: 0;
   background: none;

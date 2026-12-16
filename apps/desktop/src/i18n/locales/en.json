@@ -256,7 +256,7 @@
     "cableMissing": "Not found",
     "cableIsDefault": "The virtual cable is your Windows default microphone: choose your real microphone as the default, and pick the cable only in your call app.",
     "guide": {
-      "install": "Install VB-CABLE as said above, or from vb-audio.com (Windows asks for permission).",
+      "install": "Install VB-CABLE with the button above (or from www.vb-cable.com).",
       "restart": "Restart your computer, then come back here.",
       "select": "In your call app's audio settings, choose \"CABLE Output\" as the microphone.",
       "check": "Start Anyvox and speak: the other person hears you translated."
@@ -781,8 +781,8 @@
     "tryIt": "To hear the result, go to <go>Try my voice</go>."
   },
   "cable": {
-    "about": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com). Windows will ask for your permission, then click “Install Driver” in its window.",
-    "aboutPage": "Anyvox uses VB-CABLE, a donationware by VB-Audio: download it from its official page, then run its setup program as administrator.",
+    "about": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com). Accept Windows' permission request, then click “Install Driver” in the setup window.",
+    "aboutPage": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com): download it from its official page, then run its setup program as administrator.",
     "install": "Install VB-CABLE",
     "installing": "Installing…",
     "openPage": "Open the official page",

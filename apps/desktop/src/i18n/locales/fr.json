@@ -256,7 +256,7 @@
     "cableMissing": "Introuvable",
     "cableIsDefault": "Le câble virtuel est le micro par défaut de Windows : remets ton vrai micro par défaut, et choisis le câble seulement dans ton application d'appel.",
     "guide": {
-      "install": "Installe VB-CABLE comme indiqué ci-dessus, ou depuis vb-audio.com (Windows te demande l'autorisation).",
+      "install": "Installe VB-CABLE avec le bouton ci-dessus (ou depuis www.vb-cable.com).",
       "restart": "Redémarre ton ordinateur, puis reviens ici.",
       "select": "Dans les réglages audio de ton application d'appel, choisis « CABLE Output » comme micro.",
       "check": "Démarre Anyvox et parle : l'autre t'entend traduit."
@@ -781,8 +781,8 @@
     "tryIt": "Pour entendre le résultat, passe par <go>Essayer ma voix</go>."
   },
   "cable": {
-    "about": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com). Windows va te demander l'autorisation, puis clique sur « Install Driver » dans sa fenêtre.",
-    "aboutPage": "Anyvox utilise VB-CABLE, un donationware de VB-Audio : télécharge-le sur sa page officielle, puis lance son programme d'installation en tant qu'administrateur.",
+    "about": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com). Accepte la demande d'autorisation de Windows, puis clique sur « Install Driver » dans la fenêtre d'installation.",
+    "aboutPage": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com) : télécharge-le sur sa page officielle, puis lance son programme d'installation en tant qu'administrateur.",
     "install": "Installer VB-CABLE",
     "installing": "Installation…",
     "openPage": "Ouvrir la page officielle",

@@ -16,10 +16,13 @@ export function CableMissingNote({ onSetUp }: CableMissingNoteProps) {
   return (
     <Note tone="warn" className="cable-missing">
       <p>{t("voice.cableMissing")}</p>
-      <CableSetup />
-      <button type="button" className="lien" onClick={onSetUp}>
-        {t("voice.audioSettings")}
-      </button>
+      <CableSetup
+        more={
+          <button type="button" className="lien" onClick={onSetUp}>
+            {t("voice.audioSettings")}
+          </button>
+        }
+      />
     </Note>
   );
 }

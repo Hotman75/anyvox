@@ -60,6 +60,8 @@ describe("CableSetup", () => {
     await show();
     await userEvent.click(installButton()!);
     expect(screen.getByRole("alert").textContent).toMatch(/not given permission/);
+    // The user's own choice is not shown as a failure.
+    expect(screen.getByRole("alert").classList.contains("err")).toBe(false);
     expect(installButton()).toBeTruthy();
     expect(pageButton()).toBeNull();
   });
@@ -70,6 +72,7 @@ describe("CableSetup", () => {
       install = () => Promise.reject(code);
       await show();
       await userEvent.click(installButton()!);
+      expect(screen.getByRole("alert").classList.contains("err")).toBe(true);
       await userEvent.click(pageButton()!);
       expect(calls("open_cable_page")).toHaveLength(1);
     },

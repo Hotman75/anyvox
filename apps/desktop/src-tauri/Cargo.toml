@@ -57,20 +57,22 @@ tauri-plugin-updater = { version = "=2.14.1", default-features = false, features
     "rustls-tls",
     "system-proxy",
 ] }
-# Folder where VB-Audio's package is unpacked, removed once its program ended.
-tempfile = "=3.27.0"
 # Runtime of the Gemini client's sessions, separate from Tauri's.
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
 # Native dialog when start-up fails. Same version as the audio crate's: no
 # second copy in the build.
 # Also the local time that names a recording, the applications' icons, and the
-# virtual cable: whether it is installed, and its setup program run elevated.
+# virtual cable: whether it is installed, the folder where its package is
+# unpacked, and its setup program run elevated.
 windows = { version = "=0.62.2", features = [
+    "Wdk_Foundation",
+    "Wdk_Storage_FileSystem",
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_IO",
     "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
@@ -89,6 +91,7 @@ anyvox-testkit = { path = "../../../crates/anyvox-testkit" }
 minisign = "=0.11.0"
 # Application without windows, to run the real updater plugin in tests.
 tauri = { version = "=2.13.0", features = ["test"] }
+tempfile = "=3.27.0"
 
 [lints]
 workspace = true
