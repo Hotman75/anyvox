@@ -1,9 +1,15 @@
-import type { LanguagePair } from "../../ipc/types";
+import type { Direction, LanguagePair } from "../../ipc/types";
 
 type Side = keyof LanguagePair;
 
 /** What the two languages are for: a pair, or the direction of one mode. */
 export type LanguageRoles = "pair" | "listen" | "speak";
+
+/** Roles for a mode that translates `direction` only (`null`: both ways). */
+export function rolesOf(direction: Direction | null): LanguageRoles {
+  if (direction === null) return "pair";
+  return direction === "inbound" ? "listen" : "speak";
+}
 
 interface RolesView {
   /** Sides in the order shown: the language heard comes first. */

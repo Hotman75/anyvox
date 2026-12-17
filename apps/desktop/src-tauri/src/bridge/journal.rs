@@ -51,6 +51,10 @@ pub fn record(event: &EngineEvent) {
         EngineEvent::ConnectionChanged { direction, quality } => {
             log::info!("{direction:?} connection: {quality:?}")
         }
+        EngineEvent::UntranslatedChanged {
+            direction,
+            untranslated,
+        } => log::info!("{direction:?} speech left untranslated: {untranslated}"),
         _ => {}
     }
 }

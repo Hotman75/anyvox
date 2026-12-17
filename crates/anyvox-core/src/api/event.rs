@@ -117,4 +117,12 @@ pub enum EngineEvent {
         /// New quality.
         quality: ConnectionQuality,
     },
+    /// A direction's speech comes back without any translated sound, or is
+    /// translated again (see `DirectionSnapshot::untranslated`).
+    UntranslatedChanged {
+        /// Direction concerned.
+        direction: Direction,
+        /// Whether it goes untranslated.
+        untranslated: bool,
+    },
 }

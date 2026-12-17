@@ -17,6 +17,7 @@
 use crate::api::event::EngineEvent;
 use crate::api::snapshot::OutputRoute;
 use crate::audio::block::AudioBlock;
+use crate::audio::format::BLOCK_DURATION;
 use crate::audio::level::Level;
 use crate::engine::direction::{Events, OutboundDirection, before, uplink_route};
 use crate::metrics::envelope_trace::EnvelopeTrace;
@@ -72,6 +73,7 @@ impl OutboundDirection {
         let tx = self.supervisor.as_mut().and_then(Supervisor::sender);
         self.outbound
             .send_caught_up(&mut report, uplink_route(route), tx);
+        self.count_speech(route);
         self.after_send(route, &report, events);
     }
 
@@ -109,6 +111,7 @@ impl OutboundDirection {
             self.outbound
                 .finish(&mut report, uplink_route(route), tx, &mut self.out);
         }
+        self.count_speech(route);
         self.after_send(route, &report, events);
         self.write_block(now, start, &report, events);
     }
@@ -192,6 +195,16 @@ impl OutboundDirection {
     fn hold_tail(&mut self) {
         let open = matches!(self.send_route(), SendRoute::Send(_));
         self.outbound.uplink_mut().keep_tail_open(open);
+    }
+
+    /// Counts an analysed block of speech that went to the session, to tell
+    /// when nothing is translated, or the silence that makes it old news.
+    fn count_speech(&mut self, route: SendRoute) {
+        if !self.hears_speech() {
+            self.state.silence_heard(BLOCK_DURATION);
+        } else if matches!(route, SendRoute::Send(_)) {
+            self.state.speech_sent(BLOCK_DURATION);
+        }
     }
 
     /// Where the block's audio goes, read after its speech change, so the

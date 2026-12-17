@@ -9,6 +9,10 @@ export interface EngineStore {
   lastError: ErrorCode | null;
   /** The user closed the message about the missing application. */
   appMissingDismissed: boolean;
+  /** The user closed the warning about speech left untranslated. */
+  untranslatedDismissed: boolean;
+  /** Closes that warning, until speech is translated again. */
+  dismissUntranslated: () => void;
   /** Records an error; `null` closes the one shown. */
   setError: (code: ErrorCode | null) => void;
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
@@ -59,6 +63,9 @@ export const useEngine = create<EngineStore>((set, get) => {
           snapshot: { ...snapshot, translationElapsedMs },
           // Found again: should it close later, that is worth telling anew.
           appMissingDismissed: s.appMissingDismissed && snapshot.inbound.appMissing,
+          untranslatedDismissed:
+            s.untranslatedDismissed &&
+            (snapshot.inbound.untranslated || snapshot.outbound.untranslated),
         }));
       },
       () => {
@@ -87,7 +94,7 @@ export const useEngine = create<EngineStore>((set, get) => {
         break;
       case "translationEnabledChanged":
         switched = true;
-        set({ appMissingDismissed: false });
+        set({ appMissingDismissed: false, untranslatedDismissed: false });
         // Started again: the automatic stop is over.
         if (event.data && get().lastError === "idle_stopped") set({ lastError: null });
         break;
@@ -111,7 +118,7 @@ export const useEngine = create<EngineStore>((set, get) => {
         break;
       case "modeChanged":
         // An error of the previous mode no longer applies.
-        set({ lastError: null, appMissingDismissed: false });
+        set({ lastError: null, appMissingDismissed: false, untranslatedDismissed: false });
         break;
       case "translationElapsed": {
         // Once a second while on: updated in place, no snapshot read.
@@ -142,6 +149,8 @@ export const useEngine = create<EngineStore>((set, get) => {
     eventsReceived: 0,
     lastError: null,
     appMissingDismissed: false,
+    untranslatedDismissed: false,
+    dismissUntranslated: () => set({ untranslatedDismissed: true }),
     setError: (code) =>
       set((s) =>
         code === null && s.lastError === null

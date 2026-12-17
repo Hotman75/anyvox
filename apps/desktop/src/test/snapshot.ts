@@ -5,6 +5,7 @@ const direction = (): DirectionSnapshot => ({
   output: "original",
   lastError: null,
   appMissing: false,
+  untranslated: false,
   lastLatencyMs: null,
   medianLatencyMs: null,
   playbackBacklogMs: 0,

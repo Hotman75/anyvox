@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import { languageNameInSentence } from "../../lib/languages";
 import { formatTimer, splitDuration } from "../../lib/duration";
 import "../live-status/live-status.css";
 import { BubbleWave } from "./BubbleWave";
@@ -26,7 +27,18 @@ interface BubbleStatusProps {
  * states. While translating: only the red dot, the timer and the wave.
  */
 export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const warning = (v: Extract<BubbleView, { kind: "weak" | "untranslated" }>) => {
+    if (v.kind === "weak") {
+      return [t(`call.weak.${v.cause}.short`), t(`call.weak.${v.cause}.detail`)];
+    }
+    const language = languageNameInSentence(v.way.language, i18n.language);
+    return [
+      t("untranslated.short"),
+      t(`untranslated.${v.way.direction}`, { language }),
+    ];
+  };
 
   if (view.kind === "live") {
     return (
@@ -56,9 +68,8 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
     );
   }
 
-  if (view.kind === "weak") {
-    const text = t(`call.weak.${view.cause}.short`);
-    const detail = t(`call.weak.${view.cause}.detail`);
+  if (view.kind === "weak" || view.kind === "untranslated") {
+    const [text, detail] = warning(view);
     return (
       <span className="etat-b" data-tauri-drag-region>
         <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />

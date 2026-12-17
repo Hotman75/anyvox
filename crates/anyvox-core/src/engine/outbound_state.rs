@@ -13,6 +13,7 @@ use crate::audio::format::UPLINK_CHUNK_DURATION;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::engine::direction::Events;
+use crate::engine::untranslated_watch::UntranslatedWatch;
 use crate::error::ErrorCode;
 use crate::metrics::connection::ConnectionMonitor;
 use crate::metrics::connection_thresholds::ConnectionThresholds;
@@ -48,6 +49,7 @@ pub struct OutboundState {
     usage: UsageTotals,
     peaks: DirectionLevels,
     longest_backlog: Duration,
+    untranslated: UntranslatedWatch,
     changed: bool,
     /// Only the sending counters changed: published at a slower pace.
     counters_changed: bool,
@@ -76,6 +78,7 @@ impl OutboundState {
             usage: UsageTotals::default(),
             peaks: DirectionLevels::default(),
             longest_backlog: Duration::ZERO,
+            untranslated: UntranslatedWatch::default(),
             changed: false,
             counters_changed: false,
             usage_changed: false,
@@ -179,13 +182,18 @@ impl OutboundState {
     ) {
         while let Some(output) = supervisor.next_output() {
             match output {
-                SupervisorOutput::Translated(pcm) => match &mut sink {
-                    TranslationSink::Chain => {
-                        outbound.push_translation(&pcm);
+                SupervisorOutput::Translated(pcm) => {
+                    // Judged as received, whether it is played, kept for
+                    // the end of a sentence or recorded.
+                    self.untranslated.received(&pcm);
+                    match &mut sink {
+                        TranslationSink::Chain => {
+                            outbound.push_translation(&pcm);
+                        }
+                        TranslationSink::Sentence(sentence) => sentence.push(&pcm),
+                        TranslationSink::Memory(recording) => recording.push(&pcm),
                     }
-                    TranslationSink::Sentence(sentence) => sentence.push(&pcm),
-                    TranslationSink::Memory(recording) => recording.push(&pcm),
-                },
+                }
                 SupervisorOutput::OutputChanged(route) => {
                     outbound.set_output(route);
                     self.snapshot.output = route;
@@ -265,6 +273,36 @@ impl OutboundState {
         if missing != self.snapshot.app_missing {
             self.snapshot.app_missing = missing;
             self.changed = true;
+        }
+    }
+
+    /// Counts `duration` of speech sent to the service, until some
+    /// translated sound comes back.
+    pub fn speech_sent(&mut self, duration: Duration) {
+        self.untranslated.speech_sent(duration);
+    }
+
+    /// Counts `duration` without speech: after long enough, speech left
+    /// untranslated is forgotten.
+    pub fn silence_heard(&mut self, duration: Duration) {
+        self.untranslated.silence_heard(duration);
+    }
+
+    /// Forgets the speech left untranslated (stopped, or other languages).
+    pub fn reset_untranslated(&mut self) {
+        self.untranslated.reset();
+    }
+
+    /// Publishes whether speech goes untranslated, if that changed.
+    pub fn update_untranslated(&mut self, events: &mut Events) {
+        let untranslated = self.untranslated.is_untranslated();
+        if untranslated != self.snapshot.untranslated {
+            self.snapshot.untranslated = untranslated;
+            self.changed = true;
+            events.push_back(EngineEvent::UntranslatedChanged {
+                direction: self.direction,
+                untranslated,
+            });
         }
     }
 

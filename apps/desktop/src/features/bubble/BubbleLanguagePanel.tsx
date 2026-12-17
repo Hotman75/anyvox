@@ -7,6 +7,7 @@ import { useEngine } from "../../state/engine";
 import { useLanguageCatalog } from "../../state/languageCatalog";
 import { LanguageChangeConfirm } from "../languages/LanguageChangeConfirm";
 import { LanguageMenu } from "../languages/LanguageMenu";
+import { LANGUAGE_ROLES, type LanguageRoles } from "../languages/languageRoles";
 import { useFavoriteLanguages } from "../languages/useFavoriteLanguages";
 import { menuId } from "./BubbleLanguageButtons";
 import type { PanelPlacement } from "./panelPlacement";
@@ -15,6 +16,8 @@ import "./bubble-languages.css";
 
 interface BubbleLanguagePanelProps {
   languages: BubbleLanguages;
+  /** What the two languages are for in this mode. */
+  roles: LanguageRoles;
   recent: string[];
   /** Saved favorite languages, listed first. */
   favorites: string[];
@@ -34,6 +37,7 @@ interface BubbleLanguagePanelProps {
  */
 export function BubbleLanguagePanel({
   languages,
+  roles,
   recent,
   favorites: saved,
   panelRef: panel,
@@ -75,7 +79,7 @@ export function BubbleLanguagePanel({
       {open && (
         <LanguageMenu
           id={menuId(open)}
-          label={t(open === "mine" ? "languages.mine" : "languages.theirs")}
+          label={t(LANGUAGE_ROLES[roles].labels[open])}
           options={options}
           recent={recent}
           favorites={favorites}

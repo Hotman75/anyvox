@@ -81,6 +81,16 @@ pub fn centered_over(size: (u32, u32), parent: Rect, area: Rect) -> Rect {
     Rect::new(x, y, width, height)
 }
 
+/// `window` moved, as little as possible, to lie entirely inside `area`;
+/// against its left or top edge where it is larger than the area.
+pub fn kept_inside(window: Rect, area: Rect) -> Rect {
+    Rect {
+        x: clamp_start(i64::from(window.x), window.width, area.x, area.right()),
+        y: clamp_start(i64::from(window.y), window.height, area.y, area.bottom()),
+        ..window
+    }
+}
+
 /// Room left in `area` above and below `window`, in that order (zero on a
 /// side where the window already overflows the area).
 pub fn room_around(window: Rect, area: Rect) -> (u32, u32) {
@@ -90,8 +100,8 @@ pub fn room_around(window: Rect, area: Rect) -> (u32, u32) {
     (clamp(above), clamp(below))
 }
 
-/// `start` moved so `[start, start + len)` fits in `[min, max)` (`len` is
-/// at most the room there).
+/// `start` moved so `[start, start + len)` fits in `[min, max)`, or starts
+/// at `min` when `len` is larger than the room there.
 fn clamp_start(start: i64, len: u32, min: i32, max: i64) -> i32 {
     let highest = (max - i64::from(len)).max(i64::from(min));
     let clamped = start.clamp(i64::from(min), highest);
@@ -167,6 +177,39 @@ mod tests {
         assert_eq!(
             centered_over((1200, 680), parent, small),
             Rect::new(0, 0, 1024, 600)
+        );
+    }
+
+    #[test]
+    fn a_window_grown_past_an_edge_comes_back_inside() {
+        // Widened past the right edge.
+        assert_eq!(
+            kept_inside(Rect::new(1600, 300, 420, 64), SCREEN),
+            Rect::new(1500, 300, 420, 64)
+        );
+        // Grown past the bottom, over the taskbar.
+        assert_eq!(
+            kept_inside(Rect::new(100, 900, 420, 400), SCREEN),
+            Rect::new(100, 640, 420, 400)
+        );
+        // Past the left and top edges of a screen at negative coordinates.
+        assert_eq!(
+            kept_inside(Rect::new(-1400, 150, 420, 64), LEFT_SCREEN),
+            Rect::new(-1280, 200, 420, 64)
+        );
+    }
+
+    #[test]
+    fn a_window_already_inside_stays_put() {
+        let window = Rect::new(1500, 976, 420, 64);
+        assert_eq!(kept_inside(window, SCREEN), window);
+    }
+
+    #[test]
+    fn a_window_larger_than_the_screen_shows_its_top_left_corner() {
+        assert_eq!(
+            kept_inside(Rect::new(500, 500, 3000, 2000), SCREEN),
+            Rect::new(0, 0, 3000, 2000)
         );
     }
 

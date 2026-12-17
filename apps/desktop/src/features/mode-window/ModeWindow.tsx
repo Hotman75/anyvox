@@ -6,7 +6,7 @@ import { discardRecording } from "../../ipc/recording";
 import { setCallScope, setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { selectListenApp } from "../../ipc/listen";
-import { dismissUsageReset } from "../../ipc/settings";
+import { dismissUsageReset, setLanguages } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { openSettingsWindow } from "../../ipc/window";
 import { currentError } from "../../lib/currentError";
@@ -14,10 +14,12 @@ import { isDeviceError } from "../../lib/deviceErrors";
 import { laneInputOf } from "../../lib/laneView";
 import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp";
 import { modeShowsError, modeView } from "../../lib/modeView";
+import { untranslatedView } from "../../lib/untranslated";
 import { useEngine } from "../../state/engine";
 import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
 import { outputView } from "../devices/outputView";
+import { DirectionSentence } from "../languages/DirectionSentence";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { MODE_PANEL_ID, ModeTabs } from "../mode-tabs/ModeTabs";
 import { useModeTabs } from "../mode-tabs/useModeTabs";
@@ -32,6 +34,7 @@ import { CapUsageNote } from "./CapUsageNote";
 import { ModeLanes } from "./ModeLanes";
 import { OutputLine } from "./OutputLine";
 import { StartOverConfirm } from "./StartOverConfirm";
+import { UntranslatedNote } from "./UntranslatedNote";
 import "./mode-window.css";
 
 /** Delay shown under the start bar: the voice's, or the listening's alone. */
@@ -59,6 +62,8 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const { t } = useTranslation();
   const lastError = useEngine(currentError);
   const setError = useEngine((s) => s.setError);
+  const untranslatedDismissed = useEngine((s) => s.untranslatedDismissed);
+  const dismissUntranslated = useEngine((s) => s.dismissUntranslated);
   const [openTheirs, setOpenTheirs] = useState(0);
   const [startOver, setStartOver] = useState(false);
   const [pickingApp, setPickingApp] = useState(false);
@@ -71,8 +76,12 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const trying = snapshot.mode === "tryVoice";
   const view = modeView(assembly, laneInputOf(snapshot));
   const live = view.kind === "live";
+  const connected = view.kind === "live" && view.connection === "ok";
   const pair = settings.languages;
   const sameLanguage = pair !== null && pair.mine === pair.theirs;
+  // Translating, but the voice seems to be in the target language already.
+  const untranslated =
+    connected && busyIn === null && !untranslatedDismissed ? untranslatedView(snapshot) : null;
   // Only a recording to a file holds the next start back (`recording_pending`).
   const recordingReady =
     snapshot.mode === "speak" &&
@@ -184,6 +193,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
             roles={tabs.shown === "call" ? "pair" : tabs.shown}
           />
           <div className="mode-cfg">
+            {tabs.shown !== "call" && <DirectionSentence pair={pair} roles={tabs.shown} />}
             {tabs.shown !== "call" && (
               <OutputLine output={outputView(snapshot, tabs.shown)} onOpen={openAudio} />
             )}
@@ -200,6 +210,13 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
           </div>
           <div className="mode-alerts">
             {sameLanguage && !live && <SameLanguageNote />}
+            {untranslated && (
+              <UntranslatedNote
+                view={untranslated}
+                onSwap={(next) => setLanguages(next).catch(report)}
+                onDismiss={dismissUntranslated}
+              />
+            )}
             {cableMissing && <CableMissingNote onSetUp={openAudio} />}
             <CapUsageNote
               snapshot={snapshot}

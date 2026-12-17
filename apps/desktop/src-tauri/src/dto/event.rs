@@ -77,6 +77,13 @@ pub enum EventDto {
         /// New quality.
         connection: ConnectionDto,
     },
+    /// A direction's speech goes untranslated, or is translated again.
+    UntranslatedChanged {
+        /// Direction concerned.
+        direction: DirectionDto,
+        /// Whether it goes untranslated.
+        untranslated: bool,
+    },
     /// The engine switched mode.
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
@@ -123,6 +130,13 @@ impl EventDto {
             EngineEvent::ConnectionChanged { direction, quality } => Self::ConnectionChanged {
                 direction: (*direction).into(),
                 connection: (*quality).into(),
+            },
+            EngineEvent::UntranslatedChanged {
+                direction,
+                untranslated,
+            } => Self::UntranslatedChanged {
+                direction: (*direction).into(),
+                untranslated: *untranslated,
             },
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),

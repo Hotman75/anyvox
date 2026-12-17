@@ -375,6 +375,7 @@ impl OutboundDirection {
         }
         self.active = active;
         self.latency.cancel();
+        self.state.reset_untranslated();
         if !active {
             self.outbound.purge_translation();
         } else if self.supervisor.is_some() && self.outbound.uplink().is_speaking() {
@@ -447,6 +448,7 @@ impl OutboundDirection {
     pub fn take_supervisor(&mut self) -> Option<Supervisor> {
         self.outbound.purge_translation();
         self.latency.cancel();
+        self.state.reset_untranslated();
         self.relayed_speaking = false;
         self.supervisor.take()
     }

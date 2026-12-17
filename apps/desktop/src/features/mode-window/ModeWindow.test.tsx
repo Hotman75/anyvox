@@ -51,7 +51,7 @@ const speaking = (change: (s: Snapshot) => void = () => {}) =>
 describe("ModeWindow", () => {
   beforeEach(() => void i18n.changeLanguage("en"));
   afterEach(() =>
-    useEngine.setState({ snapshot: null, lastError: null, appMissingDismissed: false }),
+    useEngine.setState({ snapshot: null, lastError: null, appMissingDismissed: false, untranslatedDismissed: false }),
   );
 
   it("says nothing of a remembered application that is closed until translating", async () => {
@@ -146,22 +146,51 @@ describe("ModeWindow", () => {
       render(<Bound />);
       show(listening());
       expect(labels()).toEqual([
-        ["I hear", "English"],
-        ["Translated into", "French"],
+        ["Original audio", "English"],
+        ["Translate to", "French"],
       ]);
       show(speaking());
       expect(labels()).toEqual([
         ["I speak", "French"],
-        ["Translated into", "English"],
+        ["Translate to", "English"],
       ]);
       await act(() => i18n.changeLanguage("fr"));
-      expect(labels().map(([label]) => label)).toEqual(["Je parle", "Traduit en"]);
+      expect(labels().map(([label]) => label)).toEqual(["Je parle", "Traduire en"]);
+    });
+
+    it("says in plain words what the languages chosen do", () => {
+      render(<Bound />);
+      show(listening());
+      expect(screen.getByText("Audio in English is translated into French.")).toBeTruthy();
+      show(speaking());
+      expect(screen.getByText("Your voice in French is translated into English.")).toBeTruthy();
+      show(listening((s) => void (s.settings.languages = null)));
+      expect(document.querySelector(".langs-phrase")).toBeNull();
+      show(snapshot());
+      expect(document.querySelector(".langs-phrase")).toBeNull();
+    });
+
+    it("warns when the sound is already in my language, and swaps the languages", async () => {
+      render(<Bound />);
+      const untranslated = listening((s) => {
+        s.translationEnabled = true;
+        s.assembly = { voice: null, listen: { app: "player", voiceOver: true } };
+        s.inbound.state = { name: "streaming", blockCause: null };
+        s.inbound.untranslated = true;
+      });
+      show(untranslated);
+      expect(screen.getByText("Nothing to translate: the audio seems to be in French already, or to have no voice.")).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Swap: French → English" }));
+      expect(calls("set_languages")).toEqual([{ languages: { mine: "en", theirs: "fr" } }]);
+
+      await userEvent.click(screen.getByRole("button", { name: i18n.t("common.dismiss") }));
+      expect(screen.queryByText(/Nothing to translate/)).toBeNull();
     });
 
     it("changes the same setting as before from the language heard", async () => {
       render(<Bound />);
       show(listening());
-      await userEvent.click(screen.getByRole("button", { name: /^I hear/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^Original audio/ }));
       await userEvent.click(screen.getByRole("option", { name: /German/ }));
       expect(calls("set_languages")).toEqual([{ languages: { mine: "fr", theirs: "de" } }]);
     });

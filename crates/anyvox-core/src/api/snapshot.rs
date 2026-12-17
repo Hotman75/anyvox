@@ -47,6 +47,9 @@ pub struct DirectionSnapshot {
     /// Unlike `last_error`, it stays while the session itself works (on
     /// silence).
     pub app_missing: bool,
+    /// Speech has been sent for a while and only silence came back: it may
+    /// already be in the language translated into.
+    pub untranslated: bool,
     /// Most recent latency measurement.
     pub last_latency: Option<Duration>,
     /// Median of recent latency measurements.

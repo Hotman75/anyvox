@@ -233,6 +233,30 @@ describe("engine store", () => {
     stop();
   });
 
+  it("keeps the untranslated warning closed until speech is translated again", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    let untranslated = true;
+    invokeMock.mockImplementation(() =>
+      Promise.resolve(snapshot((s) => void (s.inbound.untranslated = untranslated))),
+    );
+    const stop = useEngine.getState().connect();
+    await flush();
+    useEngine.getState().dismissUntranslated();
+    emit({ type: "devicesChanged" });
+    await flush();
+    expect(useEngine.getState().untranslatedDismissed).toBe(true);
+    untranslated = false;
+    emit({ type: "untranslatedChanged", data: { direction: "inbound", untranslated } });
+    await flush();
+    expect(useEngine.getState().snapshot?.inbound.untranslated).toBe(false);
+    expect(useEngine.getState().untranslatedDismissed).toBe(false);
+    stop();
+  });
+
   it("does not read the snapshot once stopped before listening", async () => {
     let resolveListen: (stop: () => void) => void = () => {};
     listenMock.mockImplementation(() => new Promise((r) => (resolveListen = r)));

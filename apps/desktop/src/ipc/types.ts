@@ -75,6 +75,8 @@ export interface DirectionSnapshot {
   lastError: ErrorCode | null;
   /** The application listened to is not found at the moment. */
   appMissing: boolean;
+  /** Speech was sent for a while and only silence came back. */
+  untranslated: boolean;
   lastLatencyMs: number | null;
   medianLatencyMs: number | null;
   playbackBacklogMs: number;
@@ -361,6 +363,7 @@ export type EngineEvent =
   | { type: "keyInUseChanged" }
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
+  | { type: "untranslatedChanged"; data: { direction: Direction; untranslated: boolean } }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice }
   | { type: "recordingChanged"; data: Recording };

@@ -44,14 +44,16 @@ describe("BubbleWindow languages", () => {
     show(snapshot((s) => void (s.mode = "speak")));
     const group = screen.getByRole("group", { name: "Translation: French to English" });
     expect(group.querySelector(".lp-fl svg")).toBeTruthy();
-    expect(group.querySelector(".lp-fl .retour")).toBeNull();
   });
 
-  it("points the arrow to my language when listening", () => {
+  it("puts the language heard first when listening, as the main window", () => {
     render(<BubbleWindow />);
     show(snapshot((s) => void (s.mode = "listen")));
     const group = screen.getByRole("group", { name: "Translation: English to French" });
-    expect(group.querySelector(".lp-fl .retour")).toBeTruthy();
+    expect(within(group).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Original audio: English",
+      "Translate to: French",
+    ]);
   });
 
   it("opens the menu under the bubble, focused, with recent languages", async () => {

@@ -26,7 +26,7 @@ export function ModeLanes({ pair, voice, listen, output }: ModeLanesProps) {
   if (!listen) return null;
   return (
     <div className="lanes" role="group" aria-label={t("call.activity")}>
-      <ListenLane pair={pair} />
+      <ListenLane pair={pair} alone />
     </div>
   );
 }

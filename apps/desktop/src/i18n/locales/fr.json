@@ -46,9 +46,13 @@
   "languages": {
     "mine": "Ma langue",
     "theirs": "Autre langue",
-    "heard": "J'entends",
+    "heard": "Son d'origine",
     "spoken": "Je parle",
-    "into": "Traduit en",
+    "into": "Traduire en",
+    "sentence": {
+      "listen": "Le son en {{theirs}} est traduit en {{mine}}.",
+      "speak": "Ta voix en {{mine}} est traduite en {{theirs}}."
+    },
     "swap": "Inverser les langues",
     "choose": "Choisir",
     "search": "Rechercher une langue",
@@ -478,6 +482,8 @@
     "languages": "Langues",
     "changeMine": "Changer ma langue ({{language}})",
     "changeTheirs": "Changer l'autre langue ({{language}})",
+    "changeRole": "{{role}} : {{language}}",
+    "chooseRole": "{{role}} : choisir la langue",
     "chooseMine": "Choisir ma langue",
     "chooseTheirs": "Choisir l'autre langue",
     "scope": {
@@ -485,6 +491,12 @@
       "mine": "Ma voix",
       "other": "L'autre"
     }
+  },
+  "untranslated": {
+    "inbound": "Rien à traduire : le son semble déjà en {{language}}, ou sans voix.",
+    "outbound": "Rien à traduire : ta voix semble déjà en {{language}}.",
+    "swap": "Inverser : {{from}} → {{to}}",
+    "short": "Rien à traduire"
   },
   "startup": {
     "title": "Anyvox",

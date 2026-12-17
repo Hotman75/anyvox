@@ -1,5 +1,6 @@
 import { type ImpossibleCause, isWeak, type WeakCause } from "../../lib/connection";
 import type { ModeView } from "../../lib/modeView";
+import type { UntranslatedWay } from "../../lib/untranslated";
 
 /** Why the bubble cannot start from here: the main window shows what to do. */
 export type BlockedReason = "languages" | "app" | "unsupported" | "recording";
@@ -22,13 +23,20 @@ export type BubbleView =
   /** Translation on, waiting for a session. */
   | { kind: "connecting" }
   /** Translation on but going badly, for `cause`. */
-  | { kind: "weak"; cause: WeakCause };
+  | { kind: "weak"; cause: WeakCause }
+  /** Translating, but the speech seems to be in the target language already. */
+  | { kind: "untranslated"; way: UntranslatedWay };
 
 /**
  * `recordingReady`: a "speak" recording waits to be saved; starting again
  * would ask to delete it, which the main window does.
+ * `untranslated`: speech that comes back untranslated, if any.
  */
-export function bubbleView(view: ModeView, recordingReady = false): BubbleView {
+export function bubbleView(
+  view: ModeView,
+  recordingReady = false,
+  untranslated: UntranslatedWay | null = null,
+): BubbleView {
   switch (view.kind) {
     case "off":
       return recordingReady ? { kind: "blocked", reason: "recording" } : { kind: "off" };
@@ -41,7 +49,9 @@ export function bubbleView(view: ModeView, recordingReady = false): BubbleView {
     case "impossible":
       return { kind: "blocked", reason: "impossible", cause: view.cause };
     case "live":
-      if (view.connection === "ok") return { kind: "live" };
+      if (view.connection === "ok") {
+        return untranslated ? { kind: "untranslated", way: untranslated } : { kind: "live" };
+      }
       return isWeak(view.connection)
         ? { kind: "weak", cause: view.connection }
         : { kind: "connecting" };
@@ -51,7 +61,7 @@ export function bubbleView(view: ModeView, recordingReady = false): BubbleView {
 /** Tint of the bubble for `view` (class names of bubble.css). */
 export function bubbleTone(view: BubbleView): "" | "actif" | "faible" | "erreur" {
   if (view.kind === "live" || view.kind === "connecting") return "actif";
-  if (view.kind === "weak") return "faible";
+  if (view.kind === "weak" || view.kind === "untranslated") return "faible";
   if (view.kind === "blocked" && view.reason === "impossible") return "erreur";
   return "";
 }

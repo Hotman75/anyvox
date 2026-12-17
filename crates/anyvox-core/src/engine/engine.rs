@@ -320,8 +320,10 @@ impl Engine {
             target_language,
             voice: self.snapshot.settings.voice(direction).clone(),
         };
-        if let Some(supervisor) = self.direction_mut(direction).supervisor_mut() {
+        let current = self.direction_mut(direction);
+        if let Some(supervisor) = current.supervisor_mut() {
             supervisor.set_config(config);
+            current.state_mut().reset_untranslated();
             return;
         }
         let mut supervisor = Supervisor::new(

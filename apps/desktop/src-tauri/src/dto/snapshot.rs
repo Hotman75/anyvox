@@ -27,6 +27,8 @@ pub struct DirectionSnapshotDto {
     pub last_error: Option<&'static str>,
     /// Whether the application listened to is not found at the moment.
     pub app_missing: bool,
+    /// Whether the speech sent for a while came back without any sound.
+    pub untranslated: bool,
     /// Most recent latency, in milliseconds.
     pub last_latency_ms: Option<u64>,
     /// Median of recent latencies, in milliseconds.
@@ -50,6 +52,7 @@ impl From<&DirectionSnapshot> for DirectionSnapshotDto {
             output: direction.output.into(),
             last_error: direction.last_error.map(|code| code.as_str()),
             app_missing: direction.app_missing,
+            untranslated: direction.untranslated,
             last_latency_ms: direction.last_latency.map(millis),
             median_latency_ms: direction.median_latency.map(millis),
             playback_backlog_ms: millis(direction.playback_backlog),

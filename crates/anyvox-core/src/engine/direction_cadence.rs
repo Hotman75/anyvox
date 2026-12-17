@@ -106,6 +106,7 @@ impl OutboundDirection {
             connection.on_stalls(total, now);
         }
         self.state.update_connection(now, events);
+        self.state.update_untranslated(events);
     }
 
     /// Whether a running microphone delivering nothing at `now` has been

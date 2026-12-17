@@ -4,6 +4,12 @@ import { bubbleTone, bubbleView } from "./bubbleView";
 describe("bubbleView", () => {
   it("follows the main window's view", () => {
     expect(bubbleView({ kind: "off", notes: [] })).toEqual({ kind: "off" });
+    const way = { direction: "inbound", language: "fr" } as const;
+    const live = { kind: "live", connection: "ok", retry: null, notes: [] } as const;
+    expect(bubbleView({ ...live, notes: [] }, false, way)).toEqual({ kind: "untranslated", way });
+    expect(bubbleView({ ...live, notes: [], connection: "connecting" }, false, way)).toEqual({
+      kind: "connecting",
+    });
     expect(bubbleView({ kind: "needsLanguages" })).toEqual({ kind: "blocked", reason: "languages" });
     expect(bubbleView({ kind: "needsApp" })).toEqual({ kind: "blocked", reason: "app" });
     expect(bubbleView({ kind: "unsupported" })).toEqual({ kind: "blocked", reason: "unsupported" });

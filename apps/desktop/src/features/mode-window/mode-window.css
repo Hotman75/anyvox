@@ -76,11 +76,13 @@
   gap: 8px;
 }
 
-/* The virtual cable is missing (CableMissingNote.tsx). */
-.cable-missing .note-body > .lien {
+/* Links of the warnings (CableMissingNote.tsx, UntranslatedNote.tsx). */
+.cable-missing .note-body > .lien,
+.untranslated .note-body > .lien {
   margin-top: 4px;
 }
-.cable-missing .lien {
+.cable-missing .lien,
+.untranslated .lien {
   border: 0;
   padding: 0;
   background: none;

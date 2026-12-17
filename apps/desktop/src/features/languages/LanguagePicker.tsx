@@ -191,13 +191,15 @@ export function LanguagePicker({
         <button
           ref={swapButton}
           type="button"
-          className="swap"
+          className={roles === "pair" ? "swap" : "swap sens"}
           aria-label={t("languages.swap")}
           title={t("languages.swap")}
           disabled={!canSwap}
           onClick={swap}
         >
-          <Icon name="swap" />
+          {/* One way: an arrow tells it, the swap shows under the pointer. */}
+          {roles !== "pair" && <Icon name="arrow" className="sens-fl" />}
+          <Icon name="swap" className="sens-inv" />
         </button>
         {field(order[1])}
         {open && (
