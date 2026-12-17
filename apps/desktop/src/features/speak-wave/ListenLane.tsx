@@ -33,7 +33,7 @@ export function ListenLane({ pair, alone = false }: ListenLaneProps) {
   return (
     <div className="lane ecoute">
       <span className="lane-l">
-        <Icon name="head" />
+        <span className="lane-i"><Icon name="head" /></span>
         {t("call.iListen")}
       </span>
       <GlassThreads directions={INBOUND} aria-hidden="true" title={t("call.traceLegend")} />

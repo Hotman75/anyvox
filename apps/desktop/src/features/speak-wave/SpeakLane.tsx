@@ -34,7 +34,7 @@ export function SpeakLane({ pair, output, children }: SpeakLaneProps) {
     <div className="lanes" role="group" aria-label={t("call.activity")}>
       <div className="lane parle" title={t(`outputs.${output}`)}>
         <span className="lane-l">
-          <Icon name="mic" />
+          <span className="lane-i"><Icon name="mic" /></span>
           {t("call.iSpeak")}
         </span>
         <GlassThreads directions={OUTBOUND} aria-hidden="true" title={t("call.traceLegend")} />

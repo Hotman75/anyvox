@@ -31,7 +31,7 @@ export function PreviewButton({
   return (
     <button
       type="button"
-      className={className ? `ecoute ${className}` : "ecoute"}
+      className={className ? `voix-ecouter ${className}` : "voix-ecouter"}
       aria-label={text}
       title={text}
       tabIndex={tabIndex}

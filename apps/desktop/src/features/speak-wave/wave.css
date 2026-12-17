@@ -4,41 +4,56 @@
   gap: 6px;
   flex: none;
 }
+/* Same rounded shape as the language fields above. --lane is the colour of
+   the direction: what the user says, or what they hear. */
 .lane {
+  --lane: var(--parle);
+  --lane-soft: var(--accent-soft);
   display: flex;
   align-items: center;
   gap: 10px;
   height: 46px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 0 14px 0 7px;
+  border-radius: 23px;
   background: var(--layer);
   border: 1px solid var(--stroke);
   transition: opacity 0.25s;
 }
+.lane.ecoute {
+  --lane: var(--ecoute);
+  --lane-soft: var(--ecoute-soft);
+}
 .lane-l {
-  width: 78px;
+  min-width: 92px;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
-.lane.parle .lane-l .i,
-.lane.parle .lane-d-badges,
-.lane.ecoute .lane-l .i,
-.lane.ecoute .lane-d-badges {
+.lane-i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lane-soft);
+  color: var(--lane);
+}
+.lane-i .i {
+  width: 17px;
+  height: 17px;
+}
+.lane-d-badges {
   display: flex;
   align-items: center;
   gap: 3px;
 }
 .lane-d .i {
-  color: var(--parle);
-}
-.lane.ecoute .lane-l .i,
-.lane.ecoute .lane-d .i {
-  color: var(--ecoute);
+  color: var(--lane);
 }
 .lane-d .i.retour {
   transform: scaleX(-1);

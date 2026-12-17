@@ -33,7 +33,7 @@
 }
 
 /* Round button that plays a voice (PreviewButton.tsx) */
-.ecoute {
+.voix-ecouter {
   width: 28px;
   height: 28px;
   padding: 0;
@@ -45,27 +45,27 @@
   background: var(--layer-h);
   color: var(--text);
 }
-.ecoute.grand {
+.voix-ecouter.grand {
   width: 36px;
   height: 36px;
 }
-.ecoute .i {
+.voix-ecouter .i {
   width: 13px;
   height: 13px;
 }
 /* The sentence is being prepared. */
-.ecoute .spin {
+.voix-ecouter .spin {
   width: 13px;
   height: 13px;
 }
-.ecoute:hover:not(:disabled) {
+.voix-ecouter:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
 }
-.ecoute:disabled {
+.voix-ecouter:disabled {
   color: var(--text3);
 }
-.ecoute:focus-visible {
+.voix-ecouter:focus-visible {
   border-radius: 50%;
 }
 
