@@ -17,6 +17,7 @@ pub mod listen;
 pub mod mode;
 pub mod onboarding;
 pub mod recording;
+pub mod separation;
 pub mod settings;
 pub mod shortcut;
 pub mod speak;

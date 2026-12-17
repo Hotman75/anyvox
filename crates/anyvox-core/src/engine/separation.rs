@@ -6,7 +6,8 @@
 //! on; what is heard is translated whole until it is ready. A computer that
 //! does not keep up, a second session the service refuses or a separator
 //! missing bring back the whole sound, with the reason in the snapshot,
-//! until translation is next switched on.
+//! until translation is next switched on (or, for a missing separator, until
+//! the option is asked for again).
 
 use crate::api::event::EngineEvent;
 use crate::api::separation::{SeparationFallback, SeparationSnapshot, SeparationState};
@@ -25,6 +26,16 @@ pub(super) struct SeparationControl {
     opening: Option<Box<dyn VoiceSeparator>>,
     /// Why it gave up, until translation is next switched on.
     fallback: Option<SeparationFallback>,
+}
+
+impl SeparationControl {
+    /// Lets a separator that was missing be tried again; returns whether
+    /// one was.
+    pub(super) fn forget_unavailable(&mut self) -> bool {
+        self.fallback
+            .take_if(|reason| *reason == SeparationFallback::Unavailable)
+            .is_some()
+    }
 }
 
 impl Engine {

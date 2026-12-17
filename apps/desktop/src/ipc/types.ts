@@ -341,6 +341,16 @@ export interface Separation {
   fallback: SeparationFallback | null;
 }
 
+/** The download of what separation needs (see `SeparationSetupDto`). */
+export interface SeparationSetup {
+  /** What there is to download; `null` when nothing is offered. */
+  downloadBytes: number | null;
+  /** Percentage there while downloading; `null` otherwise. */
+  progress: number | null;
+  /** Why the last download failed. */
+  error: ErrorCode | null;
+}
+
 /** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
   mode: Mode;

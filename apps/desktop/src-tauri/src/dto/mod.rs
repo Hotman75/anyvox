@@ -21,6 +21,7 @@ pub mod pricing;
 pub mod recording;
 pub mod request;
 pub mod separation;
+pub mod separation_setup;
 pub mod settings;
 pub mod snapshot;
 pub mod speak;

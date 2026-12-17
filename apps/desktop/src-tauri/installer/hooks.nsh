@@ -12,13 +12,17 @@
   !define ANYVOX_CREDENTIAL "anyvox/gemini-api-key"
 !endif
 
-; Wildcards also cover the copies set aside (.bad) and unfinished writes (.tmp).
+; Wildcards also cover the copies set aside (.bad) and unfinished writes
+; (.tmp, .part).
 !macro ANYVOX_DELETE_DATA
   Delete "${ANYVOX_DATA}\settings.json*"
   Delete "${ANYVOX_DATA}\usage.json*"
   Delete "${ANYVOX_DATA}\languages.json*"
   Delete "${ANYVOX_DATA}\model.json*"
   Delete "${ANYVOX_DATA}\volume-restore.json*"
+  Delete "${ANYVOX_DATA}\separation\onnxruntime.dll*"
+  Delete "${ANYVOX_DATA}\separation\two-voices.onnx*"
+  RMDir "${ANYVOX_DATA}\separation"
   Delete "${ANYVOX_DATA}\logs\anyvox*.log"
   RMDir "${ANYVOX_DATA}\logs"
   RMDir "${ANYVOX_DATA}"

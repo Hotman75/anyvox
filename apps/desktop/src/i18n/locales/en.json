@@ -504,6 +504,13 @@
     "hint": "When two people speak at the same time, each one is translated, with their own voice. For Call and Listen.",
     "price": "Everything you hear translated comes about half a second later. When two people speak at once, both count towards the cost and limits of your key, until the next pause in the conversation. Your computer does the separating: if it can't keep up, Anyvox goes back to the normal translation and tells you. The second voice is chosen in the Voice section.",
     "missing": "The files needed to separate voices are missing on this computer: the translation stays normal.",
+    "files": "Two files to download, only once: {{size}} MB",
+    "filesHint": "Free, no account. They stay on your computer: the sound is separated there, not sent anywhere for it. Model by Joris Cosentino (CC BY-SA licence), ONNX Runtime engine by Microsoft.",
+    "download": "Download and turn on",
+    "retry": "Try again",
+    "downloading": "Downloading the files",
+    "cancelling": "Stopping the download",
+    "openVisualCpp": "Open Microsoft's page",
     "fallback": {
       "tooSlow": "Voices are no longer separated: your computer can't keep up. The translation goes on normally.",
       "secondSessionRefused": "Voices are no longer separated: Google refused a second connection. The translation goes on normally.",
@@ -630,6 +637,13 @@
     "cable_busy": "The VB-CABLE installation is already under way.",
     "cable_closing": "Anyvox is about to close for its update: install VB-CABLE afterwards.",
     "cable_failed": "VB-CABLE could not be installed. Try again, or download it from its official page.",
+    "separation_not_offered": "These files cannot be downloaded yet.",
+    "separation_busy": "The download is already under way.",
+    "separation_needs_visual_cpp": "A free Microsoft component is missing: Visual C++ (x64 version). Install it from its page, then try again.",
+    "separation_unreachable": "The files could not be downloaded. Check your internet connection, then try again.",
+    "separation_untrusted": "A downloaded file is not the expected one: it was deleted. Try again later.",
+    "separation_disk_full": "The disk is full. Free some space, then try again.",
+    "separation_failed": "The files could not be saved on this computer. Try again.",
     "unknown": "Unknown error."
   },
   "updates": {

@@ -14,10 +14,14 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 /// A file accepted only with this content.
-#[derive(Debug, Deserialize)]
-struct Pinned {
-    file: String,
-    sha256: String,
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct Pinned {
+    pub(crate) file: String,
+    pub(crate) sha256: String,
+    /// In bytes.
+    pub(crate) size: u64,
+    /// Where it is published; `null` while it is not.
+    pub(crate) url: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -54,9 +58,18 @@ impl SeparationFiles {
         }
     }
 
+    /// Both files expected, with where each is published.
+    pub(crate) fn pinned() -> [&'static Pinned; 2] {
+        [&PINNED.runtime, &PINNED.model]
+    }
+
+    pub(crate) fn folder(&self) -> &Path {
+        &self.folder
+    }
+
     /// Whether both files are there; their content is not read.
     pub fn are_present(&self) -> bool {
-        [&PINNED.runtime, &PINNED.model]
+        Self::pinned()
             .iter()
             .all(|pinned| self.folder.join(&pinned.file).is_file())
     }
@@ -71,7 +84,7 @@ impl SeparationFiles {
         self.checked(&PINNED.model)
     }
 
-    fn checked(&self, pinned: &Pinned) -> Result<CheckedFile, FileError> {
+    pub(crate) fn checked(&self, pinned: &Pinned) -> Result<CheckedFile, FileError> {
         // A relative path would let Windows look for the library elsewhere.
         let path = std::path::absolute(self.folder.join(&pinned.file))
             .map_err(|_| FileError::Unreadable)?;
@@ -128,7 +141,7 @@ fn open_locked(path: &Path) -> std::io::Result<File> {
     options.open(path)
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -152,6 +165,10 @@ mod tests {
                     .chars()
                     .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
             );
+            assert!(pinned.size > 0);
+            if let Some(url) = &pinned.url {
+                assert!(url.starts_with("https://"), "{url}");
+            }
         }
     }
 

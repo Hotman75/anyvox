@@ -46,6 +46,8 @@ pub struct Started {
     pub events: Receiver<EngineEvent>,
     /// The prebuilt voices, listed and spoken with the key in use.
     pub voices: Voices,
+    /// Voice separation, as the engine uses it.
+    pub separation: LocalSeparation,
     /// Keeps the engine running until dropped.
     pub wiring: Wiring,
 }
@@ -119,6 +121,7 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         Ok(volume) => Arc::new(volume),
         Err(_) => Arc::new(NoAppVolume),
     };
+    let separation = LocalSeparation::new(data_dir.separation_path());
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
         connector: Arc::new(
@@ -138,7 +141,7 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         )))),
         calendar: Arc::new(LocalCalendar),
         pricing: pricing_file::embedded().map_err(|_| ErrorCode::Internal)?,
-        separation: Arc::new(LocalSeparation::new(data_dir.separation_path())),
+        separation: Arc::new(separation.clone()),
     };
     let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)
         .map_err(|_| ErrorCode::Internal)?;
@@ -146,6 +149,7 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         handle,
         events,
         voices,
+        separation,
         wiring: Wiring {
             worker: Some(worker),
             bridge: None,

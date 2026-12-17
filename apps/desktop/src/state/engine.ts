@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { getSnapshot } from "../ipc/engine";
 import { onEngineEvent } from "../ipc/events";
 import type { EngineEvent, ErrorCode, Snapshot } from "../ipc/types";
+import { liftedByDeviceChoice } from "../lib/deviceErrors";
 
 export interface EngineStore {
   snapshot: Snapshot | null;
@@ -102,6 +103,20 @@ export const useEngine = create<EngineStore>((set, get) => {
         // A new key: a key error from before is no longer current.
         if (event.data && isKeyError(get().lastError)) set({ lastError: null });
         break;
+      case "settingsChanged": {
+        // Other devices chosen while stopped: the next start tells whether
+        // they work. While they are in use (translation or voice trial), the
+        // engine does not tell the same error twice: it stays.
+        const { snapshot, lastError } = get();
+        if (
+          !snapshot?.translationEnabled &&
+          snapshot?.mode !== "tryVoice" &&
+          liftedByDeviceChoice(lastError, snapshot?.settings, event.data)
+        ) {
+          set({ lastError: null });
+        }
+        break;
+      }
       case "keyInUseChanged":
         // Another key: a key error from the previous one no longer applies.
         if (isKeyError(get().lastError)) set({ lastError: null });

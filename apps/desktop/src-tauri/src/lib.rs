@@ -30,6 +30,7 @@ pub mod placement;
 pub mod quit;
 pub mod recording;
 pub mod request_order;
+pub mod separation_setup;
 pub mod settings_placement;
 pub mod settings_requests;
 pub mod settings_window;

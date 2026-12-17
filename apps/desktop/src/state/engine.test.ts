@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { EngineEvent, Snapshot } from "../ipc/types";
+import type { EngineEvent, ErrorCode, Snapshot } from "../ipc/types";
 import { snapshot } from "../test/snapshot";
 import { invokeMock, listenMock } from "../test/tauri";
 import { currentError } from "../lib/currentError";
@@ -187,6 +187,44 @@ describe("engine store", () => {
     emit({ type: "error", data: { direction: "outbound", code: "device_not_found" } });
     emit({ type: "modeChanged", data: "tryVoice" });
     expect(useEngine.getState().lastError).toBeNull();
+    stop();
+  });
+
+  it("drops a device error once another device is chosen, while stopped", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    let inUse: Partial<Snapshot> = {};
+    invokeMock.mockImplementation(() =>
+      Promise.resolve(snapshot((s) => void Object.assign(s, inUse))),
+    );
+    const stop = useEngine.getState().connect();
+    await flush();
+    const { settings } = snapshot();
+    const fail = (code: ErrorCode) =>
+      emit({ type: "error", data: { direction: "outbound", code } });
+    const choose = (microphone: string | null) =>
+      emit({ type: "settingsChanged", data: { ...settings, microphone } });
+
+    fail("device_not_found");
+    choose(settings.microphone);
+    expect(useEngine.getState().lastError).toBe("device_not_found");
+    choose("another");
+    expect(useEngine.getState().lastError).toBeNull();
+    // No choice of microphone brings the cable back.
+    fail("virtual_mic_missing");
+    choose("another");
+    expect(useEngine.getState().lastError).toBe("virtual_mic_missing");
+    // In use: the engine would not tell the same error again.
+    for (inUse of [{ translationEnabled: true }, { mode: "tryVoice" }] as Partial<Snapshot>[]) {
+      fail("device_not_found");
+      await flush();
+      choose("another");
+      expect(useEngine.getState().lastError).toBe("device_not_found");
+    }
+    useEngine.getState().setError(null);
     stop();
   });
 

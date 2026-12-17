@@ -23,6 +23,20 @@ fn the_uninstaller_knows_every_data_file() {
 }
 
 #[test]
+fn the_uninstaller_knows_the_files_of_voice_separation() {
+    let pinned: serde_json::Value =
+        serde_json::from_str(include_str!("../../../data/separation.json")).unwrap();
+    let folder = DataDir::at("Anyvox").separation_path();
+    let folder = folder.file_name().unwrap().to_str().unwrap();
+    for file in ["runtime", "model"] {
+        let name = pinned[file]["file"].as_str().unwrap();
+        let line = format!(r#"Delete "${{ANYVOX_DATA}}\{folder}\{name}*""#);
+        assert!(HOOKS.contains(&line), "{name}");
+    }
+    assert!(HOOKS.contains(&format!(r#"RMDir "${{ANYVOX_DATA}}\{folder}""#)));
+}
+
+#[test]
 fn the_uninstaller_knows_both_keys() {
     let target = format!(r#"!define ANYVOX_CREDENTIAL "{PRODUCTION_TARGET}""#);
     assert!(HOOKS.contains(&target));

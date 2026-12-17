@@ -31,7 +31,9 @@ impl Engine {
                 }
             }
             EngineCommand::SetSeparateVoices(on) => {
-                if self.edit_settings(|s| s.separate_voices = on) {
+                let edited = self.edit_settings(|s| s.separate_voices = on);
+                // Asked again while on: what was missing may be there now.
+                if edited || (on && self.separation.forget_unavailable()) {
                     self.update_separation(now);
                 }
             }

@@ -126,6 +126,19 @@ fn unavailable_it_is_said_and_everything_is_translated_whole() {
 }
 
 #[test]
+fn asked_for_again_once_available_it_starts_during_the_call() {
+    let mut h = Harness::separated();
+    let mut echo = echo();
+    h.separation.set_available(false);
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run_voices(&mut echo, &silence(1), &silence(1));
+    h.separation.set_available(true);
+    h.command(EngineCommand::SetSeparateVoices(true));
+    h.run_voices(&mut echo, &silence(1), &silence(1));
+    assert_eq!(h.separation_state(), SeparationState::On);
+}
+
+#[test]
 fn too_slow_it_gives_up_without_losing_the_first_voice() {
     let (mut h, mut echo) = started();
     h.separation.set_lag(40);

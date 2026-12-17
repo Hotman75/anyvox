@@ -16,14 +16,15 @@ use crate::bubble_window::BubblePosition;
 use crate::cable_setup;
 use crate::commands::{
     api_key, app_icon, cable, devices, engine, external, languages, listen, mode, onboarding,
-    recording, settings, shortcut, speak, spending, updates as updates_cmd, usage, voices,
-    window as window_cmd,
+    recording, separation, settings, shortcut, speak, spending, updates as updates_cmd, usage,
+    voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
 use crate::main_placement::MainPlacement;
 use crate::onboarding_entry::OnboardingSession;
+use crate::separation_setup;
 use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
@@ -94,6 +95,9 @@ pub fn run() {
             voices::ipc::voice_list,
             voices::ipc::set_voice,
             settings::ipc::set_separate_voices,
+            separation::ipc::separation_setup_status,
+            separation::ipc::install_separation,
+            separation::ipc::cancel_separation_install,
             voices::ipc::set_second_voice,
             voices::ipc::play_voice_preview,
             voices::ipc::stop_voice_preview,
@@ -147,6 +151,7 @@ pub fn run() {
             window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
             external::ipc::open_cable_page,
+            external::ipc::open_visual_cpp_page,
             cable::ipc::cable_setup_status,
             cable::ipc::install_cable,
             languages::ipc::language_catalog,
@@ -160,12 +165,14 @@ pub fn run() {
                 handle,
                 events,
                 voices,
+                separation,
                 mut wiring,
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
             // Before the bridge: the spending notification and the tray read it.
             app.manage(shell.clone());
             updates::start(app.handle(), &shell, shut_down)?;
+            separation_setup::start(app.handle(), &shell, separation);
             app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);

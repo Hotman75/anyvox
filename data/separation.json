@@ -2,10 +2,14 @@
   "retrieved": "2026-12-17",
   "runtime": {
     "file": "onnxruntime.dll",
-    "sha256": "cb2fa518b18356617f6f9f460c012501da2819ec7e5c1d80bd8f5de20492db0c"
+    "sha256": "cb2fa518b18356617f6f9f460c012501da2819ec7e5c1d80bd8f5de20492db0c",
+    "size": 17253728,
+    "url": null
   },
   "model": {
     "file": "two-voices.onnx",
-    "sha256": "714d7b24754878bca8946f4d7621df8d0cc06c1a3b8df16f52f0ed65acdd5ed6"
+    "sha256": "714d7b24754878bca8946f4d7621df8d0cc06c1a3b8df16f52f0ed65acdd5ed6",
+    "size": 20151130,
+    "url": null
   }
 }

@@ -504,6 +504,13 @@
     "hint": "Quand deux personnes parlent en même temps, chacune est traduite, avec sa propre voix. Pour Appel et Écouter.",
     "price": "Tout ce que tu entends traduit arrive environ une demi-seconde plus tard. Quand deux personnes parlent en même temps, les deux comptent dans le coût et les limites de ta clé, jusqu'à la prochaine pause dans la conversation. C'est ton ordinateur qui sépare : s'il ne suit pas, Anyvox revient à la traduction normale et te le dit. La deuxième voix se choisit dans la section Voix.",
     "missing": "Les fichiers nécessaires pour séparer les voix manquent sur cet ordinateur : la traduction reste normale.",
+    "files": "Deux fichiers à télécharger une seule fois : {{size}} Mo",
+    "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : le son y est séparé, sans être envoyé ailleurs pour ça. Modèle de Joris Cosentino (licence CC BY-SA), moteur ONNX Runtime de Microsoft.",
+    "download": "Télécharger et activer",
+    "retry": "Réessayer",
+    "downloading": "Téléchargement des fichiers",
+    "cancelling": "Arrêt du téléchargement",
+    "openVisualCpp": "Ouvrir la page de Microsoft",
     "fallback": {
       "tooSlow": "Les voix ne sont plus séparées : ton ordinateur ne suit pas. La traduction continue normalement.",
       "secondSessionRefused": "Les voix ne sont plus séparées : Google a refusé une deuxième connexion. La traduction continue normalement.",
@@ -630,6 +637,13 @@
     "cable_busy": "L'installation de VB-CABLE est déjà en cours.",
     "cable_closing": "Anyvox va se fermer pour se mettre à jour : installe VB-CABLE ensuite.",
     "cable_failed": "VB-CABLE n'a pas pu être installé. Réessaie, ou télécharge-le sur sa page officielle.",
+    "separation_not_offered": "Ces fichiers ne peuvent pas encore être téléchargés.",
+    "separation_busy": "Le téléchargement est déjà en cours.",
+    "separation_needs_visual_cpp": "Il manque un composant gratuit de Microsoft : Visual C++ (version x64). Installe-le depuis sa page, puis réessaie.",
+    "separation_unreachable": "Les fichiers n'ont pas pu être téléchargés. Vérifie ta connexion internet, puis réessaie.",
+    "separation_untrusted": "Un fichier téléchargé n'est pas celui attendu : il a été supprimé. Réessaie plus tard.",
+    "separation_disk_full": "Le disque est plein. Libère de la place, puis réessaie.",
+    "separation_failed": "Les fichiers n'ont pas pu être enregistrés sur cet ordinateur. Réessaie.",
     "unknown": "Erreur inconnue."
   },
   "updates": {

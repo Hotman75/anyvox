@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (favourite languages and voices, what closing the main window does, starting mode, global shortcut, voices and their previews, telling two people apart, spending thresholds, closing the message about a reset usage, whether updates are looked for, the update offered and installing it, audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode, \"speak\" output, playback and echo guard), leaving \"try my voice\" (back to the call mode only if it started it), Google's API key page, the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page) and showing the first-use walkthrough again in the main window.",
+  "description": "Settings window: core events, its own title bar (move, close), only the application's commands it invokes (favourite languages and voices, what closing the main window does, starting mode, global shortcut, voices and their previews, telling two people apart and downloading what it needs (with Microsoft's page of the Visual C++ libraries), spending thresholds, closing the message about a reset usage, whether updates are looked for, the update offered and installing it, audio: microphone, headphones, call application, translation volume, call scope, volume of the original, speaker mode, \"speak\" output, playback and echo guard), leaving \"try my voice\" (back to the call mode only if it started it), Google's API key page, the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page) and showing the first-use walkthrough again in the main window.",
   "windows": ["settings"],
   "permissions": [
     "core:event:allow-listen",
@@ -18,6 +18,9 @@
     "allow-voice-list",
     "allow-set-voice",
     "allow-set-separate-voices",
+    "allow-separation-setup-status",
+    "allow-install-separation",
+    "allow-cancel-separation-install",
     "allow-set-second-voice",
     "allow-set-favorite-voices",
     "allow-play-voice-preview",
@@ -54,6 +57,7 @@
     "allow-language-catalog",
     "allow-open-api-key-page",
     "allow-open-cable-page",
+    "allow-open-visual-cpp-page",
     "allow-cable-setup-status",
     "allow-install-cable"
   ]

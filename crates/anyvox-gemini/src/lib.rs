@@ -9,6 +9,7 @@
 //! [`VoicePreview`](anyvox_core::ports::voice_preview::VoicePreview): a
 //! short sentence said by one voice. [`CatalogDownload`] fetches the latest published language
 //! catalog (the service publishes none) or model name, without any key;
+//! [`open_file`] streams a larger published file, without any key either;
 //! [`ModelCell`] hands a new model name to the next sessions.
 //!
 //! The API key is read from the credential store on every use, sent only in
@@ -21,6 +22,7 @@ mod catalog_download;
 mod config;
 mod connector;
 mod endpoint;
+mod file_download;
 mod http;
 mod model_cell;
 mod protocol;
@@ -37,6 +39,7 @@ pub use catalog_download::{
 pub use config::ClientConfig;
 pub use connector::GeminiConnector;
 pub use endpoint::{Endpoint, EndpointError};
+pub use file_download::open_file;
 pub use model_cell::ModelCell;
 pub use voice_preview::GeminiVoicePreview;
 pub use voices::GeminiVoiceCatalog;
