@@ -7,6 +7,7 @@ use crate::api::assembly::Assembly;
 use crate::api::connection::ConnectionQuality;
 use crate::api::recording::RecordingSnapshot;
 use crate::api::saved_usage::SavedUsage;
+use crate::api::separation::SeparationSnapshot;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
@@ -145,6 +146,8 @@ pub struct EngineSnapshot {
     pub outbound: DirectionSnapshot,
     /// Inbound direction.
     pub inbound: DirectionSnapshot,
+    /// Separation of two people speaking at once, in the inbound direction.
+    pub separation: SeparationSnapshot,
     /// Current settings (languages, voice, selections, preferences).
     pub settings: Settings,
     /// Available devices and applications.

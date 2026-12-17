@@ -5,7 +5,7 @@ import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
 import { setOriginalVolume } from "../../ipc/listen";
-import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
+import { setSeparateVoices, setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import { setSpeakEchoGuard, setSpeakOutput, setSpeakPlayback } from "../../ipc/speak";
 import type { Snapshot } from "../../ipc/types";
 import { translates } from "../../lib/callScope";
@@ -18,6 +18,7 @@ import { HeadphonesRow } from "./HeadphonesRow";
 import { ListenVolumeRow } from "./ListenVolumeRow";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
+import { SeparateVoicesRow } from "./SeparateVoicesRow";
 import { SpeakOutputRows } from "./SpeakOutputRows";
 import { TranslationVolumeRow } from "./TranslationVolumeRow";
 import { useReportError } from "./useReportError";
@@ -25,7 +26,7 @@ import { useReportError } from "./useReportError";
 /**
  * Microphone, headphones (each named, the Windows default included),
  * virtual cable state; the Call mode's application (offered first when
- * Start asks which one) and speaker mode; where the Speak mode's
+ * Start asks which one) and speaker mode; two people told apart; where the Speak mode's
  * translation goes; the volumes of the translation and of the original.
  * Who is translated is chosen in the main window and the bubble.
  */
@@ -115,6 +116,12 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
         </Row>
       </div>
       <CallAppNotes supported={appCapture} inboundEnabled={theirs} />
+
+      <SeparateVoicesRow
+        separation={snapshot.separation}
+        checked={settings.separateVoices}
+        onChange={(on) => run(setSeparateVoices(on))}
+      />
 
       <h2>{t("audio.speakMode")}</h2>
       <SpeakOutputRows

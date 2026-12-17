@@ -26,6 +26,9 @@ const MODEL_FILE: &str = "model.json";
 /// Own volume of the application lowered by the "listen" mode.
 const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
 
+/// Folder of the files voice separation needs.
+const SEPARATION_FOLDER: &str = "separation";
+
 /// Folder holding Anyvox's data files. Created on first save.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataDir {
@@ -74,6 +77,11 @@ impl DataDir {
     pub fn model_path(&self) -> PathBuf {
         self.root.join(MODEL_FILE)
     }
+
+    /// Folder of the runtime and the model that tell two voices apart.
+    pub fn separation_path(&self) -> PathBuf {
+        self.root.join(SEPARATION_FOLDER)
+    }
 }
 
 /// `%LOCALAPPDATA%`, or `%USERPROFILE%\AppData\Local` if the former is unset.
@@ -101,6 +109,10 @@ mod tests {
             Path::new("C:\\data\\Anyvox\\languages.json")
         );
         assert_eq!(dir.model_path(), Path::new("C:\\data\\Anyvox\\model.json"));
+        assert_eq!(
+            dir.separation_path(),
+            Path::new("C:\\data\\Anyvox\\separation")
+        );
         assert_eq!(
             dir.volume_restore_path(),
             Path::new("C:\\data\\Anyvox\\volume-restore.json")

@@ -79,6 +79,11 @@ pub fn set_translation_volume(shell: &Shell, percent: u8) -> Result<(), ShellErr
     )))
 }
 
+/// Tells apart two people speaking at once, or translates them together.
+pub fn set_separate_voices(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetSeparateVoices(enabled))
+}
+
 /// Lets the user hear their own translation, or not.
 pub fn set_hear_own_translation(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetHearOwnTranslation(enabled))
@@ -189,6 +194,11 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_translation_volume(shell: State<'_, Shell>, percent: u8) -> Result<(), ShellError> {
         super::set_translation_volume(&shell, percent)
+    }
+
+    #[tauri::command]
+    pub fn set_separate_voices(shell: State<'_, Shell>, enabled: bool) -> Result<(), ShellError> {
+        super::set_separate_voices(&shell, enabled)
     }
 
     #[tauri::command]

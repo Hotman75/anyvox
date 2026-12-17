@@ -498,6 +498,18 @@
     "swap": "Swap: {{from}} → {{to}}",
     "short": "Nothing to translate"
   },
+  "separation": {
+    "heading": "Two people at once",
+    "title": "Separate the voices",
+    "hint": "When two people speak at the same time, each one is translated, with their own voice. For Call and Listen.",
+    "price": "Everything you hear translated comes about half a second later. When two people speak at once, both count towards the cost and limits of your key, until the next pause in the conversation. Your computer does the separating: if it can't keep up, Anyvox goes back to the normal translation and tells you. The second voice is chosen in the Voice section.",
+    "missing": "The files needed to separate voices are missing on this computer: the translation stays normal.",
+    "fallback": {
+      "tooSlow": "Voices are no longer separated: your computer can't keep up. The translation goes on normally.",
+      "secondSessionRefused": "Voices are no longer separated: Google refused a second connection. The translation goes on normally.",
+      "unavailable": "Voices are not separated: this part of Anyvox could not start. The translation goes on normally."
+    }
+  },
   "startup": {
     "title": "Anyvox",
     "failed": "Anyvox could not start. The logs are in {{folder}}."
@@ -753,6 +765,13 @@
       "title": "The other person's translated voice",
       "hint": "A voice from the list is easier to tell from their real one",
       "own": "Their voice"
+    },
+    "second": {
+      "heading": "When two people speak at once",
+      "title": "The second person's translated voice",
+      "hint": "Best different from the first one, to tell who is speaking",
+      "own": "Their voice",
+      "same": "Both people have the same voice: choose another one to tell them apart."
     },
     "fromList": "Pick a voice",
     "chosen": "Chosen voice",

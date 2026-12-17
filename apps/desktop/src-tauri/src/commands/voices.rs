@@ -30,14 +30,34 @@ pub fn set_voice(
     direction: DirectionDto,
     voice: VoiceDto,
 ) -> Result<(), ShellError> {
-    let voice = input::voice(voice)?;
+    let voice = checked(shell, voices, voice)?;
     let direction = direction.into();
-    if let VoiceChoice::Prebuilt(name) = &voice {
-        voices.list().require(shell, name)?;
-    }
     let send = || shell.send(EngineCommand::SetVoice { direction, voice });
     let sent = voices.choices(direction).run(request, send);
     sent.unwrap_or(Ok(()))
+}
+
+/// Changes the voice of the second person when two are told apart, in the
+/// same way as [`set_voice`]. Blocking.
+pub fn set_second_voice(
+    shell: &Shell,
+    voices: &Voices,
+    request: RequestDto,
+    voice: VoiceDto,
+) -> Result<(), ShellError> {
+    let voice = checked(shell, voices, voice)?;
+    let send = || shell.send(EngineCommand::SetSecondVoice(voice));
+    let sent = voices.second_choices().run(request, send);
+    sent.unwrap_or(Ok(()))
+}
+
+/// The voice asked for, in the list if it is a prebuilt one. Blocking.
+fn checked(shell: &Shell, voices: &Voices, voice: VoiceDto) -> Result<VoiceChoice, ShellError> {
+    let voice = input::voice(voice)?;
+    if let VoiceChoice::Prebuilt(name) = &voice {
+        voices.list().require(shell, name)?;
+    }
+    Ok(voice)
 }
 
 /// Plays `voice` to the headphones during `ticket`'s turn; `on_start` is
@@ -98,6 +118,17 @@ pub mod ipc {
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
         blocking(move || super::set_voice(&shell, &voices, request, direction, voice)).await
+    }
+
+    #[tauri::command]
+    pub async fn set_second_voice(
+        shell: State<'_, Shell>,
+        voices: State<'_, Voices>,
+        request: RequestDto,
+        voice: VoiceDto,
+    ) -> Result<(), ShellError> {
+        let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
+        blocking(move || super::set_second_voice(&shell, &voices, request, voice)).await
     }
 
     #[tauri::command]

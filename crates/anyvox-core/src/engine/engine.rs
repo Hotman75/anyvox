@@ -7,7 +7,8 @@
 //! snapshot and periodic events are published in `publish.rs`.
 //! Both directions run on [`OutboundDirection`]: outbound (microphone to
 //! cable) and inbound (call application to headphones, `inbound.rs`); they
-//! share the renewal slot, so never more than three sessions are open, and
+//! share the renewal slot, so never more than three sessions are open (four
+//! while two voices are told apart, `separation.rs`), and
 //! each screens what it hears against what the other played (echo).
 //! Which direction runs, and how, follows the mode's assembly
 //! (`assembly.rs`, applied in `apply_assembly.rs`); in the "listen" mode
@@ -33,6 +34,7 @@ use crate::engine::device_watch::{
 };
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
+use crate::engine::separation::SeparationControl;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
 use crate::engine::usage_accounts::UsageAccounts;
@@ -48,6 +50,7 @@ use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::{DeviceCatalog, DeviceId};
 use crate::ports::key_vault::KeyVault;
 use crate::ports::notify::Notify;
+use crate::ports::separator::VoiceSeparation;
 use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::usage_store::UsageStore;
@@ -94,6 +97,8 @@ pub struct EngineDeps {
     pub calendar: Arc<dyn Calendar>,
     /// Prices and free tier of the service.
     pub pricing: PriceList,
+    /// Tells two people speaking at once apart.
+    pub separation: Arc<dyn VoiceSeparation>,
 }
 
 impl fmt::Debug for EngineDeps {
@@ -143,6 +148,8 @@ pub struct Engine {
     pub(super) accounts: UsageAccounts,
     /// Whether the month's cap held translation back at the last check.
     pub(super) budget_spent: bool,
+    /// Separation of two voices in the inbound direction.
+    pub(super) separation: SeparationControl,
 }
 
 impl Engine {
@@ -212,6 +219,7 @@ impl Engine {
             playback_at_start: [PlaybackStats::default(); 2],
             accounts,
             budget_spent: false,
+            separation: SeparationControl::default(),
         };
         engine.reassemble();
         engine.enter_assembly();
@@ -222,6 +230,7 @@ impl Engine {
         if engine.watch.due(now, true) {
             engine.refresh_devices();
         }
+        engine.update_separation(now);
         engine.publish(now);
         engine
     }
@@ -244,6 +253,7 @@ impl Engine {
         self.inbound
             .run(now, self.outbound.played(), &mut self.events);
         self.share_quota(Direction::Inbound);
+        self.update_separation(now);
         self.update_listen_lowering(now);
         self.check_recording_full();
         self.check_idle_stop(now);
@@ -295,6 +305,7 @@ impl Engine {
         for direction in [Direction::Outbound, Direction::Inbound] {
             self.configure_session_keeping(direction, None, None);
         }
+        self.configure_second_voice(None, None);
     }
 
     /// As [`Engine::configure_session`] for `direction`; a new supervisor
@@ -326,6 +337,21 @@ impl Engine {
             current.state_mut().reset_untranslated();
             return;
         }
+        let supervisor = self.new_supervisor(config, previous);
+        let now = self.deps.clock.now();
+        let mut events = std::mem::take(&mut self.events);
+        self.direction_mut(direction)
+            .install_supervisor(supervisor, carried, now, &mut events);
+        self.events = events;
+    }
+
+    /// A supervisor opening sessions with `config`, once those of `previous`
+    /// leave room.
+    pub(super) fn new_supervisor(
+        &self,
+        config: SessionConfig,
+        previous: Option<Supervisor>,
+    ) -> Supervisor {
         let mut supervisor = Supervisor::new(
             Arc::clone(&self.deps.connector),
             Arc::clone(&self.deps.clock),
@@ -338,11 +364,7 @@ impl Engine {
         if let Some(previous) = previous {
             supervisor.take_over_closing(previous);
         }
-        let now = self.deps.clock.now();
-        let mut events = std::mem::take(&mut self.events);
-        self.direction_mut(direction)
-            .install_supervisor(supervisor, carried, now, &mut events);
-        self.events = events;
+        supervisor
     }
 
     /// Replaces both supervisors by fresh ones, closing their sessions; a
@@ -355,7 +377,8 @@ impl Engine {
     /// block is kept when `keep` says so, restored before the new
     /// supervisor may connect. The closing sessions still count: the new
     /// supervisors wait for them before opening their own, so never more
-    /// than three sessions are open, even during the swap.
+    /// than three sessions are open (four while two voices are told apart),
+    /// even during the swap.
     pub(super) fn renew_supervisor_keeping(&mut self, keep: impl Fn(BlockCause) -> bool) {
         for direction in [Direction::Outbound, Direction::Inbound] {
             let previous = self.direction_mut(direction).take_supervisor();
@@ -365,6 +388,7 @@ impl Engine {
                 .filter(|cause| keep(*cause));
             self.configure_session_keeping(direction, cause, previous);
         }
+        self.renew_second_voice(keep);
     }
 
     /// Re-reads devices and reopens streams on the endpoints the assembly

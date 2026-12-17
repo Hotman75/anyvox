@@ -127,6 +127,10 @@ pub struct SettingsDto {
     pub voice_outbound: VoiceDto,
     /// Voice the user hears.
     pub voice_inbound: VoiceDto,
+    /// Whether two people speaking at once are told apart.
+    pub separate_voices: bool,
+    /// Voice of the second person when they are.
+    pub voice_second: VoiceDto,
     /// Voices a call translates.
     pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
@@ -220,6 +224,8 @@ impl From<&Settings> for SettingsDto {
             languages: settings.languages.as_ref().map(Into::into),
             voice_outbound: (&settings.voice_outbound).into(),
             voice_inbound: (&settings.voice_inbound).into(),
+            separate_voices: settings.separate_voices,
+            voice_second: (&settings.voice_second).into(),
             call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
@@ -386,6 +392,8 @@ mod tests {
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
         assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
+        assert_eq!(json["separateVoices"], json!(false));
+        assert_eq!(json["voiceSecond"], json!({ "kind": "reproduced" }));
     }
 
     #[test]

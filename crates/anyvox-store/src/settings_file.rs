@@ -103,6 +103,8 @@ mod tests {
             }),
             voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
             voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
+            voice_second: VoiceChoice::Prebuilt(VoiceName::new("Zephyr").unwrap()),
+            separate_voices: true,
             daily_cap: Some(UsdMicros(500_000)),
             stop_at_cap: false,
             notify_spending: false,

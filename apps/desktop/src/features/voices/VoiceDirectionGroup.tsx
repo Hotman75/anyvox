@@ -2,36 +2,37 @@ import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { Segmented } from "../../components/ui/Segmented";
-import type { Direction, Voice } from "../../ipc/types";
+import type { Voice } from "../../ipc/types";
 import { isNotListed } from "../../lib/voices";
 import { Row } from "../settings/Row";
 import type { FavoriteVoices } from "./useFavoriteVoices";
 import type { VoiceListState } from "./useVoiceList";
 import type { VoicePreview } from "./useVoicePreview";
 import { VoicePicker } from "./VoicePicker";
+import type { VoiceSlot } from "./voiceSlot";
 
 type Kind = Voice["kind"];
 
 interface VoiceDirectionGroupProps {
-  direction: Direction;
+  slot: VoiceSlot;
   voice: Voice;
   /** Language the voice will speak; `null` before it is chosen. */
   language: string | null;
   hasKey: boolean;
   list: VoiceListState;
   preview: VoicePreview;
-  /** Shared by both directions. */
+  /** Shared by every group. */
   favorites: FavoriteVoices;
   onChange: (voice: Voice) => void;
 }
 
 /**
- * Voice of one direction: the speaker's own, or one from the list. Asking
+ * Voice of one direction, or of the second person: the speaker's own, or one from the list. Asking
  * for a voice from the list saves nothing until one is picked. A saved
  * voice the list no longer has is told.
  */
 export function VoiceDirectionGroup({
-  direction,
+  slot,
   voice,
   language,
   hasKey,
@@ -48,8 +49,8 @@ export function VoiceDirectionGroup({
   const notListed = chosen !== null && isNotListed(list.voices, chosen);
   const { stopOthers } = preview;
   const onStopOthers = useCallback(
-    (kept: string | null) => stopOthers(direction, kept),
-    [stopOthers, direction],
+    (kept: string | null) => stopOthers(slot, kept),
+    [stopOthers, slot],
   );
 
   const chooseKind = (next: Kind) => {
@@ -62,12 +63,12 @@ export function VoiceDirectionGroup({
 
   return (
     <>
-      <h2>{t(`voices.${direction}.heading`)}</h2>
+      <h2>{t(`voices.${slot}.heading`)}</h2>
       <div className="group">
         <Row
           id={`${id}-kind`}
-          title={t(`voices.${direction}.title`)}
-          hint={t(`voices.${direction}.hint`)}
+          title={t(`voices.${slot}.title`)}
+          hint={t(`voices.${slot}.hint`)}
           hintId={`${id}-hint`}
         >
           <Segmented
@@ -78,7 +79,7 @@ export function VoiceDirectionGroup({
             value={kind}
             onChange={chooseKind}
             options={[
-              { value: "reproduced", label: t(`voices.${direction}.own`), icon: "mic" },
+              { value: "reproduced", label: t(`voices.${slot}.own`), icon: "mic" },
               { value: "prebuilt", label: t("voices.fromList"), icon: "speaker" },
             ]}
           />
@@ -93,8 +94,8 @@ export function VoiceDirectionGroup({
               favorites={favorites}
               disabled={!hasKey || list.error !== null}
               previewDisabled={!hasKey || notListed}
-              phaseOf={(name) => preview.phaseOf(direction, name)}
-              onPreview={(name) => preview.toggle(direction, name)}
+              phaseOf={(name) => preview.phaseOf(slot, name)}
+              onPreview={(name) => preview.toggle(slot, name)}
               onStopOthers={onStopOthers}
               onChoose={(name) => onChange({ kind: "prebuilt", name })}
             />

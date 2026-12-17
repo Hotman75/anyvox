@@ -33,6 +33,7 @@ import { CableMissingNote } from "./CableMissingNote";
 import { CapUsageNote } from "./CapUsageNote";
 import { ModeLanes } from "./ModeLanes";
 import { OutputLine } from "./OutputLine";
+import { SeparationNote } from "./SeparationNote";
 import { StartOverConfirm } from "./StartOverConfirm";
 import { UntranslatedNote } from "./UntranslatedNote";
 import "./mode-window.css";
@@ -217,6 +218,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
                 onDismiss={dismissUntranslated}
               />
             )}
+            <SeparationNote separation={snapshot.separation} hidden={busyIn !== null} />
             {cableMissing && <CableMissingNote onSetUp={openAudio} />}
             <CapUsageNote
               snapshot={snapshot}

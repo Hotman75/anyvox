@@ -11,6 +11,7 @@ use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::pricing::PricingDto;
 use crate::dto::recording::RecordingDto;
+use crate::dto::separation::SeparationDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
 use crate::dto::usage::{SavedUsageDto, UsageDto};
@@ -86,6 +87,8 @@ pub struct SnapshotDto {
     pub outbound: DirectionSnapshotDto,
     /// Inbound direction.
     pub inbound: DirectionSnapshotDto,
+    /// Two people speaking at once, told apart in the inbound direction.
+    pub separation: SeparationDto,
     /// Current settings.
     pub settings: SettingsDto,
     /// Available devices and applications.
@@ -115,6 +118,7 @@ impl From<EngineSnapshot> for SnapshotDto {
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
             inbound: (&snapshot.inbound).into(),
+            separation: snapshot.separation.into(),
             settings: (&snapshot.settings).into(),
             devices: snapshot.devices.into(),
             usage: snapshot.usage.into(),
@@ -155,6 +159,10 @@ mod tests {
         );
         assert!(json["assembly"].is_object());
         assert_eq!(json["savedUsage"], "read");
+        assert_eq!(
+            json["separation"],
+            serde_json::json!({ "available": false, "state": "off", "fallback": null })
+        );
     }
 
     #[test]

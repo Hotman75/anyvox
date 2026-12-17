@@ -8,6 +8,7 @@ use crate::dto::connection::ConnectionDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
 use crate::dto::recording::RecordingDto;
+use crate::dto::separation::SeparationDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{DirectionDto, OutputRouteDto, SessionStateDto};
 use crate::dto::usage::{SavedUsageDto, SpendingPeriodDto, UsageDto};
@@ -84,6 +85,8 @@ pub enum EventDto {
         /// Whether it goes untranslated.
         untranslated: bool,
     },
+    /// The separation of two voices started, stopped or gave up.
+    SeparationChanged(SeparationDto),
     /// The engine switched mode.
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
@@ -138,6 +141,9 @@ impl EventDto {
                 direction: (*direction).into(),
                 untranslated: *untranslated,
             },
+            EngineEvent::SeparationChanged(separation) => {
+                Self::SeparationChanged((*separation).into())
+            }
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),
             EngineEvent::RecordingChanged(recording) => Self::RecordingChanged((*recording).into()),
@@ -215,6 +221,22 @@ mod tests {
         assert_eq!(
             serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
             json!({ "type": "spendingAlert", "data": { "period": "month" } })
+        );
+    }
+
+    #[test]
+    fn separation_changes_carry_the_separation() {
+        use anyvox_core::api::separation::{SeparationSnapshot, SeparationState};
+        let event = EngineEvent::SeparationChanged(SeparationSnapshot {
+            available: true,
+            state: SeparationState::Preparing,
+        });
+        assert_eq!(
+            serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
+            json!({
+                "type": "separationChanged",
+                "data": { "available": true, "state": "preparing", "fallback": null }
+            })
         );
     }
 

@@ -286,6 +286,28 @@ fn the_voice_chosen_last_stays_whatever_the_arrival() {
 }
 
 #[test]
+fn the_second_voice_is_chosen_apart_from_the_list() {
+    let rig = Rig::start(Key::Stored);
+    let fakes = Fakes::new();
+    let choose = |number, name: &str| {
+        let voice = VoiceDto::Prebuilt {
+            name: name.to_owned(),
+        };
+        commands::set_second_voice(&rig.shell, &fakes.voices, request(number), voice)
+    };
+    assert_eq!(choose(1, "made-up"), Err(code(ErrorCode::VoiceUnknown)));
+    choose(3, OTHER).unwrap();
+    // Asked for before, arrived after.
+    choose(2, KNOWN).unwrap();
+    settings::set_separate_voices(&rig.shell, true).unwrap();
+    let saved = || rig.shell.engine().snapshot().settings;
+    assert!(wait_for(WAIT, || saved().separate_voices));
+    let other = VoiceChoice::Prebuilt(VoiceName::new(OTHER).unwrap());
+    assert_eq!(saved().voice_second, other);
+    assert_eq!(saved().voice_inbound, VoiceChoice::Reproduced);
+}
+
+#[test]
 fn the_reproduced_voice_needs_no_list() {
     let rig = Rig::start(Key::Missing);
     let fakes = Fakes::new();

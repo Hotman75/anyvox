@@ -30,6 +30,16 @@ impl Engine {
                     self.configure_session();
                 }
             }
+            EngineCommand::SetSeparateVoices(on) => {
+                if self.edit_settings(|s| s.separate_voices = on) {
+                    self.update_separation(now);
+                }
+            }
+            EngineCommand::SetSecondVoice(voice) => {
+                if self.edit_settings(|s| s.voice_second = voice) {
+                    self.configure_second_voice(None, None);
+                }
+            }
             EngineCommand::SelectMicrophone(id) => {
                 if self.edit_settings(|s| s.microphone = id) {
                     self.refresh_devices();
@@ -211,6 +221,7 @@ impl Engine {
             .set_whole_sentence(false, now, &mut self.events);
         self.outbound.set_active(false, now, &mut self.events);
         self.inbound.set_active(false, now, &mut self.events);
+        self.update_separation(now);
         self.renew_supervisor();
         self.snapshot.mode = mode;
         self.reassemble();

@@ -498,6 +498,18 @@
     "swap": "Inverser : {{from}} → {{to}}",
     "short": "Rien à traduire"
   },
+  "separation": {
+    "heading": "Deux personnes en même temps",
+    "title": "Séparer les voix",
+    "hint": "Quand deux personnes parlent en même temps, chacune est traduite, avec sa propre voix. Pour Appel et Écouter.",
+    "price": "Tout ce que tu entends traduit arrive environ une demi-seconde plus tard. Quand deux personnes parlent en même temps, les deux comptent dans le coût et les limites de ta clé, jusqu'à la prochaine pause dans la conversation. C'est ton ordinateur qui sépare : s'il ne suit pas, Anyvox revient à la traduction normale et te le dit. La deuxième voix se choisit dans la section Voix.",
+    "missing": "Les fichiers nécessaires pour séparer les voix manquent sur cet ordinateur : la traduction reste normale.",
+    "fallback": {
+      "tooSlow": "Les voix ne sont plus séparées : ton ordinateur ne suit pas. La traduction continue normalement.",
+      "secondSessionRefused": "Les voix ne sont plus séparées : Google a refusé une deuxième connexion. La traduction continue normalement.",
+      "unavailable": "Les voix ne sont pas séparées : cette partie d'Anyvox n'a pas pu démarrer. La traduction continue normalement."
+    }
+  },
   "startup": {
     "title": "Anyvox",
     "failed": "Anyvox n'a pas pu démarrer. Les journaux sont dans {{folder}}."
@@ -753,6 +765,13 @@
       "title": "Voix de l'autre traduite",
       "hint": "Une voix au choix se distingue mieux de sa vraie voix",
       "own": "Sa voix"
+    },
+    "second": {
+      "heading": "Quand deux personnes parlent en même temps",
+      "title": "Voix traduite de la deuxième personne",
+      "hint": "De préférence différente de la première, pour savoir qui parle",
+      "own": "Sa voix",
+      "same": "Les deux personnes ont la même voix : choisis-en une autre pour les distinguer."
     },
     "fromList": "Voix au choix",
     "chosen": "Voix choisie",

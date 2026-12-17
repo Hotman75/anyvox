@@ -29,32 +29,37 @@ use crate::session::supervisor::Supervisor;
 use crate::vad::SpeechChange;
 
 impl OutboundDirection {
-    /// Processes one microphone block captured from `start`, at `now`.
+    /// Processes one microphone block captured from `start`, at `now`, its
+    /// output played for the time from `slot` (`start` too, unless the
+    /// block was held back to tell voices apart).
     pub(super) fn process_block(
         &mut self,
         now: Timestamp,
         start: Timestamp,
+        slot: Timestamp,
         block: &AudioBlock,
         events: &mut Events,
     ) {
         self.hold_tail();
         let report = self.outbound.detect(block);
         self.trace_heard(start, &report);
-        self.play_block(now, start, report, events);
+        self.play_block(now, start, slot, report, events);
     }
 
     /// Processes one block of silence standing in for a microphone gone or
-    /// silent for too long, as if heard from `start`, at `now`.
+    /// silent for too long, as if heard from `start`, at `now`, its output
+    /// played for the time from `slot`.
     pub(super) fn process_missing(
         &mut self,
         now: Timestamp,
         start: Timestamp,
+        slot: Timestamp,
         events: &mut Events,
     ) {
         self.hold_tail();
         let report = self.outbound.detect_missing();
         self.trace_heard(start, &report);
-        self.play_block(now, start, report, events);
+        self.play_block(now, start, slot, report, events);
     }
 
     /// Processes a microphone block captured from `start` that silence
@@ -99,6 +104,7 @@ impl OutboundDirection {
         &mut self,
         now: Timestamp,
         start: Timestamp,
+        slot: Timestamp,
         mut report: OutboundReport,
         events: &mut Events,
     ) {
@@ -113,13 +119,20 @@ impl OutboundDirection {
         }
         self.count_speech(route);
         self.after_send(route, &report, events);
-        self.write_block(now, start, &report, events);
+        self.write_block(now, slot, &report, events);
     }
 
     /// Traces the block just analysed, captured from `start`, as heard.
     fn trace_heard(&mut self, start: Timestamp, report: &OutboundReport) {
         let ordinal = self.outbound.uplink().analysed_blocks().saturating_sub(1);
-        self.envelope.captured(start, ordinal, report.input.peak);
+        let peak = self.heard_peak(report);
+        self.envelope.captured(start, ordinal, peak);
+    }
+
+    /// Peak of the block just heard, the second voice's included.
+    fn heard_peak(&self, report: &OutboundReport) -> f32 {
+        let second = self.second.as_ref().map_or(0.0, |s| s.heard_peak);
+        report.input.peak.max(second)
     }
 
     /// Passes a speech change of the block captured from `start` to the
@@ -266,6 +279,11 @@ impl OutboundDirection {
             output_peak = Level::measure(self.out.samples()).peak;
             played = output_peak;
         }
+        if let Some(second) = self.second.as_deref_mut() {
+            let peak = second.play_over(&mut self.out);
+            output_peak = output_peak.max(peak);
+            played = played.max(peak);
+        }
         self.envelope.played(slot, played);
         self.envelope
             .playback(self.outbound.downlink().playback().stats());
@@ -280,7 +298,8 @@ impl OutboundDirection {
                 latency,
             });
         }
-        self.state.record_levels(report.input.peak, output_peak);
+        self.state
+            .record_levels(self.heard_peak(report), output_peak);
         self.write_out();
         if sentence_started && self.relayed_speaking {
             // Cut while the user still speaks: nothing is sent during the

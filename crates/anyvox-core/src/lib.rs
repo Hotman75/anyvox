@@ -10,5 +10,6 @@ pub mod listen;
 pub mod metrics;
 pub mod pipeline;
 pub mod ports;
+pub mod separation;
 pub mod session;
 pub mod vad;

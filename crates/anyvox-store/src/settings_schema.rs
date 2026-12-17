@@ -54,6 +54,10 @@ pub(crate) struct SettingsV1 {
     /// `voice`.
     voice_outbound: Option<VoiceV1>,
     voice_inbound: Option<VoiceV1>,
+    /// Two voices told apart; absent in files written before it existed
+    /// (then off, with the reproduced voice).
+    separate_voices: bool,
+    voice_second: Option<VoiceV1>,
     /// Former single voice, read only.
     #[serde(skip_serializing)]
     voice: Option<VoiceV1>,
@@ -136,6 +140,7 @@ impl Default for SettingsV1 {
             original_volume_percent: None,
             voice_outbound: None,
             voice_inbound: None,
+            voice_second: None,
             ..Self::from(&Settings::default())
         }
     }
@@ -151,6 +156,8 @@ impl From<&Settings> for SettingsV1 {
             }),
             voice_outbound: Some(VoiceV1::from(&s.voice_outbound)),
             voice_inbound: Some(VoiceV1::from(&s.voice_inbound)),
+            separate_voices: s.separate_voices,
+            voice_second: Some(VoiceV1::from(&s.voice_second)),
             voice: None,
             call_scope: Some(call_scope_name(s.call_scope).to_owned()),
             outbound_enabled: None,
@@ -225,6 +232,8 @@ impl SettingsV1 {
             }),
             voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
             voice_inbound: read_voice(self.voice_inbound.as_ref(), self.voice.as_ref()),
+            separate_voices: self.separate_voices,
+            voice_second: read_voice(self.voice_second.as_ref(), None),
             call_scope: read_call_scope(
                 self.call_scope.as_deref(),
                 self.outbound_enabled,

@@ -93,6 +93,8 @@ pub fn run() {
             settings::ipc::set_languages,
             voices::ipc::voice_list,
             voices::ipc::set_voice,
+            settings::ipc::set_separate_voices,
+            voices::ipc::set_second_voice,
             voices::ipc::play_voice_preview,
             voices::ipc::stop_voice_preview,
             settings::ipc::set_monthly_cap,

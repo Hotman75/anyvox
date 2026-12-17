@@ -9,6 +9,7 @@ pub mod direction;
 mod direction_block;
 mod direction_cadence;
 mod direction_echo;
+mod direction_split;
 mod direction_streams;
 #[allow(clippy::module_inception)] // file name set by the plan's tree
 pub mod engine;
@@ -25,6 +26,8 @@ mod publish;
 mod publish_envelope;
 mod quota_share;
 mod saved_usage;
+mod second_voice;
+mod separation;
 pub mod source_target;
 mod speak;
 mod speak_recording;

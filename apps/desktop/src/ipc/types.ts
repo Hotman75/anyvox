@@ -132,6 +132,10 @@ export interface Settings {
   voiceOutbound: Voice;
   /** Voice the user hears. */
   voiceInbound: Voice;
+  /** Two people speaking at once are told apart. */
+  separateVoices: boolean;
+  /** Voice of the second person when they are. */
+  voiceSecond: Voice;
   /** Voices a call translates. */
   callScope: CallScope;
   microphone: string | null;
@@ -325,6 +329,18 @@ export type Sentence = TryVoice;
  */
 export type SavedUsage = "read" | "unread" | "reset";
 
+/** Why two voices are no longer told apart, although asked for. */
+export type SeparationFallback = "tooSlow" | "secondSessionRefused" | "unavailable";
+
+/** Two people speaking at once, told apart in what the user hears. */
+export interface Separation {
+  /** Whether this computer has what it needs. */
+  available: boolean;
+  state: "off" | "preparing" | "on" | "fellBack";
+  /** `null` unless it gave up, until translation is next switched on. */
+  fallback: SeparationFallback | null;
+}
+
 /** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
   mode: Mode;
@@ -336,6 +352,7 @@ export interface Snapshot {
   translationElapsedMs: number;
   outbound: DirectionSnapshot;
   inbound: DirectionSnapshot;
+  separation: Separation;
   settings: Settings;
   devices: Devices;
   usage: Usage;
@@ -364,6 +381,7 @@ export type EngineEvent =
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
   | { type: "untranslatedChanged"; data: { direction: Direction; untranslated: boolean } }
+  | { type: "separationChanged"; data: Separation }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice }
   | { type: "recordingChanged"; data: Recording };

@@ -62,6 +62,7 @@ impl Engine {
         let now = self.deps.clock.now();
         self.outbound.set_active(voice, now, &mut self.events);
         self.inbound.set_active(listen, now, &mut self.events);
+        self.update_separation(now);
         // By sentence, the sentence sink runs while the voice chain
         // translates (as long as the mode lasts for "try my voice").
         if self.plays_by_sentence() {

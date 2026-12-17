@@ -36,11 +36,12 @@ pub struct Voices {
     choices: Arc<ChoiceOrders>,
 }
 
-/// Order of the choices made for each direction.
+/// Order of the choices made for each direction, and for the second person.
 #[derive(Debug, Default)]
 struct ChoiceOrders {
     outbound: RequestOrder,
     inbound: RequestOrder,
+    second: RequestOrder,
 }
 
 impl Voices {
@@ -70,6 +71,11 @@ impl Voices {
             Direction::Outbound => &self.choices.outbound,
             Direction::Inbound => &self.choices.inbound,
         }
+    }
+
+    /// Order of the choices of the second person's voice.
+    pub fn second_choices(&self) -> &RequestOrder {
+        &self.choices.second
     }
 
     /// Starts the turn of the preview `request` asks for, which stops the

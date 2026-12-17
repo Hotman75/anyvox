@@ -19,6 +19,8 @@ pub const COMMANDS: &[&str] = &[
     "set_languages",
     "voice_list",
     "set_voice",
+    "set_separate_voices",
+    "set_second_voice",
     "play_voice_preview",
     "stop_voice_preview",
     "set_monthly_cap",

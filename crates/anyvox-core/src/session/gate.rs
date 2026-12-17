@@ -1,5 +1,6 @@
-//! Renewal slot shared by both directions: one renewal at a time, so at most
-//! three sessions are open together (one per direction, plus one replacement).
+//! Renewal slot shared by every chain: one renewal at a time, so at most
+//! three sessions are open together (one per direction, plus one replacement),
+//! four while two voices heard at once are told apart.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

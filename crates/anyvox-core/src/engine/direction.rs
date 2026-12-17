@@ -38,7 +38,8 @@
 //!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
-//! `direction_cadence.rs`, each block in `direction_block.rs`.
+//! `direction_cadence.rs`, what each becomes when two voices are told apart
+//! in `direction_split.rs`, each block in `direction_block.rs`.
 
 use std::collections::VecDeque;
 
@@ -53,6 +54,7 @@ use crate::echo::envelope::EchoEnvelope;
 use crate::echo::mic_gate::{GateMode, MicGate};
 use crate::echo::self_echo::SelfEchoGuard;
 use crate::engine::outbound_state::{OutboundState, TranslationSink};
+use crate::engine::second_voice::SecondVoice;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::listen::compensation::Compensation;
@@ -131,6 +133,9 @@ pub struct OutboundDirection {
     pub(super) compensation: Compensation,
     /// Sound traces: heard, sent and played, per 20 ms window.
     pub(super) envelope: EnvelopeTrace,
+    /// Second person heard at the same time, translated on its own (the
+    /// inbound direction only, once voices were told apart).
+    pub(super) second: Option<Box<SecondVoice>>,
 }
 
 impl OutboundDirection {
@@ -187,6 +192,7 @@ impl OutboundDirection {
             echo_blocks: 0,
             compensation: Compensation::new(),
             envelope: EnvelopeTrace::new(),
+            second: None,
         }
     }
 
@@ -245,6 +251,9 @@ impl OutboundDirection {
     /// Volume of what this direction plays (the translation, inbound).
     pub fn set_volume(&mut self, volume: Volume) {
         self.outbound.set_output_gain(volume.gain());
+        if let Some(second) = self.second.as_deref_mut() {
+            second.direction.set_volume(volume);
+        }
     }
 
     /// The source is at `factor` of its own level from `from` (the
@@ -431,6 +440,10 @@ impl OutboundDirection {
         self.supervisor = None;
         self.sentence = None;
         self.recording = None;
+        if let Some(second) = self.second.as_deref_mut() {
+            second.stop(now);
+            second.direction.shutdown(now, &mut second.events);
+        }
         self.close_streams();
     }
 

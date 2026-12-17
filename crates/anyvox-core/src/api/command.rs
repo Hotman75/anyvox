@@ -45,6 +45,11 @@ pub enum EngineCommand {
         /// Its voice.
         voice: VoiceChoice,
     },
+    /// Translates each of two people speaking at once on its own, or not.
+    /// Applied at once, even while translating.
+    SetSeparateVoices(bool),
+    /// Changes the voice of the second person's translation.
+    SetSecondVoice(VoiceChoice),
     /// Selects the microphone; `None` follows the system default.
     SelectMicrophone(Option<DeviceId>),
     /// Selects the headphones; `None` follows the system default.

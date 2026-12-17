@@ -40,10 +40,13 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
     translationElapsedMs: 0,
     outbound: direction(),
     inbound: direction(),
+    separation: { available: false, state: "off", fallback: null },
     settings: {
       languages: { mine: "fr", theirs: "en" },
       voiceOutbound: { kind: "reproduced" },
       voiceInbound: { kind: "reproduced" },
+      separateVoices: false,
+      voiceSecond: { kind: "reproduced" },
       callScope: "both",
       microphone: null,
       headphones: null,

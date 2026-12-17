@@ -28,6 +28,7 @@ use crate::echo::envelope::EchoEnvelope;
 use crate::engine::direction::{Events, OutboundDirection, before};
 use crate::ports::clock::Timestamp;
 use crate::ports::stream_health::StreamState;
+use crate::separation::line::HeardBlock;
 use crate::session::action::SendRoute;
 
 /// Most blocks processed in one run, so a stalled thread catches up without
@@ -75,6 +76,19 @@ impl OutboundDirection {
         if processed == 0 {
             self.settle(events);
         }
+        self.judge_connection(now, events);
+        if let Some(second) = self.second.as_deref_mut() {
+            if processed == 0 {
+                second.direction.settle(&mut second.events);
+            }
+            second.direction.judge_connection(now, &mut second.events);
+            second.events.clear();
+        }
+    }
+
+    /// Publishes the playback's figures and judges the connection after a
+    /// run.
+    fn judge_connection(&mut self, now: Timestamp, events: &mut Events) {
         let backlog = self.outbound.downlink().playback().backlog();
         self.state.set_backlog(backlog);
         let ends = self
@@ -139,12 +153,16 @@ impl OutboundDirection {
             let start = before(now, behind + BLOCK_DURATION);
             self.compensation.apply(start, block.samples_mut());
             self.screen_echo(&mut block, other_played);
-            if self.stood_in_for(start) {
-                self.process_caught_up(start, &block, events);
-            } else {
+            let caught_up = self.stood_in_for(start);
+            if !caught_up {
                 self.stood_in_until = None;
-                self.process_block(now, start, &block, events);
             }
+            let heard = HeardBlock {
+                start,
+                missing: false,
+                block,
+            };
+            self.hear(now, heard, caught_up, events);
             processed += 1;
         }
         processed
@@ -183,9 +201,14 @@ impl OutboundDirection {
         for index in 0..count {
             let start = before(now, BLOCK_DURATION * (count - index));
             if to_uplink {
-                self.process_missing(now, start, events);
+                let heard = HeardBlock {
+                    start,
+                    missing: true,
+                    block: AudioBlock::silence(),
+                };
+                self.hear(now, heard, false, events);
             } else {
-                self.process_gap(now, start, events);
+                self.pass_gap(now, start, events);
             }
         }
         count

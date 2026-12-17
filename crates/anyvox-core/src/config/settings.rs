@@ -29,6 +29,13 @@ pub struct Settings {
     pub voice_outbound: VoiceChoice,
     /// Voice of the others' translation, the one the user hears.
     pub voice_inbound: VoiceChoice,
+    /// Voice of the second person's translation when two people speak at
+    /// once and [`Settings::separate_voices`] is on.
+    pub voice_second: VoiceChoice,
+    /// Whether two people speaking at once are told apart on this computer
+    /// and each translated by its own session (about half a second later,
+    /// and up to twice the cost). Off by default.
+    pub separate_voices: bool,
     /// Directions translated in the call mode.
     pub call_scope: CallScope,
     /// Microphone; `None` follows the system default.
@@ -135,6 +142,8 @@ impl Default for Settings {
             languages: None,
             voice_outbound: VoiceChoice::default(),
             voice_inbound: VoiceChoice::default(),
+            voice_second: VoiceChoice::default(),
+            separate_voices: false,
             call_scope: CallScope::Both,
             microphone: None,
             headphones: None,

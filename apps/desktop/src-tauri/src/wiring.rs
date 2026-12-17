@@ -23,6 +23,7 @@ use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
 use anyvox_gemini::{GeminiConnector, GeminiVoiceCatalog, GeminiVoicePreview, ModelCell};
+use anyvox_separation::LocalSeparation;
 use anyvox_store::{
     CredentialSecretStore, DataDir, DeferredUsageStore, JsonSettingsStore, JsonUsageStore,
     JsonVolumeRestore, LocalCalendar, pricing_file, voice_sentences_file,
@@ -137,6 +138,7 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         )))),
         calendar: Arc::new(LocalCalendar),
         pricing: pricing_file::embedded().map_err(|_| ErrorCode::Internal)?,
+        separation: Arc::new(LocalSeparation::new(data_dir.separation_path())),
     };
     let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)
         .map_err(|_| ErrorCode::Internal)?;

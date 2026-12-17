@@ -21,6 +21,7 @@ use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
+use anyvox_core::ports::separator::NoSeparation;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
@@ -182,6 +183,7 @@ impl Rig {
                 LocalDate::new(2026, 11, 15).expect("date"),
             )),
             pricing: PriceList::default(),
+            separation: Arc::new(NoSeparation),
         };
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");
         let shell = Shell::new(handle);

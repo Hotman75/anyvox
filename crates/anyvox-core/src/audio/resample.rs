@@ -1,6 +1,6 @@
-//! Sample-rate conversion (48 kHz to 16 kHz, 24 kHz to 48 kHz).
+//! Sample-rate conversion (48 kHz to 16 kHz, 24 kHz or 16 kHz to 48 kHz).
 //!
-//! Both conversions have integer ratios, so a plain polyphase FIR filter is
+//! All conversions have integer ratios, so a plain polyphase FIR filter is
 //! enough; no external crate is needed (the drift between two hardware
 //! clocks is handled separately, see [`super::drift`]).
 //!
@@ -12,6 +12,7 @@
 //!   about 6 kHz, rejects from about 8 kHz (the new Nyquist frequency).
 //! - [`Interpolator::downlink`] (24 → 48 kHz): 96 taps, cut-off 11 kHz;
 //!   flat to about 10 kHz, rejects the images from about 12.5 kHz.
+//! - [`Interpolator::from_uplink`] (16 → 48 kHz): the uplink filter again.
 //!
 //! Coefficients and history are allocated once, at construction. Processing
 //! never allocates and keeps its state between calls, so audio can be fed in
@@ -25,10 +26,10 @@ use super::format::{DOWNLINK_SAMPLE_RATE, INTERNAL_SAMPLE_RATE, UPLINK_SAMPLE_RA
 /// Kaiser window shape parameter shared by both filters.
 const KAISER_BETA: f64 = 8.0;
 
-/// Taps of the 48 → 16 kHz anti-aliasing filter (a multiple of the factor).
+/// Taps of the filter between 48 and 16 kHz (a multiple of the factor).
 const UPLINK_TAPS: usize = 120;
 
-/// Cut-off of the 48 → 16 kHz filter, in hertz.
+/// Cut-off of the filter between 48 and 16 kHz, in hertz.
 const UPLINK_CUTOFF_HZ: f64 = 7_000.0;
 
 /// Taps of the 24 → 48 kHz anti-imaging filter (a multiple of the factor).
@@ -207,6 +208,14 @@ impl Interpolator {
         Self::new(factor, &design_lowpass(DOWNLINK_TAPS, cutoff, KAISER_BETA))
     }
 
+    /// Interpolator from the uplink rate (16 kHz) back to the internal rate
+    /// (48 kHz).
+    pub fn from_uplink() -> Self {
+        let factor = (INTERNAL_SAMPLE_RATE / UPLINK_SAMPLE_RATE) as usize;
+        let cutoff = UPLINK_CUTOFF_HZ / f64::from(INTERNAL_SAMPLE_RATE);
+        Self::new(factor, &design_lowpass(UPLINK_TAPS, cutoff, KAISER_BETA))
+    }
+
     fn new(factor: usize, coefficients: &[f64]) -> Self {
         let per_phase = coefficients.len() / factor;
         let phases = (0..factor)
@@ -348,6 +357,18 @@ mod tests {
             if freq <= 5_000.0 {
                 assert!(residual_db < -50.0, "{freq} Hz: residual {residual_db} dB");
             }
+        }
+    }
+
+    #[test]
+    fn interpolator_from_uplink_passes_speech_band_flat() {
+        for freq in [300.0, 1_000.0, 3_400.0, 5_000.0] {
+            let mut interpolator = Interpolator::from_uplink();
+            let input = sine(16_000.0, freq, 16_000);
+            let mut output = vec![0.0; interpolator.output_len(input.len())];
+            assert_eq!(interpolator.process(&input, &mut output), 48_000);
+            let gain = gain_db(&output, 200);
+            assert!(gain.abs() <= 0.5, "{freq} Hz: {gain} dB");
         }
     }
 
