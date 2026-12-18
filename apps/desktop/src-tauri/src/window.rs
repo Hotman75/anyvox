@@ -14,15 +14,16 @@ use crate::commands::mode;
 use crate::shell::Shell;
 use crate::toggle_shortcut::ToggleShortcut;
 use crate::voices::Voices;
-use crate::{main_close, main_placement, webview_process, window_places};
+use crate::{main_close, main_fit, main_placement, webview_process, window_places};
 
 /// Label of the main window.
 pub const MAIN: &str = "main";
 
-/// Size of the main window, in logical pixels.
+/// Size of the main window, in logical pixels: what a call shows with
+/// nothing to report. It grows with its content (see [`crate::main_fit`]).
 const MAIN_WIDTH: f64 = 360.0;
-const MAIN_HEIGHT: f64 = 640.0;
-const MAIN_MIN_HEIGHT: f64 = 520.0;
+const MAIN_HEIGHT: f64 = 520.0;
+pub const MAIN_MIN_HEIGHT: f64 = 480.0;
 
 /// Shows the main window, creating it if it was destroyed.
 pub fn open(app: &AppHandle) {
@@ -59,6 +60,7 @@ pub fn open(app: &AppHandle) {
                     if let Some(main) = events.get_webview_window(MAIN) {
                         main_placement::remember(&main);
                     }
+                    main_fit::resume(&events);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
                     if let Some(main) = events.get_webview_window(MAIN) {

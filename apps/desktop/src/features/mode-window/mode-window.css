@@ -18,8 +18,9 @@
 }
 
 /* One mode (ModeWindow.tsx): tabs, languages and the settings of the
-   mode, then the warnings, then the start area centred in the room left
-   under them. One scrolling page when it all does not fit: no inner scrolling frame. */
+   mode, the start area, then the warnings: the button never moves for
+   them. The window takes the height of it all (useContentHeight.ts); one
+   scrolling page when the screen is too small: no inner scrolling frame. */
 .mode-body {
   padding-bottom: 14px;
   gap: 12px;
@@ -28,9 +29,9 @@
 .mode-body > .seg {
   flex: none;
 }
-/* What the tab on screen shows; grows with it, the page scrolls. */
+/* What the tab on screen shows, at its own height: the window follows it. */
 .mode-panel {
-  flex: 1 0 auto;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -47,14 +48,10 @@
 .mode-cfg {
   min-height: 132px;
 }
-/* Translating, or the virtual cable missing (its warning is tall): all of a
-   call fits without scrolling. */
-.mode.direct .mode-cfg,
-.mode.tight .mode-cfg {
+.mode.direct .mode-cfg {
   min-height: 0;
 }
-.mode.direct .mode-panel,
-.mode.tight .mode-panel {
+.mode.direct .mode-panel {
   gap: 8px;
 }
 .mode-alerts {
@@ -63,11 +60,8 @@
 .mode-alerts:empty {
   display: none;
 }
-/* Centred in the room left under the settings and warnings; scrolls with
-   the rest when there is none (the auto margins then come to nothing). */
 .mode-act {
   flex: none;
-  margin-block: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;

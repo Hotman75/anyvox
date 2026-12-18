@@ -11,7 +11,7 @@ import { PowerButton } from "../power/PowerButton";
 import "./start.css";
 
 /** Which hint a mode shows next to "Start". */
-export type StartMode = "call" | "listen" | "speak" | "speakFile";
+export type StartMode = "call" | "callMine" | "callOther" | "listen" | "speak" | "speakFile";
 
 interface StartBlockProps {
   mode: StartMode;
@@ -21,7 +21,7 @@ interface StartBlockProps {
   delayMs?: number | null;
   /** The two languages are the same (said instead of the hint). */
   sameLanguage?: boolean;
-  /** A message above tells what would go wrong: "Ready" would contradict it. */
+  /** A message below tells what would go wrong: "Ready" would contradict it. */
   attention?: boolean;
   /** Starting is held back for now (a recording is being saved). */
   disabled?: boolean;
@@ -35,12 +35,13 @@ interface StartBlockProps {
 }
 
 /**
- * The start area shared by the modes, at the bottom of the window: the round
+ * The start area shared by the modes, under their settings: the round
  * button, centred, with what pressing it does and whether it can under it.
  * When translation is impossible (no key…), the button stays in place,
  * greyed, with the reason in red under it. While translating: the connection
  * above the button; the timer, how to stop and the delay under it. The
- * settings of the mode stay above it, in view.
+ * settings of the mode stay above it, in view; the notes go under it, so they
+ * never move it.
  */
 export function StartBlock({
   mode,
@@ -103,7 +104,6 @@ export function StartBlock({
       };
     return (
       <div className="start-block live">
-        {notes}
         <div className="start-main">
           <LiveChips connection={view.connection} />
           <PowerButton compact on onToggle={onToggle} />
@@ -121,6 +121,7 @@ export function StartBlock({
             </div>
           )}
         </div>
+        {notes}
       </div>
     );
   }
@@ -170,7 +171,6 @@ export function StartBlock({
   }
   return (
     <div className="start-block off">
-      {notes}
       <div className="start-main">
         <PowerButton compact on={false} onToggle={onToggle} disabled={!ready || disabled} />
         <div className="start-tx">
@@ -181,9 +181,10 @@ export function StartBlock({
         </div>
         <div className="start-status">
           <i className={ready && !attention ? "pt" : "pt warn"} />
-          {t(!ready ? "start.notReady" : attention ? "start.seeAbove" : "start.ready")}
+          {t(!ready ? "start.notReady" : attention ? "start.seeBelow" : "start.ready")}
         </div>
       </div>
+      {notes}
     </div>
   );
 }

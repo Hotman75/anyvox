@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow};
 
 use crate::placement::{self, Rect};
-use crate::screens;
+use crate::{main_fit, screens};
 
 /// A place of the main window.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,7 +45,8 @@ impl MainPlacement {
 }
 
 /// Remembers where `window` is, unless minimised or maximised (Windows
-/// then reports a place the user did not choose).
+/// then reports a place the user did not choose); what its content added to
+/// its height is left out.
 pub fn remember<R: Runtime>(window: &WebviewWindow<R>) {
     let Some(memory) = window.try_state::<MainPlacement>() else {
         return;
@@ -63,8 +64,9 @@ pub fn remember<R: Runtime>(window: &WebviewWindow<R>) {
     if size.width == 0 || size.height == 0 {
         return;
     }
+    let now = Rect::new(position.x, position.y, size.width, size.height);
     memory.set(Place {
-        rect: Rect::new(position.x, position.y, size.width, size.height),
+        rect: main_fit::place_to_remember(window.app_handle(), now, scale),
         scale,
     });
 }
@@ -73,6 +75,7 @@ pub fn remember<R: Runtime>(window: &WebviewWindow<R>) {
 /// was; in the middle of the main screen the first time, or if that place
 /// is no longer on a screen.
 pub fn restore<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>) {
+    main_fit::reset(app);
     let monitors = app.available_monitors().unwrap_or_default();
     let last = app
         .try_state::<MainPlacement>()

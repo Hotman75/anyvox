@@ -74,6 +74,7 @@ pub const COMMANDS: &[&str] = &[
     "show_main_window",
     "fit_bubble",
     "bubble_room",
+    "fit_main",
     "open_api_key_page",
     "open_cable_page",
     "open_visual_cpp_page",

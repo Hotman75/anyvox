@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { selectCallApp } from "../../ipc/devices";
@@ -21,6 +21,7 @@ import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
 import { outputView } from "../devices/outputView";
 import { DirectionSentence } from "../languages/DirectionSentence";
+import { useContentHeight } from "../main-height/useContentHeight";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { MODE_PANEL_ID, ModeTabs } from "../mode-tabs/ModeTabs";
 import { useModeTabs } from "../mode-tabs/useModeTabs";
@@ -52,13 +53,15 @@ function startMode(snapshot: Snapshot): StartMode {
   if (snapshot.mode === "speak") {
     return snapshot.settings.speakOutput.kind === "file" ? "speakFile" : "speak";
   }
-  return "call";
+  const scope = snapshot.settings.callScope;
+  return scope === "both" ? "call" : scope === "mine" ? "callMine" : "callOther";
 }
 
 /**
  * Main window of every mode, kept light: the tabs, the languages, who a
  * call translates, where "listen" and "speak" play, a voice for each person
- * heard, the recording of "speak", what goes wrong, and the start bar.
+ * heard, the recording of "speak", the start button and, under it so that
+ * it never moves, what goes wrong. The window takes the height of it all.
  * Devices and volumes live in Settings > Audio; the application to translate
  * is asked when Start is pressed (`AppPicker`).
  */
@@ -79,6 +82,8 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
 
   const { assembly, settings, devices } = snapshot;
   const trying = snapshot.mode === "tryVoice";
+  const body = useRef<HTMLElement>(null);
+  useContentHeight(body, MODE_PANEL_ID, trying);
   const view = modeView(assembly, laneInputOf(snapshot));
   const live = view.kind === "live";
   const connected = view.kind === "live" && view.connection === "ok";
@@ -154,7 +159,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const retryPeople = () => void setVoicePerPerson(true).catch(report);
   const openAudio = () => act({ kind: "settings", section: "audio" });
 
-  const classes = ["win", "mode", live ? "direct" : "", cableMissing ? "tight" : "", view.kind === "impossible" ? "impossible" : ""]
+  const classes = ["win", "mode", live ? "direct" : "", view.kind === "impossible" ? "impossible" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -162,7 +167,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
     return (
       <div className={classes}>
         <TitleBar variant="main" />
-        <main className="body mode-body" aria-label={t("tryVoice.inProgress")}>
+        <main ref={body} className="body mode-body" aria-label={t("tryVoice.inProgress")}>
           <ModeTabs value={tabs.shown} onChange={tabs.pick} />
           <div
             id={MODE_PANEL_ID}
@@ -183,7 +188,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div className={classes}>
       <TitleBar variant="main" />
-      <main className="body mode-body" aria-label={t(`modes.${tabs.shown}`)}>
+      <main ref={body} className="body mode-body" aria-label={t(`modes.${tabs.shown}`)}>
         <ModeTabs value={tabs.shown} onChange={tabs.pick} />
         <div
           id={MODE_PANEL_ID}
@@ -211,35 +216,13 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
               <ScopeSelector
                 value={settings.callScope}
                 appCapture={devices.appCaptureSupported}
-                compact={snapshot.translationEnabled || cableMissing}
+                compact={snapshot.translationEnabled}
                 onChange={(scope) => setCallScope(scope).catch(report)}
               />
             )}
             {hearsOthers(snapshot, tabs.shown) && (
               <PeopleSwitch snapshot={snapshot} onSetUp={openAudio} onError={report} />
             )}
-          </div>
-          <div className="mode-alerts">
-            {sameLanguage && !live && <SameLanguageNote />}
-            {untranslated && (
-              <UntranslatedNote
-                view={untranslated}
-                onSwap={(next) => setLanguages(next).catch(report)}
-                onDismiss={dismissUntranslated}
-              />
-            )}
-            {busyIn === null && <FallbackNote state={snapshot.people} onRetry={retryPeople} />}
-            {cableMissing && <CableMissingNote onSetUp={openAudio} />}
-            <CapUsageNote
-              snapshot={snapshot}
-              onDismissReset={() => dismissUsageReset().catch(report)}
-            />
-            {lastError && !modeShowsError(view, lastError) && (
-              <Note tone="err" role="alert" onDismiss={() => setError(null)}>
-                <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
-              </Note>
-            )}
-            <UpdateNote snapshot={snapshot} onError={report} />
           </div>
           <div className="mode-act">
             {live && busyIn === null && (
@@ -263,6 +246,28 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
               onAction={act}
               busyIn={busyIn}
             />
+          </div>
+          <div className="mode-alerts">
+            {sameLanguage && !live && <SameLanguageNote />}
+            {untranslated && (
+              <UntranslatedNote
+                view={untranslated}
+                onSwap={(next) => setLanguages(next).catch(report)}
+                onDismiss={dismissUntranslated}
+              />
+            )}
+            {busyIn === null && <FallbackNote state={snapshot.people} onRetry={retryPeople} />}
+            {cableMissing && <CableMissingNote onSetUp={openAudio} />}
+            <CapUsageNote
+              snapshot={snapshot}
+              onDismissReset={() => dismissUsageReset().catch(report)}
+            />
+            {lastError && !modeShowsError(view, lastError) && (
+              <Note tone="err" role="alert" onDismiss={() => setError(null)}>
+                <p>{t(`errors.${lastError}`, { defaultValue: t("errors.unknown") })}</p>
+              </Note>
+            )}
+            <UpdateNote snapshot={snapshot} onError={report} />
           </div>
         </div>
       </main>

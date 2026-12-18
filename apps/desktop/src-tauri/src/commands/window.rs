@@ -33,6 +33,7 @@ pub mod ipc {
     use crate::bubble_fit::{self, BubbleRoom};
     use crate::error::ShellError;
     use crate::floating;
+    use crate::main_fit;
     use crate::settings_page;
     use crate::settings_requests::SettingsRequests;
     use crate::shell::Shell;
@@ -61,6 +62,12 @@ pub mod ipc {
         lift: f64,
     ) -> Result<(), ShellError> {
         bubble_fit::fit(&app, &window, width, height, lift)
+    }
+
+    /// Makes the main window high enough for what it shows (logical pixels).
+    #[tauri::command]
+    pub fn fit_main(app: AppHandle, window: WebviewWindow, height: f64) -> Result<(), ShellError> {
+        main_fit::fit(&app, &window, height)
     }
 
     /// Room above and below the bubble on its screen; `None` if unknown.

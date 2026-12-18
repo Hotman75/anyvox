@@ -22,6 +22,7 @@ use crate::commands::{
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
+use crate::main_fit::MainFit;
 use crate::main_placement::MainPlacement;
 use crate::onboarding_entry::OnboardingSession;
 use crate::separation_setup;
@@ -80,6 +81,7 @@ pub fn run() {
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
         .manage(MainPlacement::default())
+        .manage(MainFit::default())
         .manage(StartRefusals::default())
         .manage(OnboardingSession::default())
         .manage(Arc::new(cable_setup::installed()))
@@ -148,6 +150,7 @@ pub fn run() {
             window_cmd::ipc::show_bubble_window,
             window_cmd::ipc::show_main_window,
             window_cmd::ipc::fit_bubble,
+            window_cmd::ipc::fit_main,
             window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
             external::ipc::open_cable_page,

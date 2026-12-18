@@ -68,7 +68,7 @@ describe("StartBlock", () => {
       />,
     );
     expect(screen.queryByText("Ready")).toBeNull();
-    expect(screen.getByText("See the message above")).toBeTruthy();
+    expect(screen.getByText("See the message below")).toBeTruthy();
     // Trying again stays possible: the device may be back.
     expect(power().disabled).toBe(false);
   });

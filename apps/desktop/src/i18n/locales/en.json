@@ -732,6 +732,8 @@
     "sameLanguage": "Same language on both sides",
     "hint": {
       "call": "Translates your voice and the other person's",
+      "callMine": "Translates your voice only",
+      "callOther": "Translates the other person's voice only",
       "listen": "The translation plays in your headphones",
       "speak": "Press, then speak: the translation follows",
       "speakFile": "Press, then speak: the translation is kept for the file"
@@ -740,7 +742,7 @@
       "listenWaitsForApp": "Without the call app, only your voice is translated: choose it when you start to hear the other person translated too.",
       "listenUnsupported": "Only your voice can be translated: the other person's needs Windows 11."
     },
-    "seeAbove": "See the message above"
+    "seeBelow": "See the message below"
   },
   "languageChange": {
     "title": "Switch to {{language}}?",

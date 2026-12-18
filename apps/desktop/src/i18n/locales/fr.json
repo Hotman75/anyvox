@@ -732,6 +732,8 @@
     "sameLanguage": "Même langue des deux côtés",
     "hint": {
       "call": "Traduit ta voix et celle de l'autre",
+      "callMine": "Traduit seulement ta voix",
+      "callOther": "Traduit seulement la voix de l'autre",
       "listen": "La traduction passe dans ton casque",
       "speak": "Appuie, puis parle : la traduction suit",
       "speakFile": "Appuie, puis parle : la traduction est gardée pour le fichier"
@@ -740,7 +742,7 @@
       "listenWaitsForApp": "Sans l'application d'appel, seule ta voix est traduite : choisis-la en démarrant pour traduire aussi celle de l'autre.",
       "listenUnsupported": "Seule ta voix peut être traduite : celle de l'autre demande Windows 11."
     },
-    "seeAbove": "Vois le message ci-dessus"
+    "seeBelow": "Vois le message ci-dessous"
   },
   "languageChange": {
     "title": "Passer en {{language}} ?",

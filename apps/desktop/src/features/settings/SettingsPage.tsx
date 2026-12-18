@@ -6,6 +6,7 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
 import { useEngine } from "../../state/engine";
 import { useSettingsPage } from "../../state/settingsPage";
 import { TitleBar } from "../title-bar/TitleBar";
+import { usePageHeight } from "../main-height/usePageHeight";
 import { LiveBand } from "./LiveBand";
 import { SectionError } from "./SectionError";
 import { SettingsContent } from "./SettingsContent";
@@ -29,6 +30,7 @@ export function SettingsPage({ page, snapshot }: { page: Page; snapshot: Snapsho
   const wide = useMediaQuery(WIDE);
   const section: SettingsSection | null = page === "menu" ? (wide ? "general" : null) : page;
   const content = useRef<HTMLElement>(null);
+  usePageHeight();
   const left = useRef<SettingsSection | null>(null);
 
   const back = useCallback(() => {

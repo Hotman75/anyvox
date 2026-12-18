@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { setOnboardingDone } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
+import { usePageHeight } from "../main-height/usePageHeight";
 import { SectionError } from "../settings/SectionError";
 import { TitleBar } from "../title-bar/TitleBar";
 import { CallsStep } from "./CallsStep";
@@ -35,6 +36,7 @@ interface OnboardingProps {
 export function Onboarding({ snapshot, initialStep = 0, onPostpone }: OnboardingProps) {
   const [step, setStep] = useState<Step>(initialStep);
   const { error, clear, attempt } = useStepAction();
+  usePageHeight();
 
   // Each new step moves the focus to its title (not the welcome
   // screen when it is the first one shown).

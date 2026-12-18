@@ -8,6 +8,7 @@
 
 pub mod app;
 pub mod app_icon;
+pub mod arranged;
 pub mod bridge;
 pub mod bubble_fit;
 pub mod bubble_window;
@@ -23,6 +24,7 @@ pub mod labels;
 pub mod language_catalog;
 pub mod logging;
 pub mod main_close;
+pub mod main_fit;
 pub mod main_placement;
 pub mod onboarding_entry;
 pub mod outside_toggle;

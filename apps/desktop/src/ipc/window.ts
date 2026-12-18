@@ -39,6 +39,14 @@ export const showBubbleWindow = () => invoke<void>("show_bubble_window");
 /** Back from the bubble to the main window. */
 export const showMainWindow = () => invoke<void>("show_main_window");
 
+/**
+ * Makes the main window high enough for what it shows, in CSS pixels; Rust
+ * keeps it at least as high as the user made it, and on its screen, and waits
+ * while it is minimised, maximised or arranged by Windows.
+ */
+export const fitMain = (height: number) =>
+  invoke<void>("fit_main", { height: Math.ceil(height) });
+
 /** Room around the bubble on its screen, in CSS pixels. */
 export interface BubbleRoom {
   above: number;

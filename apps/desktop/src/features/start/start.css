@@ -1,4 +1,4 @@
-/* Shared start bar (StartBlock.tsx): at the bottom, button, text, state. */
+/* Shared start bar (StartBlock.tsx): button, text, state. */
 .start-block {
   flex: none;
   display: flex;
