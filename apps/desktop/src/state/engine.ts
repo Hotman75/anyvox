@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getSnapshot } from "../ipc/engine";
 import { onEngineEvent } from "../ipc/events";
-import type { EngineEvent, ErrorCode, Snapshot } from "../ipc/types";
+import type { EngineEvent, ErrorCode, Snapshot, VoiceOption } from "../ipc/types";
 import { liftedByDeviceChoice } from "../lib/deviceErrors";
 
 export interface EngineStore {
@@ -14,11 +14,16 @@ export interface EngineStore {
   untranslatedDismissed: boolean;
   /** Closes that warning, until speech is translated again. */
   dismissUntranslated: () => void;
+  /** Options whose "gave up" message the user closed, until it gives up anew. */
+  fallbackDismissed: Record<VoiceOption, boolean>;
+  dismissFallback: (option: VoiceOption) => void;
   /** Records an error; `null` closes the one shown. */
   setError: (code: ErrorCode | null) => void;
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
   connect: () => () => void;
 }
+
+const NONE_DISMISSED = { separateVoices: false, voicePerPerson: false };
 
 /** Errors that a new key can lift. */
 const KEY_ERRORS: ErrorCode[] = [
@@ -67,6 +72,11 @@ export const useEngine = create<EngineStore>((set, get) => {
           untranslatedDismissed:
             s.untranslatedDismissed &&
             (snapshot.inbound.untranslated || snapshot.outbound.untranslated),
+          fallbackDismissed: {
+            separateVoices:
+              s.fallbackDismissed.separateVoices && snapshot.separation.fallback !== null,
+            voicePerPerson: s.fallbackDismissed.voicePerPerson && snapshot.people.fallback !== null,
+          },
         }));
       },
       () => {
@@ -96,7 +106,8 @@ export const useEngine = create<EngineStore>((set, get) => {
       case "translationEnabledChanged":
         switched = true;
         set({ appMissingDismissed: false, untranslatedDismissed: false });
-        // Started again: the automatic stop is over.
+        // Started again: the automatic stop is over, an option that gave up tries anew.
+        if (event.data) set({ fallbackDismissed: NONE_DISMISSED });
         if (event.data && get().lastError === "idle_stopped") set({ lastError: null });
         break;
       case "apiKeyPresenceChanged":
@@ -166,6 +177,9 @@ export const useEngine = create<EngineStore>((set, get) => {
     appMissingDismissed: false,
     untranslatedDismissed: false,
     dismissUntranslated: () => set({ untranslatedDismissed: true }),
+    fallbackDismissed: NONE_DISMISSED,
+    dismissFallback: (option) =>
+      set((s) => ({ fallbackDismissed: { ...s.fallbackDismissed, [option]: true } })),
     setError: (code) =>
       set((s) =>
         code === null && s.lastError === null

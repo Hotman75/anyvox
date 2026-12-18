@@ -1,7 +1,8 @@
 //! What a direction does with each block heard: processed whole, or handed
 //! as two voices to its own chain and to its second voice's
 //! ([`SecondVoice`]), which always goes first so its translation can be
-//! played over this one's.
+//! played over this one's. Or, when people are told apart, as
+//! `people_split.rs` does.
 //!
 //! The line telling voices apart gives blocks back later than they came:
 //! a block is sent with the time it was captured, and played at the time
@@ -30,6 +31,10 @@ impl OutboundDirection {
         caught_up: bool,
         events: &mut Events,
     ) {
+        let Some(heard) = self.hear_people(now, heard, caught_up, events) else {
+            return;
+        };
+        self.others_peak = 0.0;
         let slot = heard.start;
         let Some(second) = self.second.as_deref_mut() else {
             self.process_heard(now, slot, &heard, caught_up, events);
@@ -45,7 +50,7 @@ impl OutboundDirection {
         };
         let start = separated.start;
         let [first, other] = separated.voices;
-        second.heard_peak = Level::measure(other.samples()).peak;
+        self.others_peak = Level::measure(other.samples()).peak;
         // A voice not heard is silence put in its place: the detector must
         // not take it for the room's own noise.
         let other = HeardBlock {
@@ -58,9 +63,13 @@ impl OutboundDirection {
             missing: separated.missing || (separating && is_silence(&first)),
             block: first,
         };
-        second
-            .direction
-            .process_heard(now, slot, &other, caught_up, &mut second.events);
+        second.voice.direction.process_heard(
+            now,
+            slot,
+            &other,
+            caught_up,
+            &mut second.voice.events,
+        );
         self.process_heard(now, slot, &first, caught_up, events);
     }
 
@@ -83,13 +92,9 @@ impl OutboundDirection {
     }
 
     /// Plays a block of silence standing in for a late source, or for a
-    /// line filling up, on both voices.
+    /// line filling up, on every voice.
     pub(super) fn pass_gap(&mut self, now: Timestamp, start: Timestamp, events: &mut Events) {
-        if let Some(second) = self.second.as_deref_mut() {
-            second.heard_peak = 0.0;
-            second.direction.process_gap(now, start, &mut second.events);
-        }
-        self.process_gap(now, start, events);
+        self.play_all(now, start, 0.0, events);
     }
 
     /// Ends the separation without losing a word: the voices are no longer
@@ -103,14 +108,15 @@ impl OutboundDirection {
         };
         second.merge(now);
         if let Some(since) = second.merged_since
-            && (speaking || second.is_busy())
+            && (speaking || second.voice.is_busy())
             && now.saturating_duration_since(since) < MERGED_MAX
         {
             return false;
         }
-        second.direction.set_active(false, now, &mut second.events);
-        second.heard_peak = 0.0;
-        for held in second.take_held() {
+        second.voice.stop(now);
+        let held = second.take_held();
+        self.others_peak = 0.0;
+        for held in held {
             self.process_caught_up(held.start, &held.block, events);
         }
         true
@@ -119,11 +125,6 @@ impl OutboundDirection {
     /// The second voice, if separation was ever on.
     pub(super) fn second(&self) -> Option<&SecondVoice> {
         self.second.as_deref()
-    }
-
-    /// The second voice's chain, for what concerns every chain.
-    pub(super) fn second_direction(&self) -> Option<&OutboundDirection> {
-        self.second().map(|second| &second.direction)
     }
 }
 

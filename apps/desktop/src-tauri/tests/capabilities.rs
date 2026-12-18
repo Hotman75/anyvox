@@ -84,7 +84,7 @@ fn all_permissions(file: &str) -> Vec<String> {
         .collect()
 }
 
-const FILES: [&str; 3] = ["default.json", "settings.json", "bubble.json"];
+const FILES: [&str; 2] = ["default.json", "bubble.json"];
 
 /// Asserts that each of `commands` is granted in `owner` and nowhere else.
 fn granted_only_in(owner: &str, commands: &[&str]) {
@@ -97,9 +97,9 @@ fn granted_only_in(owner: &str, commands: &[&str]) {
 }
 
 #[test]
-fn only_the_settings_window_sets_the_speak_mode_up() {
+fn only_the_main_window_sets_the_speak_mode_up() {
     granted_only_in(
-        "settings.json",
+        "default.json",
         &[
             "allow-set-speak-output",
             "allow-set-speak-playback",
@@ -134,19 +134,24 @@ fn only_the_main_window_puts_the_walkthrough_off() {
 }
 
 #[test]
-fn only_the_settings_window_sets_what_closing_does() {
-    granted_only_in("settings.json", &["allow-set-close-action"]);
+fn only_the_main_window_sets_what_closing_does() {
+    granted_only_in("default.json", &["allow-set-close-action"]);
 }
 
 #[test]
-fn only_the_settings_window_sets_voices_spending_start_and_shortcut() {
+fn only_the_main_window_sets_voices_spending_start_and_shortcut() {
     granted_only_in(
-        "settings.json",
+        "default.json",
         &[
             "allow-voice-list",
             "allow-set-voice",
             "allow-set-separate-voices",
+            "allow-set-voice-per-person",
             "allow-set-second-voice",
+            "allow-set-person-voice",
+            "allow-separation-setup-status",
+            "allow-install-separation",
+            "allow-cancel-separation-install",
             "allow-set-favorite-voices",
             "allow-play-voice-preview",
             "allow-stop-voice-preview",
@@ -163,8 +168,8 @@ fn only_the_settings_window_sets_voices_spending_start_and_shortcut() {
 }
 
 #[test]
-fn only_the_settings_window_leaves_its_try_my_voice() {
-    granted_only_in("settings.json", &["allow-leave-try-voice"]);
+fn only_the_main_window_leaves_its_try_my_voice() {
+    granted_only_in("default.json", &["allow-leave-try-voice"]);
 }
 
 #[test]
@@ -209,8 +214,8 @@ fn the_direction_switch_is_gone() {
 }
 
 #[test]
-fn updates_are_chosen_in_settings_and_put_off_in_the_main_window() {
-    granted_only_in("settings.json", &["allow-set-check-updates"]);
+fn updates_are_chosen_and_put_off_in_the_main_window() {
+    granted_only_in("default.json", &["allow-set-check-updates"]);
     granted_only_in("default.json", &["allow-postpone-update"]);
 }
 

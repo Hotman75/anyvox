@@ -28,12 +28,14 @@ use crate::config::direction::Direction;
 use crate::config::original_volume::original_depth;
 use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
+use crate::config::voices::VoiceChoice;
 use crate::engine::device_watch::{
     DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan, scan_apps,
     used_device,
 };
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
+use crate::engine::people::{PeopleControl, people_voices};
 use crate::engine::separation::SeparationControl;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
@@ -41,6 +43,7 @@ use crate::engine::usage_accounts::UsageAccounts;
 use crate::error::ErrorCode;
 use crate::listen::app_lowering::AppLowering;
 use crate::listen::ducker::DuckerConfig;
+use crate::people::MAX_PEOPLE;
 use crate::pipeline::recording::RecordedAudio;
 use crate::ports::active_key::ActiveKeyCell;
 use crate::ports::app_audio::AppAudioCatalog;
@@ -55,6 +58,7 @@ use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::usage_store::UsageStore;
 use crate::ports::virtual_mic::VirtualMic;
+use crate::ports::voice_print::VoicePrints;
 use crate::ports::volume_restore::VolumeRestoreStore;
 use crate::session::gate::RenewalGate;
 use crate::session::policy::Policy;
@@ -99,6 +103,11 @@ pub struct EngineDeps {
     pub pricing: PriceList,
     /// Tells two people speaking at once apart.
     pub separation: Arc<dyn VoiceSeparation>,
+    /// Tells the people of a conversation apart by their voices.
+    pub voice_prints: Arc<dyn VoicePrints>,
+    /// Voice of each person until the user chooses another one: two for
+    /// deep voices, then two for high ones.
+    pub people_voices: [VoiceChoice; MAX_PEOPLE],
 }
 
 impl fmt::Debug for EngineDeps {
@@ -150,6 +159,8 @@ pub struct Engine {
     pub(super) budget_spent: bool,
     /// Separation of two voices in the inbound direction.
     pub(super) separation: SeparationControl,
+    /// A voice for each person in the inbound direction.
+    pub(super) people: PeopleControl,
 }
 
 impl Engine {
@@ -180,6 +191,7 @@ impl Engine {
             usage: accounts.ledger.snapshot(),
             saved_usage,
             pricing: deps.pricing.clone(),
+            people_voices: people_voices(&settings, &deps.people_voices),
             settings,
             api_key_present: api_keys.active_present(),
             api_keys,
@@ -220,6 +232,7 @@ impl Engine {
             accounts,
             budget_spent: false,
             separation: SeparationControl::default(),
+            people: PeopleControl::default(),
         };
         engine.reassemble();
         engine.enter_assembly();
@@ -230,7 +243,7 @@ impl Engine {
         if engine.watch.due(now, true) {
             engine.refresh_devices();
         }
-        engine.update_separation(now);
+        engine.update_voices(now);
         engine.publish(now);
         engine
     }
@@ -253,7 +266,7 @@ impl Engine {
         self.inbound
             .run(now, self.outbound.played(), &mut self.events);
         self.share_quota(Direction::Inbound);
-        self.update_separation(now);
+        self.update_voices(now);
         self.update_listen_lowering(now);
         self.check_recording_full();
         self.check_idle_stop(now);
@@ -303,9 +316,14 @@ impl Engine {
     /// the original voice through, the inbound one plays nothing.
     pub(super) fn configure_session(&mut self) {
         for direction in [Direction::Outbound, Direction::Inbound] {
-            self.configure_session_keeping(direction, None, None);
+            self.configure_direction(direction);
         }
-        self.configure_second_voice(None, None);
+        self.configure_extras();
+    }
+
+    /// As [`Engine::configure_session`] for `direction` alone.
+    pub(super) fn configure_direction(&mut self, direction: Direction) {
+        self.configure_session_keeping(direction, None, None);
     }
 
     /// As [`Engine::configure_session`] for `direction`; a new supervisor
@@ -327,9 +345,14 @@ impl Engine {
             Direction::Outbound => pair.theirs.clone(),
             Direction::Inbound => pair.mine.clone(),
         };
+        let voice = if direction == Direction::Inbound && self.has_first_person() {
+            &self.snapshot.people_voices[0]
+        } else {
+            self.snapshot.settings.voice(direction)
+        };
         let config = SessionConfig {
             target_language,
-            voice: self.snapshot.settings.voice(direction).clone(),
+            voice: voice.clone(),
         };
         let current = self.direction_mut(direction);
         if let Some(supervisor) = current.supervisor_mut() {
@@ -377,8 +400,8 @@ impl Engine {
     /// block is kept when `keep` says so, restored before the new
     /// supervisor may connect. The closing sessions still count: the new
     /// supervisors wait for them before opening their own, so never more
-    /// than three sessions are open (four while two voices are told apart),
-    /// even during the swap.
+    /// than three sessions are open (four while two voices are told apart,
+    /// six while each person has a voice), even during the swap.
     pub(super) fn renew_supervisor_keeping(&mut self, keep: impl Fn(BlockCause) -> bool) {
         for direction in [Direction::Outbound, Direction::Inbound] {
             let previous = self.direction_mut(direction).take_supervisor();
@@ -388,7 +411,7 @@ impl Engine {
                 .filter(|cause| keep(*cause));
             self.configure_session_keeping(direction, cause, previous);
         }
-        self.renew_second_voice(keep);
+        self.renew_extras(keep);
     }
 
     /// Re-reads devices and reopens streams on the endpoints the assembly
@@ -507,6 +530,7 @@ impl Engine {
                 code,
             });
         }
+        self.snapshot.people_voices = people_voices(&settings, &self.deps.people_voices);
         self.snapshot.settings = settings.clone();
         self.reassemble();
         self.changed = true;

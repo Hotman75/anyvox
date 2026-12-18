@@ -6,25 +6,24 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 export const setLevelsSubscribed = (subscribed: boolean) =>
   invoke<void>("set_levels_subscribed", { subscribed });
 
-/** Sections of the settings window (checked again in Rust). */
+/** Sections of the settings (checked again in Rust). */
 export type SettingsSection = "general" | "tryVoice" | "audio" | "voice" | "key" | "usage";
 
-/** Opens the settings window on `section`, or brings it forward. */
-export const openSettingsWindow = (section: SettingsSection = "general") =>
-  invoke<void>("open_settings_window", { section });
+/** What the settings show: the list of their sections, or one of them. */
+export type SettingsPage = "menu" | SettingsSection;
 
-// Event name set in apps/desktop/src-tauri/src/settings_window.rs.
+// Event name set in apps/desktop/src-tauri/src/settings_page.rs.
 const SECTION_EVENT = "settings:section";
 
-/** An open settings window is asked to show another section. */
-export const onSettingsSection = (handler: (section: string) => void): Promise<UnlistenFn> =>
-  listen<string>(SECTION_EVENT, (e) => handler(e.payload));
+/** The tray or the bubble asked for the settings: the page waits in Rust. */
+export const onSettingsAsked = (handler: () => void): Promise<UnlistenFn> =>
+  listen<null>(SECTION_EVENT, () => handler());
 
 /**
- * Last section requested from Rust: read once listening, as a request sent
- * while this window loaded reached nobody.
+ * Page asked for from elsewhere, once; `null` when none waits. Taken once
+ * listening too: a request sent while this window loaded reached nobody.
  */
-export const requestedSettingsSection = () => invoke<string>("settings_section");
+export const takeSettingsSection = () => invoke<string | null>("take_settings_section");
 
 /** Title bar actions (the windows draw their own). */
 export const minimizeWindow = () => getCurrentWindow().minimize();

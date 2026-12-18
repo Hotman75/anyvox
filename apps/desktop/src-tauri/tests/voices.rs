@@ -13,6 +13,7 @@ use anyvox_core::config::voice_info::VoiceInfo;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::error::ErrorCode;
 use anyvox_core::metrics::cost::UsdMicros;
+use anyvox_core::people::MAX_PEOPLE;
 use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::sink::AudioSink;
@@ -305,6 +306,36 @@ fn the_second_voice_is_chosen_apart_from_the_list() {
     let other = VoiceChoice::Prebuilt(VoiceName::new(OTHER).unwrap());
     assert_eq!(saved().voice_second, other);
     assert_eq!(saved().voice_inbound, VoiceChoice::Reproduced);
+}
+
+#[test]
+fn the_voice_of_each_person_has_its_own_order() {
+    let rig = Rig::start(Key::Stored);
+    let fakes = Fakes::new();
+    let choose = |number, person, name: Option<&str>| {
+        let voice = name.map(|name| VoiceDto::Prebuilt {
+            name: name.to_owned(),
+        });
+        commands::set_person_voice(&rig.shell, &fakes.voices, request(number), person, voice)
+    };
+    let unknown = choose(1, 0, Some("made-up"));
+    assert_eq!(unknown, Err(code(ErrorCode::VoiceUnknown)));
+    assert_eq!(
+        choose(1, MAX_PEOPLE, Some(KNOWN)),
+        Err(ShellError::InvalidArgument)
+    );
+    choose(3, 1, Some(OTHER)).unwrap();
+    // Asked for before, arrived after.
+    choose(2, 1, None).unwrap();
+    choose(1, 3, Some(KNOWN)).unwrap();
+    settings::set_voice_per_person(&rig.shell, true).unwrap();
+    let saved = || rig.shell.engine().snapshot().settings;
+    assert!(wait_for(WAIT, || saved().voice_per_person));
+    let named = |name| Some(VoiceChoice::Prebuilt(VoiceName::new(name).unwrap()));
+    assert_eq!(
+        saved().people_voices,
+        [None, named(OTHER), None, named(KNOWN)]
+    );
 }
 
 #[test]

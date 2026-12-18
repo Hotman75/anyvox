@@ -2,11 +2,18 @@
 //! or quits if the user chose so (see [`crate::main_close`]); opening
 //! recreates it where it last was (see [`crate::main_placement`]). A new
 //! window reads the snapshot, then listens.
+//!
+//! The settings are a page of this window: closing it ends "try my voice",
+//! the preview of a voice and the capture of a new shortcut. Leaving it for
+//! another window ends that capture too: a page that crashed meanwhile
+//! cannot do it.
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::commands::mode;
 use crate::shell::Shell;
+use crate::toggle_shortcut::ToggleShortcut;
+use crate::voices::Voices;
 use crate::{main_close, main_placement, webview_process};
 
 /// Label of the main window.
@@ -59,10 +66,15 @@ pub fn open(app: &AppHandle) {
                     }
                     main_close::on_close_requested(&events, api);
                 }
+                WindowEvent::Focused(false) => resume_shortcut(&events),
                 // A destroyed window can no longer unsubscribe by itself,
-                // nor stop the walkthrough's "try my voice".
+                // nor stop its "try my voice".
                 WindowEvent::Destroyed => {
                     let _ = shell.levels().unsubscribe(MAIN);
+                    resume_shortcut(&events);
+                    if let Some(voices) = events.try_state::<Voices>() {
+                        voices.stop_preview();
+                    }
                     if mode::window_closed(&shell, MAIN).is_err() {
                         log::warn!("window destroyed: mode not reset");
                     }
@@ -75,4 +87,16 @@ pub fn open(app: &AppHandle) {
         }
         Err(error) => log::error!("window creation failed: {error}"),
     }
+}
+
+/// Takes the shortcut back if the window closed or lost the focus while a
+/// new one was being pressed. From another thread: registering waits for
+/// this one.
+fn resume_shortcut(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Some(keys) = app.try_state::<ToggleShortcut>() {
+            keys.resume();
+        }
+    });
 }

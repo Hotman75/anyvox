@@ -1,4 +1,4 @@
-//! Both files put in their folder, from where they are published.
+//! The files of an option put in their folder, from where they are published.
 //!
 //! This module does no network access: the caller opens each address. Where a
 //! file comes from proves nothing; only its content does. It gets its name
@@ -48,9 +48,16 @@ pub trait Watch {
     fn is_cancelled(&self) -> bool;
 }
 
-/// What both files weigh, in bytes; `None` while they are not published.
-pub fn download_size() -> Option<u64> {
-    published_size(&SeparationFiles::pinned())
+/// What those of `files` not there yet weigh, in bytes, or all of them when
+/// none is missing; `None` while they are not published.
+pub fn download_size(files: &SeparationFiles) -> Option<u64> {
+    let pinned = files.pinned();
+    let missing: Vec<_> = pinned
+        .into_iter()
+        .filter(|file| !files.folder().join(&file.file).is_file())
+        .collect();
+    let missing = published_size(&missing).filter(|size| *size > 0);
+    published_size(&pinned).map(|all| missing.unwrap_or(all))
 }
 
 /// Puts in place those of `files` which are not there as expected. Blocking.
@@ -59,7 +66,7 @@ pub fn install(
     source: &dyn FileSource,
     watch: &mut dyn Watch,
 ) -> Result<(), InstallError> {
-    install_all(files, &SeparationFiles::pinned(), source, watch)
+    install_all(files, &files.pinned(), source, watch)
 }
 
 fn published_size(pinned: &[&Pinned]) -> Option<u64> {

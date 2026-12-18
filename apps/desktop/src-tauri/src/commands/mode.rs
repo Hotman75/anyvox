@@ -27,7 +27,7 @@ pub fn window_closed(shell: &Shell, window: &str) -> Result<(), ShellError> {
     end_try_voice_of(shell, window)
 }
 
-/// `window` stopped showing "try my voice" (the settings window left its
+/// `window` stopped showing "try my voice" (the settings left its
 /// section): as when it is closed, the engine goes back to the call mode
 /// only if that window's "try my voice" is the one running. Merely visiting
 /// the section and leaving it changes nothing, so a translation going on in

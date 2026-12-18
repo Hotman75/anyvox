@@ -1,6 +1,6 @@
 //! Window geometry, in physical pixels and without any Tauri type: whether
-//! a remembered place is still on a screen, where a window opened over
-//! another one goes, and how much room a window has above and below it.
+//! a remembered place is still on a screen, how a window is kept inside
+//! one, and how much room it has above and below it.
 
 /// A rectangle on the virtual desktop, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,27 +58,6 @@ pub fn is_reachable(window: Rect, areas: &[Rect]) -> bool {
             && top >= i64::from(area.y)
             && top + min <= area.bottom()
     })
-}
-
-/// Where a window of `size` (width, height) goes to be centred over
-/// `parent`, then moved (and shrunk if larger) to stay inside `area`, the
-/// work area of the parent's screen.
-pub fn centered_over(size: (u32, u32), parent: Rect, area: Rect) -> Rect {
-    let width = size.0.min(area.width);
-    let height = size.1.min(area.height);
-    let x = clamp_start(
-        i64::from(parent.x) + (i64::from(parent.width) - i64::from(width)) / 2,
-        width,
-        area.x,
-        area.right(),
-    );
-    let y = clamp_start(
-        i64::from(parent.y) + (i64::from(parent.height) - i64::from(height)) / 2,
-        height,
-        area.y,
-        area.bottom(),
-    );
-    Rect::new(x, y, width, height)
 }
 
 /// `window` moved, as little as possible, to lie entirely inside `area`;
@@ -140,47 +119,6 @@ mod tests {
     }
 
     #[test]
-    fn centres_over_the_parent() {
-        let parent = Rect::new(800, 200, 360, 600);
-        assert_eq!(
-            centered_over((780, 680), parent, SCREEN),
-            Rect::new(590, 160, 780, 680)
-        );
-    }
-
-    #[test]
-    fn stays_inside_the_work_area() {
-        // Parent against the top-left corner: pushed right and down.
-        let corner = Rect::new(0, 0, 360, 600);
-        assert_eq!(
-            centered_over((780, 680), corner, SCREEN),
-            Rect::new(0, 0, 780, 680)
-        );
-        // Parent against the bottom-right corner: pushed left and up.
-        let far = Rect::new(1700, 900, 360, 600);
-        assert_eq!(
-            centered_over((780, 680), far, SCREEN),
-            Rect::new(1140, 360, 780, 680)
-        );
-        // On a screen left of the primary one, at negative coordinates.
-        let left = Rect::new(-1300, 250, 360, 600);
-        assert_eq!(
-            centered_over((780, 680), left, LEFT_SCREEN),
-            Rect::new(-1280, 210, 780, 680)
-        );
-    }
-
-    #[test]
-    fn a_window_larger_than_the_work_area_is_shrunk_to_it() {
-        let small = Rect::new(0, 0, 1024, 600);
-        let parent = Rect::new(300, 0, 360, 600);
-        assert_eq!(
-            centered_over((1200, 680), parent, small),
-            Rect::new(0, 0, 1024, 600)
-        );
-    }
-
-    #[test]
     fn a_window_grown_past_an_edge_comes_back_inside() {
         // Widened past the right edge.
         assert_eq!(
@@ -224,14 +162,5 @@ mod tests {
         // Partly off the area: no room on that side.
         let off = Rect::new(100, 1000, 420, 64);
         assert_eq!(room_around(off, SCREEN), (1000, 0));
-    }
-
-    #[test]
-    fn centres_over_a_small_bubble() {
-        let bubble = Rect::new(1000, 50, 420, 64);
-        assert_eq!(
-            centered_over((780, 680), bubble, SCREEN),
-            Rect::new(820, 0, 780, 680)
-        );
     }
 }

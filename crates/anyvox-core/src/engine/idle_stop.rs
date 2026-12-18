@@ -33,7 +33,7 @@ impl Engine {
     fn hears_something(&self) -> bool {
         let speech = [&self.outbound, &self.inbound]
             .into_iter()
-            .chain(self.inbound.second_direction())
+            .chain(self.inbound.extras().map(|extra| &extra.direction))
             .any(|direction| direction.is_active() && direction.hears_speech());
         speech || (self.inbound.is_active() && self.inbound.played().audible_within(1))
     }

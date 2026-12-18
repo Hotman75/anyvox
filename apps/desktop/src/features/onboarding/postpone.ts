@@ -14,10 +14,10 @@ export function canPostpone(snapshot: Snapshot): boolean {
  * (the PC restarted to install the cable): the calls. After "Later": the
  * first step still to do.
  */
-export function entryStep(entry: OnboardingEntry, snapshot: Snapshot): 0 | 1 | 2 | 4 {
+export function entryStep(entry: OnboardingEntry, snapshot: Snapshot): 0 | 1 | 2 | 5 {
   const { languages, consentAccepted } = snapshot.settings;
   if (entry === "replayed") return 0;
-  if (snapshot.apiKeyPresent && consentAccepted && languages) return 4;
+  if (snapshot.apiKeyPresent && consentAccepted && languages) return 5;
   if (entry === "postponed") return languages ? 2 : 1;
   return 0;
 }

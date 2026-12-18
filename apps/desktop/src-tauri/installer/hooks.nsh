@@ -22,6 +22,7 @@
   Delete "${ANYVOX_DATA}\volume-restore.json*"
   Delete "${ANYVOX_DATA}\separation\onnxruntime.dll*"
   Delete "${ANYVOX_DATA}\separation\two-voices.onnx*"
+  Delete "${ANYVOX_DATA}\separation\voice-prints.onnx*"
   RMDir "${ANYVOX_DATA}\separation"
   Delete "${ANYVOX_DATA}\logs\anyvox*.log"
   RMDir "${ANYVOX_DATA}\logs"

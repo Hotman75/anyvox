@@ -7,7 +7,7 @@ import { TryVoicePanel } from "./TryVoicePanel";
 /**
  * "Try my voice": the user says a sentence and hears it translated in the
  * headphones once it is over. The engine switches to its own mode for it;
- * leaving the section (see `useSettingsSection`) or closing the window
+ * leaving the section (see `useSettingsPage`) or closing the window
  * switches back to the call mode, switched off.
  */
 export function TryVoiceSection({ snapshot }: { snapshot: Snapshot }) {

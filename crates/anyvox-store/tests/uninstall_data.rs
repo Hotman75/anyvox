@@ -28,7 +28,7 @@ fn the_uninstaller_knows_the_files_of_voice_separation() {
         serde_json::from_str(include_str!("../../../data/separation.json")).unwrap();
     let folder = DataDir::at("Anyvox").separation_path();
     let folder = folder.file_name().unwrap().to_str().unwrap();
-    for file in ["runtime", "model"] {
+    for file in ["runtime", "model", "prints"] {
         let name = pinned[file]["file"].as_str().unwrap();
         let line = format!(r#"Delete "${{ANYVOX_DATA}}\{folder}\{name}*""#);
         assert!(HOOKS.contains(&line), "{name}");

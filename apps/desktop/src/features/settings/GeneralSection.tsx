@@ -9,9 +9,9 @@ import {
   setUiLanguage,
 } from "../../ipc/settings";
 import type { CloseAction, Settings, StartMode, Theme } from "../../ipc/types";
-import { showMainWindow } from "../../ipc/window";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
+import { useSettingsPage } from "../../state/settingsPage";
 import type { UpdateBlock } from "../../lib/updateStatus";
 import { UpdateRows } from "../updates/UpdateRows";
 import { Row } from "./Row";
@@ -51,8 +51,10 @@ export function GeneralSection({
     ...Object.keys(resources).map((code) => ({ value: code, label: languageName(code, code) })),
   ];
 
-  // The main window shows the walkthrough again and comes to the front.
-  const replay = () => run(Promise.resolve(setOnboardingDone(false)).then(() => showMainWindow()));
+  const close = useSettingsPage((s) => s.close);
+
+  // The walkthrough shows again in the place of the settings.
+  const replay = () => run(Promise.resolve(setOnboardingDone(false)).then(close));
 
   return (
     <section aria-labelledby="general-title">

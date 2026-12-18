@@ -95,10 +95,12 @@ pub fn run() {
             voices::ipc::voice_list,
             voices::ipc::set_voice,
             settings::ipc::set_separate_voices,
+            settings::ipc::set_voice_per_person,
             separation::ipc::separation_setup_status,
             separation::ipc::install_separation,
             separation::ipc::cancel_separation_install,
             voices::ipc::set_second_voice,
+            voices::ipc::set_person_voice,
             voices::ipc::play_voice_preview,
             voices::ipc::stop_voice_preview,
             settings::ipc::set_monthly_cap,
@@ -143,8 +145,8 @@ pub fn run() {
             api_key::ipc::clear_api_key,
             api_key::ipc::select_api_key,
             window_cmd::ipc::set_levels_subscribed,
-            window_cmd::ipc::open_settings_window,
-            window_cmd::ipc::settings_section,
+            window_cmd::ipc::open_settings,
+            window_cmd::ipc::take_settings_section,
             window_cmd::ipc::show_bubble_window,
             window_cmd::ipc::show_main_window,
             window_cmd::ipc::fit_bubble,
@@ -166,13 +168,14 @@ pub fn run() {
                 events,
                 voices,
                 separation,
+                voice_prints,
                 mut wiring,
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
             // Before the bridge: the spending notification and the tray read it.
             app.manage(shell.clone());
             updates::start(app.handle(), &shell, shut_down)?;
-            separation_setup::start(app.handle(), &shell, separation);
+            separation_setup::start(app.handle(), &shell, separation, voice_prints);
             app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);

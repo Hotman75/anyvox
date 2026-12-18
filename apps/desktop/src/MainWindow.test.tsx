@@ -28,4 +28,10 @@ describe("MainWindow", () => {
     expect(calls("take_start_refusal")).toHaveLength(1);
     expect(useEngine.getState().lastError).toBeNull();
   });
+
+  it("takes the shortcut back when it loads", async () => {
+    useEngine.setState({ snapshot: snapshot(), lastError: null });
+    render(<MainWindow />);
+    await waitFor(() => expect(calls("suspend_toggle_shortcut")).toEqual([{ suspended: false }]));
+  });
 });

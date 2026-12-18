@@ -16,7 +16,7 @@ describe("TitleBar", () => {
     expect(calls("show_bubble_window")).toEqual([undefined]);
   });
 
-  it("has no floating mode in the settings window", () => {
+  it("has no floating mode in the settings", () => {
     render(<TitleBar variant="settings" />);
     expect(screen.queryByRole("button", { name: "Floating mode" })).toBeNull();
   });

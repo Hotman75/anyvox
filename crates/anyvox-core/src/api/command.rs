@@ -50,6 +50,18 @@ pub enum EngineCommand {
     SetSeparateVoices(bool),
     /// Changes the voice of the second person's translation.
     SetSecondVoice(VoiceChoice),
+    /// Gives each person heard a voice of their own, or not. Switching one
+    /// of this and [`EngineCommand::SetSeparateVoices`] on switches the
+    /// other off. Applied at once, even while translating.
+    SetVoicePerPerson(bool),
+    /// Changes the voice of one person's translation.
+    SetPersonVoice {
+        /// Person, from 0 to [`MAX_PEOPLE`](crate::people::MAX_PEOPLE) - 1
+        /// (nothing happens beyond).
+        person: usize,
+        /// Their voice; `None` for the default one.
+        voice: Option<VoiceChoice>,
+    },
     /// Selects the microphone; `None` follows the system default.
     SelectMicrophone(Option<DeviceId>),
     /// Selects the headphones; `None` follows the system default.

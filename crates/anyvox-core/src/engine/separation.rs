@@ -7,17 +7,18 @@
 //! does not keep up, a second session the service refuses or a separator
 //! missing bring back the whole sound, with the reason in the snapshot,
 //! until translation is next switched on (or, for a missing separator, until
-//! the option is asked for again).
+//! the option is asked for again). Giving each person their own voice
+//! (`people.rs`) takes over this when both are asked for.
 
 use crate::api::event::EngineEvent;
 use crate::api::separation::{SeparationFallback, SeparationSnapshot, SeparationState};
 use crate::engine::engine::Engine;
+use crate::engine::extra_sessions::Extra;
+use crate::engine::extra_voice::is_serving;
+use crate::engine::people_split::People;
 use crate::engine::second_voice::SecondVoice;
 use crate::ports::clock::Timestamp;
 use crate::ports::separator::{SeparatorState, VoiceSeparator};
-use crate::ports::translation::SessionConfig;
-use crate::session::state::BlockCause;
-use crate::session::supervisor::Supervisor;
 
 /// Where the separation stands, beside the second voice itself.
 #[derive(Debug, Default)]
@@ -63,18 +64,8 @@ impl Engine {
             }
             return SeparationState::Off;
         }
-        let first_block = self.inbound.supervisor_mut().and_then(|supervisor| {
-            // One attempt past a quota for both: the second voice waits
-            // until the first one's session works.
-            let retrying = supervisor.is_retrying_quota();
-            supervisor
-                .block_cause()
-                .or(retrying.then_some(BlockCause::Quota))
-        });
-        if let Some(second) = self.inbound.second.as_deref_mut() {
-            second.follow_block(first_block);
-        }
-        if !self.snapshot.settings.separate_voices {
+        let settings = &self.snapshot.settings;
+        if !settings.separate_voices || settings.voice_per_person {
             self.separation = SeparationControl::default();
             self.inbound.end_separation(now, &mut self.events);
             return SeparationState::Off;
@@ -96,6 +87,15 @@ impl Engine {
             Some(true) => SeparationState::On,
             // Switched off then on again: the former line ends first.
             Some(false) if !self.inbound.end_separation(now, &mut self.events) => {
+                SeparationState::Preparing
+            }
+            // The other way of telling voices apart ends first.
+            _ if self
+                .inbound
+                .people
+                .as_deref()
+                .is_some_and(People::is_running) =>
+            {
                 SeparationState::Preparing
             }
             _ => self.open_separation(now),
@@ -132,7 +132,7 @@ impl Engine {
 
     /// Why the separation in progress must stop, if it must.
     fn separation_failure(&mut self, now: Timestamp) -> Option<SeparationFallback> {
-        let first = self.inbound.state().snapshot().state;
+        let first_works = is_serving(self.inbound.state().snapshot().state);
         let second = self.inbound.second.as_deref_mut()?;
         let line = second.line().filter(|line| !line.is_merged())?;
         if line.has_failed() {
@@ -141,9 +141,9 @@ impl Engine {
         if line.is_too_slow() {
             return Some(SeparationFallback::TooSlow);
         }
-        if second.is_refused(first, now) {
+        if second.voice.is_refused(first_works, now) {
             // Nothing more will come of it: no need to wait for its end.
-            second.direction.set_active(false, now, &mut second.events);
+            second.voice.stop(now);
             return Some(SeparationFallback::SecondSessionRefused);
         }
         None
@@ -157,49 +157,6 @@ impl Engine {
         }
         let volume = self.snapshot.settings.translation_volume;
         self.inbound.second = Some(Box::new(SecondVoice::new(&self.policy, volume)));
-        self.configure_second_voice(None, None);
-    }
-
-    /// Creates or reconfigures the second voice's session, if there is one:
-    /// the inbound direction's language, with its own voice. `carried` and
-    /// `previous` as for the directions' own sessions.
-    pub(super) fn configure_second_voice(
-        &mut self,
-        carried: Option<BlockCause>,
-        previous: Option<Supervisor>,
-    ) {
-        let settings = &self.snapshot.settings;
-        let (Some(second), Some(pair)) = (
-            self.inbound.second.as_deref_mut(),
-            settings.languages.as_ref(),
-        ) else {
-            return;
-        };
-        let config = SessionConfig {
-            target_language: pair.mine.clone(),
-            voice: settings.voice_second.clone(),
-        };
-        if let Some(supervisor) = second.direction.supervisor_mut() {
-            supervisor.set_config(config);
-            return;
-        }
-        let now = self.deps.clock.now();
-        let supervisor = self.new_supervisor(config, previous);
-        if let Some(second) = self.inbound.second.as_deref_mut() {
-            second.install_supervisor(supervisor, carried, now);
-        }
-    }
-
-    /// Replaces the second voice's supervisor, as the directions' ones.
-    pub(super) fn renew_second_voice(&mut self, keep: impl Fn(BlockCause) -> bool) {
-        let Some(second) = self.inbound.second.as_deref_mut() else {
-            return;
-        };
-        let previous = second.direction.take_supervisor();
-        let cause = previous
-            .as_ref()
-            .and_then(Supervisor::block_cause)
-            .filter(|cause| keep(*cause));
-        self.configure_second_voice(cause, previous);
+        self.configure_extra(Extra::Second, None, None);
     }
 }

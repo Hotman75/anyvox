@@ -88,19 +88,17 @@ impl Engine {
         self.snapshot.api_keys.active == KeySlot::Paid
     }
 
-    /// Adds what both directions (and the second voice) used since the last call to the accounts.
+    /// Adds what both directions (and the other voices) used since the last call
+    /// to the accounts.
     pub(super) fn account_usage(&mut self, now: Timestamp) {
-        let second = self
-            .inbound
-            .second_direction()
-            .map(|second| second.state().usage())
-            .unwrap_or_default();
-        let total = self
+        let own = self
             .outbound
             .state()
             .usage()
-            .saturating_add(self.inbound.state().usage())
-            .saturating_add(second);
+            .saturating_add(self.inbound.state().usage());
+        let total = self.inbound.extras().fold(own, |total, extra| {
+            total.saturating_add(extra.direction.state().usage())
+        });
         let paid = self.pays();
         self.accounts.ledger.account(now, total, paid);
     }
@@ -119,8 +117,8 @@ impl Engine {
         for direction in [&mut self.outbound, &mut self.inbound] {
             self.usage_pending |= direction.state_mut().take_usage_changed();
         }
-        if let Some(second) = self.inbound.second.as_deref_mut() {
-            self.usage_pending |= second.direction.state_mut().take_usage_changed();
+        for extra in self.inbound.extras_mut() {
+            self.usage_pending |= extra.direction.state_mut().take_usage_changed();
         }
         let mut show = self.usage_pending && due(self.last_usage, now, USAGE_INTERVAL);
         if due(self.accounts.last_date_check, now, DATE_INTERVAL) {

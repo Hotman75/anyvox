@@ -77,18 +77,18 @@ impl OutboundDirection {
             self.settle(events);
         }
         self.judge_connection(now, events);
+        for extra in self.extras_mut() {
+            extra.after_run(now, processed == 0);
+        }
+        self.gather_latencies(now, events);
         if let Some(second) = self.second.as_deref_mut() {
-            if processed == 0 {
-                second.direction.settle(&mut second.events);
-            }
-            second.direction.judge_connection(now, &mut second.events);
-            second.events.clear();
+            second.voice.events.clear();
         }
     }
 
     /// Publishes the playback's figures and judges the connection after a
     /// run.
-    fn judge_connection(&mut self, now: Timestamp, events: &mut Events) {
+    pub(super) fn judge_connection(&mut self, now: Timestamp, events: &mut Events) {
         let backlog = self.outbound.downlink().playback().backlog();
         self.state.set_backlog(backlog);
         let ends = self

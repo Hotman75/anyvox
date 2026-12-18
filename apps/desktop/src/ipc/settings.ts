@@ -15,6 +15,15 @@ export const setSeparateVoices = (enabled: boolean) =>
 /** Changes the voice of the second person of two. The latest call wins. */
 export const setSecondVoice = (voice: Voice) =>
   invoke<void>("set_second_voice", { request: nextRequest(), voice });
+/** Gives each person heard a voice of their own, or one voice for all. */
+export const setVoicePerPerson = (enabled: boolean) =>
+  invoke<void>("set_voice_per_person", { enabled });
+/**
+ * Changes the voice of one person (from 0); `null`: the suggested one. The
+ * latest call wins.
+ */
+export const setPersonVoice = (person: number, voice: Voice | null) =>
+  invoke<void>("set_person_voice", { request: nextRequest(), person, voice });
 /** Monthly spending threshold; `null`: none. */
 export const setMonthlyCap = (capUsdMicros: number | null) =>
   invoke<void>("set_monthly_cap", { capUsdMicros });

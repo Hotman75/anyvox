@@ -5,7 +5,7 @@ import { Select } from "../../components/ui/Select";
 import { Switch } from "../../components/ui/Switch";
 import { selectCallApp, selectHeadphones, selectMicrophone } from "../../ipc/devices";
 import { setOriginalVolume } from "../../ipc/listen";
-import { setSeparateVoices, setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
+import { setSpeakerMode, setTranslationVolume } from "../../ipc/settings";
 import { setSpeakEchoGuard, setSpeakOutput, setSpeakPlayback } from "../../ipc/speak";
 import type { Snapshot } from "../../ipc/types";
 import { translates } from "../../lib/callScope";
@@ -16,9 +16,9 @@ import { CallAppNotes } from "./CallAppNotes";
 import { CallAppRow } from "./CallAppRow";
 import { HeadphonesRow } from "./HeadphonesRow";
 import { ListenVolumeRow } from "./ListenVolumeRow";
+import { PeopleOptions } from "./PeopleOptions";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
-import { SeparateVoicesRow } from "./SeparateVoicesRow";
 import { SpeakOutputRows } from "./SpeakOutputRows";
 import { TranslationVolumeRow } from "./TranslationVolumeRow";
 import { useReportError } from "./useReportError";
@@ -117,11 +117,7 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <CallAppNotes supported={appCapture} inboundEnabled={theirs} />
 
-      <SeparateVoicesRow
-        separation={snapshot.separation}
-        checked={settings.separateVoices}
-        onChange={(on) => run(setSeparateVoices(on))}
-      />
+      <PeopleOptions snapshot={snapshot} run={run} />
 
       <h2>{t("audio.speakMode")}</h2>
       <SpeakOutputRows

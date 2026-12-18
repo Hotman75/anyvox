@@ -39,6 +39,8 @@ export function useDismiss(
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Used here: the page behind does not go back too.
+      e.preventDefault();
       dismiss.current("escape");
     };
     const leave = () => dismiss.current("windowBlur");

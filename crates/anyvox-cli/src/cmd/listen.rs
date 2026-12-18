@@ -39,6 +39,7 @@ use anyvox_core::ports::app_audio::AppAudioCatalog;
 use anyvox_core::ports::app_volume::AppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::separator::NoSeparation;
+use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::session::policy::Policy;
 use anyvox_store::LocalCalendar;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
@@ -135,6 +136,8 @@ pub fn run(args: &ListenArgs) -> Result<(), CommandError> {
         calendar: Arc::new(LocalCalendar),
         pricing: PriceList::default(),
         separation: Arc::new(NoSeparation),
+        voice_prints: Arc::new(NoVoicePrints),
+        people_voices: Default::default(),
     };
 
     let probe = LevelProbe::start(Arc::clone(&probe_volume), app.id.clone());

@@ -20,16 +20,20 @@ pub struct SetupStatus {
     pub error: Option<SeparationSetupError>,
 }
 
+type Weigh = dyn Fn() -> Option<u64> + Send + Sync;
 type Fetch = dyn Fn(&mut dyn Watch) -> Result<(), InstallError> + Send + Sync;
 
 /// Shared by the commands and the downloading thread.
 pub struct SeparationSetup {
+    download_bytes: Box<Weigh>,
     has_visual_cpp: fn() -> bool,
     fetch: Box<Fetch>,
     on_ready: Box<dyn Fn() + Send + Sync>,
     on_change: Box<dyn Fn(&SetupStatus) + Send + Sync>,
     status: Mutex<SetupStatus>,
     cancelled: AtomicBool,
+    /// Whether to turn the option on once its files are there.
+    wanted: AtomicBool,
 }
 
 impl fmt::Debug for SeparationSetup {
@@ -39,11 +43,12 @@ impl fmt::Debug for SeparationSetup {
 }
 
 impl SeparationSetup {
-    /// Nothing under way. `fetch` puts the files in place, then `on_ready` is
+    /// Nothing under way. `download_bytes` tells what is left to download,
+    /// `None` when it is not offered; `fetch` puts the files in place, then `on_ready` is
     /// called. `on_change` gets every new status, in order: it runs under the
     /// service's lock and must not call it back.
     pub fn new(
-        download_bytes: Option<u64>,
+        download_bytes: impl Fn() -> Option<u64> + Send + Sync + 'static,
         has_visual_cpp: fn() -> bool,
         fetch: impl Fn(&mut dyn Watch) -> Result<(), InstallError> + Send + Sync + 'static,
         on_ready: impl Fn() + Send + Sync + 'static,
@@ -55,16 +60,27 @@ impl SeparationSetup {
             on_ready: Box::new(on_ready),
             on_change: Box::new(on_change),
             status: Mutex::new(SetupStatus {
-                download_bytes,
+                download_bytes: download_bytes(),
                 ..SetupStatus::default()
             }),
             cancelled: AtomicBool::new(false),
+            wanted: AtomicBool::new(false),
+            download_bytes: Box::new(download_bytes),
         }
     }
 
     /// The current status.
     pub fn status(&self) -> SetupStatus {
         *self.lock()
+    }
+
+    /// Weighs again what is left to download.
+    pub fn weigh(&self) {
+        let bytes = (self.download_bytes)();
+        let mut status = self.lock();
+        if status.download_bytes != bytes {
+            self.change(&mut status, |status| status.download_bytes = bytes);
+        }
     }
 
     /// Downloads the files on a background thread; the status tells the
@@ -87,6 +103,7 @@ impl SeparationSetup {
                 return Ok(());
             }
             self.cancelled.store(false, Ordering::Release);
+            self.wanted.store(true, Ordering::Release);
             self.change(&mut status, |status| {
                 status.progress = Some(0);
                 status.error = None;
@@ -107,6 +124,17 @@ impl SeparationSetup {
         self.cancelled.store(true, Ordering::Release);
     }
 
+    /// The other option was turned on meanwhile: the files are still worth
+    /// having, but that choice stands.
+    pub fn leave_off(&self) {
+        self.wanted.store(false, Ordering::Release);
+    }
+
+    /// Whether to turn the option on now that its files are there.
+    pub fn is_wanted(&self) -> bool {
+        self.wanted.load(Ordering::Acquire)
+    }
+
     fn run(&self) {
         log::info!("separation: downloading its files");
         let result = (self.fetch)(&mut Follow(self));
@@ -121,7 +149,10 @@ impl SeparationSetup {
     }
 
     fn end(&self, error: Option<SeparationSetupError>) {
+        // Cut halfway, some of the files may be there already.
+        let bytes = (self.download_bytes)();
         self.change(&mut self.lock(), |status| {
+            status.download_bytes = bytes;
             status.progress = None;
             status.error = error;
         });

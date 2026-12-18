@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::voices::VoiceName;
+use anyvox_core::people::MAX_PEOPLE;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_store::voice_sentences_file::VoiceSentences;
@@ -36,12 +37,14 @@ pub struct Voices {
     choices: Arc<ChoiceOrders>,
 }
 
-/// Order of the choices made for each direction, and for the second person.
+/// Order of the choices made for each direction, for the second person, and
+/// for each person when they all have a voice of their own.
 #[derive(Debug, Default)]
 struct ChoiceOrders {
     outbound: RequestOrder,
     inbound: RequestOrder,
     second: RequestOrder,
+    people: [RequestOrder; MAX_PEOPLE],
 }
 
 impl Voices {
@@ -76,6 +79,11 @@ impl Voices {
     /// Order of the choices of the second person's voice.
     pub fn second_choices(&self) -> &RequestOrder {
         &self.choices.second
+    }
+
+    /// Order of the choices of `person`'s voice; `None` past the last one.
+    pub fn person_choices(&self, person: usize) -> Option<&RequestOrder> {
+        self.choices.people.get(person)
     }
 
     /// Starts the turn of the preview `request` asks for, which stops the

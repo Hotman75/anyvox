@@ -7,8 +7,8 @@
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Result};
 
+use crate::settings_page;
 use crate::settings_requests::SettingsRequests;
-use crate::settings_window;
 use crate::shell::Shell;
 use crate::tray_menu::{self, OPEN, QUIT, SETTINGS, TOGGLE, TRAY, TrayMenu};
 use crate::tray_texts::TrayTexts;
@@ -59,7 +59,7 @@ fn open_settings(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Some(requests) = app.try_state::<SettingsRequests>() {
-            settings_window::open(&app, &requests, settings_window::SECTIONS[0]);
+            settings_page::open(&app, &requests, settings_page::SECTIONS[0]);
         }
     });
 }

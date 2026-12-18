@@ -87,6 +87,8 @@ pub enum EventDto {
     },
     /// The separation of two voices started, stopped or gave up.
     SeparationChanged(SeparationDto),
+    /// Giving each person a voice of their own started, stopped or gave up.
+    PeopleChanged(SeparationDto),
     /// The engine switched mode.
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
@@ -144,6 +146,7 @@ impl EventDto {
             EngineEvent::SeparationChanged(separation) => {
                 Self::SeparationChanged((*separation).into())
             }
+            EngineEvent::PeopleChanged(people) => Self::PeopleChanged((*people).into()),
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),
             EngineEvent::RecordingChanged(recording) => Self::RecordingChanged((*recording).into()),
@@ -227,17 +230,25 @@ mod tests {
     #[test]
     fn separation_changes_carry_the_separation() {
         use anyvox_core::api::separation::{SeparationSnapshot, SeparationState};
-        let event = EngineEvent::SeparationChanged(SeparationSnapshot {
+        let separation = SeparationSnapshot {
             available: true,
             state: SeparationState::Preparing,
-        });
-        assert_eq!(
-            serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
-            json!({
-                "type": "separationChanged",
-                "data": { "available": true, "state": "preparing", "fallback": null }
-            })
-        );
+        };
+        for (event, name) in [
+            (
+                EngineEvent::SeparationChanged(separation),
+                "separationChanged",
+            ),
+            (EngineEvent::PeopleChanged(separation), "peopleChanged"),
+        ] {
+            assert_eq!(
+                serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
+                json!({
+                    "type": name,
+                    "data": { "available": true, "state": "preparing", "fallback": null }
+                })
+            );
+        }
     }
 
     #[test]

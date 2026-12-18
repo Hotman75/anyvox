@@ -30,7 +30,7 @@ use crate::settings_migration::{
 use crate::settings_speak::{
     read_speak_output, read_speak_playback, speak_output_fields, speak_playback_name,
 };
-use crate::settings_voice::VoiceV1;
+use crate::settings_voice::{VoiceV1, people_voices_fields, read_people_voices};
 
 /// Schema version written by this module.
 pub(crate) const SCHEMA_VERSION: u32 = 1;
@@ -58,6 +58,10 @@ pub(crate) struct SettingsV1 {
     /// (then off, with the reproduced voice).
     separate_voices: bool,
     voice_second: Option<VoiceV1>,
+    /// A voice for each person; absent in files written before it existed
+    /// (then off). `null`: the voice suggested for that person.
+    voice_per_person: bool,
+    people_voices: Vec<Option<VoiceV1>>,
     /// Former single voice, read only.
     #[serde(skip_serializing)]
     voice: Option<VoiceV1>,
@@ -158,6 +162,8 @@ impl From<&Settings> for SettingsV1 {
             voice_inbound: Some(VoiceV1::from(&s.voice_inbound)),
             separate_voices: s.separate_voices,
             voice_second: Some(VoiceV1::from(&s.voice_second)),
+            voice_per_person: s.voice_per_person,
+            people_voices: people_voices_fields(&s.people_voices),
             voice: None,
             call_scope: Some(call_scope_name(s.call_scope).to_owned()),
             outbound_enabled: None,
@@ -232,8 +238,11 @@ impl SettingsV1 {
             }),
             voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
             voice_inbound: read_voice(self.voice_inbound.as_ref(), self.voice.as_ref()),
-            separate_voices: self.separate_voices,
+            // One or the other, as the engine keeps them.
+            separate_voices: self.separate_voices && !self.voice_per_person,
             voice_second: read_voice(self.voice_second.as_ref(), None),
+            voice_per_person: self.voice_per_person,
+            people_voices: read_people_voices(&self.people_voices),
             call_scope: read_call_scope(
                 self.call_scope.as_deref(),
                 self.outbound_enabled,

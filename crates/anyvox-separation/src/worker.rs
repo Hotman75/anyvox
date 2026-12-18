@@ -1,11 +1,6 @@
-//! The separator's own thread: it loads the model, then computes away from
-//! the engine, which only hands over blocks and collects voices.
+//! The separator on its thread (`ModelThread`).
 
-use std::fmt;
-use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::Duration;
 
 use anyvox_core::audio::block::AudioBlock;
@@ -13,101 +8,28 @@ use anyvox_core::audio::format::BLOCK_DURATION;
 use anyvox_core::ports::separator::{SeparatorState, VoiceSeparator};
 
 use crate::model::{ModelError, TwoVoices};
+use crate::model_thread::ModelThread;
 use crate::stream::{BlockStream, DELAY_BLOCKS};
 
 /// Computing time allowed for each step: a whole step (250 ms), since a
 /// computer that needs more falls further and further behind.
 const COMPUTING_BLOCKS: usize = 25;
 
-/// One model loads at a time, however often the option is switched.
-static LOADING: Mutex<()> = Mutex::new(());
-
-/// State shared with the thread.
-#[derive(Clone, Debug)]
-struct SharedState(Arc<AtomicU8>);
-
-impl SharedState {
-    const PREPARING: u8 = 0;
-    const RUNNING: u8 = 1;
-    const FAILED: u8 = 2;
-
-    fn new() -> Self {
-        Self(Arc::new(AtomicU8::new(Self::PREPARING)))
-    }
-
-    fn set(&self, state: u8) {
-        self.0.store(state, Ordering::Release);
-    }
-
-    /// Whether the engine let go of the separator.
-    fn is_abandoned(&self) -> bool {
-        Arc::strong_count(&self.0) == 1
-    }
-
-    fn get(&self) -> SeparatorState {
-        match self.0.load(Ordering::Acquire) {
-            Self::PREPARING => SeparatorState::Preparing,
-            Self::RUNNING => SeparatorState::Running,
-            _ => SeparatorState::Failed,
-        }
-    }
-}
-
-/// Says the thread ended, however it did.
-struct FailedOnExit(SharedState);
-
-impl Drop for FailedOnExit {
-    fn drop(&mut self) {
-        self.0.set(SharedState::FAILED);
-    }
-}
-
 /// A separator at work on its thread, which ends once this is dropped.
-pub struct WorkerSeparator {
-    state: SharedState,
-    heard: Sender<AudioBlock>,
-    voices: Receiver<[AudioBlock; 2]>,
-}
-
-impl fmt::Debug for WorkerSeparator {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("WorkerSeparator")
-            .field("state", &self.state.get())
-            .finish_non_exhaustive()
-    }
-}
+#[derive(Debug)]
+pub struct WorkerSeparator(ModelThread<[AudioBlock; 2]>);
 
 impl WorkerSeparator {
     /// Starts the thread, which first calls `load`.
     pub fn spawn<M, L>(load: L) -> std::io::Result<Self>
     where
-        M: TwoVoices,
+        M: TwoVoices + 'static,
         L: FnOnce() -> Result<M, ModelError> + Send + 'static,
     {
-        let state = SharedState::new();
-        let (heard, blocks) = mpsc::channel();
-        let (ready, voices) = mpsc::channel();
-        let shared = state.clone();
-        thread::Builder::new()
-            .name("anyvox-separation".to_owned())
-            .spawn(move || {
-                let guard = FailedOnExit(shared);
-                let loading = LOADING.lock().unwrap_or_else(PoisonError::into_inner);
-                if guard.0.is_abandoned() {
-                    return;
-                }
-                let model = load();
-                drop(loading);
-                if let Ok(model) = model {
-                    guard.0.set(SharedState::RUNNING);
-                    run(BlockStream::new(model), &blocks, &ready);
-                }
-            })?;
-        Ok(Self {
-            state,
-            heard,
-            voices,
+        ModelThread::spawn(load, |model, blocks, ready| {
+            run(BlockStream::new(model), blocks, ready);
         })
+        .map(Self)
     }
 }
 
@@ -131,7 +53,7 @@ fn run<M: TwoVoices>(
 
 impl VoiceSeparator for WorkerSeparator {
     fn state(&self) -> SeparatorState {
-        self.state.get()
+        self.0.state()
     }
 
     fn delay(&self) -> Duration {
@@ -139,23 +61,24 @@ impl VoiceSeparator for WorkerSeparator {
     }
 
     fn push(&mut self, block: &AudioBlock) {
-        // A thread gone is told by `state`.
-        let _ = self.heard.send(*block);
+        self.0.push(block);
     }
 
     fn take(&mut self, voices: &mut [AudioBlock; 2]) -> bool {
-        match self.voices.try_recv() {
-            Ok(next) => {
+        match self.0.take() {
+            Some(next) => {
                 *voices = next;
                 true
             }
-            Err(_) => false,
+            None => false,
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::mpsc;
+    use std::thread;
     use std::time::Instant;
 
     use super::*;

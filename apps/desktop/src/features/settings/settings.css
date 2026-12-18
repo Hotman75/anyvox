@@ -4,7 +4,7 @@
   display: flex;
 }
 .nav {
-  width: 212px;
+  width: 210px;
   flex: none;
   padding: 6px 8px 12px;
   display: flex;
@@ -59,7 +59,103 @@
   flex: 1;
   min-width: 0;
   overflow: auto;
-  padding: 4px 28px 24px 20px;
+  padding: 4px 16px 24px;
+}
+.contenu:focus {
+  outline: none;
+}
+/* One step in or out of the settings (SettingsPage.tsx). */
+.reg-page {
+  animation: reg-entre 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reg-page.liste {
+  --reg-depart: -16px;
+}
+@keyframes reg-entre {
+  from {
+    opacity: 0;
+    transform: translateX(var(--reg-depart, 16px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg-page,
+  .reg-page.liste {
+    --reg-depart: 0;
+    animation-duration: 100ms;
+  }
+}
+
+/* List of the sections (SettingsMenu.tsx) */
+.reg-menu {
+  margin-top: 8px;
+  overflow: hidden;
+}
+.reg-menu button {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.reg-menu button + button {
+  border-top: 1px solid var(--stroke);
+}
+.reg-menu button:hover {
+  background: var(--layer-h);
+}
+.reg-menu button:focus-visible {
+  outline-offset: -2px;
+  border-radius: 13px;
+}
+.reg-menu .tx {
+  flex: 1;
+  min-width: 0;
+}
+.reg-menu b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.reg-menu small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.reg-menu button > .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--text2);
+  transform: rotate(-90deg);
+}
+
+/* What still runs behind the settings (LiveBand.tsx) */
+.reg-direct {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--accent-soft);
+}
+.reg-direct span {
+  flex: 1;
+  min-width: 0;
+}
+.reg-direct .btn {
+  height: 28px;
+  padding: 0 14px;
+  font-size: 12.5px;
 }
 .contenu h1 {
   margin: 4px 0 4px;
@@ -95,9 +191,9 @@
 .ligne {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-height: 60px;
-  padding: 10px 16px;
+  padding: 12px 14px;
 }
 .ligne + .ligne {
   border-top: 1px solid var(--stroke);
@@ -141,19 +237,6 @@
 }
 .ligne .seg button {
   height: 30px;
-}
-/* Narrow window: the segmented control goes under its text. */
-@media (max-width: 720px) {
-  .ligne:has(> .seg) {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-  .ligne:has(> .seg) .tx {
-    flex-basis: 100%;
-  }
-  .ligne > .seg {
-    margin-left: auto;
-  }
 }
 .etat {
   display: flex;
@@ -434,4 +517,37 @@
   width: fit-content;
   cursor: pointer;
   color: var(--accent);
+}
+.option-voix + .option-voix {
+  margin-top: 16px;
+}
+
+/* Narrow window: long controls go under their text, over the whole width. */
+@media (max-width: 679px) {
+  .ligne:has(> .seg, > .ligne-sel, > .voix-choisie, > .debit) {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .ligne:has(> .seg, > .ligne-sel, > .voix-choisie, > .debit) .tx {
+    flex-basis: calc(100% - 44px);
+  }
+  .ligne > .seg,
+  .ligne > .seg.deux,
+  .ligne > .ligne-sel,
+  .ligne > .voix-choisie,
+  .ligne > .debit {
+    width: 100%;
+  }
+  .ligne .seg button {
+    height: 32px;
+  }
+}
+/* Wide window: the sections beside the one shown (SettingsPage.tsx). */
+@media (min-width: 680px) {
+  .contenu {
+    padding: 4px 28px 24px 20px;
+  }
+  .reg-page {
+    max-width: 540px;
+  }
 }

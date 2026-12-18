@@ -1,5 +1,4 @@
-//! Commands about the calling window, the floating bubble and the settings
-//! window.
+//! Commands about the calling window, the floating bubble and the settings.
 
 use crate::error::ShellError;
 use crate::shell::Shell;
@@ -19,8 +18,8 @@ pub fn set_levels_subscribed(
 
 /// Checks a settings section name sent by the interface.
 pub fn settings_section(section: Option<String>) -> Result<String, ShellError> {
-    let section = section.unwrap_or_else(|| crate::settings_window::SECTIONS[0].to_owned());
-    if crate::settings_window::is_section(&section) {
+    let section = section.unwrap_or_else(|| crate::settings_page::SECTIONS[0].to_owned());
+    if crate::settings_page::is_section(&section) {
         Ok(section)
     } else {
         Err(ShellError::InvalidArgument)
@@ -34,8 +33,8 @@ pub mod ipc {
     use crate::bubble_fit::{self, BubbleRoom};
     use crate::error::ShellError;
     use crate::floating;
+    use crate::settings_page;
     use crate::settings_requests::SettingsRequests;
-    use crate::settings_window;
     use crate::shell::Shell;
 
     /// Floating mode: the bubble replaces the main window. Async, as
@@ -70,25 +69,24 @@ pub mod ipc {
         bubble_fit::room(&app, &window)
     }
 
-    /// Opens the settings window on `section` (`general` when absent).
-    /// Async on purpose: creating a window from a synchronous command
-    /// deadlocks on Windows.
+    /// Opens the settings on `section` (their list when absent) in the main
+    /// window (async, as above: it may have to be created).
     #[tauri::command]
-    pub async fn open_settings_window(
+    pub async fn open_settings(
         app: AppHandle,
         requests: State<'_, SettingsRequests>,
         section: Option<String>,
     ) -> Result<(), ShellError> {
         let section = super::settings_section(section)?;
-        settings_window::open(&app, &requests, &section);
+        settings_page::open(&app, &requests, &section);
         Ok(())
     }
 
-    /// Last section requested, read by the settings window once it listens
-    /// for later requests (one sent while it loaded reached nobody).
+    /// Section waiting to be shown, if any: taken by the main window once it
+    /// listens for later requests (one sent while it loaded reached nobody).
     #[tauri::command]
-    pub fn settings_section(requests: State<'_, SettingsRequests>) -> String {
-        requests.current()
+    pub fn take_settings_section(requests: State<'_, SettingsRequests>) -> Option<String> {
+        requests.take()
     }
 
     #[tauri::command]

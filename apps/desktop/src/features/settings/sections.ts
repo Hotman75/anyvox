@@ -1,5 +1,5 @@
 import type { IconName } from "../../components/ui/icons";
-import type { SettingsSection } from "../../ipc/window";
+import type { SettingsPage, SettingsSection } from "../../ipc/window";
 
 export interface SectionInfo {
   id: SettingsSection;
@@ -8,7 +8,7 @@ export interface SectionInfo {
 
 /**
  * Sections shown in this version; a request for another one falls back to
- * "general".
+ * their list.
  */
 export const VISIBLE_SECTIONS: SectionInfo[] = [
   { id: "general", icon: "sliders" },
@@ -19,7 +19,7 @@ export const VISIBLE_SECTIONS: SectionInfo[] = [
   { id: "usage", icon: "chart" },
 ];
 
-/** The visible section named `value`, or "general". */
-export function visibleSection(value: string | null | undefined): SettingsSection {
-  return VISIBLE_SECTIONS.find((s) => s.id === value)?.id ?? "general";
+/** The page named `value`, or the list of the sections. */
+export function settingsPage(value: string): SettingsPage {
+  return VISIBLE_SECTIONS.find((s) => s.id === value)?.id ?? "menu";
 }

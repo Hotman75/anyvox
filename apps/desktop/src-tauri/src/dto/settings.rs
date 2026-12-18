@@ -131,6 +131,10 @@ pub struct SettingsDto {
     pub separate_voices: bool,
     /// Voice of the second person when they are.
     pub voice_second: VoiceDto,
+    /// Whether each person heard has a voice of their own.
+    pub voice_per_person: bool,
+    /// Voice chosen for each person; `null`: the suggested one.
+    pub people_voices: Vec<Option<VoiceDto>>,
     /// Voices a call translates.
     pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
@@ -226,6 +230,12 @@ impl From<&Settings> for SettingsDto {
             voice_inbound: (&settings.voice_inbound).into(),
             separate_voices: settings.separate_voices,
             voice_second: (&settings.voice_second).into(),
+            voice_per_person: settings.voice_per_person,
+            people_voices: settings
+                .people_voices
+                .iter()
+                .map(|voice| voice.as_ref().map(Into::into))
+                .collect(),
             call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
@@ -394,6 +404,8 @@ mod tests {
         assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
         assert_eq!(json["separateVoices"], json!(false));
         assert_eq!(json["voiceSecond"], json!({ "kind": "reproduced" }));
+        assert_eq!(json["voicePerPerson"], json!(false));
+        assert_eq!(json["peopleVoices"], json!([null, null, null, null]));
     }
 
     #[test]

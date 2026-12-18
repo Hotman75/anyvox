@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { setMode } from "../../ipc/engine";
+import { useSettingsPage } from "../../state/settingsPage";
 import type { Snapshot } from "../../ipc/types";
 import { TryVoicePanel } from "../try-voice/TryVoicePanel";
 import { StepFooter } from "./StepFooter";
@@ -18,8 +19,9 @@ interface TryVoiceStepProps {
 
 /**
  * Step 3: "try my voice", which can be skipped. "Skip" becomes "Continue" once
- * a translated sentence was heard. Leaving the step, whatever the way,
- * switches the engine back to the call mode if a try was asked.
+ * a translated sentence was heard. Leaving the step, whatever the way, or
+ * opening the settings over it, switches the engine back to the call mode if
+ * a try was asked: nothing goes on listening out of sight.
  */
 export function TryVoiceStep({
   snapshot,
@@ -32,20 +34,22 @@ export function TryVoiceStep({
   const { t } = useTranslation();
   const requested = useRef(false);
   const [tried, setTried] = useState(false);
+  const covered = useSettingsPage((s) => s.page !== null);
   const playing = snapshot.mode === "tryVoice" && snapshot.sentence.phase === "playing";
 
   useEffect(() => {
     if (playing) setTried(true);
   }, [playing]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const leave = () => {
       if (!requested.current) return;
       requested.current = false;
       void Promise.resolve(setMode("call")).catch(() => {});
-    },
-    [],
-  );
+    };
+    if (covered) leave();
+    return leave;
+  }, [covered]);
 
   return (
     <section className="onb-page" aria-labelledby="onb-try-title">

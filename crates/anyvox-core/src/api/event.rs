@@ -129,4 +129,6 @@ pub enum EngineEvent {
     /// The separation of two people speaking at once started, stopped or
     /// gave up.
     SeparationChanged(SeparationSnapshot),
+    /// Giving each person heard their own voice started, stopped or gave up.
+    PeopleChanged(SeparationSnapshot),
 }

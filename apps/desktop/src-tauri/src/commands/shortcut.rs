@@ -45,9 +45,9 @@ pub mod ipc {
     use tauri::{AppHandle, Manager, State};
 
     use crate::error::ShellError;
-    use crate::settings_window::SETTINGS;
     use crate::shell::Shell;
     use crate::toggle_shortcut::ToggleShortcut;
+    use crate::window::MAIN;
 
     #[tauri::command]
     pub async fn set_toggle_shortcut(
@@ -71,9 +71,7 @@ pub mod ipc {
         keys: State<'_, ToggleShortcut>,
         suspended: bool,
     ) -> Result<(), ShellError> {
-        super::suspend_toggle_shortcut(&keys, suspended, || {
-            app.get_webview_window(SETTINGS).is_some()
-        });
+        super::suspend_toggle_shortcut(&keys, suspended, || app.get_webview_window(MAIN).is_some());
         Ok(())
     }
 }

@@ -84,6 +84,11 @@ pub fn set_separate_voices(shell: &Shell, enabled: bool) -> Result<(), ShellErro
     shell.send(EngineCommand::SetSeparateVoices(enabled))
 }
 
+/// Gives each person heard a voice of their own, or the same to all.
+pub fn set_voice_per_person(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetVoicePerPerson(enabled))
+}
+
 /// Lets the user hear their own translation, or not.
 pub fn set_hear_own_translation(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetHearOwnTranslation(enabled))
@@ -118,6 +123,7 @@ pub mod ipc {
     use crate::dto::start_mode::StartModeDto;
     use crate::error::ShellError;
     use crate::onboarding_entry::OnboardingSession;
+    use crate::separation_setup::{VoiceOption, VoiceSetups};
     use crate::shell::Shell;
 
     #[tauri::command]
@@ -197,8 +203,27 @@ pub mod ipc {
     }
 
     #[tauri::command]
-    pub fn set_separate_voices(shell: State<'_, Shell>, enabled: bool) -> Result<(), ShellError> {
+    pub fn set_separate_voices(
+        shell: State<'_, Shell>,
+        setups: State<'_, VoiceSetups>,
+        enabled: bool,
+    ) -> Result<(), ShellError> {
+        if enabled {
+            setups.of(VoiceOption::VoicePerPerson).leave_off();
+        }
         super::set_separate_voices(&shell, enabled)
+    }
+
+    #[tauri::command]
+    pub fn set_voice_per_person(
+        shell: State<'_, Shell>,
+        setups: State<'_, VoiceSetups>,
+        enabled: bool,
+    ) -> Result<(), ShellError> {
+        if enabled {
+            setups.of(VoiceOption::SeparateVoices).leave_off();
+        }
+        super::set_voice_per_person(&shell, enabled)
     }
 
     #[tauri::command]

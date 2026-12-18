@@ -30,9 +30,17 @@
 .light .only-dark {
   display: none !important;
 }
+/* Settings: the title in the middle of the window, whatever the buttons. */
+.tb-reg {
+  position: relative;
+  padding-left: 4px;
+}
 .tb-titre {
-  font-size: 12px;
-  color: var(--text2);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 600 14px/1 var(--f-disp);
+  color: var(--text);
 }
 .tb-sp {
   flex: 1;
@@ -74,4 +82,16 @@
 .tb button.gear:hover,
 .tb button.flottant:hover {
   color: var(--text);
+}
+.tb button.retour {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.tb button.retour:focus-visible {
+  border-radius: 10px;
+}
+.tb button.retour .i {
+  width: 18px;
+  height: 18px;
 }

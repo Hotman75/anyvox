@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
 import type { App, Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
+import { useSettingsPage } from "../../state/settingsPage";
 import { CALL_MINE, CALL_OTHER, LISTEN_ONLY, VOICE } from "../../test/assembly";
 import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock } from "../../test/tauri";
@@ -203,7 +204,7 @@ describe("ModeWindow", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "Output: Windows default · USB headset" }),
       );
-      expect(calls("open_settings_window")).toEqual([{ section: "audio" }]);
+      expect(useSettingsPage.getState().page).toBe("audio");
       show(speaking((s) => (s.settings.speakOutput = { kind: "file" })));
       expect(screen.getByRole("button", { name: "Output: File" })).toBeTruthy();
       show(speaking());
@@ -230,7 +231,7 @@ describe("ModeWindow", () => {
       expect(screen.getByText(/Virtual cable not found/)).toBeTruthy();
       expect(await screen.findByRole("button", { name: "Install VB-CABLE" })).toBeTruthy();
       await userEvent.click(screen.getByRole("button", { name: "Audio settings" }));
-      expect(calls("open_settings_window")).toEqual([{ section: "audio" }]);
+      expect(useSettingsPage.getState().page).toBe("audio");
     });
 
     it("says nothing once the cable is ready, or when the call sends no voice", () => {
@@ -447,7 +448,7 @@ describe("ModeWindow", () => {
       show(snapshot((s) => (s.apiKeyPresent = false)));
       expect(screen.getByRole("alert").textContent).toContain("No key saved");
       await userEvent.click(screen.getByRole("button", { name: "Add my key" }));
-      expect(calls("open_settings_window")).toEqual([{ section: "key" }]);
+      expect(useSettingsPage.getState().page).toBe("key");
     });
 
     it("tries again on demand, without a second message for the same error", async () => {

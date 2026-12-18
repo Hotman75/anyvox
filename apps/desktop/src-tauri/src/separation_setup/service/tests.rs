@@ -21,7 +21,7 @@ impl Rig {
         let ready = Arc::new(AtomicBool::new(false));
         let on_ready = Arc::clone(&ready);
         let service = SeparationSetup::new(
-            size,
+            move || size,
             has_visual_cpp,
             fetch,
             move || on_ready.store(true, Ordering::Release),
@@ -113,4 +113,18 @@ fn nothing_is_downloaded_without_the_libraries_it_needs() {
 fn files_not_published_are_not_offered() {
     let rig = Rig::new(None, || true, |_| unreachable!());
     assert_eq!(rig.service.install(), Err(SeparationSetupError::NotOffered));
+}
+
+#[test]
+fn the_option_stays_off_once_the_other_is_chosen_until_asked_again() {
+    let rig = Rig::new(SIZE, || true, |_| Ok(()));
+    assert!(!rig.service.is_wanted());
+    rig.service.install().unwrap();
+    rig.until_the_end();
+    assert!(rig.service.is_wanted());
+    rig.service.leave_off();
+    assert!(!rig.service.is_wanted());
+    rig.service.install().unwrap();
+    rig.until_the_end();
+    assert!(rig.service.is_wanted());
 }

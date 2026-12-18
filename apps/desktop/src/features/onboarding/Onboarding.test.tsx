@@ -6,6 +6,7 @@ import type { OnboardingEntry } from "../../ipc/onboarding";
 import type { Snapshot } from "../../ipc/types";
 import { EMBEDDED_CATALOG } from "../../lib/languageCatalog";
 import { useEngine } from "../../state/engine";
+import { useSettingsPage } from "../../state/settingsPage";
 import { useLanguageCatalogStore } from "../../state/languageCatalog";
 import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock } from "../../test/tauri";
@@ -38,6 +39,13 @@ async function toConnection() {
   await userEvent.click(button("Get started"));
   await userEvent.click(button("Continue"));
   await screen.findByRole("heading", { level: 2, name: /Connect Anyvox|Before your first/ });
+}
+
+/** Leaves the step about several people, nothing turned on. */
+async function pastPeople() {
+  expect(heading().textContent).toBe("Several people?");
+  expect(document.activeElement).toBe(heading());
+  await userEvent.click(await screen.findByRole("button", { name: /^(Not now|Continue)$/ }));
 }
 
 let languages: MockInstance;
@@ -284,6 +292,7 @@ describe("Onboarding", () => {
     await userEvent.click(button("Continue"));
     expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
     await userEvent.click(button("Skip"));
+    await pastPeople();
     expect(calls("set_onboarding_done")).toEqual([]);
     expect(heading().textContent).toBe("For your calls");
     expect(document.activeElement).toBe(heading());
@@ -308,6 +317,7 @@ describe("Onboarding", () => {
     await toConnection();
     await userEvent.click(button("Continue"));
     await userEvent.click(button("Skip"));
+    await pastPeople();
     await show(
       ready((s) => {
         s.devices.virtualMic = {
@@ -402,6 +412,38 @@ describe("Onboarding", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
   });
 
+  it("is shown again once the settings that asked for it close", async () => {
+    render(<MainWindow />);
+    await show(firstStart((s) => (s.apiKeyPresent = false)));
+    await userEvent.click(button("Get started"));
+    await userEvent.click(button("Later"));
+    await userEvent.click(button("Settings"));
+    await userEvent.click(screen.getByRole("button", { name: /^General/ }));
+    await userEvent.click(button("Show first use again"));
+    expect(await screen.findByRole("button", { name: "Get started" })).toBeTruthy();
+  });
+
+  it("stops the try when the settings open over it", async () => {
+    render(<MainWindow />);
+    await show(
+      firstStart((s) => {
+        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.settings.consentAccepted = true;
+      }),
+    );
+    await toConnection();
+    await userEvent.click(button("Continue"));
+    expect(heading().textContent).toBe("Try your voice");
+    await userEvent.click(button("Speak"));
+    expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }]);
+    act(() => useSettingsPage.getState().open("menu"));
+    expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }, { mode: "call" }]);
+    act(() => useSettingsPage.getState().close());
+    // The step is still there, its try over.
+    expect(heading().textContent).toBe("Try your voice");
+    expect(calls("set_mode")).toHaveLength(2);
+  });
+
   it("keeps the languages chosen before Later", async () => {
     render(<MainWindow />);
     await show(
@@ -450,6 +492,7 @@ describe("Onboarding", () => {
       }),
     );
     await userEvent.click(button("Continue"));
+    await pastPeople();
     expect(heading().textContent).toBe("For your calls");
 
     await show(snapshot((s) => (s.mode = "tryVoice")));
@@ -467,7 +510,7 @@ describe("Onboarding", () => {
         s.apiKeyPresent = true;
       }),
     );
-    const raw = /\b(onboarding|settings|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
+    const raw = /\b(onboarding|settings|voiceOptions|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
     const texts = [document.body.textContent];
     await userEvent.click(button("Commencer"));
     texts.push(document.body.textContent);
@@ -478,6 +521,9 @@ describe("Onboarding", () => {
     texts.push(document.body.textContent);
     expect(heading().textContent).toBe("Essaie ta voix");
     await userEvent.click(button("Passer"));
+    texts.push(document.body.textContent);
+    expect(heading().textContent).toBe("Plusieurs personnes ?");
+    await userEvent.click(button("Continuer"));
     texts.push(document.body.textContent);
     expect(heading().textContent).toBe("Pour tes appels");
     for (const text of texts) expect(text).not.toMatch(raw);

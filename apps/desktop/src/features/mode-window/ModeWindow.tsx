@@ -8,7 +8,6 @@ import { errorCode } from "../../ipc/errors";
 import { selectListenApp } from "../../ipc/listen";
 import { dismissUsageReset, setLanguages } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
-import { openSettingsWindow } from "../../ipc/window";
 import { currentError } from "../../lib/currentError";
 import { isDeviceError } from "../../lib/deviceErrors";
 import { laneInputOf } from "../../lib/laneView";
@@ -16,6 +15,7 @@ import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp
 import { modeShowsError, modeView } from "../../lib/modeView";
 import { untranslatedView } from "../../lib/untranslated";
 import { useEngine } from "../../state/engine";
+import { useSettingsPage } from "../../state/settingsPage";
 import { AppPicker } from "../apps/AppPicker";
 import type { CauseAction } from "../call-error/causes";
 import { outputView } from "../devices/outputView";
@@ -31,9 +31,9 @@ import { TitleBar } from "../title-bar/TitleBar";
 import { UpdateNote } from "../updates/UpdateNote";
 import { CableMissingNote } from "./CableMissingNote";
 import { CapUsageNote } from "./CapUsageNote";
+import { FallbackNote } from "./FallbackNote";
 import { ModeLanes } from "./ModeLanes";
 import { OutputLine } from "./OutputLine";
-import { SeparationNote } from "./SeparationNote";
 import { StartOverConfirm } from "./StartOverConfirm";
 import { UntranslatedNote } from "./UntranslatedNote";
 import "./mode-window.css";
@@ -65,6 +65,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const setError = useEngine((s) => s.setError);
   const untranslatedDismissed = useEngine((s) => s.untranslatedDismissed);
   const dismissUntranslated = useEngine((s) => s.dismissUntranslated);
+  const openSettings = useSettingsPage((s) => s.open);
   const [openTheirs, setOpenTheirs] = useState(0);
   const [startOver, setStartOver] = useState(false);
   const [pickingApp, setPickingApp] = useState(false);
@@ -144,7 +145,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
       setTranslationEnabled(false)
         .then(() => setTranslationEnabled(true))
         .catch(report);
-    } else openSettingsWindow(action.section).catch(report);
+    } else openSettings(action.section);
   };
   const openAudio = () => act({ kind: "settings", section: "audio" });
 
@@ -218,7 +219,12 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
                 onDismiss={dismissUntranslated}
               />
             )}
-            <SeparationNote separation={snapshot.separation} hidden={busyIn !== null} />
+            {busyIn === null && (
+              <>
+                <FallbackNote option="separateVoices" state={snapshot.separation} />
+                <FallbackNote option="voicePerPerson" state={snapshot.people} />
+              </>
+            )}
             {cableMissing && <CableMissingNote onSetUp={openAudio} />}
             <CapUsageNote
               snapshot={snapshot}

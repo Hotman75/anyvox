@@ -8,6 +8,7 @@ pub mod engine;
 pub mod error;
 pub mod listen;
 pub mod metrics;
+pub mod people;
 pub mod pipeline;
 pub mod ports;
 pub mod separation;

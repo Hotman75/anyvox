@@ -14,6 +14,7 @@ use crate::config::theme::Theme;
 use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
 use crate::metrics::cost::UsdMicros;
+use crate::people::MAX_PEOPLE;
 use crate::ports::app_audio::AppId;
 use crate::ports::devices::DeviceId;
 use std::path::PathBuf;
@@ -36,6 +37,12 @@ pub struct Settings {
     /// and each translated by its own session (about half a second later,
     /// and up to twice the cost). Off by default.
     pub separate_voices: bool,
+    /// Whether each person heard (four at most) is recognised by their
+    /// voice on this computer and translated with a voice of their own.
+    /// Wins over [`Settings::separate_voices`]. Off by default.
+    pub voice_per_person: bool,
+    /// Voice of each person; `None` for the default one.
+    pub people_voices: [Option<VoiceChoice>; MAX_PEOPLE],
     /// Directions translated in the call mode.
     pub call_scope: CallScope,
     /// Microphone; `None` follows the system default.
@@ -144,6 +151,8 @@ impl Default for Settings {
             voice_inbound: VoiceChoice::default(),
             voice_second: VoiceChoice::default(),
             separate_voices: false,
+            voice_per_person: false,
+            people_voices: [const { None }; MAX_PEOPLE],
             call_scope: CallScope::Both,
             microphone: None,
             headphones: None,

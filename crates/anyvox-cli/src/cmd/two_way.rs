@@ -37,6 +37,7 @@ use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::separator::NoSeparation;
 use anyvox_core::ports::virtual_mic::VirtualMic;
+use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_store::LocalCalendar;
@@ -249,6 +250,8 @@ pub fn run(args: &TwoWayArgs) -> Result<(), CommandError> {
         calendar: Arc::new(LocalCalendar),
         pricing: PriceList::default(),
         separation: Arc::new(NoSeparation),
+        voice_prints: Arc::new(NoVoicePrints),
+        people_voices: Default::default(),
     };
 
     let (handle, events, worker) = worker::spawn_prepared(deps, Policy::default(), engine_thread)?;

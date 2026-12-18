@@ -115,8 +115,8 @@ impl Engine {
                 }
                 direction.refresh(&mut self.events);
             }
-            if let Some(second) = self.inbound.second.as_deref_mut() {
-                second.follow_block(Some(BlockCause::KeyMissing));
+            for extra in self.inbound.extras_mut() {
+                extra.follow_block(Some(BlockCause::KeyMissing));
             }
         }
     }

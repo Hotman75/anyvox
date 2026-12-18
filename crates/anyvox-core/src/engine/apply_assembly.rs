@@ -46,6 +46,7 @@ impl Engine {
     /// continuously (a session opens at once and its stream stays open
     /// through the speaker's pauses); every other chain sends speech only.
     pub(super) fn apply_activity(&mut self) {
+        self.sync_first_person();
         let gating = self.listen_gating();
         self.inbound.set_gating(gating, &mut self.events);
         let on = self.toggle.is_on();
@@ -62,7 +63,7 @@ impl Engine {
         let now = self.deps.clock.now();
         self.outbound.set_active(voice, now, &mut self.events);
         self.inbound.set_active(listen, now, &mut self.events);
-        self.update_separation(now);
+        self.update_voices(now);
         // By sentence, the sentence sink runs while the voice chain
         // translates (as long as the mode lasts for "try my voice").
         if self.plays_by_sentence() {
@@ -77,9 +78,9 @@ impl Engine {
 
     /// How the listening chain sends: continuously in the "listen" mode
     /// (decided on 14/12/2026: pauses of a talk or a video are part of the
-    /// speech), speech only in a call.
-    fn listen_gating(&self) -> SendGating {
-        if self.snapshot.mode == Mode::Listen {
+    /// speech), speech only in a call or when each person has a session.
+    pub(super) fn listen_gating(&self) -> SendGating {
+        if self.snapshot.mode == Mode::Listen && !self.has_first_person() {
             SendGating::Continuous
         } else {
             SendGating::Speech

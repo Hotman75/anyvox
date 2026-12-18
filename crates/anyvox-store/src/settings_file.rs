@@ -104,7 +104,14 @@ mod tests {
             voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
             voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
             voice_second: VoiceChoice::Prebuilt(VoiceName::new("Zephyr").unwrap()),
-            separate_voices: true,
+            separate_voices: false,
+            voice_per_person: true,
+            people_voices: [
+                None,
+                Some(VoiceChoice::Prebuilt(VoiceName::new("Aoede").unwrap())),
+                Some(VoiceChoice::Reproduced),
+                None,
+            ],
             daily_cap: Some(UsdMicros(500_000)),
             stop_at_cap: false,
             notify_spending: false,
@@ -161,6 +168,24 @@ mod tests {
             JsonSettingsStore::new(&dir).load().unwrap(),
             Some(customised())
         );
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+
+    #[test]
+    fn only_one_way_of_telling_voices_apart_is_read() {
+        let dir = scratch("voices-apart");
+        let store = JsonSettingsStore::new(&dir);
+        for (separate_voices, voice_per_person) in [(true, false), (true, true)] {
+            let settings = Settings {
+                separate_voices,
+                voice_per_person,
+                ..Settings::default()
+            };
+            store.save(&settings).unwrap();
+            let read = store.load().unwrap().unwrap();
+            assert_eq!(read.separate_voices, !voice_per_person);
+            assert_eq!(read.voice_per_person, voice_per_person);
+        }
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 

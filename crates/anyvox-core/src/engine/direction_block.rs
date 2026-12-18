@@ -8,7 +8,9 @@
 //!   keeps going out, but nothing is analysed;
 //! - a late microphone block whose time silence already filled on the
 //!   cable: detected and sent only, so the cable stays in real time and the
-//!   translation is not pulled twice for the same 10 ms.
+//!   translation is not pulled twice for the same 10 ms;
+//! - a block someone else spoke, when each person has their own session:
+//!   as the previous one, with silence the detector does not learn from.
 //!
 //! Each block also feeds the direction's sound traces ([`EnvelopeTrace`]):
 //! what was heard once analysed, what went to the session once sent, what
@@ -71,7 +73,20 @@ impl OutboundDirection {
         events: &mut Events,
     ) {
         self.hold_tail();
-        let mut report = self.outbound.detect(block);
+        let report = self.outbound.detect(block);
+        self.send_only(start, report, events);
+    }
+
+    /// As [`Self::process_caught_up`] for a block of `start` that is not for
+    /// this session: it hears nothing.
+    pub(super) fn process_unheard(&mut self, start: Timestamp, events: &mut Events) {
+        self.hold_tail();
+        let report = self.outbound.detect_missing();
+        self.send_only(start, report, events);
+    }
+
+    /// Sends a detected block without playing anything.
+    fn send_only(&mut self, start: Timestamp, mut report: OutboundReport, events: &mut Events) {
         self.trace_heard(start, &report);
         self.report_speech(start, &report);
         let route = self.send_route();
@@ -129,10 +144,9 @@ impl OutboundDirection {
         self.envelope.captured(start, ordinal, peak);
     }
 
-    /// Peak of the block just heard, the second voice's included.
+    /// Peak of the block just heard, the other voices' included.
     fn heard_peak(&self, report: &OutboundReport) -> f32 {
-        let second = self.second.as_ref().map_or(0.0, |s| s.heard_peak);
-        report.input.peak.max(second)
+        report.input.peak.max(self.others_peak)
     }
 
     /// Passes a speech change of the block captured from `start` to the
@@ -279,24 +293,20 @@ impl OutboundDirection {
             output_peak = Level::measure(self.out.samples()).peak;
             played = output_peak;
         }
-        if let Some(second) = self.second.as_deref_mut() {
-            let peak = second.play_over(&mut self.out);
+        let mut out = std::mem::take(&mut self.out);
+        for extra in self.extras_mut() {
+            let peak = extra.play_over(&mut out);
             output_peak = output_peak.max(peak);
             played = played.max(peak);
         }
+        self.out = out;
         self.envelope.played(slot, played);
         self.envelope
             .playback(self.outbound.downlink().playback().stats());
         let translated =
             report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
         if let Some(latency) = self.latency.block_written(now, translated) {
-            self.state
-                .set_latency(latency, self.latency.median().unwrap_or(latency));
-            self.state.connection_mut().on_latency(latency, now);
-            events.push_back(EngineEvent::LatencyMeasured {
-                direction: self.direction,
-                latency,
-            });
+            self.report_latency(now, latency, events);
         }
         self.state
             .record_levels(self.heard_peak(report), output_peak);
@@ -311,5 +321,21 @@ impl OutboundDirection {
         if sentence_over {
             self.resync_speech(now, events);
         }
+    }
+
+    /// Publishes a latency just measured, already in the tracker.
+    pub(super) fn report_latency(
+        &mut self,
+        now: Timestamp,
+        latency: std::time::Duration,
+        events: &mut Events,
+    ) {
+        self.state
+            .set_latency(latency, self.latency.median().unwrap_or(latency));
+        self.state.connection_mut().on_latency(latency, now);
+        events.push_back(EngineEvent::LatencyMeasured {
+            direction: self.direction,
+            latency,
+        });
     }
 }

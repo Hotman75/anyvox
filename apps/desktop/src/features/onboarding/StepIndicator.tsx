@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 
-/** The four steps after the welcome screen, in order. */
-export const STEPS = ["languages", "connection", "tryVoice", "calls"] as const;
+/** The five steps after the welcome screen, in order. */
+export const STEPS = ["languages", "connection", "tryVoice", "people", "calls"] as const;
 
 /**
  * Progress through the walkthrough: done steps ticked, the current one in

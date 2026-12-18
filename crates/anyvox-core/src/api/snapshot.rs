@@ -14,8 +14,10 @@ use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
+use crate::config::voices::VoiceChoice;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
+use crate::people::MAX_PEOPLE;
 use crate::ports::app_audio::AppAudioInfo;
 use crate::ports::devices::{DeviceId, DeviceInfo};
 use crate::ports::virtual_mic::VirtualMicStatus;
@@ -148,6 +150,10 @@ pub struct EngineSnapshot {
     pub inbound: DirectionSnapshot,
     /// Separation of two people speaking at once, in the inbound direction.
     pub separation: SeparationSnapshot,
+    /// A voice for each person heard, in the inbound direction.
+    pub people: SeparationSnapshot,
+    /// Voice of each person: the one chosen in [`Settings`], or the default.
+    pub people_voices: [VoiceChoice; MAX_PEOPLE],
     /// Current settings (languages, voice, selections, preferences).
     pub settings: Settings,
     /// Available devices and applications.

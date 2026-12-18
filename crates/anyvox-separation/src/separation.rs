@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyvox_core::ports::separator::{VoiceSeparation, VoiceSeparator};
 
-use crate::files::SeparationFiles;
+use crate::files::{Need, SeparationFiles};
 use crate::model::OnnxModel;
 use crate::worker::WorkerSeparator;
 
@@ -22,7 +22,7 @@ impl LocalSeparation {
     /// Looks once for the files in `folder`: put there later, they count
     /// from the next start, or from [`LocalSeparation::refresh`].
     pub fn new(folder: impl Into<PathBuf>) -> Self {
-        let files = SeparationFiles::new(folder);
+        let files = SeparationFiles::new(folder, Need::Separation);
         Self {
             available: Arc::new(AtomicBool::new(files.are_present())),
             files,
@@ -80,9 +80,10 @@ mod tests {
     #[test]
     fn files_put_there_later_count_once_looked_for_again() {
         let folder = tempfile::tempdir().unwrap();
+        let separation_files = SeparationFiles::new(folder.path(), Need::Separation);
         let separation = LocalSeparation::new(folder.path());
         let engine_side = separation.clone();
-        for pinned in SeparationFiles::pinned() {
+        for pinned in separation_files.pinned() {
             fs::write(folder.path().join(&pinned.file), "x").unwrap();
         }
         assert!(!engine_side.is_available());
@@ -93,7 +94,8 @@ mod tests {
     #[test]
     fn files_found_changed_count_as_missing() {
         let folder = tempfile::tempdir().unwrap();
-        for pinned in SeparationFiles::pinned() {
+        let separation_files = SeparationFiles::new(folder.path(), Need::Separation);
+        for pinned in separation_files.pinned() {
             fs::write(folder.path().join(&pinned.file), "x").unwrap();
         }
         let separation = LocalSeparation::new(folder.path());

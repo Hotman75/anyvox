@@ -1,4 +1,8 @@
 /* Main window frame, shared with the first-use walkthrough. */
+/* Adds nothing to the layout (MainWindow.tsx). */
+.calque {
+  display: contents;
+}
 .win {
   height: 100%;
   display: flex;

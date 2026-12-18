@@ -51,6 +51,25 @@ pub fn set_second_voice(
     sent.unwrap_or(Ok(()))
 }
 
+/// Changes the voice of `person` (from 0) when each has their own, in the
+/// same way as [`set_voice`]; `None`: the suggested one. Blocking.
+pub fn set_person_voice(
+    shell: &Shell,
+    voices: &Voices,
+    request: RequestDto,
+    person: usize,
+    voice: Option<VoiceDto>,
+) -> Result<(), ShellError> {
+    let order = voices
+        .person_choices(person)
+        .ok_or(ShellError::InvalidArgument)?;
+    let voice = voice
+        .map(|voice| checked(shell, voices, voice))
+        .transpose()?;
+    let send = || shell.send(EngineCommand::SetPersonVoice { person, voice });
+    order.run(request, send).unwrap_or(Ok(()))
+}
+
 /// The voice asked for, in the list if it is a prebuilt one. Blocking.
 fn checked(shell: &Shell, voices: &Voices, voice: VoiceDto) -> Result<VoiceChoice, ShellError> {
     let voice = input::voice(voice)?;
@@ -129,6 +148,18 @@ pub mod ipc {
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
         blocking(move || super::set_second_voice(&shell, &voices, request, voice)).await
+    }
+
+    #[tauri::command]
+    pub async fn set_person_voice(
+        shell: State<'_, Shell>,
+        voices: State<'_, Voices>,
+        request: RequestDto,
+        person: usize,
+        voice: Option<VoiceDto>,
+    ) -> Result<(), ShellError> {
+        let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
+        blocking(move || super::set_person_voice(&shell, &voices, request, person, voice)).await
     }
 
     #[tauri::command]

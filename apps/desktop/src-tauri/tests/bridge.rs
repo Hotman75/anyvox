@@ -229,11 +229,11 @@ fn try_voice_mode_is_reported() {
 #[test]
 fn closing_the_window_that_started_try_voice_leaves_it() {
     let rig = Rig::start(Key::Stored);
-    mode::window_closed(&rig.shell, "settings").expect("sent");
+    mode::window_closed(&rig.shell, "other").expect("sent");
     std::thread::sleep(Duration::from_millis(200));
     assert!(!has_event(&rig, |e| matches!(e, EventDto::ModeChanged(_))));
 
-    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    mode::set_mode_from(&rig.shell, "other", ModeDto::TryVoice).expect("sent");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ModeChanged(ModeDto::TryVoice)
     })));
@@ -242,7 +242,7 @@ fn closing_the_window_that_started_try_voice_leaves_it() {
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::TryVoice);
 
-    mode::window_closed(&rig.shell, "settings").expect("sent");
+    mode::window_closed(&rig.shell, "other").expect("sent");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ModeChanged(ModeDto::Call)
     })));
@@ -251,7 +251,7 @@ fn closing_the_window_that_started_try_voice_leaves_it() {
     assert_eq!(snapshot.sentence.phase, "idle");
 }
 
-/// Leaving the settings' "try my voice" section only ends a "try my voice"
+/// Leaving a window's "try my voice" only ends a "try my voice"
 /// that window started: merely visiting it while translating in another
 /// mode, or after another window took the engine elsewhere, cuts nothing.
 #[test]
@@ -261,11 +261,11 @@ fn leaving_try_voice_ends_only_the_one_that_window_started() {
     assert!(wait_for(WAIT, || {
         engine::get_snapshot(&rig.shell).mode == ModeDto::Listen
     }));
-    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    mode::try_voice_left(&rig.shell, "other").expect("sent");
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::Listen);
 
-    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    mode::set_mode_from(&rig.shell, "other", ModeDto::TryVoice).expect("sent");
     mode::set_mode_from(&rig.shell, "main", ModeDto::Listen).expect("sent");
     assert!(wait_for(WAIT, || has_event(&rig, |e| {
         *e == EventDto::ModeChanged(ModeDto::TryVoice)
@@ -274,15 +274,15 @@ fn leaving_try_voice_ends_only_the_one_that_window_started() {
         engine::get_snapshot(&rig.shell).mode == ModeDto::Listen
     }));
     // The main window took the engine elsewhere: leaving the section keeps it.
-    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    mode::try_voice_left(&rig.shell, "other").expect("sent");
     std::thread::sleep(Duration::from_millis(200));
     assert_eq!(engine::get_snapshot(&rig.shell).mode, ModeDto::Listen);
 
-    mode::set_mode_from(&rig.shell, "settings", ModeDto::TryVoice).expect("sent");
+    mode::set_mode_from(&rig.shell, "other", ModeDto::TryVoice).expect("sent");
     assert!(wait_for(WAIT, || {
         engine::get_snapshot(&rig.shell).mode == ModeDto::TryVoice
     }));
-    mode::try_voice_left(&rig.shell, "settings").expect("sent");
+    mode::try_voice_left(&rig.shell, "other").expect("sent");
     assert!(wait_for(WAIT, || {
         engine::get_snapshot(&rig.shell).mode == ModeDto::Call
     }));

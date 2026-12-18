@@ -96,12 +96,17 @@ impl LatencyTracker {
         let onset = self.onset.take()?;
         self.speech_ended = None;
         let latency = now.saturating_duration_since(onset);
+        self.record(latency);
+        Some(latency)
+    }
+
+    /// Adds a measurement to the recent ones.
+    pub fn record(&mut self, latency: Duration) {
         if self.recent.len() == self.window {
             self.recent.pop_front();
         }
         self.recent.push_back(latency);
         self.last = Some(latency);
-        Some(latency)
     }
 
     /// Whether the pending onset's speech is over and translated sound was

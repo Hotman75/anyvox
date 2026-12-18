@@ -14,6 +14,8 @@
 //!   [`model_file::parse`].
 //! - [`volume_restore_file::JsonVolumeRestore`]: own volume of the
 //!   application lowered by the "listen" mode, set back after a crash.
+//! - [`people_voices_file`]: voice suggested for each person heard, shipped
+//!   with the program.
 //! - [`voice_sentences_file`]: sentence a voice says when the user listens
 //!   to it before choosing, shipped with the program.
 //! - [`paths::DataDir`]: where the files live (standard Windows location).
@@ -27,6 +29,7 @@ pub mod local_calendar;
 pub mod model_cache;
 pub mod model_file;
 pub mod paths;
+pub mod people_voices_file;
 pub mod pricing_file;
 pub mod secrets;
 mod set_aside;

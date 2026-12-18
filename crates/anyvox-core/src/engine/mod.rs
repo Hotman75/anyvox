@@ -14,6 +14,8 @@ mod direction_streams;
 #[allow(clippy::module_inception)] // file name set by the plan's tree
 pub mod engine;
 pub mod event_outbox;
+mod extra_sessions;
+mod extra_voice;
 pub mod handle;
 mod idle_stop;
 mod inbound;
@@ -21,6 +23,8 @@ mod key_startup;
 mod keys;
 mod live_lock;
 pub mod outbound_state;
+mod people;
+mod people_split;
 mod playback_summary;
 mod publish;
 mod publish_envelope;

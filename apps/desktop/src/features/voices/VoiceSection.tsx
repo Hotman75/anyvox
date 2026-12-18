@@ -1,11 +1,12 @@
 import { useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { setSecondVoice, setVoice } from "../../ipc/settings";
+import { setPersonVoice, setSecondVoice, setVoice } from "../../ipc/settings";
 import type { Snapshot, Voice } from "../../ipc/types";
 import { Note } from "../../components/ui/Note";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { SectionError } from "../settings/SectionError";
 import { useReportError } from "../settings/useReportError";
+import { PeopleVoices } from "./PeopleVoices";
 import { PreviewErrorNote } from "./PreviewErrorNote";
 import { useFavoriteVoices } from "./useFavoriteVoices";
 import { useVoiceList } from "./useVoiceList";
@@ -24,8 +25,8 @@ interface VoiceSectionProps {
 }
 
 /**
- * Voice that says the translation, for each direction, and for the second
- * person when two are told apart.
+ * Voice that says the translation, for each direction, and for the other
+ * people when they are told apart.
  */
 export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSectionProps) {
   const { t } = useTranslation();
@@ -51,16 +52,13 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
     settings.voiceInbound.name === settings.voiceSecond.name;
 
   // Latest choice of each group.
-  const choices = useRef({ outbound: 0, inbound: 0, second: 0 });
+  const choices = useRef<Partial<Record<VoiceSlot, number>>>({});
 
-  const save = (slot: VoiceSlot, voice: Voice) =>
-    slot === "second" ? setSecondVoice(voice) : setVoice(slot, voice);
-
-  const choose = (slot: VoiceSlot, saved: Voice, voice: Voice) => {
-    choices.current[slot] += 1;
-    const mine = choices.current[slot];
+  const choose = (slot: VoiceSlot, saved: Voice, save: () => Promise<void>) => {
+    const mine = (choices.current[slot] ?? 0) + 1;
+    choices.current[slot] = mine;
     return run(
-      save(slot, voice).catch((e: unknown) => {
+      save().catch((e: unknown) => {
         // Not chosen after all: its button is not on screen. A later choice
         // has its own.
         if (choices.current[slot] === mine) {
@@ -86,8 +84,26 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         list={list}
         preview={preview}
         favorites={favorites}
-        onChange={(voice) => choose("outbound", settings.voiceOutbound, voice)}
+        onChange={(voice) =>
+          choose("outbound", settings.voiceOutbound, () => setVoice("outbound", voice))
+        }
       />
+      {settings.voicePerPerson && (
+        <PeopleVoices
+          voices={snapshot.peopleVoices}
+          choices={settings.peopleVoices}
+          language={languages?.mine ?? null}
+          hasKey={hasKey}
+          list={list}
+          preview={preview}
+          favorites={favorites}
+          onChange={(person, voice) =>
+            choose(`person${person}`, snapshot.peopleVoices[person], () =>
+              setPersonVoice(person, voice),
+            )
+          }
+        />
+      )}
       <VoiceDirectionGroup
         slot="inbound"
         voice={settings.voiceInbound}
@@ -96,8 +112,11 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         list={list}
         preview={preview}
         favorites={favorites}
-        onChange={(voice) => choose("inbound", settings.voiceInbound, voice)}
+        onChange={(voice) =>
+          choose("inbound", settings.voiceInbound, () => setVoice("inbound", voice))
+        }
       />
+      {settings.voicePerPerson && <p className="pied">{t("voices.people.fallback")}</p>}
       {settings.separateVoices && (
         <VoiceDirectionGroup
           slot="second"
@@ -107,7 +126,9 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
           list={list}
           preview={preview}
           favorites={favorites}
-          onChange={(voice) => choose("second", settings.voiceSecond, voice)}
+          onChange={(voice) =>
+            choose("second", settings.voiceSecond, () => setSecondVoice(voice))
+          }
         />
       )}
       {settings.separateVoices && sameVoice && (

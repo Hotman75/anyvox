@@ -18,20 +18,6 @@
   min-width: 0;
 }
 
-/* Narrow window: the control goes under its text. */
-@media (max-width: 720px) {
-  .ligne:has(> .voix-choisie) {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-  .ligne:has(> .voix-choisie) .tx {
-    flex-basis: 100%;
-  }
-  .voix-choisie {
-    margin-left: auto;
-  }
-}
-
 /* Round button that plays a voice (PreviewButton.tsx) */
 .voix-ecouter {
   width: 28px;
@@ -74,6 +60,8 @@
   left: auto;
   right: 0;
   width: 360px;
+  /* Never past the edge of a narrow window (its row has 296 px). */
+  max-width: calc(100vw - 64px);
 }
 /* As tall as the window allows: what is left once the title bar, the
    search, the filters and the messages have their room. Only this list,
