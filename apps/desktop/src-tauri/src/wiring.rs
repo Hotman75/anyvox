@@ -23,7 +23,7 @@ use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::session::policy::Policy;
 use anyvox_gemini::{GeminiConnector, GeminiVoiceCatalog, GeminiVoicePreview, ModelCell};
-use anyvox_separation::{LocalSeparation, LocalVoicePrints};
+use anyvox_separation::LocalVoicePrints;
 use anyvox_store::{
     CredentialSecretStore, DataDir, DeferredUsageStore, JsonSettingsStore, JsonUsageStore,
     JsonVolumeRestore, LocalCalendar, people_voices_file, pricing_file, voice_sentences_file,
@@ -46,8 +46,6 @@ pub struct Started {
     pub events: Receiver<EngineEvent>,
     /// The prebuilt voices, listed and spoken with the key in use.
     pub voices: Voices,
-    /// Voice separation, as the engine uses it.
-    pub separation: LocalSeparation,
     /// Recognition of each person by their voice, as the engine uses it.
     pub voice_prints: LocalVoicePrints,
     /// Keeps the engine running until dropped.
@@ -123,7 +121,6 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         Ok(volume) => Arc::new(volume),
         Err(_) => Arc::new(NoAppVolume),
     };
-    let separation = LocalSeparation::new(data_dir.separation_path());
     let voice_prints = LocalVoicePrints::new(data_dir.separation_path());
     let deps = EngineDeps {
         clock: Arc::new(MonotonicClock::new()),
@@ -144,7 +141,6 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         )))),
         calendar: Arc::new(LocalCalendar),
         pricing: pricing_file::embedded().map_err(|_| ErrorCode::Internal)?,
-        separation: Arc::new(separation.clone()),
         voice_prints: Arc::new(voice_prints.clone()),
         people_voices: people_voices_file::embedded().map_err(|_| ErrorCode::Internal)?,
     };
@@ -154,7 +150,6 @@ pub fn start(data_dir: &DataDir, model: ModelCell) -> Result<Started, ErrorCode>
         handle,
         events,
         voices,
-        separation,
         voice_prints,
         wiring: Wiring {
             worker: Some(worker),

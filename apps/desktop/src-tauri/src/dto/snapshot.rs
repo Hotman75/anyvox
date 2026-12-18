@@ -9,9 +9,9 @@ use crate::dto::connection::ConnectionDto;
 use crate::dto::devices::DevicesDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
+use crate::dto::people::PeopleDto;
 use crate::dto::pricing::PricingDto;
 use crate::dto::recording::RecordingDto;
-use crate::dto::separation::SeparationDto;
 use crate::dto::settings::{SettingsDto, VoiceDto};
 use crate::dto::state::{OutputRouteDto, SessionStateDto};
 use crate::dto::usage::{SavedUsageDto, UsageDto};
@@ -87,10 +87,8 @@ pub struct SnapshotDto {
     pub outbound: DirectionSnapshotDto,
     /// Inbound direction.
     pub inbound: DirectionSnapshotDto,
-    /// Two people speaking at once, told apart in the inbound direction.
-    pub separation: SeparationDto,
-    /// Each person heard given a voice of their own, likewise.
-    pub people: SeparationDto,
+    /// Each person heard given a voice of their own, in the inbound direction.
+    pub people: PeopleDto,
     /// Voice of each person, chosen or suggested.
     pub people_voices: Vec<VoiceDto>,
     /// Current settings.
@@ -122,7 +120,6 @@ impl From<EngineSnapshot> for SnapshotDto {
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
             inbound: (&snapshot.inbound).into(),
-            separation: snapshot.separation.into(),
             people: snapshot.people.into(),
             people_voices: snapshot.people_voices.iter().map(Into::into).collect(),
             settings: (&snapshot.settings).into(),
@@ -166,10 +163,9 @@ mod tests {
         assert!(json["assembly"].is_object());
         assert_eq!(json["savedUsage"], "read");
         assert_eq!(
-            json["separation"],
+            json["people"],
             serde_json::json!({ "available": false, "state": "off", "fallback": null })
         );
-        assert_eq!(json["people"], json["separation"]);
         assert_eq!(json["peopleVoices"].as_array().map(Vec::len), Some(4));
     }
 

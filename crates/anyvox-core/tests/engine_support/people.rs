@@ -2,7 +2,7 @@
 //! people speak in turn, and the sessions translating each of them.
 
 use anyvox_core::api::command::EngineCommand;
-use anyvox_core::api::separation::SeparationState;
+use anyvox_core::api::people::PeopleState;
 use anyvox_core::audio::format::BLOCK_SAMPLES;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::people::MAX_PEOPLE;
@@ -38,7 +38,7 @@ impl Harness {
     }
 
     /// State of the voices per person, as published.
-    pub fn people_state(&self) -> SeparationState {
+    pub fn people_state(&self) -> PeopleState {
         self.snapshot().people.state
     }
 

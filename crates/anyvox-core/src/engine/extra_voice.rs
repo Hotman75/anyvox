@@ -1,6 +1,5 @@
-//! A voice translated besides the inbound direction's own: someone else
-//! heard at the same time (`second_voice.rs`), or one more person of the
-//! conversation (`people_split.rs`). It is a direction of its own without
+//! A voice translated besides the inbound direction's own: one more person
+//! of the conversation (`people_split.rs`). It is a direction of its own without
 //! any stream: the inbound direction hands it what it hears and plays what
 //! it gives over its own translation.
 //!
@@ -73,8 +72,7 @@ impl ExtraVoice {
 
     /// Hears nothing for the block played at `slot`: nobody speaks to it.
     pub(super) fn rest(&mut self, now: Timestamp, slot: Timestamp) {
-        self.direction
-            .process_missing(now, slot, slot, &mut self.events);
+        self.direction.process_missing(now, slot, &mut self.events);
     }
 
     /// Plays the block of `slot` without having heard anything new.

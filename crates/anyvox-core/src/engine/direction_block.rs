@@ -38,14 +38,13 @@ impl OutboundDirection {
         &mut self,
         now: Timestamp,
         start: Timestamp,
-        slot: Timestamp,
         block: &AudioBlock,
         events: &mut Events,
     ) {
         self.hold_tail();
         let report = self.outbound.detect(block);
         self.trace_heard(start, &report);
-        self.play_block(now, start, slot, report, events);
+        self.play_block(now, start, report, events);
     }
 
     /// Processes one block of silence standing in for a microphone gone or
@@ -55,13 +54,12 @@ impl OutboundDirection {
         &mut self,
         now: Timestamp,
         start: Timestamp,
-        slot: Timestamp,
         events: &mut Events,
     ) {
         self.hold_tail();
         let report = self.outbound.detect_missing();
         self.trace_heard(start, &report);
-        self.play_block(now, start, slot, report, events);
+        self.play_block(now, start, report, events);
     }
 
     /// Processes a microphone block captured from `start` that silence
@@ -119,7 +117,6 @@ impl OutboundDirection {
         &mut self,
         now: Timestamp,
         start: Timestamp,
-        slot: Timestamp,
         mut report: OutboundReport,
         events: &mut Events,
     ) {
@@ -134,7 +131,7 @@ impl OutboundDirection {
         }
         self.count_speech(route);
         self.after_send(route, &report, events);
-        self.write_block(now, slot, &report, events);
+        self.write_block(now, start, &report, events);
     }
 
     /// Traces the block just analysed, captured from `start`, as heard.

@@ -18,7 +18,7 @@ export function DownloadError({ code, run }: DownloadErrorProps) {
       <p>{t(`errors.${code}`)}</p>
       {code === NEEDS_VISUAL_CPP && (
         <button type="button" className="lien" onClick={() => run(openVisualCppPage())}>
-          {t("voiceOptions.openVisualCpp")}
+          {t("voicePerPerson.openVisualCpp")}
         </button>
       )}
     </Note>

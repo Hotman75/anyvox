@@ -26,9 +26,9 @@ use crate::audio::block::AudioBlock;
 use crate::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE, duration_of};
 use crate::echo::envelope::EchoEnvelope;
 use crate::engine::direction::{Events, OutboundDirection, before};
+use crate::people::heard::HeardBlock;
 use crate::ports::clock::Timestamp;
 use crate::ports::stream_health::StreamState;
-use crate::separation::line::HeardBlock;
 use crate::session::action::SendRoute;
 
 /// Most blocks processed in one run, so a stalled thread catches up without
@@ -81,9 +81,6 @@ impl OutboundDirection {
             extra.after_run(now, processed == 0);
         }
         self.gather_latencies(now, events);
-        if let Some(second) = self.second.as_deref_mut() {
-            second.voice.events.clear();
-        }
     }
 
     /// Publishes the playback's figures and judges the connection after a

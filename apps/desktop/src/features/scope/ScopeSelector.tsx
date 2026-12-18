@@ -6,6 +6,8 @@ interface ScopeSelectorProps {
   value: CallScope;
   /** Windows can capture one application's sound (the other side). */
   appCapture: boolean;
+  /** Without the explanation: room is short while translating. */
+  compact?: boolean;
   onChange: (scope: CallScope) => void;
 }
 
@@ -13,14 +15,20 @@ interface ScopeSelectorProps {
  * Who a call translates: both, my voice, or the other person. Changeable
  * while translating: only the chain concerned starts or stops.
  */
-export function ScopeSelector({ value, appCapture, onChange }: ScopeSelectorProps) {
+export function ScopeSelector({ value, appCapture, compact = false, onChange }: ScopeSelectorProps) {
   const { t } = useTranslation();
   return (
     <ChoiceField<CallScope>
       label={t("scope.label")}
       value={value}
       onChange={onChange}
-      hint={appCapture ? t(`scope.${value}Hint`) : t("start.notes.listenUnsupported")}
+      hint={
+        !appCapture
+          ? t("start.notes.listenUnsupported")
+          : compact
+            ? undefined
+            : t(`scope.${value}Hint`)
+      }
       options={[
         { value: "both", label: t("scope.both"), disabled: !appCapture },
         { value: "mine", label: t("scope.mine") },

@@ -9,12 +9,6 @@ export const setLanguages = (languages: LanguagePair) => invoke<void>("set_langu
  */
 export const setVoice = (direction: Direction, voice: Voice) =>
   invoke<void>("set_voice", { request: nextRequest(), direction, voice });
-/** Tells apart two people speaking at once, or translates them together. */
-export const setSeparateVoices = (enabled: boolean) =>
-  invoke<void>("set_separate_voices", { enabled });
-/** Changes the voice of the second person of two. The latest call wins. */
-export const setSecondVoice = (voice: Voice) =>
-  invoke<void>("set_second_voice", { request: nextRequest(), voice });
 /** Gives each person heard a voice of their own, or one voice for all. */
 export const setVoicePerPerson = (enabled: boolean) =>
   invoke<void>("set_voice_per_person", { enabled });

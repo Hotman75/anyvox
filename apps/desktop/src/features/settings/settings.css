@@ -518,10 +518,6 @@
   cursor: pointer;
   color: var(--accent);
 }
-.option-voix + .option-voix {
-  margin-top: 16px;
-}
-
 /* Narrow window: long controls go under their text, over the whole width. */
 @media (max-width: 679px) {
   .ligne:has(> .seg, > .ligne-sel, > .voix-choisie, > .debit) {

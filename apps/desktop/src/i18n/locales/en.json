@@ -508,9 +508,8 @@
     "swap": "Swap: {{from}} → {{to}}",
     "short": "Nothing to translate"
   },
-  "voiceOptions": {
+  "voicePerPerson": {
     "heading": "Several people",
-    "oneAtATime": "Two ways of telling people apart. Turning one on turns the other off.",
     "missing": "The files this option needs are missing on this computer: the translation stays normal.",
     "files": "Files to download, only once: {{size}} MB",
     "size": "{{size}} MB",
@@ -521,31 +520,19 @@
     "downloading": "Downloading the files",
     "cancelling": "Stopping the download",
     "openVisualCpp": "Open Microsoft's page",
-    "voicePerPerson": {
-      "title": "One voice per person",
-      "short": "Everyone gets their own translated voice: you know at once who is speaking.",
-      "limits": "Up to {{people}} people · a little more Gemini usage",
-      "hint": "Everyone gets their own translated voice, so you know at once who is speaking. For Call and Listen.",
-      "price": "Everything you hear translated comes half a second to about a second later. Each change of speaker adds a few seconds of silence to the cost and limits of your key. Your computer recognises the voices: if it can't keep up, Anyvox goes back to a single voice and tells you. Two people speaking at once are not separated. The voices are chosen in the Voice section.",
-      "filesHint": "Free, no account. They stay on your computer: voices are told apart there, and forgotten when you stop the translation. CAM++ model by the 3D-Speaker project (Apache 2.0 licence), ONNX Runtime engine by Microsoft.",
-      "fallback": {
-        "tooSlow": "Everyone has the same voice again: your computer can't keep up. The translation goes on normally.",
-        "secondSessionRefused": "Everyone has the same voice again: Google refused one more connection. The translation goes on normally.",
-        "unavailable": "Everyone has the same voice: this part of Anyvox could not start. The translation goes on normally."
-      }
-    },
-    "separateVoices": {
-      "title": "Separate the voices",
-      "short": "When two people speak at the same time, you hear both.",
-      "limits": "Gemini usage doubled while they overlap",
-      "hint": "When two people speak at the same time, each one is translated, with their own voice. For Call and Listen.",
-      "price": "Everything you hear translated comes about half a second later. When two people speak at once, both count towards the cost and limits of your key, until the next pause in the conversation. Your computer does the separating: if it can't keep up, Anyvox goes back to the normal translation and tells you. The second voice is chosen in the Voice section.",
-      "filesHint": "Free, no account. They stay on your computer: the sound is separated there, not sent anywhere for it. Model by Joris Cosentino (CC BY-SA licence), ONNX Runtime engine by Microsoft.",
-      "fallback": {
-        "tooSlow": "Voices are no longer separated: your computer can't keep up. The translation goes on normally.",
-        "secondSessionRefused": "Voices are no longer separated: Google refused a second connection. The translation goes on normally.",
-        "unavailable": "Voices are not separated: this part of Anyvox could not start. The translation goes on normally."
-      }
+    "title": "One voice per person",
+    "short": "Everyone gets their own translated voice: you know at once who is speaking.",
+    "limits": "Up to {{people}} people · a little more Gemini usage",
+    "hint": "Everyone gets their own translated voice, so you know at once who is speaking. For Call and Listen.",
+    "price": "Everything you hear translated comes half a second to about a second later. Each change of speaker adds a few seconds of silence to the cost and limits of your key. Your computer recognises the voices: if it can't keep up, Anyvox goes back to a single voice and tells you. Two people speaking at once are not separated. The voices are chosen in the Voice section.",
+    "filesHint": "Free, no account. They stay on your computer: voices are told apart there, and forgotten when you stop the translation. CAM++ model by the 3D-Speaker project (Apache 2.0 licence), ONNX Runtime engine by Microsoft.",
+    "preparing": "Turning on…",
+    "setUp": "Download…",
+    "percent": "Downloading {{percent}}%",
+    "fallback": {
+      "tooSlow": "Everyone has the same voice again: your computer can't keep up. The translation goes on normally.",
+      "sessionRefused": "Everyone has the same voice again: Google refused one more connection. The translation goes on normally.",
+      "unavailable": "Everyone has the same voice: this part of Anyvox could not start. The translation goes on normally."
     }
   },
   "startup": {
@@ -593,9 +580,9 @@
     },
     "people": {
       "title": "Several people?",
-      "intro": "Turn on an option if you call in a group.",
-      "later": "Only one at a time. You can change it in Settings > Audio.",
-      "none": "These options are not available on this computer for now. They will show in Settings > Audio when they are.",
+      "intro": "Turn this on if you call in a group.",
+      "later": "You can change it at any time in the main window or in Settings > Audio.",
+      "none": "This option is not available on this computer for now. It will show in Settings > Audio when it is.",
       "goesOn": "You can go on: the option turns on by itself once the files are here.",
       "notNow": "Not now"
     },
@@ -673,7 +660,7 @@
     "cable_not_shipped": "This copy of Anyvox does not include VB-CABLE: download it from its official page.",
     "cable_untrusted": "The VB-CABLE setup file was changed: Anyvox did not run it. Download it from its official page.",
     "cable_declined": "Windows was not given permission: VB-CABLE is not installed. You can try again.",
-    "cable_not_installed": "VB-CABLE is still not installed. Try again, and click “Install Driver” in its window.",
+    "cable_not_installed": "VB-CABLE is still not installed. Try again, or download it from its official page.",
     "cable_busy": "The VB-CABLE installation is already under way.",
     "cable_closing": "Anyvox is about to close for its update: install VB-CABLE afterwards.",
     "cable_failed": "VB-CABLE could not be installed. Try again, or download it from its official page.",
@@ -820,13 +807,6 @@
       "hint": "A voice from the list is easier to tell from their real one",
       "own": "Their voice"
     },
-    "second": {
-      "heading": "When two people speak at once",
-      "title": "The second person's translated voice",
-      "hint": "Best different from the first one, to tell who is speaking",
-      "own": "Their voice",
-      "same": "Both people have the same voice: choose another one to tell them apart."
-    },
     "people": {
       "heading": "Each person you hear",
       "intro": "In the order they first speak. Each person keeps their voice until you stop the translation.",
@@ -876,7 +856,7 @@
     "tryIt": "To hear the result, go to <go>Try my voice</go>."
   },
   "cable": {
-    "about": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com). Accept Windows' permission request, then click “Install Driver” in the setup window.",
+    "about": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com). Accept Windows' permission request, then restart your computer once it is installed.",
     "aboutPage": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com): download it from its official page, then run its setup program as administrator.",
     "install": "Install VB-CABLE",
     "installing": "Installing…",

@@ -199,6 +199,10 @@ html.view-bubble body {
   width: 15px;
   height: 15px;
 }
+/* "One voice per person" gave up (BubblePeople.tsx). */
+.bulle .mini button.repli[aria-pressed="true"] {
+  color: var(--warn);
+}
 /* Who is translated, in words (BubbleModes.tsx). */
 .bulle .mini.portees button {
   width: auto;

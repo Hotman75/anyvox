@@ -132,11 +132,7 @@ export interface Settings {
   voiceOutbound: Voice;
   /** Voice the user hears. */
   voiceInbound: Voice;
-  /** Two people speaking at once are told apart. */
-  separateVoices: boolean;
-  /** Voice of the second person when they are. */
-  voiceSecond: Voice;
-  /** Each person heard has a voice of their own. Never with `separateVoices`. */
+  /** Each person heard has a voice of their own. */
   voicePerPerson: boolean;
   /** Their voices, in the order they are first heard; `null`: the suggested one. */
   peopleVoices: (Voice | null)[];
@@ -333,24 +329,20 @@ export type Sentence = TryVoice;
  */
 export type SavedUsage = "read" | "unread" | "reset";
 
-/** The two ways of telling several people apart; one at most is on. */
-export type VoiceOption = "separateVoices" | "voicePerPerson";
-
 /** Why people are no longer told apart, although asked for. */
-export type SeparationFallback = "tooSlow" | "secondSessionRefused" | "unavailable";
+export type PeopleFallback = "tooSlow" | "sessionRefused" | "unavailable";
 
-/** One way of telling people apart in what the user hears. */
-export interface Separation {
+/** A voice for each person heard. */
+export interface People {
   /** Whether this computer has what it needs. */
   available: boolean;
   state: "off" | "preparing" | "on" | "fellBack";
   /** `null` unless it gave up, until translation is next switched on. */
-  fallback: SeparationFallback | null;
+  fallback: PeopleFallback | null;
 }
 
-/** The download of what an option needs (see `SeparationSetupDto`). */
+/** The download of what tells people apart (see `SeparationSetupDto`). */
 export interface SeparationSetup {
-  option: VoiceOption;
   /** What there is to download; `null` when nothing is offered. */
   downloadBytes: number | null;
   /** Percentage there while downloading; `null` otherwise. */
@@ -370,10 +362,8 @@ export interface Snapshot {
   translationElapsedMs: number;
   outbound: DirectionSnapshot;
   inbound: DirectionSnapshot;
-  /** Two people speaking at once, each translated. */
-  separation: Separation;
   /** A voice for each person. */
-  people: Separation;
+  people: People;
   /** Voices of the people heard, the suggested ones included. */
   peopleVoices: Voice[];
   settings: Settings;
@@ -404,8 +394,7 @@ export type EngineEvent =
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
   | { type: "untranslatedChanged"; data: { direction: Direction; untranslated: boolean } }
-  | { type: "separationChanged"; data: Separation }
-  | { type: "peopleChanged"; data: Separation }
+  | { type: "peopleChanged"; data: People }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice }
   | { type: "recordingChanged"; data: Recording };

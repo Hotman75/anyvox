@@ -26,7 +26,7 @@ import { useReportError } from "./useReportError";
 /**
  * Microphone, headphones (each named, the Windows default included),
  * virtual cable state; the Call mode's application (offered first when
- * Start asks which one) and speaker mode; two people told apart; where the Speak mode's
+ * Start asks which one) and speaker mode; a voice for each person; where the Speak mode's
  * translation goes; the volumes of the translation and of the original.
  * Who is translated is chosen in the main window and the bubble.
  */

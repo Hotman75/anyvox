@@ -13,7 +13,6 @@ pub mod devices;
 pub mod key_vault;
 pub mod notify;
 pub mod secrets;
-pub mod separator;
 pub mod settings_store;
 pub mod sink;
 pub mod source;

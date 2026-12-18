@@ -2,26 +2,16 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
-import type { SeparationSetup, Snapshot, VoiceOption } from "../../ipc/types";
+import type { SeparationSetup, Snapshot } from "../../ipc/types";
 import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock, listenMock } from "../../test/tauri";
 import { PeopleStep } from "./PeopleStep";
 
-const SIZE: Record<VoiceOption, number> = {
-  voicePerPerson: 45_534_893,
-  separateVoices: 37_404_858,
-};
-const setup = (option: VoiceOption, change: Partial<SeparationSetup> = {}): SeparationSetup => ({
-  option,
-  downloadBytes: SIZE[option],
-  progress: null,
-  error: null,
-  ...change,
-});
+const OFFERED: SeparationSetup = { downloadBytes: 45_534_893, progress: null, error: null };
 
-let handlers: ((event: { payload: SeparationSetup }) => void)[] = [];
-const tell = (payload: SeparationSetup) =>
-  act(() => handlers.forEach((handler) => handler({ payload })));
+let handler: ((event: { payload: SeparationSetup }) => void) | null = null;
+const tell = (change: Partial<SeparationSetup>) =>
+  act(() => handler!({ payload: { ...OFFERED, ...change } }));
 
 const onNext = vi.fn();
 const step = (change: (s: Snapshot) => void = () => {}) => (
@@ -34,80 +24,66 @@ const step = (change: (s: Snapshot) => void = () => {}) => (
     onNext={onNext}
   />
 );
+const show = async (change?: (s: Snapshot) => void) => {
+  render(step(change));
+  await screen.findByText("One voice per person");
+};
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-const card = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 
 describe("PeopleStep", () => {
   beforeEach(() => {
     void i18n.changeLanguage("en");
     onNext.mockReset();
-    handlers = [];
-    listenMock.mockImplementation((_channel, handler) => {
-      handlers.push(handler as never);
+    listenMock.mockImplementation((_channel, h) => {
+      handler = h as never;
       return Promise.resolve(() => {});
     });
-    invokeMock.mockImplementation((command, args) =>
-      Promise.resolve(
-        command === "separation_setup_status"
-          ? setup((args as { option: VoiceOption }).option)
-          : undefined,
-      ),
+    invokeMock.mockImplementation((command) =>
+      Promise.resolve(command === "separation_setup_status" ? OFFERED : undefined),
     );
   });
 
-  it("explains both options with their size, and chooses nothing", async () => {
-    render(step());
-    expect(await screen.findAllByRole("radio")).toHaveLength(2);
+  it("explains it with its size, and turns nothing on by itself", async () => {
+    await show();
     expect(screen.getByText(/Up to 4 people.*46 MB/)).toBeTruthy();
-    expect(screen.getByText(/doubled while they overlap.*37 MB/)).toBeTruthy();
-    expect(card("One voice per person").checked).toBe(false);
-    expect(card("Separate the voices").checked).toBe(false);
-    expect(button("Download and turn on").disabled).toBe(true);
+    expect(button("Download and turn on")).toBeTruthy();
     await userEvent.click(button("Not now"));
     expect(onNext).toHaveBeenCalledTimes(1);
     expect(calls("install_separation")).toEqual([]);
   });
 
-  it("downloads the one chosen, and lets go on meanwhile", async () => {
-    render(step());
-    await screen.findAllByRole("radio");
-    await userEvent.click(card("One voice per person"));
+  it("downloads its files, and lets go on meanwhile", async () => {
+    await show();
     await userEvent.click(button("Download and turn on"));
-    expect(calls("install_separation")).toEqual([{ option: "voicePerPerson" }]);
-    tell(setup("voicePerPerson", { progress: 30 }));
+    expect(calls("install_separation")).toHaveLength(1);
+    tell({ progress: 30 });
     expect(screen.getByRole("progressbar").getAttribute("value")).toBe("30");
-    expect(card("Separate the voices").disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Download and turn on" })).toBeNull();
     await userEvent.click(button("Continue"));
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it("says why the download failed, to try again", async () => {
-    render(step());
-    await screen.findAllByRole("radio");
-    await userEvent.click(card("Separate the voices"));
-    tell(setup("separateVoices", { error: "separation_unreachable" }));
+    await show();
+    tell({ error: "separation_unreachable" });
     expect(screen.getByRole("alert").textContent).toMatch(/internet connection/);
-    expect(button("Try again").disabled).toBe(false);
+    await userEvent.click(button("Try again"));
+    expect(calls("install_separation")).toHaveLength(1);
   });
 
   it("only turns on what is already there", async () => {
-    render(step((s) => (s.people.available = true)));
-    await screen.findAllByRole("radio");
-    await userEvent.click(card("One voice per person"));
+    await show((s) => (s.people.available = true));
     await userEvent.click(button("Turn on"));
     expect(calls("set_voice_per_person")).toEqual([{ enabled: true }]);
     expect(calls("install_separation")).toEqual([]);
   });
 
-  it("shows the one already on, and goes on", async () => {
-    render(
-      step((s) => {
-        s.people.available = true;
-        s.settings.voicePerPerson = true;
-      }),
-    );
-    await screen.findAllByRole("radio");
-    expect(card("One voice per person").checked).toBe(true);
+  it("shows that it is already on, and goes on", async () => {
+    await show((s) => {
+      s.people.available = true;
+      s.settings.voicePerPerson = true;
+    });
+    expect(screen.getByText(/turned on/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
     expect(button("Continue")).toBeTruthy();
   });

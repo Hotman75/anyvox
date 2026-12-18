@@ -21,7 +21,7 @@ pub const MAIN: &str = "main";
 
 /// Size of the main window, in logical pixels.
 const MAIN_WIDTH: f64 = 360.0;
-const MAIN_HEIGHT: f64 = 600.0;
+const MAIN_HEIGHT: f64 = 640.0;
 const MAIN_MIN_HEIGHT: f64 = 520.0;
 
 /// Shows the main window, creating it if it was destroyed.

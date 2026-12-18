@@ -1,4 +1,4 @@
-//! Why the files of voice separation are not there. Codes only.
+//! Why the files of "One voice per person" are not there. Codes only.
 
 use anyvox_separation::install::InstallError;
 

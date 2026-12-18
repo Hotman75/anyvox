@@ -32,8 +32,6 @@ pub struct SeparationSetup {
     on_change: Box<dyn Fn(&SetupStatus) + Send + Sync>,
     status: Mutex<SetupStatus>,
     cancelled: AtomicBool,
-    /// Whether to turn the option on once its files are there.
-    wanted: AtomicBool,
 }
 
 impl fmt::Debug for SeparationSetup {
@@ -64,7 +62,6 @@ impl SeparationSetup {
                 ..SetupStatus::default()
             }),
             cancelled: AtomicBool::new(false),
-            wanted: AtomicBool::new(false),
             download_bytes: Box::new(download_bytes),
         }
     }
@@ -72,15 +69,6 @@ impl SeparationSetup {
     /// The current status.
     pub fn status(&self) -> SetupStatus {
         *self.lock()
-    }
-
-    /// Weighs again what is left to download.
-    pub fn weigh(&self) {
-        let bytes = (self.download_bytes)();
-        let mut status = self.lock();
-        if status.download_bytes != bytes {
-            self.change(&mut status, |status| status.download_bytes = bytes);
-        }
     }
 
     /// Downloads the files on a background thread; the status tells the
@@ -103,7 +91,6 @@ impl SeparationSetup {
                 return Ok(());
             }
             self.cancelled.store(false, Ordering::Release);
-            self.wanted.store(true, Ordering::Release);
             self.change(&mut status, |status| {
                 status.progress = Some(0);
                 status.error = None;
@@ -122,17 +109,6 @@ impl SeparationSetup {
     /// Gives up the download under way, if any.
     pub fn cancel(&self) {
         self.cancelled.store(true, Ordering::Release);
-    }
-
-    /// The other option was turned on meanwhile: the files are still worth
-    /// having, but that choice stands.
-    pub fn leave_off(&self) {
-        self.wanted.store(false, Ordering::Release);
-    }
-
-    /// Whether to turn the option on now that its files are there.
-    pub fn is_wanted(&self) -> bool {
-        self.wanted.load(Ordering::Acquire)
     }
 
     fn run(&self) {

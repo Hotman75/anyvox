@@ -7,7 +7,6 @@ use crate::config::favorite_voices::normalize_favorite_voices;
 use crate::config::mode::Mode;
 use crate::config::original_volume::floored;
 use crate::engine::engine::Engine;
-use crate::engine::extra_sessions::Extra;
 
 impl Engine {
     /// Applies `command` at once; its effects show in the snapshot and
@@ -31,22 +30,10 @@ impl Engine {
                     self.configure_session();
                 }
             }
-            EngineCommand::SetSeparateVoices(on) => {
-                let edited = self.edit_settings(|s| {
-                    s.separate_voices = on;
-                    s.voice_per_person &= !on;
-                });
-                // Asked again while on: what was missing may be there now.
-                if edited || (on && self.separation.forget_unavailable()) {
-                    self.update_voices(now);
-                }
-            }
             EngineCommand::SetVoicePerPerson(on) => {
-                let edited = self.edit_settings(|s| {
-                    s.voice_per_person = on;
-                    s.separate_voices &= !on;
-                });
-                if edited || (on && self.people.forget_unavailable()) {
+                let edited = self.edit_settings(|s| s.voice_per_person = on);
+                // Asked again while on: it is tried again.
+                if edited || (on && self.people.forget_fallback()) {
                     self.update_voices(now);
                 }
             }
@@ -58,11 +45,6 @@ impl Engine {
                 });
                 if changed {
                     self.configure_session();
-                }
-            }
-            EngineCommand::SetSecondVoice(voice) => {
-                if self.edit_settings(|s| s.voice_second = voice) {
-                    self.configure_extra(Extra::Second, None, None);
                 }
             }
             EngineCommand::SelectMicrophone(id) => {

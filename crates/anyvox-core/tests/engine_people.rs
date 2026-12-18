@@ -8,15 +8,15 @@ use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
-use anyvox_core::api::separation::{SeparationFallback, SeparationState};
-use anyvox_core::ports::separator::SeparatorState;
+use anyvox_core::api::people::{PeopleFallback, PeopleState};
+use anyvox_core::ports::voice_print::PrinterState;
 use anyvox_core::session::close_reason::CloseReason;
 use anyvox_core::session::policy::Policy;
 use anyvox_testkit::fake_session::OpenBehavior;
 use anyvox_testkit::fake_sink::Recording;
 
 use engine_support::people::{VOICES, voice};
-use engine_support::separated::{silence, speech};
+use engine_support::sounds::{silence, speech};
 use engine_support::{Echo, Harness, block_peaks};
 
 /// Most silence sent after a turn, so that the service ends the sentence
@@ -61,14 +61,14 @@ fn off_by_default_nothing_is_opened() {
     h.run_person(&mut echo, 1, &speech(3, 2));
     assert_eq!(h.voice_prints.opened(), 0);
     assert_eq!(h.inbound_sessions().len(), 1);
-    assert_eq!(h.people_state(), SeparationState::Off);
+    assert_eq!(h.people_state(), PeopleState::Off);
     assert!(h.snapshot().people.available);
 }
 
 #[test]
 fn each_person_gets_a_session_with_a_voice_like_theirs() {
     let (mut h, mut echo) = started();
-    assert_eq!(h.people_state(), SeparationState::On);
+    assert_eq!(h.people_state(), PeopleState::On);
     for person in 0..4 {
         let from = h.heard().len();
         h.run_person(&mut echo, person, &speech(5, person as u64));
@@ -140,16 +140,16 @@ fn everyone_counts_in_the_usage() {
 fn getting_ready_everyone_has_the_first_voice() {
     let mut h = Harness::with_people();
     let mut echo = echo();
-    h.voice_prints.set_state(SeparatorState::Preparing);
+    h.voice_prints.set_state(PrinterState::Preparing);
     h.command(EngineCommand::SetTranslationEnabled(true));
-    assert_eq!(h.people_state(), SeparationState::Preparing);
+    assert_eq!(h.people_state(), PeopleState::Preparing);
     h.run_person(&mut echo, 0, &speech(3, 1));
     h.run_person(&mut echo, 1, &speech(3, 2));
     assert_eq!(h.inbound_sessions().len(), 1);
     assert_eq!(h.sessions_of("deep-1").len(), 1);
-    h.voice_prints.set_state(SeparatorState::Running);
+    h.voice_prints.set_state(PrinterState::Running);
     h.run_person(&mut echo, 1, &silence(1));
-    assert_eq!(h.people_state(), SeparationState::On);
+    assert_eq!(h.people_state(), PeopleState::On);
     assert_eq!(h.voice_prints.opened(), 1);
 }
 
@@ -163,7 +163,7 @@ fn unavailable_it_is_said_and_the_usual_voice_is_kept() {
     h.run_person(&mut echo, 1, &speech(3, 2));
     assert_eq!(
         h.people_state(),
-        SeparationState::FellBack(SeparationFallback::Unavailable)
+        PeopleState::FellBack(PeopleFallback::Unavailable)
     );
     assert!(!h.snapshot().people.available);
     let usual = h.snapshot().settings.voice_inbound.clone();
@@ -175,7 +175,7 @@ fn unavailable_it_is_said_and_the_usual_voice_is_kept() {
     h.voice_prints.set_available(true);
     h.command(EngineCommand::SetVoicePerPerson(true));
     h.run_person(&mut echo, 1, &silence(1));
-    assert_eq!(h.people_state(), SeparationState::On);
+    assert_eq!(h.people_state(), PeopleState::On);
 }
 
 #[test]
@@ -184,7 +184,7 @@ fn too_slow_it_gives_up_once_and_translates_on() {
     h.run_person(&mut echo, 0, &speech(3, 1));
     h.voice_prints.set_lag(20);
     h.run_person(&mut echo, 1, &speech(5, 2));
-    let fallback = SeparationState::FellBack(SeparationFallback::TooSlow);
+    let fallback = PeopleState::FellBack(PeopleFallback::TooSlow);
     assert_eq!(h.people_state(), fallback);
     let told = h
         .events
@@ -199,20 +199,20 @@ fn too_slow_it_gives_up_once_and_translates_on() {
     // Switched off then on, it is tried again.
     h.voice_prints.set_lag(0);
     h.command(EngineCommand::SetTranslationEnabled(false));
-    assert_eq!(h.people_state(), SeparationState::Off);
+    assert_eq!(h.people_state(), PeopleState::Off);
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run_person(&mut echo, 0, &silence(1));
-    assert_eq!(h.people_state(), SeparationState::On);
+    assert_eq!(h.people_state(), PeopleState::On);
 }
 
 #[test]
 fn a_printer_that_stops_is_told() {
     let (mut h, mut echo) = started();
-    h.voice_prints.set_state(SeparatorState::Failed);
+    h.voice_prints.set_state(PrinterState::Failed);
     h.run_person(&mut echo, 0, &silence(1));
     assert_eq!(
         h.people_state(),
-        SeparationState::FellBack(SeparationFallback::Unavailable)
+        PeopleState::FellBack(PeopleFallback::Unavailable)
     );
     assert!(still_translates(&mut h, &mut echo));
 }
@@ -229,7 +229,7 @@ fn another_session_refused_everyone_shares_one_voice() {
         }
         assert_eq!(
             h.people_state(),
-            SeparationState::FellBack(SeparationFallback::SecondSessionRefused),
+            PeopleState::FellBack(PeopleFallback::SessionRefused),
             "{reason:?}"
         );
         assert_eq!(h.snapshot().inbound.last_error, None, "{reason:?}");
@@ -241,12 +241,59 @@ fn another_session_refused_everyone_shares_one_voice() {
 }
 
 #[test]
+fn tried_again_after_a_refusal_the_working_session_is_kept() {
+    let (mut h, mut echo) = started();
+    h.run_person(&mut echo, 0, &speech(3, 1));
+    h.service
+        .set_open_behavior(OpenBehavior::Fail(CloseReason::Quota));
+    for turn in 0..6 {
+        h.run_person(&mut echo, 1, &speech(2, turn));
+        h.run_person(&mut echo, 0, &speech(2, turn));
+    }
+    let refused = PeopleState::FellBack(PeopleFallback::SessionRefused);
+    assert_eq!(h.people_state(), refused);
+
+    // Still refused: the first person's session is not replaced.
+    h.command(EngineCommand::SetVoicePerPerson(true));
+    h.run_person(&mut echo, 0, &silence(12));
+    assert_eq!(h.sessions_of("deep-1").len(), 1, "kept open");
+    assert_eq!(h.snapshot().inbound.last_error, None);
+    assert!(still_translates(&mut h, &mut echo));
+
+    // Accepted again: each person has a voice again.
+    h.service.set_open_behavior(OpenBehavior::Ready);
+    h.command(EngineCommand::SetVoicePerPerson(true));
+    h.run_person(&mut echo, 0, &silence(1));
+    assert_eq!(h.people_state(), PeopleState::On);
+    h.run_person(&mut echo, 1, &speech(3, 7));
+    h.run_person(&mut echo, 1, &silence(3));
+    assert_eq!(h.people_state(), PeopleState::On);
+    assert_eq!(h.sessions_of("deep-1").len(), 1, "kept open");
+}
+
+#[test]
+fn tried_again_after_being_too_slow_during_the_call() {
+    let (mut h, mut echo) = started();
+    h.voice_prints.set_lag(400);
+    h.run_person(&mut echo, 0, &speech(12, 1));
+    assert_eq!(
+        h.people_state(),
+        PeopleState::FellBack(PeopleFallback::TooSlow)
+    );
+    h.voice_prints.set_lag(0);
+    h.command(EngineCommand::SetVoicePerPerson(true));
+    h.run_person(&mut echo, 0, &silence(1));
+    assert_eq!(h.people_state(), PeopleState::On);
+    assert!(still_translates(&mut h, &mut echo));
+}
+
+#[test]
 fn switched_off_during_the_call_nothing_said_is_lost() {
     let (mut h, mut echo) = started();
     h.run_person(&mut echo, 0, &speech(3, 1));
     h.run_person(&mut echo, 1, &speech(3, 2));
     h.command(EngineCommand::SetVoicePerPerson(false));
-    assert_eq!(h.people_state(), SeparationState::Off);
+    assert_eq!(h.people_state(), PeopleState::Off);
     h.run_person(&mut echo, 1, &silence(12));
     assert!(!h.voice_prints.is_open());
     let second = h.seconds_sent("high-1");
@@ -255,22 +302,6 @@ fn switched_off_during_the_call_nothing_said_is_lost() {
     let last = h.inbound_sessions().pop().expect("one");
     let usual = h.snapshot().settings.voice_inbound.clone();
     assert_eq!(last.config().voice, usual, "back to the usual voice");
-}
-
-#[test]
-fn one_option_switches_the_other_off() {
-    let (mut h, mut echo) = started();
-    h.run_person(&mut echo, 0, &speech(2, 1));
-    h.command(EngineCommand::SetSeparateVoices(true));
-    assert!(!h.snapshot().settings.voice_per_person);
-    h.run_person(&mut echo, 0, &silence(13));
-    assert_eq!(h.people_state(), SeparationState::Off);
-    assert_eq!(h.separation_state(), SeparationState::On);
-    h.command(EngineCommand::SetVoicePerPerson(true));
-    assert!(!h.snapshot().settings.separate_voices);
-    h.run_person(&mut echo, 0, &silence(13));
-    assert_eq!(h.people_state(), SeparationState::On);
-    assert_eq!(h.separation_state(), SeparationState::Off);
 }
 
 #[test]
@@ -337,7 +368,7 @@ fn renewed_sessions_keep_each_persons_voice() {
         h.run_person(&mut echo, turn % 3, &speech(4, turn as u64));
         most = most.max(h.service.open_now());
     }
-    assert_eq!(h.people_state(), SeparationState::On);
+    assert_eq!(h.people_state(), PeopleState::On);
     assert!(h.sessions_of("high-2").is_empty(), "three people only");
     for name in ["deep-1", "deep-2", "high-1"] {
         assert!(h.sessions_of(name).len() >= 2, "{name} renewed");

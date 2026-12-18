@@ -1,9 +1,8 @@
-import type { Separation, SeparationSetup, Snapshot, VoiceOption } from "../../ipc/types";
+import type { People, SeparationSetup, Snapshot } from "../../ipc/types";
 
-/** An option as the settings and the first use show it. */
-export interface VoiceOptionView {
-  option: VoiceOption;
-  state: Separation;
+/** "One voice per person" as the settings, the first use and the main window show it. */
+export interface VoicePerPersonView {
+  state: People;
   /** Chosen, whether it can work or not. */
   on: boolean;
   setup: SeparationSetup | null;
@@ -13,21 +12,17 @@ export interface VoiceOptionView {
   offered: boolean;
 }
 
-export function voiceOptionView(
-  option: VoiceOption,
+export function voicePerPersonView(
   snapshot: Snapshot,
   setup: SeparationSetup | null,
-): VoiceOptionView {
-  const { settings } = snapshot;
-  const perPerson = option === "voicePerPerson";
-  const state = perPerson ? snapshot.people : snapshot.separation;
+): VoicePerPersonView {
+  const state = snapshot.people;
   const { available, fallback } = state;
   // Files there but unusable (changed, cut) can be downloaded again.
   const bytes = available && fallback !== "unavailable" ? null : (setup?.downloadBytes ?? null);
   return {
-    option,
     state,
-    on: perPerson ? settings.voicePerPerson : settings.separateVoices,
+    on: snapshot.settings.voicePerPerson,
     setup,
     bytes,
     offered: available || bytes !== null,

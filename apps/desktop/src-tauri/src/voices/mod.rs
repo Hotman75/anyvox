@@ -37,13 +37,12 @@ pub struct Voices {
     choices: Arc<ChoiceOrders>,
 }
 
-/// Order of the choices made for each direction, for the second person, and
-/// for each person when they all have a voice of their own.
+/// Order of the choices made for each direction, and for each person when
+/// they all have a voice of their own.
 #[derive(Debug, Default)]
 struct ChoiceOrders {
     outbound: RequestOrder,
     inbound: RequestOrder,
-    second: RequestOrder,
     people: [RequestOrder; MAX_PEOPLE],
 }
 
@@ -74,11 +73,6 @@ impl Voices {
             Direction::Outbound => &self.choices.outbound,
             Direction::Inbound => &self.choices.inbound,
         }
-    }
-
-    /// Order of the choices of the second person's voice.
-    pub fn second_choices(&self) -> &RequestOrder {
-        &self.choices.second
     }
 
     /// Order of the choices of `person`'s voice; `None` past the last one.

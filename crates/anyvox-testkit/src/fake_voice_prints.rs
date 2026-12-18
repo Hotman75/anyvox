@@ -4,8 +4,9 @@
 use std::collections::VecDeque;
 
 use anyvox_core::audio::block::AudioBlock;
-use anyvox_core::ports::separator::SeparatorState;
-use anyvox_core::ports::voice_print::{PRINT_BLOCKS, VoicePrint, VoicePrinter, VoicePrints};
+use anyvox_core::ports::voice_print::{
+    PRINT_BLOCKS, PrinterState, VoicePrint, VoicePrinter, VoicePrints,
+};
 
 use crate::shared::Shared;
 
@@ -15,7 +16,7 @@ const PEOPLE: usize = 8;
 #[derive(Debug)]
 struct State {
     available: bool,
-    state: SeparatorState,
+    state: PrinterState,
     /// Prints worked out but not handed out yet, at least.
     lag: usize,
     opened: usize,
@@ -32,7 +33,7 @@ impl FakeVoicePrints {
     pub fn new() -> Self {
         Self(Shared::new(State {
             available: true,
-            state: SeparatorState::Running,
+            state: PrinterState::Running,
             lag: 0,
             opened: 0,
             open: false,
@@ -46,7 +47,7 @@ impl FakeVoicePrints {
     }
 
     /// State of the printers, those already open included.
-    pub fn set_state(&self, state: SeparatorState) {
+    pub fn set_state(&self, state: PrinterState) {
         self.0.lock().state = state;
     }
 
@@ -110,7 +111,7 @@ struct FakePrinter {
 }
 
 impl VoicePrinter for FakePrinter {
-    fn state(&self) -> SeparatorState {
+    fn state(&self) -> PrinterState {
         self.shared.lock().state
     }
 

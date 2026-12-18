@@ -7,9 +7,9 @@ use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::connection::ConnectionQuality;
 use crate::api::envelope::EnvelopeBatch;
 use crate::api::levels::LevelsFrame;
+use crate::api::people::PeopleSnapshot;
 use crate::api::recording::RecordingSnapshot;
 use crate::api::saved_usage::SavedUsage;
-use crate::api::separation::SeparationSnapshot;
 use crate::api::snapshot::OutputRoute;
 use crate::api::try_voice::TryVoiceSnapshot;
 use crate::config::direction::Direction;
@@ -126,9 +126,6 @@ pub enum EngineEvent {
         /// Whether it goes untranslated.
         untranslated: bool,
     },
-    /// The separation of two people speaking at once started, stopped or
-    /// gave up.
-    SeparationChanged(SeparationSnapshot),
     /// Giving each person heard their own voice started, stopped or gave up.
-    PeopleChanged(SeparationSnapshot),
+    PeopleChanged(PeopleSnapshot),
 }

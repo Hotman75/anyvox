@@ -1,6 +1,6 @@
 [package]
 name = "anyvox-separation"
-description = "Tells two people speaking at once apart, on this computer, with an ONNX model."
+description = "Recognises each person by their voice, on this computer, with an ONNX model."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

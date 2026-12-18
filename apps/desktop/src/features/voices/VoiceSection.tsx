@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { setPersonVoice, setSecondVoice, setVoice } from "../../ipc/settings";
+import { setPersonVoice, setVoice } from "../../ipc/settings";
 import type { Snapshot, Voice } from "../../ipc/types";
-import { Note } from "../../components/ui/Note";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { SectionError } from "../settings/SectionError";
 import { useReportError } from "../settings/useReportError";
@@ -44,12 +43,6 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
       return starred.toggle(name);
     },
   };
-
-  // Two people said by one voice from the list: hard to follow.
-  const sameVoice =
-    settings.voiceInbound.kind === "prebuilt" &&
-    settings.voiceSecond.kind === "prebuilt" &&
-    settings.voiceInbound.name === settings.voiceSecond.name;
 
   // Latest choice of each group.
   const choices = useRef<Partial<Record<VoiceSlot, number>>>({});
@@ -117,25 +110,6 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
         }
       />
       {settings.voicePerPerson && <p className="pied">{t("voices.people.fallback")}</p>}
-      {settings.separateVoices && (
-        <VoiceDirectionGroup
-          slot="second"
-          voice={settings.voiceSecond}
-          language={languages?.mine ?? null}
-          hasKey={hasKey}
-          list={list}
-          preview={preview}
-          favorites={favorites}
-          onChange={(voice) =>
-            choose("second", settings.voiceSecond, () => setSecondVoice(voice))
-          }
-        />
-      )}
-      {settings.separateVoices && sameVoice && (
-        <Note>
-          <p>{t("voices.second.same")}</p>
-        </Note>
-      )}
       {languages !== null && languages.mine === languages.theirs && <SameLanguageNote />}
       {hasKey && (
         <p className="pied">

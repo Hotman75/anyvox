@@ -28,8 +28,10 @@ fn the_uninstaller_knows_the_files_of_voice_separation() {
         serde_json::from_str(include_str!("../../../data/separation.json")).unwrap();
     let folder = DataDir::at("Anyvox").separation_path();
     let folder = folder.file_name().unwrap().to_str().unwrap();
-    for file in ["runtime", "model", "prints"] {
-        let name = pinned[file]["file"].as_str().unwrap();
+    let pinned = ["runtime", "prints"].map(|file| pinned[file]["file"].as_str().unwrap());
+    // Left by earlier versions, which told two voices apart.
+    let former = ["two-voices.onnx"];
+    for name in pinned.into_iter().chain(former) {
         let line = format!(r#"Delete "${{ANYVOX_DATA}}\{folder}\{name}*""#);
         assert!(HOOKS.contains(&line), "{name}");
     }

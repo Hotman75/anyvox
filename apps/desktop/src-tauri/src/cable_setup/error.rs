@@ -9,13 +9,13 @@ pub enum CableError {
     Untrusted,
     /// The user refused Windows' permission request.
     Declined,
-    /// The setup program ended without installing the cable (closed).
+    /// The setup program reported no failure, yet the cable is not there.
     NotInstalled,
     /// The setup program is already running.
     Busy,
     /// Anyvox is about to close for an update.
     Closing,
-    /// The setup program could not be run.
+    /// The setup program could not be run, or failed.
     Failed,
 }
 

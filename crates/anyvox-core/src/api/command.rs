@@ -45,14 +45,8 @@ pub enum EngineCommand {
         /// Its voice.
         voice: VoiceChoice,
     },
-    /// Translates each of two people speaking at once on its own, or not.
-    /// Applied at once, even while translating.
-    SetSeparateVoices(bool),
-    /// Changes the voice of the second person's translation.
-    SetSecondVoice(VoiceChoice),
-    /// Gives each person heard a voice of their own, or not. Switching one
-    /// of this and [`EngineCommand::SetSeparateVoices`] on switches the
-    /// other off. Applied at once, even while translating.
+    /// Gives each person heard a voice of their own, or not. Applied at
+    /// once, even while translating.
     SetVoicePerPerson(bool),
     /// Changes the voice of one person's translation.
     SetPersonVoice {

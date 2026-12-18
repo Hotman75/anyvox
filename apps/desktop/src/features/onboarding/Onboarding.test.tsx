@@ -510,7 +510,7 @@ describe("Onboarding", () => {
         s.apiKeyPresent = true;
       }),
     );
-    const raw = /\b(onboarding|settings|voiceOptions|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
+    const raw = /\b(onboarding|settings|voicePerPerson|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
     const texts = [document.body.textContent];
     await userEvent.click(button("Commencer"));
     texts.push(document.body.textContent);

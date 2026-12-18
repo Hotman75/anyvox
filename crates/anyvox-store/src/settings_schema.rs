@@ -54,10 +54,6 @@ pub(crate) struct SettingsV1 {
     /// `voice`.
     voice_outbound: Option<VoiceV1>,
     voice_inbound: Option<VoiceV1>,
-    /// Two voices told apart; absent in files written before it existed
-    /// (then off, with the reproduced voice).
-    separate_voices: bool,
-    voice_second: Option<VoiceV1>,
     /// A voice for each person; absent in files written before it existed
     /// (then off). `null`: the voice suggested for that person.
     voice_per_person: bool,
@@ -144,7 +140,6 @@ impl Default for SettingsV1 {
             original_volume_percent: None,
             voice_outbound: None,
             voice_inbound: None,
-            voice_second: None,
             ..Self::from(&Settings::default())
         }
     }
@@ -160,8 +155,6 @@ impl From<&Settings> for SettingsV1 {
             }),
             voice_outbound: Some(VoiceV1::from(&s.voice_outbound)),
             voice_inbound: Some(VoiceV1::from(&s.voice_inbound)),
-            separate_voices: s.separate_voices,
-            voice_second: Some(VoiceV1::from(&s.voice_second)),
             voice_per_person: s.voice_per_person,
             people_voices: people_voices_fields(&s.people_voices),
             voice: None,
@@ -238,9 +231,6 @@ impl SettingsV1 {
             }),
             voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
             voice_inbound: read_voice(self.voice_inbound.as_ref(), self.voice.as_ref()),
-            // One or the other, as the engine keeps them.
-            separate_voices: self.separate_voices && !self.voice_per_person,
-            voice_second: read_voice(self.voice_second.as_ref(), None),
             voice_per_person: self.voice_per_person,
             people_voices: read_people_voices(&self.people_voices),
             call_scope: read_call_scope(

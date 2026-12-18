@@ -508,9 +508,8 @@
     "swap": "Inverser : {{from}} → {{to}}",
     "short": "Rien à traduire"
   },
-  "voiceOptions": {
+  "voicePerPerson": {
     "heading": "Plusieurs personnes",
-    "oneAtATime": "Deux façons de distinguer les gens. Activer l'une désactive l'autre.",
     "missing": "Les fichiers nécessaires à cette option manquent sur cet ordinateur : la traduction reste normale.",
     "files": "Fichiers à télécharger une seule fois : {{size}} Mo",
     "size": "{{size}} Mo",
@@ -521,31 +520,19 @@
     "downloading": "Téléchargement des fichiers",
     "cancelling": "Arrêt du téléchargement",
     "openVisualCpp": "Ouvrir la page de Microsoft",
-    "voicePerPerson": {
-      "title": "Une voix par personne",
-      "short": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle.",
-      "limits": "Jusqu'à {{people}} personnes · un peu plus d'usage Gemini",
-      "hint": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle. Pour Appel et Écouter.",
-      "price": "Tout ce que tu entends traduit arrive une demi-seconde à environ une seconde plus tard. Chaque changement de personne ajoute quelques secondes de silence au coût et aux limites de ta clé. C'est ton ordinateur qui reconnaît les voix : s'il ne suit pas, Anyvox revient à une seule voix et te le dit. Deux personnes qui parlent en même temps ne sont pas séparées. Les voix se choisissent dans la section Voix.",
-      "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : les voix y sont distinguées, puis oubliées à l'arrêt de la traduction. Modèle CAM++ du projet 3D-Speaker (licence Apache 2.0), moteur ONNX Runtime de Microsoft.",
-      "fallback": {
-        "tooSlow": "Tout le monde a de nouveau la même voix : ton ordinateur ne suit pas. La traduction continue normalement.",
-        "secondSessionRefused": "Tout le monde a de nouveau la même voix : Google a refusé une connexion de plus. La traduction continue normalement.",
-        "unavailable": "Tout le monde a la même voix : cette partie d'Anyvox n'a pas pu démarrer. La traduction continue normalement."
-      }
-    },
-    "separateVoices": {
-      "title": "Séparer les voix",
-      "short": "Quand deux personnes parlent en même temps, tu entends les deux.",
-      "limits": "Usage Gemini doublé quand elles se chevauchent",
-      "hint": "Quand deux personnes parlent en même temps, chacune est traduite, avec sa propre voix. Pour Appel et Écouter.",
-      "price": "Tout ce que tu entends traduit arrive environ une demi-seconde plus tard. Quand deux personnes parlent en même temps, les deux comptent dans le coût et les limites de ta clé, jusqu'à la prochaine pause dans la conversation. C'est ton ordinateur qui sépare : s'il ne suit pas, Anyvox revient à la traduction normale et te le dit. La deuxième voix se choisit dans la section Voix.",
-      "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : le son y est séparé, sans être envoyé ailleurs pour ça. Modèle de Joris Cosentino (licence CC BY-SA), moteur ONNX Runtime de Microsoft.",
-      "fallback": {
-        "tooSlow": "Les voix ne sont plus séparées : ton ordinateur ne suit pas. La traduction continue normalement.",
-        "secondSessionRefused": "Les voix ne sont plus séparées : Google a refusé une deuxième connexion. La traduction continue normalement.",
-        "unavailable": "Les voix ne sont pas séparées : cette partie d'Anyvox n'a pas pu démarrer. La traduction continue normalement."
-      }
+    "title": "Une voix par personne",
+    "short": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle.",
+    "limits": "Jusqu'à {{people}} personnes · un peu plus d'usage Gemini",
+    "hint": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle. Pour Appel et Écouter.",
+    "price": "Tout ce que tu entends traduit arrive une demi-seconde à environ une seconde plus tard. Chaque changement de personne ajoute quelques secondes de silence au coût et aux limites de ta clé. C'est ton ordinateur qui reconnaît les voix : s'il ne suit pas, Anyvox revient à une seule voix et te le dit. Deux personnes qui parlent en même temps ne sont pas séparées. Les voix se choisissent dans la section Voix.",
+    "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : les voix y sont distinguées, puis oubliées à l'arrêt de la traduction. Modèle CAM++ du projet 3D-Speaker (licence Apache 2.0), moteur ONNX Runtime de Microsoft.",
+    "preparing": "Activation…",
+    "setUp": "Télécharger…",
+    "percent": "Téléchargement {{percent}} %",
+    "fallback": {
+      "tooSlow": "Tout le monde a de nouveau la même voix : ton ordinateur ne suit pas. La traduction continue normalement.",
+      "sessionRefused": "Tout le monde a de nouveau la même voix : Google a refusé une connexion de plus. La traduction continue normalement.",
+      "unavailable": "Tout le monde a la même voix : cette partie d'Anyvox n'a pas pu démarrer. La traduction continue normalement."
     }
   },
   "startup": {
@@ -593,9 +580,9 @@
     },
     "people": {
       "title": "Plusieurs personnes ?",
-      "intro": "Active une option si tu appelles en groupe.",
-      "later": "Une seule active à la fois. Modifiable dans Réglages > Audio.",
-      "none": "Ces options ne sont pas disponibles sur cet ordinateur pour le moment. Elles apparaîtront dans Réglages > Audio dès qu'elles le seront.",
+      "intro": "Active cette option si tu appelles en groupe.",
+      "later": "Modifiable à tout moment dans la fenêtre principale ou dans Réglages > Audio.",
+      "none": "Cette option n'est pas disponible sur cet ordinateur pour le moment. Elle apparaîtra dans Réglages > Audio dès qu'elle le sera.",
       "goesOn": "Tu peux continuer : l'option s'activera toute seule une fois les fichiers arrivés.",
       "notNow": "Pas maintenant"
     },
@@ -673,7 +660,7 @@
     "cable_not_shipped": "Cette copie d'Anyvox ne contient pas VB-CABLE : télécharge-le sur sa page officielle.",
     "cable_untrusted": "Le fichier d'installation de VB-CABLE a été modifié : Anyvox ne l'a pas lancé. Télécharge-le sur sa page officielle.",
     "cable_declined": "Windows n'a pas reçu ton autorisation : VB-CABLE n'est pas installé. Tu peux réessayer.",
-    "cable_not_installed": "VB-CABLE n'est toujours pas installé. Réessaie, et clique sur « Install Driver » dans sa fenêtre.",
+    "cable_not_installed": "VB-CABLE n'est toujours pas installé. Réessaie, ou télécharge-le sur sa page officielle.",
     "cable_busy": "L'installation de VB-CABLE est déjà en cours.",
     "cable_closing": "Anyvox va se fermer pour se mettre à jour : installe VB-CABLE ensuite.",
     "cable_failed": "VB-CABLE n'a pas pu être installé. Réessaie, ou télécharge-le sur sa page officielle.",
@@ -820,13 +807,6 @@
       "hint": "Une voix au choix se distingue mieux de sa vraie voix",
       "own": "Sa voix"
     },
-    "second": {
-      "heading": "Quand deux personnes parlent en même temps",
-      "title": "Voix traduite de la deuxième personne",
-      "hint": "De préférence différente de la première, pour savoir qui parle",
-      "own": "Sa voix",
-      "same": "Les deux personnes ont la même voix : choisis-en une autre pour les distinguer."
-    },
     "people": {
       "heading": "Chaque personne que tu entends",
       "intro": "Dans l'ordre où elles prennent la parole. Chacune garde sa voix jusqu'à l'arrêt de la traduction.",
@@ -876,7 +856,7 @@
     "tryIt": "Pour entendre le résultat, passe par <go>Essayer ma voix</go>."
   },
   "cable": {
-    "about": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com). Accepte la demande d'autorisation de Windows, puis clique sur « Install Driver » dans la fenêtre d'installation.",
+    "about": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com). Accepte la demande d'autorisation de Windows, puis redémarre ton ordinateur une fois l'installation terminée.",
     "aboutPage": "Anyvox utilise VB-CABLE, un donationware de VB-Audio (www.vb-cable.com) : télécharge-le sur sa page officielle, puis lance son programme d'installation en tant qu'administrateur.",
     "install": "Installer VB-CABLE",
     "installing": "Installation…",

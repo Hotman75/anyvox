@@ -103,8 +103,6 @@ mod tests {
             }),
             voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
             voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
-            voice_second: VoiceChoice::Prebuilt(VoiceName::new("Zephyr").unwrap()),
-            separate_voices: false,
             voice_per_person: true,
             people_voices: [
                 None,
@@ -171,21 +169,23 @@ mod tests {
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 
+    /// Files written while two people speaking at once could be told apart.
     #[test]
-    fn only_one_way_of_telling_voices_apart_is_read() {
-        let dir = scratch("voices-apart");
+    fn the_former_separation_of_voices_is_forgotten() {
+        let dir = scratch("former-separation");
+        std::fs::create_dir_all(dir.root()).unwrap();
+        let former = r#"{ "version": 1, "separate_voices": true,
+            "voice_second": { "kind": "prebuilt", "name": "Zephyr" },
+            "theme": "dark" }"#;
+        std::fs::write(dir.settings_path(), former).unwrap();
         let store = JsonSettingsStore::new(&dir);
-        for (separate_voices, voice_per_person) in [(true, false), (true, true)] {
-            let settings = Settings {
-                separate_voices,
-                voice_per_person,
-                ..Settings::default()
-            };
-            store.save(&settings).unwrap();
-            let read = store.load().unwrap().unwrap();
-            assert_eq!(read.separate_voices, !voice_per_person);
-            assert_eq!(read.voice_per_person, voice_per_person);
-        }
+        let read = store.load().unwrap().unwrap();
+        assert_eq!(read.theme, Theme::Dark, "the rest is kept");
+        assert!(!read.voice_per_person);
+        store.save(&read).unwrap();
+        let written = std::fs::read_to_string(dir.settings_path()).unwrap();
+        assert!(!written.contains("separate_voices"));
+        assert!(!written.contains("voice_second"));
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 

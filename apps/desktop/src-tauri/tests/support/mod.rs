@@ -21,7 +21,6 @@ use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
-use anyvox_core::ports::separator::NoSeparation;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
@@ -184,7 +183,6 @@ impl Rig {
                 LocalDate::new(2026, 11, 15).expect("date"),
             )),
             pricing: PriceList::default(),
-            separation: Arc::new(NoSeparation),
             voice_prints: Arc::new(NoVoicePrints),
             people_voices: Default::default(),
         };

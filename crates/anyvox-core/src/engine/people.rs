@@ -1,10 +1,10 @@
 //! A voice for each person heard, in the inbound direction: when it
 //! starts, stops and gives up (`people_split.rs` runs it).
 //!
-//! It works as the separation of two voices does (`separation.rs`), and
-//! never at the same time: people are told apart once what that needs is
-//! ready, and everyone has one voice until then, or after a failure, until
-//! translation is next switched on.
+//! People are told apart once what that needs is ready. Everyone has the
+//! same voice until then, or after a failure (a computer that does not keep
+//! up, a session the service refuses, files missing), until translation is
+//! next switched on or the option is asked for again.
 //!
 //! While the option is wanted, the inbound direction's own session speaks
 //! with the first person's voice and is sent speech only, even in the
@@ -12,7 +12,7 @@
 //! would cost as much as if they spoke.
 
 use crate::api::event::EngineEvent;
-use crate::api::separation::{SeparationFallback, SeparationSnapshot, SeparationState};
+use crate::api::people::{PeopleFallback, PeopleSnapshot, PeopleState};
 use crate::api::snapshot::{DirectionSnapshot, OutputRoute};
 use crate::config::direction::Direction;
 use crate::config::settings::Settings;
@@ -22,8 +22,7 @@ use crate::engine::extra_voice::{ExtraVoice, is_serving};
 use crate::engine::people_split::People;
 use crate::people::MAX_PEOPLE;
 use crate::ports::clock::Timestamp;
-use crate::ports::separator::SeparatorState;
-use crate::ports::voice_print::VoicePrinter;
+use crate::ports::voice_print::{PrinterState, VoicePrinter};
 use crate::session::state::SessionState;
 
 /// Where telling people apart stands, beside the voices themselves.
@@ -31,19 +30,18 @@ use crate::session::state::SessionState;
 pub(super) struct PeopleControl {
     /// Printer getting ready.
     opening: Option<Box<dyn VoicePrinter>>,
-    /// Why it gave up, until translation is next switched on.
-    fallback: Option<SeparationFallback>,
+    /// Why it gave up, until it is tried again.
+    fallback: Option<PeopleFallback>,
     /// Whether the inbound session was last set up for the first person.
     first_person: bool,
 }
 
 impl PeopleControl {
-    /// Lets a printer that was missing be tried again; returns whether one
-    /// was.
-    pub(super) fn forget_unavailable(&mut self) -> bool {
-        self.fallback
-            .take_if(|reason| *reason == SeparationFallback::Unavailable)
-            .is_some()
+    /// Lets it be tried again after it gave up; returns whether it had.
+    /// Unlike off then on, this leaves the first person's session alone
+    /// when it was kept (see [`Engine::has_first_person`]).
+    pub(super) fn forget_fallback(&mut self) -> bool {
+        self.fallback.take().is_some()
     }
 
     fn reset(&mut self) {
@@ -65,12 +63,11 @@ pub(super) fn people_voices(
 }
 
 impl Engine {
-    /// Starts, stops or watches both ways of telling voices apart, then
-    /// publishes their state. Cheap: run on every tick and whenever their
+    /// Starts, stops or watches the telling apart, then publishes its
+    /// state. Cheap: run on every tick and whenever their
     /// conditions may change.
     pub(super) fn update_voices(&mut self, now: Timestamp) {
         self.share_block();
-        self.update_separation(now);
         self.update_people(now);
         self.sync_first_person();
     }
@@ -95,7 +92,7 @@ impl Engine {
     pub(super) fn has_first_person(&self) -> bool {
         let kept = matches!(
             self.people.fallback,
-            None | Some(SeparationFallback::SecondSessionRefused)
+            None | Some(PeopleFallback::SessionRefused)
         );
         self.snapshot.settings.voice_per_person && kept && self.deps.voice_prints.is_available()
     }
@@ -130,7 +127,7 @@ impl Engine {
     }
 
     fn update_people(&mut self, now: Timestamp) {
-        let people = SeparationSnapshot {
+        let people = PeopleSnapshot {
             available: self.deps.voice_prints.is_available(),
             state: self.step_people(now),
         };
@@ -141,18 +138,18 @@ impl Engine {
         }
     }
 
-    fn step_people(&mut self, now: Timestamp) -> SeparationState {
+    fn step_people(&mut self, now: Timestamp) -> PeopleState {
         if !self.inbound.is_active() {
             self.people.reset();
             if let Some(people) = self.inbound.people.as_deref_mut() {
                 people.stop(now);
             }
-            return SeparationState::Off;
+            return PeopleState::Off;
         }
         if !self.snapshot.settings.voice_per_person {
             self.people.reset();
             self.inbound.end_people(now, &mut self.events);
-            return SeparationState::Off;
+            return PeopleState::Off;
         }
         if self.people.fallback.is_none() {
             self.people.fallback = self.people_failure(now);
@@ -160,23 +157,21 @@ impl Engine {
         if let Some(reason) = self.people.fallback {
             self.people.opening = None;
             self.inbound.end_people(now, &mut self.events);
-            return SeparationState::FellBack(reason);
+            return PeopleState::FellBack(reason);
         }
         let people = self.inbound.people.as_deref();
         if people.is_some_and(|people| people.line().is_some()) {
-            return SeparationState::On;
+            return PeopleState::On;
         }
-        // Switched off then on again, or the other way of telling voices
-        // apart still ending: one thing at a time.
-        let ended = self.inbound.end_people(now, &mut self.events);
-        if !ended || self.inbound.second().is_some_and(|s| s.line().is_some()) {
-            return SeparationState::Preparing;
+        // Switched off then on again: the former line ends first.
+        if !self.inbound.end_people(now, &mut self.events) {
+            return PeopleState::Preparing;
         }
         self.open_people(now)
     }
 
     /// Opens the printer, or starts telling people apart once it is ready.
-    fn open_people(&mut self, now: Timestamp) -> SeparationState {
+    fn open_people(&mut self, now: Timestamp) -> PeopleState {
         let opening = self
             .people
             .opening
@@ -184,35 +179,35 @@ impl Engine {
             .or_else(|| self.deps.voice_prints.open());
         if let Some(printer) = opening {
             match printer.state() {
-                SeparatorState::Running => {
+                PrinterState::Running => {
                     self.ensure_people();
                     if let Some(people) = self.inbound.people.as_deref_mut() {
                         people.start(printer, now);
                     }
-                    return SeparationState::On;
+                    return PeopleState::On;
                 }
-                SeparatorState::Preparing => {
+                PrinterState::Preparing => {
                     self.people.opening = Some(printer);
-                    return SeparationState::Preparing;
+                    return PeopleState::Preparing;
                 }
-                SeparatorState::Failed => {}
+                PrinterState::Failed => {}
             }
         }
-        let reason = SeparationFallback::Unavailable;
+        let reason = PeopleFallback::Unavailable;
         self.people.fallback = Some(reason);
-        SeparationState::FellBack(reason)
+        PeopleState::FellBack(reason)
     }
 
     /// Why telling people apart must stop, if it must.
-    fn people_failure(&mut self, now: Timestamp) -> Option<SeparationFallback> {
+    fn people_failure(&mut self, now: Timestamp) -> Option<PeopleFallback> {
         let own_works = is_serving(self.inbound.state().snapshot().state);
         let people = self.inbound.people.as_deref_mut()?;
         let line = people.line()?;
         if line.has_failed() {
-            return Some(SeparationFallback::Unavailable);
+            return Some(PeopleFallback::Unavailable);
         }
         if line.is_too_slow() {
-            return Some(SeparationFallback::TooSlow);
+            return Some(PeopleFallback::TooSlow);
         }
         let others_work = own_works || people.extras.iter().any(ExtraVoice::is_serving);
         let mut refused = false;
@@ -223,7 +218,7 @@ impl Engine {
                 refused = true;
             }
         }
-        refused.then_some(SeparationFallback::SecondSessionRefused)
+        refused.then_some(PeopleFallback::SessionRefused)
     }
 
     /// Creates the other people's voices the first time. They are kept

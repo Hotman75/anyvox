@@ -39,7 +39,7 @@ pub enum ShellError {
     Update(UpdateError),
     /// The virtual cable was not installed.
     Cable(CableError),
-    /// What voice separation needs was not downloaded.
+    /// What telling people apart needs was not downloaded.
     Separation(SeparationSetupError),
 }
 

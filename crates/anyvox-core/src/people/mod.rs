@@ -3,9 +3,11 @@
 //!
 //! - [`grouping`]: voice prints in, who spoke out;
 //! - [`voices`]: which of the four voices a new person gets;
+//! - [`heard`]: one block of that sound;
 //! - [`line`]: the sound held back until who speaks is known.
 
 pub mod grouping;
+pub mod heard;
 pub mod line;
 pub mod voices;
 

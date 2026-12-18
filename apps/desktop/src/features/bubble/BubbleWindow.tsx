@@ -4,6 +4,7 @@ import { Icon } from "../../components/ui/Icon";
 import { setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
+import { hearsOthers } from "../../lib/hearsOthers";
 import { laneInputOf } from "../../lib/laneView";
 import { modeView } from "../../lib/modeView";
 import { untranslatedView } from "../../lib/untranslated";
@@ -12,6 +13,7 @@ import { rolesOf } from "../languages/languageRoles";
 import { BubbleLanguageButtons } from "./BubbleLanguageButtons";
 import { BubbleLanguagePanel } from "./BubbleLanguagePanel";
 import { BubbleModes } from "./BubbleModes";
+import { BubblePeople } from "./BubblePeople";
 import { BubbleStatus } from "./BubbleStatus";
 import { bubbleTone, bubbleView } from "./bubbleView";
 import { useBubbleLanguages } from "./useBubbleLanguages";
@@ -143,6 +145,9 @@ export function BubbleWindow() {
             appCapture={snapshot.devices.appCaptureSupported}
             translating={snapshot.translationEnabled}
           />
+          {hearsOthers(snapshot, snapshot.mode) && (
+            <BubblePeople state={snapshot.people} on={snapshot.settings.voicePerPerson} />
+          )}
           {opensMain ? (
             <button
               type="button"

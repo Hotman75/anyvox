@@ -26,7 +26,8 @@ const MODEL_FILE: &str = "model.json";
 /// Own volume of the application lowered by the "listen" mode.
 const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
 
-/// Folder of the files voice separation needs.
+/// Folder of the files "One voice per person" needs. Named after the voice
+/// separation it was first made for: kept, so that nothing is downloaded again.
 const SEPARATION_FOLDER: &str = "separation";
 
 /// Folder holding Anyvox's data files. Created on first save.
@@ -78,7 +79,7 @@ impl DataDir {
         self.root.join(MODEL_FILE)
     }
 
-    /// Folder of the runtime and the model that tell two voices apart.
+    /// Folder of the runtime and the model that tell people apart.
     pub fn separation_path(&self) -> PathBuf {
         self.root.join(SEPARATION_FOLDER)
     }

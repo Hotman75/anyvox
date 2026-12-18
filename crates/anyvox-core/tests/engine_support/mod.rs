@@ -8,7 +8,7 @@
 
 pub mod listen;
 pub mod people;
-pub mod separated;
+pub mod sounds;
 pub mod speak;
 pub mod try_voice;
 pub mod two_way;
@@ -30,7 +30,6 @@ use anyvox_core::ports::active_key::ActiveKeyCell;
 use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::{Clock, MonotonicClock, Timestamp};
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
-use anyvox_core::ports::separator::NoSeparation;
 use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::ports::voice_print::NoVoicePrints;
@@ -39,7 +38,6 @@ use anyvox_testkit::fake_app_volume::FakeAppVolume;
 use anyvox_testkit::fake_calendar::FakeCalendar;
 use anyvox_testkit::fake_clock::FakeClock;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
-use anyvox_testkit::fake_separation::FakeSeparation;
 use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
 use anyvox_testkit::fake_sink::{FakeSinkHandle, Recording};
 use anyvox_testkit::fake_voice_prints::FakeVoicePrints;
@@ -72,8 +70,6 @@ pub struct Harness {
     pub usage: MemoryUsageStore,
     /// Local date.
     pub calendar: FakeCalendar,
-    /// Separation of two voices.
-    pub separation: FakeSeparation,
     /// Who speaks, for a voice per person.
     pub voice_prints: FakeVoicePrints,
     /// Slot in use, as the connector would read it.
@@ -236,7 +232,6 @@ impl Harness {
         });
         let catalog = Arc::new(catalog);
         let active_key = ActiveKeyCell::default();
-        let separation = FakeSeparation::new();
         let voice_prints = FakeVoicePrints::new();
         let deps = EngineDeps {
             clock: Arc::new(clock.clone()),
@@ -252,7 +247,6 @@ impl Harness {
             usage: Arc::new(usage.clone()),
             calendar: Arc::new(calendar.clone()),
             pricing: test_prices(),
-            separation: Arc::new(separation.clone()),
             voice_prints: Arc::new(voice_prints.clone()),
             people_voices: people::voices(),
         };
@@ -268,7 +262,6 @@ impl Harness {
             volume_restore,
             usage,
             calendar,
-            separation,
             voice_prints,
             active_key,
             events: Vec::new(),
@@ -552,7 +545,6 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         usage: Arc::new(MemoryUsageStore::new()),
         calendar: Arc::new(FakeCalendar::new(test_date())),
         pricing: test_prices(),
-        separation: Arc::new(NoSeparation),
         voice_prints: Arc::new(NoVoicePrints),
         people_voices: people::voices(),
     };

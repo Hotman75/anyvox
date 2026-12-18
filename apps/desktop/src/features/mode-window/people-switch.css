@@ -1,0 +1,23 @@
+/* "One voice per person" in the main window (PeopleSwitch.tsx). */
+.par-personne {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.par-personne > .i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--text2);
+}
+.par-personne > span {
+  flex: 1;
+  min-width: 0;
+}
+.par-personne > small {
+  font-size: 12px;
+  color: var(--text2);
+}

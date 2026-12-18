@@ -1,8 +1,7 @@
-//! The files needed: ONNX Runtime and, for what is asked ([`Need`]), its
-//! model: which ones they are (`data/separation.json`), where they are kept,
+//! The files needed, ONNX Runtime and its model: which ones they are (`data/separation.json`), where they are kept,
 //! and their check.
 //!
-//! They are not part of Anyvox: without them neither is available.
+//! They are not part of Anyvox: without them people cannot be told apart.
 //! Their folder can be written by any program of the user, so they are
 //! checked at each use, never once and for all.
 
@@ -28,17 +27,7 @@ pub(crate) struct Pinned {
 #[derive(Debug, Deserialize)]
 struct PinnedFiles {
     runtime: Pinned,
-    model: Pinned,
     prints: Pinned,
-}
-
-/// What the files are for. The runtime is the same for all.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Need {
-    /// Two people speaking at once told apart.
-    Separation,
-    /// Each person recognised by their voice.
-    Prints,
 }
 
 static PINNED: LazyLock<PinnedFiles> = LazyLock::new(|| {
@@ -59,25 +48,19 @@ pub enum FileError {
 #[derive(Clone, Debug)]
 pub struct SeparationFiles {
     folder: PathBuf,
-    need: Need,
 }
 
 impl SeparationFiles {
-    /// The files `need` asks for, kept in `folder`.
-    pub fn new(folder: impl Into<PathBuf>, need: Need) -> Self {
+    /// The files kept in `folder`.
+    pub fn new(folder: impl Into<PathBuf>) -> Self {
         Self {
             folder: folder.into(),
-            need,
         }
     }
 
     /// Both files expected, with where each is published.
     pub(crate) fn pinned(&self) -> [&'static Pinned; 2] {
-        let model = match self.need {
-            Need::Separation => &PINNED.model,
-            Need::Prints => &PINNED.prints,
-        };
-        [&PINNED.runtime, model]
+        [&PINNED.runtime, &PINNED.prints]
     }
 
     pub(crate) fn folder(&self) -> &Path {
@@ -98,7 +81,7 @@ impl SeparationFiles {
 
     /// The model, proved to be the expected one.
     pub fn model(&self) -> Result<CheckedFile, FileError> {
-        self.checked(self.pinned()[1])
+        self.checked(&PINNED.prints)
     }
 
     pub(crate) fn checked(&self, pinned: &Pinned) -> Result<CheckedFile, FileError> {
@@ -173,7 +156,7 @@ mod tests {
 
     #[test]
     fn the_pinned_files_are_plain_names_with_a_sha_256() {
-        for pinned in [&PINNED.runtime, &PINNED.model, &PINNED.prints] {
+        for pinned in [&PINNED.runtime, &PINNED.prints] {
             assert!(!pinned.file.contains(['/', '\\', ':']));
             assert_eq!(pinned.sha256.len(), 64);
             assert!(
@@ -192,16 +175,14 @@ mod tests {
     #[test]
     fn present_only_with_both_files() {
         let folder = tempfile::tempdir().unwrap();
-        let files = SeparationFiles::new(folder.path(), Need::Separation);
+        let files = SeparationFiles::new(folder.path());
         assert!(!files.are_present());
         fs::write(folder.path().join(&PINNED.runtime.file), "x").unwrap();
         assert!(!files.are_present());
-        fs::write(folder.path().join(&PINNED.model.file), "x").unwrap();
+        fs::write(folder.path().join(&PINNED.prints.file), "x").unwrap();
         assert!(files.are_present());
         assert_eq!(files.runtime().unwrap_err(), FileError::Untrusted);
         assert_eq!(files.model().unwrap_err(), FileError::Untrusted);
-        let prints = SeparationFiles::new(folder.path(), Need::Prints);
-        assert!(!prints.are_present(), "the runtime alone is shared");
     }
 
     #[test]

@@ -21,11 +21,16 @@ pub enum Presence {
     Absent,
 }
 
+/// Options of VB-Audio's setup program, given by its author: install without
+/// showing its window. Windows' permission request stays.
+const INSTALL_SILENTLY: &str = "-h -i -H";
+
 /// What the set-up asks of Windows; replaced in tests.
 pub trait System: Send + Sync {
     /// Whether the cable is there.
     fn presence(&self) -> Result<Presence, CableError>;
-    /// Runs VB-Audio's setup program from `package` and waits for its end.
+    /// Installs the cable with VB-Audio's setup program, from `package`, and
+    /// waits for its end.
     fn run_setup(&self, package: &Path, owner: Owner) -> Result<(), CableError>;
 }
 
@@ -40,14 +45,35 @@ impl System for Windows {
 
     fn run_setup(&self, package: &Path, owner: Owner) -> Result<(), CableError> {
         let unpacked = Unpacked::new(&read_verified(package)?)?;
-        match elevated::run(&unpacked.program(), unpacked.folder(), owner)? {
-            Followed::ToItsEnd => Ok(()),
+        match elevated::run(
+            &unpacked.program(),
+            INSTALL_SILENTLY,
+            unpacked.folder(),
+            owner,
+        )? {
+            Followed::ToItsEnd(code) => outcome(code),
             Followed::Lost => {
                 // It may still load files from there, as administrator: the
                 // folder stays locked, at the cost of being left behind.
                 std::mem::forget(unpacked);
                 Err(CableError::Failed)
             }
+        }
+    }
+}
+
+/// What the exit code of the setup program means: anything but 0 is a failure.
+fn outcome(code: Option<u32>) -> Result<(), CableError> {
+    match code {
+        Some(0) => Ok(()),
+        Some(code) => {
+            log::warn!("vb-cable: setup program failed ({code:#x})");
+            Err(CableError::Failed)
+        }
+        // Whether the cable is there will tell.
+        None => {
+            log::warn!("vb-cable: exit code of the setup program unknown");
+            Ok(())
         }
     }
 }
@@ -85,8 +111,8 @@ impl CableSetup {
     }
 
     /// Runs VB-Audio's setup program and tells where the cable stands. Does
-    /// nothing when it is installed already, whatever its version: the
-    /// program would offer to remove it. Blocks until the program ends.
+    /// nothing when it is installed already, whatever its version: that
+    /// cable is the user's. Blocks until the program ends.
     ///
     /// `closing` tells whether Anyvox is about to close by itself, for an
     /// update; asked once [`Self::is_running`] is true, so that of the two
@@ -202,6 +228,15 @@ mod tests {
             closed.install(None, || false),
             Err(CableError::NotInstalled)
         );
+    }
+
+    #[test]
+    fn any_exit_code_but_zero_is_a_failure() {
+        assert_eq!(outcome(Some(0)), Ok(()));
+        assert_eq!(outcome(None), Ok(()));
+        for code in [1, u32::MAX] {
+            assert_eq!(outcome(Some(code)), Err(CableError::Failed));
+        }
     }
 
     #[test]

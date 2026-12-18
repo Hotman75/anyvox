@@ -42,10 +42,17 @@
   flex-direction: column;
   gap: 16px;
 }
-/* The room of the call's "who is translated" is kept in every mode: the
-   start button stays put from one tab to another. */
+/* The room of the call's "who is translated" and of "one voice per person"
+   is kept in every mode: the start button stays put from one tab to another. */
 .mode-cfg {
-  min-height: 88px;
+  min-height: 132px;
+}
+/* Translating: all of a call fits without scrolling. */
+.mode.direct .mode-cfg {
+  min-height: 0;
+}
+.mode.direct .mode-panel {
+  gap: 8px;
 }
 .mode-alerts {
   gap: 10px;

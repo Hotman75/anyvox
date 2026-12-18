@@ -1,4 +1,4 @@
-//! The files of an option put in their folder, from where they are published.
+//! The files put in their folder, from where they are published.
 //!
 //! This module does no network access: the caller opens each address. Where a
 //! file comes from proves nothing; only its content does. It gets its name

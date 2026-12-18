@@ -38,8 +38,8 @@
 //!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
-//! `direction_cadence.rs`, what each becomes when two voices are told apart
-//! in `direction_split.rs`, or each person in `people_split.rs`, each block in
+//! `direction_cadence.rs`, where each goes in `direction_split.rs`
+//! (`people_split.rs` when people are told apart), each block in
 //! `direction_block.rs`.
 
 use std::collections::VecDeque;
@@ -56,7 +56,6 @@ use crate::echo::mic_gate::{GateMode, MicGate};
 use crate::echo::self_echo::SelfEchoGuard;
 use crate::engine::outbound_state::{OutboundState, TranslationSink};
 use crate::engine::people_split::People;
-use crate::engine::second_voice::SecondVoice;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::listen::compensation::Compensation;
@@ -135,9 +134,6 @@ pub struct OutboundDirection {
     pub(super) compensation: Compensation,
     /// Sound traces: heard, sent and played, per 20 ms window.
     pub(super) envelope: EnvelopeTrace,
-    /// Second person heard at the same time, translated on its own (the
-    /// inbound direction only, once voices were told apart).
-    pub(super) second: Option<Box<SecondVoice>>,
     /// The other people's voices (the inbound direction only, once people
     /// were told apart).
     pub(super) people: Option<Box<People>>,
@@ -199,7 +195,6 @@ impl OutboundDirection {
             echo_blocks: 0,
             compensation: Compensation::new(),
             envelope: EnvelopeTrace::new(),
-            second: None,
             people: None,
             others_peak: 0.0,
         }
@@ -449,9 +444,6 @@ impl OutboundDirection {
         self.supervisor = None;
         self.sentence = None;
         self.recording = None;
-        if let Some(second) = self.second.as_deref_mut() {
-            second.stop(now);
-        }
         if let Some(people) = self.people.as_deref_mut() {
             people.stop(now);
         }

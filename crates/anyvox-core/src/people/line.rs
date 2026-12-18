@@ -7,10 +7,9 @@
 use std::collections::VecDeque;
 
 use crate::people::grouping::Grouping;
+use crate::people::heard::HeardBlock;
 use crate::people::voices::free_voice;
-use crate::ports::separator::SeparatorState;
-use crate::ports::voice_print::{PRINT_BLOCKS, VoicePrinter};
-use crate::separation::line::HeardBlock;
+use crate::ports::voice_print::{PRINT_BLOCKS, PrinterState, VoicePrinter};
 
 /// Blocks without their print from which the computer does not keep up
 /// (2 s; a print takes a quarter of a second to fill).
@@ -32,7 +31,7 @@ pub struct PeopleLine {
 }
 
 impl PeopleLine {
-    /// A line around a printer already [`SeparatorState::Running`].
+    /// A line around a printer already [`PrinterState::Running`].
     pub fn new(printer: Box<dyn VoicePrinter>) -> Self {
         Self {
             printer,
@@ -90,7 +89,7 @@ impl PeopleLine {
 
     /// Whether the printer stopped for good.
     pub fn has_failed(&self) -> bool {
-        self.printer.state() == SeparatorState::Failed
+        self.printer.state() == PrinterState::Failed
     }
 
     /// Empties the line: the blocks still held back, oldest first.
@@ -117,8 +116,8 @@ mod tests {
     }
 
     impl VoicePrinter for ByLevel {
-        fn state(&self) -> SeparatorState {
-            SeparatorState::Running
+        fn state(&self) -> PrinterState {
+            PrinterState::Running
         }
 
         fn push(&mut self, block: &AudioBlock) {

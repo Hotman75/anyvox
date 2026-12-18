@@ -4,7 +4,6 @@
 use std::fmt::Debug;
 
 use crate::audio::block::AudioBlock;
-use crate::ports::separator::SeparatorState;
 
 /// Blocks between two prints (250 ms).
 pub const PRINT_BLOCKS: usize = 25;
@@ -20,10 +19,21 @@ pub struct VoicePrint {
     pub pitch: Option<f32>,
 }
 
+/// Progress of a printer just opened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PrinterState {
+    /// Loading its model: nothing may be pushed yet.
+    Preparing,
+    /// Working out the prints of what is pushed.
+    Running,
+    /// It stopped for good.
+    Failed,
+}
+
 /// Prints being worked out, on the adapter's own thread: no call blocks.
 pub trait VoicePrinter: Send + Debug {
     /// Current state.
-    fn state(&self) -> SeparatorState;
+    fn state(&self) -> PrinterState;
 
     /// Hands over the next 10 ms block heard.
     fn push(&mut self, block: &AudioBlock);

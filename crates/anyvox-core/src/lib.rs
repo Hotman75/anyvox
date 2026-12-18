@@ -11,6 +11,5 @@ pub mod metrics;
 pub mod people;
 pub mod pipeline;
 pub mod ports;
-pub mod separation;
 pub mod session;
 pub mod vad;

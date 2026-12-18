@@ -6,12 +6,6 @@
     "size": 17253728,
     "url": "https://github.com/Hotman75/anyvox-voice-separation/releases/download/v1/onnxruntime.dll"
   },
-  "model": {
-    "file": "two-voices.onnx",
-    "sha256": "714d7b24754878bca8946f4d7621df8d0cc06c1a3b8df16f52f0ed65acdd5ed6",
-    "size": 20151130,
-    "url": "https://github.com/Hotman75/anyvox-voice-separation/releases/download/v1/two-voices.onnx"
-  },
   "prints": {
     "file": "voice-prints.onnx",
     "sha256": "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b",

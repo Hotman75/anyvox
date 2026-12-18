@@ -37,20 +37,6 @@ pub fn set_voice(
     sent.unwrap_or(Ok(()))
 }
 
-/// Changes the voice of the second person when two are told apart, in the
-/// same way as [`set_voice`]. Blocking.
-pub fn set_second_voice(
-    shell: &Shell,
-    voices: &Voices,
-    request: RequestDto,
-    voice: VoiceDto,
-) -> Result<(), ShellError> {
-    let voice = checked(shell, voices, voice)?;
-    let send = || shell.send(EngineCommand::SetSecondVoice(voice));
-    let sent = voices.second_choices().run(request, send);
-    sent.unwrap_or(Ok(()))
-}
-
 /// Changes the voice of `person` (from 0) when each has their own, in the
 /// same way as [`set_voice`]; `None`: the suggested one. Blocking.
 pub fn set_person_voice(
@@ -137,17 +123,6 @@ pub mod ipc {
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
         blocking(move || super::set_voice(&shell, &voices, request, direction, voice)).await
-    }
-
-    #[tauri::command]
-    pub async fn set_second_voice(
-        shell: State<'_, Shell>,
-        voices: State<'_, Voices>,
-        request: RequestDto,
-        voice: VoiceDto,
-    ) -> Result<(), ShellError> {
-        let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
-        blocking(move || super::set_second_voice(&shell, &voices, request, voice)).await
     }
 
     #[tauri::command]

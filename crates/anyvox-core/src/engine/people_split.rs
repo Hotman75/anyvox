@@ -15,10 +15,10 @@ use crate::config::volume::Volume;
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::extra_voice::ExtraVoice;
 use crate::people::MAX_PEOPLE;
+use crate::people::heard::HeardBlock;
 use crate::people::line::PeopleLine;
 use crate::ports::clock::Timestamp;
 use crate::ports::voice_print::VoicePrinter;
-use crate::separation::line::HeardBlock;
 use crate::session::policy::Policy;
 
 /// Voices besides the direction's own.
@@ -69,11 +69,6 @@ impl People {
     /// The line, while people are told apart.
     pub(super) fn line(&self) -> Option<&PeopleLine> {
         self.line.as_ref()
-    }
-
-    /// Whether people are told apart, or were until a moment ago.
-    pub(super) fn is_running(&self) -> bool {
-        self.line.is_some() || self.ending_since.is_some()
     }
 }
 
@@ -189,16 +184,14 @@ impl OutboundDirection {
 
     /// Every voice besides the direction's own.
     pub(super) fn extras(&self) -> impl Iterator<Item = &ExtraVoice> {
-        let second = self.second.as_deref().map(|second| &second.voice);
         let people = self.people.as_deref().map(|people| &people.extras);
-        second.into_iter().chain(people.into_iter().flatten())
+        people.into_iter().flatten()
     }
 
     /// Every voice besides the direction's own.
     pub(super) fn extras_mut(&mut self) -> impl Iterator<Item = &mut ExtraVoice> {
-        let second = self.second.as_deref_mut().map(|second| &mut second.voice);
         let people = self.people.as_deref_mut().map(|p| &mut p.extras);
-        second.into_iter().chain(people.into_iter().flatten())
+        people.into_iter().flatten()
     }
 
     /// Takes the latencies the other people's voices measured, as this

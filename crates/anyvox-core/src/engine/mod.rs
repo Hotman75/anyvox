@@ -30,8 +30,6 @@ mod publish;
 mod publish_envelope;
 mod quota_share;
 mod saved_usage;
-mod second_voice;
-mod separation;
 pub mod source_target;
 mod speak;
 mod speak_recording;

@@ -1,7 +1,6 @@
 use std::cell::RefCell;
 
 use super::*;
-use crate::files::Need;
 
 /// SHA-256 of `abc`, from FIPS 180-2.
 const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -69,7 +68,7 @@ fn both_files_are_put_in_a_new_folder() {
     let folder = root.path().join("separation");
     let (one, two) = (abc("one"), abc("two"));
     let mut seen = Seen::default();
-    let files = SeparationFiles::new(&folder, Need::Separation);
+    let files = SeparationFiles::new(&folder);
     install_all(&files, &[&one, &two], &Served::new(b"abc"), &mut seen).unwrap();
     assert_eq!(names(&folder), ["one", "two"]);
     assert_eq!(fs::read(folder.join("two")).unwrap(), b"abc");
@@ -84,7 +83,7 @@ fn only_what_is_missing_or_wrong_is_asked_for() {
     fs::write(folder.path().join("wrong"), "abd").unwrap();
     let (good, wrong) = (abc("good"), abc("wrong"));
     let served = Served::new(b"abc");
-    let files = SeparationFiles::new(folder.path(), Need::Separation);
+    let files = SeparationFiles::new(folder.path());
     install_all(&files, &[&good, &wrong], &served, &mut Seen::default()).unwrap();
     assert_eq!(*served.asked.borrow(), ["https://example.com/wrong"]);
     assert_eq!(fs::read(folder.path().join("wrong")).unwrap(), b"abc");
@@ -98,7 +97,7 @@ fn nothing_is_left_of_a_file_cut_changed_or_too_long() {
         (b"abcd", InstallError::Untrusted),
     ] {
         let folder = tempfile::tempdir().unwrap();
-        let files = SeparationFiles::new(folder.path(), Need::Separation);
+        let files = SeparationFiles::new(folder.path());
         let result = install_all(
             &files,
             &[&abc("one")],
@@ -113,7 +112,7 @@ fn nothing_is_left_of_a_file_cut_changed_or_too_long() {
 #[test]
 fn giving_up_keeps_the_files_already_complete() {
     let folder = tempfile::tempdir().unwrap();
-    let files = SeparationFiles::new(folder.path(), Need::Separation);
+    let files = SeparationFiles::new(folder.path());
     let mut seen = Seen {
         cancel_at: Some(4),
         ..Seen::default()
@@ -135,7 +134,7 @@ fn nothing_is_asked_for_until_every_file_is_published() {
     };
     let one = abc("one");
     let served = Served::new(b"abc");
-    let files = SeparationFiles::new(folder.path(), Need::Separation);
+    let files = SeparationFiles::new(folder.path());
     assert_eq!(published_size(&[&one, &unpublished]), None);
     assert_eq!(published_size(&[&one, &one]), Some(6));
     assert_eq!(

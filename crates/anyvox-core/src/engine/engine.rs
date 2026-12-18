@@ -7,9 +7,8 @@
 //! snapshot and periodic events are published in `publish.rs`.
 //! Both directions run on [`OutboundDirection`]: outbound (microphone to
 //! cable) and inbound (call application to headphones, `inbound.rs`); they
-//! share the renewal slot, so never more than three sessions are open (four
-//! while two voices are told apart, `separation.rs`), and
-//! each screens what it hears against what the other played (echo).
+//! share the renewal slot, so never more than three sessions are open (six
+//! while each person has a voice, `people.rs`), and each screens what it hears against what the other played (echo).
 //! Which direction runs, and how, follows the mode's assembly
 //! (`assembly.rs`, applied in `apply_assembly.rs`); in the "listen" mode
 //! the listened application is lowered while its translation plays
@@ -36,7 +35,6 @@ use crate::engine::device_watch::{
 use crate::engine::direction::{Events, OutboundDirection};
 use crate::engine::key_startup;
 use crate::engine::people::{PeopleControl, people_voices};
-use crate::engine::separation::SeparationControl;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::toggle::TranslationToggle;
 use crate::engine::usage_accounts::UsageAccounts;
@@ -53,7 +51,6 @@ use crate::ports::clock::{Clock, Timestamp};
 use crate::ports::devices::{DeviceCatalog, DeviceId};
 use crate::ports::key_vault::KeyVault;
 use crate::ports::notify::Notify;
-use crate::ports::separator::VoiceSeparation;
 use crate::ports::settings_store::SettingsStore;
 use crate::ports::translation::{SessionConfig, TranslationConnector};
 use crate::ports::usage_store::UsageStore;
@@ -101,8 +98,6 @@ pub struct EngineDeps {
     pub calendar: Arc<dyn Calendar>,
     /// Prices and free tier of the service.
     pub pricing: PriceList,
-    /// Tells two people speaking at once apart.
-    pub separation: Arc<dyn VoiceSeparation>,
     /// Tells the people of a conversation apart by their voices.
     pub voice_prints: Arc<dyn VoicePrints>,
     /// Voice of each person until the user chooses another one: two for
@@ -157,8 +152,6 @@ pub struct Engine {
     pub(super) accounts: UsageAccounts,
     /// Whether the month's cap held translation back at the last check.
     pub(super) budget_spent: bool,
-    /// Separation of two voices in the inbound direction.
-    pub(super) separation: SeparationControl,
     /// A voice for each person in the inbound direction.
     pub(super) people: PeopleControl,
 }
@@ -231,7 +224,6 @@ impl Engine {
             playback_at_start: [PlaybackStats::default(); 2],
             accounts,
             budget_spent: false,
-            separation: SeparationControl::default(),
             people: PeopleControl::default(),
         };
         engine.reassemble();
@@ -400,8 +392,8 @@ impl Engine {
     /// block is kept when `keep` says so, restored before the new
     /// supervisor may connect. The closing sessions still count: the new
     /// supervisors wait for them before opening their own, so never more
-    /// than three sessions are open (four while two voices are told apart,
-    /// six while each person has a voice), even during the swap.
+    /// than three sessions are open (six while each person has a voice),
+    /// even during the swap.
     pub(super) fn renew_supervisor_keeping(&mut self, keep: impl Fn(BlockCause) -> bool) {
         for direction in [Direction::Outbound, Direction::Inbound] {
             let previous = self.direction_mut(direction).take_supervisor();
