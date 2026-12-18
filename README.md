@@ -126,10 +126,11 @@ For work or confidential conversations, use a paid key.
   for the model name while the app runs, and when Google refuses the model. Once installed, Anyvox
   also looks there for a newer version, at start then every day (every hour while GitHub cannot be
   reached): turn it off in Settings > General. Nothing is installed unless you ask. If you turn on
-  voice separation in Settings > Audio, its two files (37 MB) are
-  [downloaded from GitHub](https://github.com/Hotman75/anyvox-voice-separation) once; their licences
-  are listed there. The voices are then separated on your computer. GitHub sees your IP address, as
-  for any download. Anyvox has no server and collects no statistics.
+  **Separate the voices** (37 MB) or **One voice per person** (46 MB), the files it needs are
+  [downloaded from GitHub](https://github.com/Hotman75/anyvox-voice-separation) once; 17 MB are
+  common to both, and the licences are listed there. The voices are then separated, or recognised,
+  on your computer; what tells them apart is forgotten when you stop the translation. GitHub sees
+  your IP address, as for any download. Anyvox has no server and collects no statistics.
 
 ## Troubleshooting
 
