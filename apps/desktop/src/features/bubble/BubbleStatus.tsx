@@ -1,19 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
-import { languageNameInSentence } from "../../lib/languages";
 import { formatTimer, splitDuration } from "../../lib/duration";
 import "../live-status/live-status.css";
 import { BubbleWave } from "./BubbleWave";
-import type { BlockedReason, BubbleView } from "./bubbleView";
-
-/** Short state of a bubble that cannot start from here. */
-const BLOCKED_TEXT: Record<BlockedReason | "impossible", string> = {
-  languages: "call.notReady",
-  app: "bubble.needsApp",
-  unsupported: "call.unavailable",
-  recording: "recording.title",
-  impossible: "call.unavailable",
-};
+import { bubbleStatusText } from "./bubbleStatusText";
+import type { BubbleView } from "./bubbleView";
 
 interface BubbleStatusProps {
   view: BubbleView;
@@ -29,21 +20,12 @@ interface BubbleStatusProps {
 export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps) {
   const { t, i18n } = useTranslation();
 
-  const warning = (v: Extract<BubbleView, { kind: "weak" | "untranslated" }>) => {
-    if (v.kind === "weak") {
-      return [t(`call.weak.${v.cause}.short`), t(`call.weak.${v.cause}.detail`)];
-    }
-    const language = languageNameInSentence(v.way.language, i18n.language);
-    return [
-      t("untranslated.short"),
-      t(`untranslated.${v.way.direction}`, { language }),
-    ];
-  };
+  const { text, detail } = bubbleStatusText(view, idleStopped, t, i18n.language);
 
   if (view.kind === "live") {
     return (
       <span className="etat-b" data-tauri-drag-region>
-        <i className="dot" role="img" aria-label={t("call.live")} data-tauri-drag-region />
+        <i className="dot" role="img" aria-label={text} data-tauri-drag-region />
         <span
           className="chrono num"
           role="timer"
@@ -62,14 +44,13 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
       <span className="etat-b" data-tauri-drag-region>
         <span className="attente" role="status" data-tauri-drag-region>
           <i className="spin" aria-hidden="true" />
-          {t("call.reconnecting")}
+          {text}
         </span>
       </span>
     );
   }
 
   if (view.kind === "weak" || view.kind === "untranslated") {
-    const [text, detail] = warning(view);
     return (
       <span className="etat-b" data-tauri-drag-region>
         <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />
@@ -83,20 +64,7 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
 
   if (view.kind === "blocked") {
     const impossible = view.reason === "impossible";
-    const text = t(BLOCKED_TEXT[view.reason]);
-    // The cause and what to do, in one sentence each: read out, and shown
-    // on hover (the bubble has no room for them).
-    const detail =
-      view.reason === "impossible"
-        ? t("bubble.impossibleDetail", {
-            cause: t(`causes.${view.cause}.cause`),
-            hint: t(`causes.${view.cause}.hint`),
-          })
-        : view.reason === "unsupported"
-          ? t("start.unsupported")
-          : view.reason === "recording"
-            ? t("bubble.recordingWaits")
-            : undefined;
+    // The detail is read out, and shown on hover (the bubble has no room for it).
     return (
       <span className="etat-b" data-tauri-drag-region>
         <span
@@ -114,13 +82,12 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
   }
 
   if (idleStopped) {
-    const detail = t("bubble.idleStoppedDetail");
     return (
       <span className="etat-b" title={detail} data-tauri-drag-region>
         <span className="pret arret" role="status" data-tauri-drag-region>
           <i className="pt" aria-hidden="true" />
           <span className="arret-t" data-tauri-drag-region>
-            {t("bubble.idleStopped")}
+            {text}
           </span>
           <span className="sr-only-text">{detail}</span>
         </span>
@@ -132,7 +99,7 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
     <span className="etat-b" data-tauri-drag-region>
       <span className="pret" role="status" data-tauri-drag-region>
         <i className="pt" aria-hidden="true" />
-        {t("call.ready")}
+        {text}
       </span>
     </span>
   );

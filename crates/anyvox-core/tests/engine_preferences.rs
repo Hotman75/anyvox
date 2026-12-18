@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::bubble_style::BubbleStyle;
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::mode::Mode;
 use anyvox_core::config::settings::Settings;
@@ -69,6 +70,7 @@ fn the_new_settings_are_saved() {
     h.command(EngineCommand::SetNotifySpending(false));
     h.command(EngineCommand::SetCheckUpdates(false));
     h.command(EngineCommand::SetStartMode(StartMode::Speak));
+    h.command(EngineCommand::SetBubbleStyle(BubbleStyle::Compact));
     h.command(EngineCommand::SetToggleShortcut(Some(shortcut.clone())));
     let saved = h.settings.saved().expect("saved");
     assert_eq!(saved.daily_cap, Some(UsdMicros(5)));
@@ -76,6 +78,7 @@ fn the_new_settings_are_saved() {
     assert!(!saved.stop_at_cap && !saved.notify_spending);
     assert!(!saved.check_updates);
     assert_eq!(saved.start_mode, StartMode::Speak);
+    assert_eq!(saved.bubble_style, BubbleStyle::Compact);
     assert_eq!(saved.toggle_shortcut, Some(shortcut));
     assert_eq!(h.snapshot().mode, Mode::Call, "only at the next start");
 

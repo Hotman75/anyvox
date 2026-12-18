@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import { Segmented } from "../../components/ui/Segmented";
 import { Select } from "../../components/ui/Select";
 import {
+  setBubbleStyle,
   setCloseAction,
   setOnboardingDone,
   setStartMode,
   setTheme,
   setUiLanguage,
 } from "../../ipc/settings";
-import type { CloseAction, Settings, StartMode, Theme } from "../../ipc/types";
+import type { BubbleStyle, CloseAction, Settings, StartMode, Theme } from "../../ipc/types";
 import { resources, systemLanguage } from "../../i18n";
 import { languageName } from "../../lib/languages";
 import { useSettingsPage } from "../../state/settingsPage";
@@ -34,7 +35,7 @@ interface GeneralSectionProps {
 
 /**
  * Start-up mode, interface language, theme, what closing the window does,
- * global shortcut, updates and first use shown again.
+ * look of the floating bubble, global shortcut, updates and first use shown again.
  */
 export function GeneralSection({
   settings,
@@ -105,6 +106,22 @@ export function GeneralSection({
             options={[
               { value: "tray", label: t("settings.general.closeTray") },
               { value: "quit", label: t("settings.general.closeQuit") },
+            ]}
+          />
+        </Row>
+        <Row
+          id="g-bubble"
+          title={t("settings.general.bubble")}
+          hint={t("settings.general.bubbleHint")}
+        >
+          <Segmented<BubbleStyle>
+            role="radiogroup"
+            labelledBy="g-bubble"
+            value={settings.bubbleStyle}
+            onChange={(v) => run(setBubbleStyle(v))}
+            options={[
+              { value: "full", label: t("settings.general.bubbleFull") },
+              { value: "compact", label: t("settings.general.bubbleCompact") },
             ]}
           />
         </Row>

@@ -37,6 +37,8 @@ export const ICONS = {
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
   /** Floating mode: an arrow folding down into the pill-shaped bubble. */
   float: '<path d="M3.5 4l6 6"/><path d="M9.5 5.5V10H5"/><rect x="8" y="13.5" width="12.5" height="6.5" rx="3.25"/>',
+  /** Asleep: stopped by itself after a long silence. */
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   ext: '<path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10"/>',
   drag: '<circle cx="9.5" cy="7" r="1.1" fill="currentColor"/><circle cx="14.5" cy="7" r="1.1" fill="currentColor"/><circle cx="9.5" cy="12" r="1.1" fill="currentColor"/><circle cx="14.5" cy="12" r="1.1" fill="currentColor"/><circle cx="9.5" cy="17" r="1.1" fill="currentColor"/><circle cx="14.5" cy="17" r="1.1" fill="currentColor"/>',
 } as const;

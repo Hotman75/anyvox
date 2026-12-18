@@ -206,6 +206,11 @@ fn the_bubble_switches_mode_call_scope_languages_and_voices() {
 }
 
 #[test]
+fn the_look_of_the_bubble_is_chosen_in_the_main_window() {
+    granted_only_in("default.json", &["allow-set-bubble-style"]);
+}
+
+#[test]
 fn the_direction_switch_is_gone() {
     assert!(!COMMANDS.contains(&"set_direction_enabled"));
     assert!(!COMMANDS.contains(&"set_listen_volume"));

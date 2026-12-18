@@ -1,0 +1,169 @@
+/* The smallest look of the floating bubble (CompactBubble.tsx). It keeps the
+   colours and states of bubble.css, shrunk. */
+.bulle.compacte {
+  height: 36px;
+  min-width: 178px;
+  gap: 5px;
+  padding: 0 5px 0 9px;
+  border-radius: 18px;
+  font-size: 12.5px;
+}
+/* A small light shape on a light window needs a clearer edge. */
+.light .bulle.compacte {
+  border-color: rgba(0, 0, 0, 0.3);
+}
+.bulle.compacte.actif {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.bulle.compacte.faible {
+  border-color: var(--warn);
+}
+.bulle.compacte.erreur {
+  border-color: var(--err);
+}
+
+/* State: the same room for every drawing. */
+.bulle .ce {
+  position: relative;
+  width: 22px;
+  height: 100%;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+/* The state itself is what is dragged and hovered, not its drawing. */
+.bulle .ce > *,
+.bulle span.cf > * {
+  pointer-events: none;
+}
+.bulle .ce.pret {
+  color: var(--text2);
+}
+.bulle .ce.actif {
+  color: var(--accent);
+}
+.bulle .ce.attention {
+  color: var(--warn);
+}
+.bulle .ce.echec {
+  color: var(--err);
+}
+.bulle .ce .i {
+  width: 17px;
+  height: 17px;
+}
+.bulle .ce .spin {
+  width: 15px;
+  height: 15px;
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  border-top-color: var(--accent);
+}
+.bulle .co {
+  width: 22px;
+  height: 18px;
+  fill: currentColor;
+}
+.bulle .co rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(calc(0.5 + 0.5 * var(--niveau, 0)));
+}
+
+/* Mode, and the arrow between the languages. */
+.bulle .cm,
+.bulle .cf {
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--text2);
+}
+.bulle .cm {
+  width: 26px;
+}
+.bulle .cf {
+  width: 22px;
+}
+.bulle .cm .i {
+  width: 15px;
+  height: 15px;
+}
+.bulle .cf .i {
+  width: 13px;
+  height: 13px;
+}
+.bulle button.cm:hover:not([aria-disabled="true"]),
+.bulle button.cf:hover:not([aria-disabled="true"]) {
+  color: var(--text);
+  background: var(--layer-h);
+}
+.bulle button.cm[aria-disabled="true"],
+.bulle button.cf[aria-disabled="true"] {
+  cursor: default;
+  /* Locked, but still telling the mode. */
+  opacity: 0.6;
+}
+
+.bulle.compacte .lp {
+  gap: 0;
+  padding: 0;
+}
+.bulle.compacte .lb {
+  height: 26px;
+  min-width: 28px;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 13px;
+}
+/* No language chosen yet. */
+.bulle .lb-inconnue {
+  width: 16px;
+  line-height: 15px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--warn);
+  border-bottom: 1.5px dashed var(--warn);
+}
+
+/* Start is an outline, Stop is filled: which one it is shows at a glance. */
+.bulle.compacte .pb {
+  width: 27px;
+  height: 27px;
+  margin-left: auto;
+}
+.bulle.compacte .pb.start {
+  color: var(--accent);
+  background: none;
+  border: 1.5px solid var(--accent);
+  box-shadow: none;
+}
+.bulle.compacte .pb.start:hover {
+  background: var(--accent-soft);
+}
+.bulle.compacte .pb.start .i {
+  width: 14px;
+  height: 14px;
+}
+.bulle.compacte .pb.stop {
+  color: #20060a;
+  background: var(--live);
+}
+.light .bulle.compacte .pb.stop {
+  color: #fff;
+}
+.bulle.compacte .pb.stop:hover {
+  filter: brightness(1.08);
+}
+.bulle.compacte .pb.stop .i {
+  width: 12px;
+  height: 12px;
+}
+.bulle.compacte .retour {
+  width: 24px;
+  height: 24px;
+  margin-left: -2px;
+}

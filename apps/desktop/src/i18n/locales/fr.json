@@ -221,6 +221,10 @@
       "closeAction": "Quand je ferme la fenêtre",
       "closeTray": "Réduire dans la zone de notification",
       "closeQuit": "Quitter Anyvox",
+      "bubble": "Bulle flottante",
+      "bubbleHint": "Compacte : juste l'essentiel, les détails au survol",
+      "bubbleFull": "Normale",
+      "bubbleCompact": "Compacte",
       "shortcut": "Raccourci démarrer / arrêter",
       "shortcutHint": "Fonctionne même quand Anyvox est en arrière-plan",
       "shortcutPress": "Appuie sur les touches",
@@ -496,6 +500,11 @@
     "chooseRole": "{{role}} : choisir la langue",
     "chooseMine": "Choisir ma langue",
     "chooseTheirs": "Choisir l'autre langue",
+    "compact": {
+      "mode": "Mode : {{mode}}",
+      "next": "Appuie pour choisir « {{choice}} »",
+      "cost": "Coût : {{cost}}"
+    },
     "scope": {
       "both": "Les deux",
       "mine": "Ma voix",

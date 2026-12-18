@@ -10,6 +10,7 @@ use anyvox_core::config::voices::VoiceChoice;
 use serde::{Deserialize, Serialize};
 
 use crate::dto::api_keys::KeySlotDto;
+use crate::dto::bubble_style::BubbleStyleDto;
 use crate::dto::call_scope::CallScopeDto;
 use crate::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
 use crate::dto::start_mode::StartModeDto;
@@ -194,6 +195,8 @@ pub struct SettingsDto {
     pub recording_folder: Option<String>,
     /// What closing the main window does.
     pub close_action: CloseActionDto,
+    /// How much the floating bubble shows.
+    pub bubble_style: BubbleStyleDto,
     /// Mode the application starts in.
     pub start_mode: StartModeDto,
     /// Global shortcut that switches translation; `null` when disabled.
@@ -283,6 +286,7 @@ impl From<&Settings> for SettingsDto {
                 .as_deref()
                 .map(folder_display_name),
             close_action: settings.close_action.into(),
+            bubble_style: settings.bubble_style.into(),
             start_mode: settings.start_mode.into(),
             toggle_shortcut: settings
                 .toggle_shortcut
@@ -382,6 +386,7 @@ mod tests {
         assert_eq!(json["favoriteLanguages"], json!([]));
         assert_eq!(json["favoriteVoices"], json!([]));
         assert_eq!(json["closeAction"], json!("tray"));
+        assert_eq!(json["bubbleStyle"], json!("full"));
         let quit: CloseActionDto = serde_json::from_value(json!("quit")).unwrap();
         assert_eq!(CloseAction::from(quit), CloseAction::Quit);
     }

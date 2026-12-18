@@ -1,21 +1,16 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon } from "../../components/ui/Icon";
-import { setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
-import { hearsOthers } from "../../lib/hearsOthers";
 import { laneInputOf } from "../../lib/laneView";
 import { modeView } from "../../lib/modeView";
 import { untranslatedView } from "../../lib/untranslated";
 import { useEngine } from "../../state/engine";
 import { rolesOf } from "../languages/languageRoles";
-import { BubbleLanguageButtons } from "./BubbleLanguageButtons";
 import { BubbleLanguagePanel } from "./BubbleLanguagePanel";
-import { BubbleModes } from "./BubbleModes";
-import { BubblePeople } from "./BubblePeople";
-import { BubbleStatus } from "./BubbleStatus";
 import { bubbleTone, bubbleView } from "./bubbleView";
+import { CompactBubble } from "./compact/CompactBubble";
+import { FullBubble } from "./FullBubble";
 import { useBubbleLanguages } from "./useBubbleLanguages";
 import { useFitWindow } from "./useFitWindow";
 import { usePanelPlacement } from "./usePanelPlacement";
@@ -41,7 +36,8 @@ const PAGE_CLASS = "view-bubble";
 
 /**
  * Floating bubble: a small window above the others, moved by dragging it
- * anywhere. The engine goes on while it replaces the main window.
+ * anywhere. The engine goes on while it replaces the main window. Its look,
+ * full or compact, is a setting.
  */
 export function BubbleWindow() {
   const { t } = useTranslation();
@@ -74,8 +70,6 @@ export function BubbleWindow() {
   // The bubble sits at the window's bottom edge while the panel is above,
   // and until the window has come back down.
   const pageClass = placement === "above" || raised ? "bulle-page haut" : "bulle-page";
-
-  const back = () => void showMainWindow().catch((e: unknown) => setError(errorCode(e)));
 
   // The engine refused to start over a recording not saved yet (reported
   // as an event): saving or deleting it happens in the main window.
@@ -110,76 +104,34 @@ export function BubbleWindow() {
     untranslatedView(snapshot)?.ways[0] ?? null,
   );
   const direction = DIRECTIONS[snapshot.mode];
-  const on = snapshot.translationEnabled;
-  const toggle = () =>
-    void setTranslationEnabled(!on).catch((e: unknown) => setError(errorCode(e)));
-
-  const tone = bubbleTone(view);
+  const compact = snapshot.settings.bubbleStyle === "compact";
+  const Content = compact ? CompactBubble : FullBubble;
+  const look = ["bulle", compact && "compacte", bubbleTone(view)].filter(Boolean).join(" ");
   // Nothing to start from here, or first use not finished (no consent yet):
   // the main button opens the main window.
-  const opensMain = !on && (view.kind === "blocked" || !snapshot.settings.onboardingDone);
+  const opensMain =
+    !snapshot.translationEnabled &&
+    (view.kind === "blocked" || !snapshot.settings.onboardingDone);
 
   return (
     <div className={pageClass}>
       <div ref={stack} className={placement === "above" ? "bulle-pile haut" : "bulle-pile"}>
         <div
           ref={bubble}
-          className={tone ? `bulle ${tone}` : "bulle"}
+          className={look}
           role="toolbar"
           aria-label={t("bubble.label")}
           data-tauri-drag-region
           onKeyDown={onArrows}
         >
-          <span className="grip" data-tauri-drag-region>
-            <Icon name="drag" />
-          </span>
-          <BubbleLanguageButtons languages={languages} direction={direction} />
-          <BubbleStatus
+          <Content
+            snapshot={snapshot}
             view={view}
-            elapsedMs={snapshot.translationElapsedMs}
+            languages={languages}
+            direction={direction}
             idleStopped={lastError === "idle_stopped"}
+            opensMain={opensMain}
           />
-          <BubbleModes
-            mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}
-            scope={snapshot.settings.callScope}
-            appCapture={snapshot.devices.appCaptureSupported}
-            translating={snapshot.translationEnabled}
-          />
-          {hearsOthers(snapshot, snapshot.mode) && (
-            <BubblePeople state={snapshot.people} on={snapshot.settings.voicePerPerson} />
-          )}
-          {opensMain ? (
-            <button
-              type="button"
-              className="pb start"
-              aria-label={t("bubble.openMain")}
-              title={t("bubble.openMain")}
-              onClick={back}
-            >
-              <Icon name="ext" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={on ? "pb stop" : "pb start"}
-              aria-label={t(on ? "call.stopLabel" : "call.startLabel")}
-              title={t(on ? "call.stopLabel" : "call.startLabel")}
-              onClick={toggle}
-            >
-              <Icon name={on ? "stop" : "power"} />
-            </button>
-          )}
-          {!opensMain && (
-            <button
-              type="button"
-              className="retour"
-              aria-label={t("bubble.backToMain")}
-              title={t("bubble.backToMain")}
-              onClick={back}
-            >
-              <Icon name="ext" />
-            </button>
-          )}
         </div>
         <BubbleLanguagePanel
           languages={languages}

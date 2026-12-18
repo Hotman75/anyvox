@@ -116,6 +116,9 @@ impl Engine {
             EngineCommand::SetCloseAction(action) => {
                 self.edit_settings(|s| s.close_action = action);
             }
+            EngineCommand::SetBubbleStyle(style) => {
+                self.edit_settings(|s| s.bubble_style = style);
+            }
             EngineCommand::SetSpeakerMode(on) => {
                 if self.edit_settings(|s| s.speaker_mode = on) {
                     self.apply_playback_settings();

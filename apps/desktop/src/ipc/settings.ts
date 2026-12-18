@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { nextRequest } from "./requests";
-import type { CloseAction, Direction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
+import type { BubbleStyle, CloseAction, Direction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
 
 export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
 /**
@@ -47,6 +47,8 @@ export const setFavoriteVoices = (names: string[]): Promise<void> =>
 /** Chooses what closing the main window does. */
 export const setCloseAction = (action: CloseAction): Promise<void> =>
   invoke<void>("set_close_action", { action });
+/** Chooses how much the floating bubble shows. */
+export const setBubbleStyle = (style: BubbleStyle) => invoke<void>("set_bubble_style", { style });
 /** Chooses the mode the application starts in. */
 export const setStartMode = (mode: StartMode) => invoke<void>("set_start_mode", { mode });
 /** Changes the global shortcut (`Ctrl+Alt+T`); `null`: none. */

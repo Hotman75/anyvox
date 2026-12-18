@@ -4,10 +4,8 @@ import type { Direction } from "../../ipc/types";
 import { languageBadge, languageName } from "../../lib/languages";
 import { LanguageFlag } from "../languages/LanguageFlag";
 import { LANGUAGE_ROLES, rolesOf } from "../languages/languageRoles";
+import { BubbleLanguageButton } from "./BubbleLanguageButton";
 import type { BubbleLanguages, Side } from "./useBubbleLanguages";
-
-/** Id of the menu each button opens (see BubbleLanguagePanel). */
-export const menuId = (side: Side) => `bulle-lang-${side}-list`;
 
 interface BubbleLanguageButtonsProps {
   languages: BubbleLanguages;
@@ -27,39 +25,12 @@ interface BubbleLanguageButtonsProps {
  */
 export function BubbleLanguageButtons({ languages, direction }: BubbleLanguageButtonsProps) {
   const { t, i18n } = useTranslation();
-  const { current, open } = languages;
-
-  const { order, labels } = LANGUAGE_ROLES[rolesOf(direction)];
-
-  const buttonText = (side: Side, code: string | undefined) => {
-    if (direction) {
-      const role = t(labels[side]);
-      return code
-        ? t("bubble.changeRole", { role, language: languageName(code, i18n.language) })
-        : t("bubble.chooseRole", { role });
-    }
-    if (!code) return t(side === "mine" ? "bubble.chooseMine" : "bubble.chooseTheirs");
-    const language = languageName(code, i18n.language);
-    return side === "mine"
-      ? t("bubble.changeMine", { language })
-      : t("bubble.changeTheirs", { language });
-  };
+  const { current } = languages;
 
   const button = (side: Side) => {
     const code = current[side];
-    const text = buttonText(side, code);
     return (
-      <button
-        ref={languages.buttonRef(side)}
-        type="button"
-        className="lb"
-        aria-label={text}
-        title={text}
-        aria-haspopup="listbox"
-        aria-expanded={open === side}
-        aria-controls={open === side ? menuId(side) : undefined}
-        onClick={() => languages.toggle(side)}
-      >
+      <BubbleLanguageButton languages={languages} side={side} direction={direction}>
         {code ? (
           <>
             <LanguageFlag code={code} />
@@ -68,11 +39,11 @@ export function BubbleLanguageButtons({ languages, direction }: BubbleLanguageBu
         ) : (
           <Icon name="globe" className="lb-vide" />
         )}
-      </button>
+      </BubbleLanguageButton>
     );
   };
 
-  const [from, to] = order;
+  const [from, to] = LANGUAGE_ROLES[rolesOf(direction)].order;
   const label =
     direction && current[from] && current[to]
       ? t("call.direction", {

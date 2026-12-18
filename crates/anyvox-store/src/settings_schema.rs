@@ -4,6 +4,7 @@
 //! explicit migrations. Reading is lenient field by field: a missing or
 //! invalid value falls back to its default instead of losing the whole file.
 
+use anyvox_core::config::bubble_style::BubbleStyle;
 use anyvox_core::config::close_action::CloseAction;
 use anyvox_core::config::currency::CurrencyCode;
 use anyvox_core::config::favorite_languages::normalize_favorites;
@@ -118,6 +119,9 @@ pub(crate) struct SettingsV1 {
     /// `"tray"` or `"quit"`; absent in files written before it existed
     /// (then `"tray"`).
     close_action: String,
+    /// `"full"` or `"compact"`; absent in files written before it existed
+    /// (then `"full"`).
+    bubble_style: String,
     /// `"call"`, `"listen"` or `"speak"`; absent in files written before it
     /// existed (then `"call"`).
     start_mode: String,
@@ -207,6 +211,7 @@ impl From<&Settings> for SettingsV1 {
                 .map(|name| name.as_str().to_owned())
                 .collect(),
             close_action: close_action_name(s.close_action).to_owned(),
+            bubble_style: bubble_style_name(s.bubble_style).to_owned(),
             start_mode: start_mode_name(s.start_mode).to_owned(),
             toggle_shortcut: s
                 .toggle_shortcut
@@ -279,6 +284,7 @@ impl SettingsV1 {
                 self.favorite_voices.into_iter().filter_map(VoiceName::new),
             ),
             close_action: parse_close_action(&self.close_action).unwrap_or(defaults.close_action),
+            bubble_style: parse_bubble_style(&self.bubble_style).unwrap_or(defaults.bubble_style),
             start_mode: parse_start_mode(&self.start_mode).unwrap_or(defaults.start_mode),
             // Invalid text is the default; only `null` means none.
             toggle_shortcut: self
@@ -316,6 +322,21 @@ fn parse_close_action(name: &str) -> Option<CloseAction> {
     match name {
         "tray" => Some(CloseAction::Tray),
         "quit" => Some(CloseAction::Quit),
+        _ => None,
+    }
+}
+
+fn bubble_style_name(style: BubbleStyle) -> &'static str {
+    match style {
+        BubbleStyle::Full => "full",
+        BubbleStyle::Compact => "compact",
+    }
+}
+
+fn parse_bubble_style(name: &str) -> Option<BubbleStyle> {
+    match name {
+        "full" => Some(BubbleStyle::Full),
+        "compact" => Some(BubbleStyle::Compact),
         _ => None,
     }
 }
@@ -635,6 +656,7 @@ mod tests {
                 LanguageCode::new("fr").unwrap(),
             ],
             close_action: CloseAction::Quit,
+            bubble_style: BubbleStyle::Compact,
             ..Settings::default()
         };
         let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
@@ -643,6 +665,7 @@ mod tests {
             serde_json::json!(["pt-BR", "fr"])
         );
         assert_eq!(json["close_action"], "quit");
+        assert_eq!(json["bubble_style"], "compact");
         let back = serde_json::from_value::<SettingsV1>(json)
             .unwrap()
             .into_settings();
@@ -654,6 +677,7 @@ mod tests {
         assert!(old.favorite_languages.is_empty());
         assert!(old.favorite_voices.is_empty());
         assert_eq!(old.close_action, CloseAction::Tray);
+        assert_eq!(old.bubble_style, BubbleStyle::Full);
         assert_eq!(old.theme, Theme::Dark, "the rest is kept");
     }
 
@@ -663,7 +687,8 @@ mod tests {
             "version": 1,
             "favorite_languages": ["fr", "pt BR", "en", "FR", "<b>"],
             "favorite_voices": ["zoe", " ", "bob", "zoe"],
-            "close_action": "minimise"
+            "close_action": "minimise",
+            "bubble_style": "tiny"
         }"#;
         let settings = serde_json::from_str::<SettingsV1>(json)
             .unwrap()
@@ -683,6 +708,7 @@ mod tests {
             ]
         );
         assert_eq!(settings.close_action, CloseAction::Tray);
+        assert_eq!(settings.bubble_style, BubbleStyle::Full);
     }
 
     #[test]

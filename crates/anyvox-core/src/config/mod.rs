@@ -2,6 +2,7 @@
 //! lives in code: those are dated data files.
 
 pub mod bcp47;
+pub mod bubble_style;
 pub mod call_scope;
 pub mod close_action;
 pub mod currency;

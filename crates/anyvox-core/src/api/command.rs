@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::api::reply::Reply;
+use crate::config::bubble_style::BubbleStyle;
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
@@ -100,6 +101,8 @@ pub enum EngineCommand {
     SetFavoriteVoices(Vec<VoiceName>),
     /// Chooses what closing the main window does.
     SetCloseAction(CloseAction),
+    /// Chooses how much the floating bubble shows.
+    SetBubbleStyle(BubbleStyle),
     /// Switches speaker mode on or off.
     SetSpeakerMode(bool),
     /// Sets the volume of the translation played to the user.

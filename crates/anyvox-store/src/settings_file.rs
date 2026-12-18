@@ -66,6 +66,7 @@ impl SettingsStore for JsonSettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyvox_core::config::bubble_style::BubbleStyle;
     use anyvox_core::config::call_scope::CallScope;
     use anyvox_core::config::close_action::CloseAction;
     use anyvox_core::config::currency::CurrencyCode;
@@ -144,6 +145,7 @@ mod tests {
                 VoiceName::new("Kore").unwrap(),
             ],
             close_action: CloseAction::Quit,
+            bubble_style: BubbleStyle::Compact,
         }
     }
 

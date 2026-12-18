@@ -123,6 +123,9 @@ export type SpeakPlayback = "continuous" | "bySentence";
 /** What closing the main window does: keep running in the tray, or quit. */
 export type CloseAction = "tray" | "quit";
 
+/** How much the floating bubble shows: every control, or the smallest one. */
+export type BubbleStyle = "full" | "compact";
+
 /** Modes the application can start in. */
 export type StartMode = "call" | "listen" | "speak";
 
@@ -185,6 +188,8 @@ export interface Settings {
   recordingFolder: string | null;
   /** What closing the main window does. */
   closeAction: CloseAction;
+  /** How much the floating bubble shows. */
+  bubbleStyle: BubbleStyle;
   /** Mode the application starts in. */
   startMode: StartMode;
   /** Global shortcut that switches translation; `null` when disabled. */

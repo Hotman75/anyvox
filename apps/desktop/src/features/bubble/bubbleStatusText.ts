@@ -1,0 +1,69 @@
+import type { TFunction } from "i18next";
+import { languageNameInSentence } from "../../lib/languages";
+import type { BlockedReason, BubbleView } from "./bubbleView";
+
+/** Short state of a bubble that cannot start from here. */
+const BLOCKED_TEXT: Record<BlockedReason | "impossible", string> = {
+  languages: "call.notReady",
+  app: "bubble.needsApp",
+  unsupported: "call.unavailable",
+  recording: "recording.title",
+  impossible: "call.unavailable",
+};
+
+export interface BubbleStatusText {
+  /** The state in a few words. */
+  text: string;
+  /** The cause and what to do, when there is more to say. */
+  detail?: string;
+}
+
+/** Words of the state, shared by both looks of the bubble. */
+export function bubbleStatusText(
+  view: BubbleView,
+  idleStopped: boolean,
+  t: TFunction,
+  locale: string,
+): BubbleStatusText {
+  switch (view.kind) {
+    case "live":
+      return { text: t("call.live") };
+    case "connecting":
+      return { text: t("call.reconnecting") };
+    case "weak":
+      return {
+        text: t(`call.weak.${view.cause}.short`),
+        detail: t(`call.weak.${view.cause}.detail`),
+      };
+    case "untranslated":
+      return {
+        text: t("untranslated.short"),
+        detail: t(`untranslated.${view.way.direction}`, {
+          language: languageNameInSentence(view.way.language, locale),
+        }),
+      };
+    case "blocked": {
+      const text = t(BLOCKED_TEXT[view.reason]);
+      switch (view.reason) {
+        case "impossible":
+          return {
+            text,
+            detail: t("bubble.impossibleDetail", {
+              cause: t(`causes.${view.cause}.cause`),
+              hint: t(`causes.${view.cause}.hint`),
+            }),
+          };
+        case "unsupported":
+          return { text, detail: t("start.unsupported") };
+        case "recording":
+          return { text, detail: t("bubble.recordingWaits") };
+        default:
+          return { text };
+      }
+    }
+    case "off":
+      return idleStopped
+        ? { text: t("bubble.idleStopped"), detail: t("bubble.idleStoppedDetail") }
+        : { text: t("call.ready") };
+  }
+}

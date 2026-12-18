@@ -6,6 +6,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::config::volume::Volume;
 use anyvox_core::metrics::cost::UsdMicros;
 
+use crate::dto::bubble_style::BubbleStyleDto;
 use crate::dto::input;
 use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
 use crate::dto::start_mode::StartModeDto;
@@ -57,6 +58,11 @@ pub fn set_favorite_voices(shell: &Shell, names: Vec<String>) -> Result<(), Shel
 /// Chooses what closing the main window does.
 pub fn set_close_action(shell: &Shell, action: CloseActionDto) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetCloseAction(action.into()))
+}
+
+/// Chooses how much the floating bubble shows.
+pub fn set_bubble_style(shell: &Shell, style: BubbleStyleDto) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetBubbleStyle(style.into()))
 }
 
 /// Chooses the mode the application starts in.
@@ -114,6 +120,7 @@ pub fn set_consent_accepted(shell: &Shell, accepted: bool) -> Result<(), ShellEr
 pub mod ipc {
     use tauri::State;
 
+    use crate::dto::bubble_style::BubbleStyleDto;
     use crate::dto::settings::{CloseActionDto, LanguagePairDto, ThemeDto};
     use crate::dto::start_mode::StartModeDto;
     use crate::error::ShellError;
@@ -184,6 +191,14 @@ pub mod ipc {
         action: CloseActionDto,
     ) -> Result<(), ShellError> {
         super::set_close_action(&shell, action)
+    }
+
+    #[tauri::command]
+    pub fn set_bubble_style(
+        shell: State<'_, Shell>,
+        style: BubbleStyleDto,
+    ) -> Result<(), ShellError> {
+        super::set_bubble_style(&shell, style)
     }
 
     #[tauri::command]

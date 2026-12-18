@@ -1,5 +1,6 @@
 //! Persisted, versioned user settings. The API key is never part of them.
 
+use crate::config::bubble_style::BubbleStyle;
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
@@ -108,6 +109,8 @@ pub struct Settings {
     pub recording_folder: Option<PathBuf>,
     /// What closing the main window does.
     pub close_action: CloseAction,
+    /// How much the floating bubble shows.
+    pub bubble_style: BubbleStyle,
     /// Mode the application starts in.
     pub start_mode: StartMode,
     /// Global shortcut switching translation; `None` for none.
@@ -173,6 +176,7 @@ impl Default for Settings {
             speak_echo_guard: true,
             recording_folder: None,
             close_action: CloseAction::Tray,
+            bubble_style: BubbleStyle::Full,
             start_mode: StartMode::default(),
             toggle_shortcut: Some(Shortcut::default()),
         }

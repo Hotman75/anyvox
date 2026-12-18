@@ -9,7 +9,7 @@ import { LanguageChangeConfirm } from "../languages/LanguageChangeConfirm";
 import { LanguageMenu } from "../languages/LanguageMenu";
 import { LANGUAGE_ROLES, type LanguageRoles } from "../languages/languageRoles";
 import { useFavoriteLanguages } from "../languages/useFavoriteLanguages";
-import { menuId } from "./BubbleLanguageButtons";
+import { menuId } from "./BubbleLanguageButton";
 import type { PanelPlacement } from "./panelPlacement";
 import type { BubbleLanguages } from "./useBubbleLanguages";
 import "./bubble-languages.css";

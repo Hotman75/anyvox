@@ -221,6 +221,10 @@
       "closeAction": "When I close the window",
       "closeTray": "Minimize to the notification area",
       "closeQuit": "Quit Anyvox",
+      "bubble": "Floating bubble",
+      "bubbleHint": "Compact: only the essentials, details on hover",
+      "bubbleFull": "Normal",
+      "bubbleCompact": "Compact",
       "shortcut": "Start / stop shortcut",
       "shortcutHint": "Works even when Anyvox is in the background",
       "shortcutPress": "Press the keys",
@@ -496,6 +500,11 @@
     "chooseRole": "{{role}}: choose the language",
     "chooseMine": "Choose my language",
     "chooseTheirs": "Choose the other language",
+    "compact": {
+      "mode": "Mode: {{mode}}",
+      "next": "Press to choose “{{choice}}”",
+      "cost": "Cost: {{cost}}"
+    },
     "scope": {
       "both": "Both",
       "mine": "My voice",

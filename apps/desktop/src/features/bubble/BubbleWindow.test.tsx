@@ -82,6 +82,17 @@ describe("BubbleWindow", () => {
     expect(calls("show_main_window")).toEqual([undefined]);
   });
 
+  it("keeps the focus on the main button when it starts to open the main window", () => {
+    render(<BubbleWindow />);
+    show(snapshot(live));
+    const main = screen.getByRole("button", { name: "Stop translating" });
+    act(() => main.focus());
+    show(snapshot((s) => void (s.apiKeyPresent = false)));
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Open the main window to see why" }),
+    );
+  });
+
   it("says why it stopped by itself, instead of ready", () => {
     render(<BubbleWindow />);
     show(snapshot());
