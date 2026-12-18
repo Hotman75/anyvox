@@ -21,6 +21,7 @@ use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::EngineSnapshot;
 use anyvox_core::audio::convert::f32_to_pcm16;
 use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, DOWNLINK_SAMPLE_RATE};
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
@@ -81,13 +82,14 @@ pub struct Harness {
     late: Vec<f32>,
 }
 
-/// Settings with a language pair chosen.
+/// Settings with a language pair chosen, both directions translated.
 pub fn settings_with_languages() -> Settings {
     Settings {
         languages: Some(LanguagePair {
             mine: LanguageCode::new("fr").expect("valid code"),
             theirs: LanguageCode::new("en").expect("valid code"),
         }),
+        call_scope: CallScope::Both,
         ..Settings::default()
     }
 }

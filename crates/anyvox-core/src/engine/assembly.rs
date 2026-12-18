@@ -109,6 +109,7 @@ mod tests {
 
     fn settings() -> Settings {
         Settings {
+            call_scope: CallScope::Both,
             call_app: Some(AppId::new("call")),
             listen_app: Some(AppId::new("player")),
             headphones: Some(DeviceId::new("headset")),

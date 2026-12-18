@@ -8,6 +8,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::OutputRoute;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::direction::Direction;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::metrics::usage::TokenUsage;
@@ -118,11 +119,19 @@ fn usage_and_lost_translation_are_visible() {
     );
 }
 
+/// Both directions translated, languages not chosen yet.
+fn without_languages() -> Settings {
+    Settings {
+        call_scope: CallScope::Both,
+        ..Settings::default()
+    }
+}
+
 /// Without languages there is no session: translation on still passes the
 /// original voice through; choosing languages starts translating.
 #[test]
 fn no_session_until_languages_are_chosen() {
-    let mut h = Harness::with_settings(Policy::default(), Settings::default());
+    let mut h = Harness::with_settings(Policy::default(), without_languages());
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run(&signals::speech_like(RATE, secs(1.0), 9));
     assert_eq!(h.service.opened(), 0);
@@ -217,7 +226,7 @@ fn command_while_speaking(mut h: Harness, command: EngineCommand) {
 /// Languages chosen while the user is already speaking.
 #[test]
 fn languages_chosen_mid_speech_open_a_session() {
-    let mut h = Harness::with_settings(Policy::default(), Settings::default());
+    let mut h = Harness::with_settings(Policy::default(), without_languages());
     h.command(EngineCommand::SetTranslationEnabled(true));
     command_while_speaking(
         h,

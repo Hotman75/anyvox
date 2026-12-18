@@ -47,8 +47,8 @@ jobs:
       - name: Install web dependencies (package-lock.json)
         working-directory: apps/desktop
         run: npm ci
-      # Off unless the repository's variable BUNDLE_VB_CABLE is "true": VB-Audio
-      # must first agree to its package being shipped with Anyvox.
+      # The installer carries VB-Audio's package while the repository's variable
+      # BUNDLE_VB_CABLE is "true"; without it, Anyvox links to its official page.
       - name: Download the VB-CABLE package
         if: vars.BUNDLE_VB_CABLE == 'true'
         shell: pwsh

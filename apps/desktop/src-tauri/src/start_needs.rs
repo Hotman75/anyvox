@@ -42,6 +42,7 @@ mod tests {
             ..EngineSnapshot::default()
         };
         snapshot.settings.onboarding_done = true;
+        snapshot.settings.call_scope = CallScope::Both;
         snapshot.settings.languages = Some(LanguagePair {
             mine: LanguageCode::new("fr").unwrap(),
             theirs: LanguageCode::new("en").unwrap(),

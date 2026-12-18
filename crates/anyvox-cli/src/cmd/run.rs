@@ -32,6 +32,7 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::snapshot::DirectionSnapshot;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::engine::engine::EngineDeps;
@@ -205,6 +206,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     } = devices(input, gate.clone(), args.target)?;
     let settings = Settings {
         languages: Some(args.languages.clone()),
+        call_scope: CallScope::Both,
         ..Settings::default()
     };
     let deps = EngineDeps {

@@ -7,12 +7,12 @@
 pub enum CallScope {
     /// The user's voice goes to the call translated, and the other party
     /// is heard translated.
-    #[default]
     Both,
     /// Only the user's voice is translated.
     Mine,
     /// Only the other party is translated: neither the microphone nor the
-    /// virtual cable is used.
+    /// virtual cable is used. The default: it needs nothing installed.
+    #[default]
     Other,
 }
 

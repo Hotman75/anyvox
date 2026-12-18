@@ -11,6 +11,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
 use anyvox_core::config::pricing::PriceList;
 use anyvox_core::config::settings::Settings;
@@ -165,6 +166,7 @@ impl Rig {
                 mine: LanguageCode::new("fr").expect("code"),
                 theirs: LanguageCode::new("en").expect("code"),
             }),
+            call_scope: CallScope::Both,
             ..Settings::default()
         };
         let deps = EngineDeps {

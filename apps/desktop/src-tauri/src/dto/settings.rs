@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(dto.theme, ThemeDto::System);
         assert_eq!(dto.listen_app, None);
         assert_eq!(dto.original_volume, 25);
-        assert_eq!(dto.call_scope, CallScopeDto::Both);
+        assert_eq!(dto.call_scope, CallScopeDto::Other);
     }
 
     #[test]

@@ -583,15 +583,22 @@ mod tests {
     }
 
     #[test]
-    fn invalid_call_scope_is_the_default() {
-        for json in [
-            r#"{ "version": 1, "call_scope": "theirs", "inbound_enabled": false }"#,
-            r#"{ "version": 1, "outbound_enabled": false, "inbound_enabled": false }"#,
-        ] {
+    fn invalid_call_scope_is_replaced() {
+        let cases = [
+            (
+                r#"{ "version": 1, "call_scope": "theirs", "inbound_enabled": false }"#,
+                CallScope::Other,
+            ),
+            (
+                r#"{ "version": 1, "outbound_enabled": false, "inbound_enabled": false }"#,
+                CallScope::Both,
+            ),
+        ];
+        for (json, scope) in cases {
             let settings = serde_json::from_str::<SettingsV1>(json)
                 .unwrap()
                 .into_settings();
-            assert_eq!(settings.call_scope, CallScope::Both, "{json}");
+            assert_eq!(settings.call_scope, scope, "{json}");
         }
     }
 

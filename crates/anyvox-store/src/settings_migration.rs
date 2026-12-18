@@ -41,19 +41,20 @@ fn parse_call_scope(name: &str) -> Option<CallScope> {
 }
 
 /// Call scope read from the file: `scope` when present (an unknown value
-/// becomes the default), otherwise deduced from the former booleans (a
-/// missing one counts as on, as it was by default).
+/// becomes the default), otherwise deduced from the former booleans (one
+/// missing alone counts as on, as it was by default); nothing at all is the
+/// default.
 pub(crate) fn read_call_scope(
     scope: Option<&str>,
     outbound_enabled: Option<bool>,
     inbound_enabled: Option<bool>,
 ) -> CallScope {
-    match scope {
-        Some(name) => parse_call_scope(name).unwrap_or_default(),
-        None => CallScope::from_directions(
-            outbound_enabled.unwrap_or(true),
-            inbound_enabled.unwrap_or(true),
-        ),
+    match (scope, outbound_enabled, inbound_enabled) {
+        (Some(name), _, _) => parse_call_scope(name).unwrap_or_default(),
+        (None, None, None) => CallScope::default(),
+        (None, outbound, inbound) => {
+            CallScope::from_directions(outbound.unwrap_or(true), inbound.unwrap_or(true))
+        }
     }
 }
 
@@ -85,14 +86,14 @@ mod tests {
     fn unknown_call_scope_is_the_default() {
         assert_eq!(
             read_call_scope(Some("theirs"), Some(true), Some(false)),
-            CallScope::Both
+            CallScope::Other
         );
     }
 
     #[test]
     fn former_booleans_give_the_scope() {
         let cases = [
-            (None, None, CallScope::Both),
+            (None, None, CallScope::Other),
             (Some(true), Some(true), CallScope::Both),
             (Some(false), Some(false), CallScope::Both),
             (Some(true), Some(false), CallScope::Mine),

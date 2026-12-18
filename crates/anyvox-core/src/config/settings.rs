@@ -144,7 +144,7 @@ impl Default for Settings {
             voice_inbound: VoiceChoice::default(),
             voice_per_person: false,
             people_voices: [const { None }; MAX_PEOPLE],
-            call_scope: CallScope::Both,
+            call_scope: CallScope::default(),
             microphone: None,
             headphones: None,
             call_app: None,

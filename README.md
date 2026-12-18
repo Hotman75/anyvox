@@ -35,7 +35,8 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 - **A Gemini API key** from Google AI Studio: follow the
   [step-by-step guide](docs/gemini-key.md) ([en français](docs/gemini-key.fr.md)).
 - **[VB-CABLE](https://vb-audio.com/Cable/)**, a virtual audio cable, for the other person to hear
-  your translated voice. Not needed for the Listen mode.
+  your translated voice. Not needed to translate only the other person, nor for the Listen mode.
+  The installer offers to install it (versions after 0.1.0).
 - **Headphones**, strongly recommended: they keep the translated voice out of your microphone.
 
 ## Installation
@@ -58,15 +59,20 @@ paid certificate. If you downloaded it from this repository and the SHA-256 matc
 
 ### 2. VB-CABLE
 
-1. Download it from [vb-audio.com/Cable](https://vb-audio.com/Cable/) and extract the whole archive.
-2. Run the setup program as administrator, then restart your computer.
+1. At the end of a first installation, Anyvox installs it for you if it is missing: accept Windows'
+   permission request, then restart your computer. If you refused, the **Install VB-CABLE** button
+   in Settings > Audio does the same.
+2. With version 0.1.0, which does not include it, or if that fails: download it from
+   [vb-audio.com/Cable](https://vb-audio.com/Cable/), extract the whole archive, run the setup
+   program as administrator, then restart your computer.
 3. In the audio settings of your **call app**, choose **CABLE Output** as the microphone. Keep your
    real microphone as the Windows default one. The cable carries sound only while Anyvox translates
    your voice: choose your real microphone again for calls without Anyvox, in Listen, or when only
    the other person is translated.
 
-VB-CABLE is made by [VB-Audio](https://vb-audio.com) and is donationware: it is not part of Anyvox,
-and if you find it useful, please consider supporting its author.
+VB-CABLE is a donationware by [VB-Audio](https://vb-audio.com) (www.vb-cable.com). It is a separate
+product, not covered by Anyvox's licence: the installer carries VB-Audio's own package, unchanged,
+and removing Anyvox leaves it in place. If you find it useful, please consider supporting its author.
 
 ### 3. First start
 
@@ -150,8 +156,8 @@ For work or confidential conversations, use a paid key.
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
-French interface, installer, updates. Next: tests in real calls, VB-CABLE in the installer, then a
-first public version. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
+French interface, installer (with VB-CABLE in the next version), updates. Next: tests in real calls,
+then a first public version. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
 effects.
 
 ## Built with
