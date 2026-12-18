@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { getSnapshot } from "../ipc/engine";
 import { onEngineEvent } from "../ipc/events";
 import type { EngineEvent, ErrorCode, Snapshot } from "../ipc/types";
-import { liftedByDeviceChoice } from "../lib/deviceErrors";
+import { deviceFailing, deviceRecovered, liftedByDeviceChoice } from "../lib/deviceErrors";
 
 export interface EngineStore {
   snapshot: Snapshot | null;
@@ -22,6 +22,9 @@ export interface EngineStore {
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
   connect: () => () => void;
 }
+
+/** Why the engine stops translating, or refuses to start. */
+const STOP_REASONS: readonly ErrorCode[] = ["idle_stopped", "budget_reached"];
 
 /** Errors that a new key can lift. */
 const KEY_ERRORS: ErrorCode[] = [
@@ -65,6 +68,8 @@ export const useEngine = create<EngineStore>((set, get) => {
         switched = false;
         set((s) => ({
           snapshot: { ...snapshot, translationElapsedMs },
+          // The device is back: the engine no longer tells its error.
+          lastError: deviceRecovered(s.lastError, s.snapshot, snapshot) ? null : s.lastError,
           // Found again: should it close later, that is worth telling anew.
           appMissingDismissed: s.appMissingDismissed && snapshot.inbound.appMissing,
           untranslatedDismissed:
@@ -100,9 +105,9 @@ export const useEngine = create<EngineStore>((set, get) => {
       case "translationEnabledChanged":
         switched = true;
         set({ appMissingDismissed: false, untranslatedDismissed: false });
-        // Started again: the automatic stop is over, a voice per person is tried anew.
+        // Started again: why it had stopped is over, a voice per person is tried anew.
         if (event.data) set({ fallbackDismissed: false });
-        if (event.data && get().lastError === "idle_stopped") set({ lastError: null });
+        if (event.data && STOP_REASONS.includes(get().lastError ?? "")) set({ lastError: null });
         break;
       case "apiKeyPresenceChanged":
         // A new key: a key error from before is no longer current.
@@ -127,11 +132,15 @@ export const useEngine = create<EngineStore>((set, get) => {
         if (isKeyError(get().lastError)) set({ lastError: null });
         break;
       case "stateChanged":
-        // Translating again: the engine has recovered. Listening has no
-        // outbound session, so its inbound one tells.
+        // Translating again: the engine has recovered. Where the own voice is
+        // not translated, there is no outbound session: the inbound one tells.
+        // A device that still fails is another matter.
         if (
           event.data.state.name === "streaming" &&
-          (event.data.direction === "outbound" || get().snapshot?.mode === "listen")
+          (event.data.direction === "outbound" ||
+            get().snapshot?.mode === "listen" ||
+            get().snapshot?.assembly.voice === null) &&
+          !deviceFailing(get().lastError, get().snapshot)
         ) {
           set({ lastError: null });
         }

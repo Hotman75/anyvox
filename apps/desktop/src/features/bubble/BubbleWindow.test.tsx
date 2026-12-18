@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import type { Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
@@ -10,7 +10,17 @@ import { BubbleWindow } from "./BubbleWindow";
 
 const show = (s: Snapshot) => act(() => useEngine.setState({ snapshot: s, lastError: null }));
 
+/** The state block, which holds the hover. */
+const state = () => document.querySelector<HTMLElement>(".etat-b")!;
+
+/** Only the own voice is translated: no application to choose. */
+const mine = (s: Snapshot) => {
+  s.settings.callScope = "mine";
+  s.assembly.listen = null;
+};
+
 const live = (s: Snapshot) => {
+  mine(s);
   s.translationEnabled = true;
   s.translationElapsedMs = 754_000;
   s.outbound.state = { name: "streaming", blockCause: null };
@@ -66,8 +76,8 @@ describe("BubbleWindow", () => {
     expect(alert.textContent).toBe(
       "UnavailableNo key saved. Add your Gemini key in the settings: Google gives it for free.",
     );
-    expect(alert.getAttribute("title")).toBe(
-      "No key saved. Add your Gemini key in the settings: Google gives it for free.",
+    expect(state().title).toBe(
+      "Unavailable · No key saved. Add your Gemini key in the settings: Google gives it for free.",
     );
     expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
@@ -95,12 +105,12 @@ describe("BubbleWindow", () => {
 
   it("says why it stopped by itself, instead of ready", () => {
     render(<BubbleWindow />);
-    show(snapshot());
+    show(snapshot(mine));
     expect(screen.getByText("Ready")).toBeTruthy();
     act(() => useEngine.setState({ lastError: "idle_stopped" }));
     expect(screen.queryByText("Ready")).toBeNull();
     expect(screen.getByText("Stopped: 10 min without speech")).toBeTruthy();
-    expect(screen.getByTitle("Press to resume translating")).toBeTruthy();
+    expect(screen.getByTitle(/Press to resume translating$/)).toBeTruthy();
   });
 
   it("changes mode and, in a call, who is translated", async () => {
@@ -190,9 +200,7 @@ describe("BubbleWindow", () => {
         s.recording = { state: "ready", durationMs: 4000, saving: false };
       }),
     );
-    expect(screen.getByRole("status").getAttribute("title")).toBe(
-      "A recording waits in the main window",
-    );
+    expect(state().title).toContain("A recording waits in the main window");
     expect(screen.queryByRole("button", { name: "Start translating" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
     expect(calls("show_main_window")).toEqual([undefined]);
@@ -217,8 +225,67 @@ describe("BubbleWindow", () => {
         s.outbound.connection = { quality: "weak", cause: null };
       }),
     );
-    expect(screen.getByRole("status").textContent).toBe("Running late");
+    expect(screen.getByRole("status").textContent).toMatch(/^Running late./);
     expect(screen.getByRole("button", { name: "Stop translating" })).toBeTruthy();
+  });
+
+  it("keeps the timer beside a warning, told on hover", () => {
+    render(<BubbleWindow />);
+    show(
+      snapshot((s) => {
+        live(s);
+        s.settings.callScope = "both";
+        s.assembly.listen = { app: null, voiceOver: true };
+      }),
+    );
+    expect(screen.getByRole("status").textContent).toContain("Choose an app · Without the call app");
+    expect(state().title).toContain("Choose an app · Without the call app");
+    expect(screen.getByRole("timer").textContent).toBe("12:34");
+    expect(screen.getByRole("toolbar").className).toContain("faible");
+  });
+
+  it("tells a device that fails, with the way to stop", () => {
+    render(<BubbleWindow />);
+    show(
+      snapshot((s) => {
+        live(s);
+        s.outbound.lastError = "device_lost";
+      }),
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Audio problem");
+    expect(state().title).toContain(i18n.t("errors.device_lost"));
+    expect(screen.getByRole("toolbar").className).toContain("erreur");
+    expect(screen.getByRole("button", { name: "Stop translating" })).toBeTruthy();
+  });
+
+  it("tells a passing error for a while only", () => {
+    vi.useFakeTimers();
+    try {
+      render(<BubbleWindow />);
+      show(snapshot(mine));
+      act(() => useEngine.getState().setError("internal"));
+      expect(screen.getByText("Check this")).toBeTruthy();
+      act(() => void vi.advanceTimersByTime(30_000));
+      expect(screen.getByText("Ready")).toBeTruthy();
+      expect(useEngine.getState().lastError).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps telling that the spending limit stopped it", () => {
+    vi.useFakeTimers();
+    try {
+      render(<BubbleWindow />);
+      show(snapshot(mine));
+      act(() => useEngine.getState().setError("budget_reached"));
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(state().title).toContain(i18n.t("errors.budget_reached"));
+      // Pressing Start tells it anew: the button stays.
+      expect(screen.getByRole("button", { name: "Start translating" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("tells the cause and what to do when translation is impossible", () => {
@@ -230,7 +297,7 @@ describe("BubbleWindow", () => {
       }),
     );
     const alert = screen.getByRole("alert");
-    expect(alert.getAttribute("title")).toBe(
+    expect(state().title).toContain(
       "No Internet connection. Check your Wi-Fi or your cable, then try again.",
     );
     expect(alert.textContent).toContain("Unavailable");

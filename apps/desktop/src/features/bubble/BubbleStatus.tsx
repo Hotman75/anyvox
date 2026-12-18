@@ -1,31 +1,41 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
+import type { Snapshot } from "../../ipc/types";
 import { formatTimer, splitDuration } from "../../lib/duration";
 import "../live-status/live-status.css";
 import { BubbleWave } from "./BubbleWave";
-import { bubbleStatusText } from "./bubbleStatusText";
-import type { BubbleView } from "./bubbleView";
+import { type BubbleView, isFailure } from "./bubbleView";
+import { useStatusHover } from "./useStatusHover";
 
 interface BubbleStatusProps {
+  snapshot: Snapshot;
   view: BubbleView;
-  elapsedMs: number;
   /** The engine stopped by itself after a long silence. */
   idleStopped: boolean;
 }
 
 /**
  * The state block: fixed width, so the bubble does not jump between
- * states. While translating: only the red dot, the timer and the wave.
+ * states. While translating: only the red dot, the timer and the wave; a
+ * warning takes the place of the dot, as it may last the whole call.
  */
-export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps) {
-  const { t, i18n } = useTranslation();
+export function BubbleStatus({ snapshot, view, idleStopped }: BubbleStatusProps) {
+  const { t } = useTranslation();
+  const { text, detail, words, hover } = useStatusHover(snapshot, view, idleStopped);
+  const elapsedMs = snapshot.translationElapsedMs;
 
-  const { text, detail } = bubbleStatusText(view, idleStopped, t, i18n.language);
-
-  if (view.kind === "live") {
+  const warned = view.kind === "notice" && !view.severe && snapshot.translationEnabled;
+  if (view.kind === "live" || warned) {
     return (
-      <span className="etat-b" data-tauri-drag-region>
-        <i className="dot" role="img" aria-label={text} data-tauri-drag-region />
+      <span className="etat-b" data-tauri-drag-region {...hover}>
+        {warned ? (
+          <span className="faible-b" role="status" data-tauri-drag-region>
+            <Icon name="warn" />
+            <span className="sr-only-text">{words}</span>
+          </span>
+        ) : (
+          <i className="dot" role="img" aria-label={text} data-tauri-drag-region />
+        )}
         <span
           className="chrono num"
           role="timer"
@@ -41,7 +51,7 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
 
   if (view.kind === "connecting") {
     return (
-      <span className="etat-b" data-tauri-drag-region>
+      <span className="etat-b" data-tauri-drag-region {...hover}>
         <span className="attente" role="status" data-tauri-drag-region>
           <i className="spin" aria-hidden="true" />
           {text}
@@ -52,28 +62,28 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
 
   if (view.kind === "weak" || view.kind === "untranslated") {
     return (
-      <span className="etat-b" data-tauri-drag-region>
+      <span className="etat-b" data-tauri-drag-region {...hover}>
         <i className="dot ambre" aria-hidden="true" data-tauri-drag-region />
-        <span className="faible-b" role="status" title={detail} data-tauri-drag-region>
+        <span className="faible-b" role="status" data-tauri-drag-region>
           <Icon name="warn" />
           <span className="etat-t">{text}</span>
+          {detail && <span className="sr-only-text">{detail}</span>}
         </span>
       </span>
     );
   }
 
-  if (view.kind === "blocked") {
-    const impossible = view.reason === "impossible";
+  if (view.kind === "blocked" || view.kind === "notice") {
+    const failure = isFailure(view);
     // The detail is read out, and shown on hover (the bubble has no room for it).
     return (
-      <span className="etat-b" data-tauri-drag-region>
+      <span className="etat-b" data-tauri-drag-region {...hover}>
         <span
-          className={impossible ? "erreur-b" : "faible-b"}
-          role={impossible ? "alert" : "status"}
-          title={detail}
+          className={failure ? "erreur-b" : "faible-b"}
+          role={failure ? "alert" : "status"}
           data-tauri-drag-region
         >
-          <Icon name={impossible ? "err" : "warn"} />
+          <Icon name={failure ? "err" : "warn"} />
           <span className="etat-t">{text}</span>
           {detail && <span className="sr-only-text">{detail}</span>}
         </span>
@@ -83,7 +93,7 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
 
   if (idleStopped) {
     return (
-      <span className="etat-b" title={detail} data-tauri-drag-region>
+      <span className="etat-b" data-tauri-drag-region {...hover}>
         <span className="pret arret" role="status" data-tauri-drag-region>
           <i className="pt" aria-hidden="true" />
           <span className="arret-t" data-tauri-drag-region>
@@ -96,7 +106,7 @@ export function BubbleStatus({ view, elapsedMs, idleStopped }: BubbleStatusProps
   }
 
   return (
-    <span className="etat-b" data-tauri-drag-region>
+    <span className="etat-b" data-tauri-drag-region {...hover}>
       <span className="pret" role="status" data-tauri-drag-region>
         <i className="pt" aria-hidden="true" />
         {text}

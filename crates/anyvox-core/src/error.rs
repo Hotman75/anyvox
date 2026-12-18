@@ -118,6 +118,21 @@ impl ErrorCode {
         Self::Internal,
     ];
 
+    /// Whether a stream is missing or failed (a device, the cable or the
+    /// application listened to): over once the streams are open again,
+    /// whatever the session does meanwhile.
+    pub const fn is_stream_error(self) -> bool {
+        matches!(
+            self,
+            Self::DeviceNotFound
+                | Self::AppNotFound
+                | Self::AppCaptureUnsupported
+                | Self::DeviceLost
+                | Self::DeviceUnavailable
+                | Self::VirtualMicMissing
+        )
+    }
+
     /// Stable identifier used as a translation key by the interface.
     pub const fn as_str(self) -> &'static str {
         match self {

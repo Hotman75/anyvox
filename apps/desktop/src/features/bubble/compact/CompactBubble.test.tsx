@@ -17,6 +17,8 @@ const show = (change: (s: Snapshot) => void = () => {}) =>
         s.settings.callScope = "other";
         s.settings.languages = { mine: "fr", theirs: "en" };
         s.devices.appCaptureSupported = true;
+        s.assembly.voice = null;
+        s.assembly.listen!.app = "call.exe";
         change(s);
       }),
       lastError: null,
@@ -26,8 +28,8 @@ const show = (change: (s: Snapshot) => void = () => {}) =>
 const live = (s: Snapshot) => {
   s.translationEnabled = true;
   s.translationElapsedMs = 754_000;
-  s.outbound.state = { name: "streaming", blockCause: null };
-  s.outbound.output = "translation";
+  s.inbound.state = { name: "streaming", blockCause: null };
+  s.inbound.output = "translation";
 };
 
 /** The state, which holds the hover. */
@@ -135,6 +137,25 @@ describe("CompactBubble", () => {
     expect(state().title).toContain("No key saved.");
     await userEvent.click(screen.getByRole("button", { name: "Open the main window to see why" }));
     expect(calls("show_main_window")).toEqual([undefined]);
+  });
+
+  it("signals with the same words what the full bubble tells, time and cost after", () => {
+    show((s) => {
+      live(s);
+      s.inbound.appMissing = true;
+    });
+    expect(screen.getByRole("status").textContent).toContain("App not playing · ");
+    expect(state().classList.contains("attention")).toBe(true);
+    fireEvent.pointerEnter(state());
+    expect(state().title).toMatch(/^App not playing · [^]*\nTranslating · 12:34 · Cost: /);
+  });
+
+  it("tells when one voice per person gave up, having no button for it", () => {
+    show((s) => {
+      live(s);
+      s.people = { available: true, state: "fellBack", fallback: "tooSlow" };
+    });
+    expect(screen.getByRole("status").textContent).toContain("One voice for all · ");
   });
 
   it("says why it stopped by itself", () => {

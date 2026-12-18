@@ -22,11 +22,7 @@ export function FullBubble({
         <Icon name="drag" />
       </span>
       <BubbleLanguageButtons languages={languages} direction={direction} />
-      <BubbleStatus
-        view={view}
-        elapsedMs={snapshot.translationElapsedMs}
-        idleStopped={idleStopped}
-      />
+      <BubbleStatus snapshot={snapshot} view={view} idleStopped={idleStopped} />
       <BubbleModes
         mode={snapshot.mode === "tryVoice" ? null : snapshot.mode}
         scope={snapshot.settings.callScope}

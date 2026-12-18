@@ -67,17 +67,7 @@ impl OutboundDirection {
             self.prime_sink();
         }
         if self.streams_complete() {
-            self.state.clear_error_if(|code| {
-                matches!(
-                    code,
-                    ErrorCode::DeviceNotFound
-                        | ErrorCode::AppNotFound
-                        | ErrorCode::AppCaptureUnsupported
-                        | ErrorCode::DeviceLost
-                        | ErrorCode::DeviceUnavailable
-                        | ErrorCode::VirtualMicMissing
-                )
-            });
+            self.state.clear_stream_error();
         }
     }
 
@@ -102,15 +92,7 @@ impl OutboundDirection {
         self.report(error, events);
         self.sink.close();
         if self.source.is_open() {
-            self.state.clear_error_if(|code| {
-                matches!(
-                    code,
-                    ErrorCode::DeviceNotFound
-                        | ErrorCode::DeviceLost
-                        | ErrorCode::DeviceUnavailable
-                        | ErrorCode::VirtualMicMissing
-                )
-            });
+            self.state.clear_stream_error();
         }
     }
 
@@ -135,10 +117,14 @@ impl OutboundDirection {
         self.source.is_open() && self.sink.is_open()
     }
 
-    /// Closes both streams.
+    /// Closes both streams: what failed no longer matters, and is told anew
+    /// if it still fails once they are needed again.
     pub fn close_streams(&mut self) {
         self.source.close();
+        self.source.forget_reported();
         self.sink.close();
+        self.sink.forget_reported();
+        self.state.clear_stream_error();
     }
 
     /// Drops streams their adapters gave up on, reporting why.

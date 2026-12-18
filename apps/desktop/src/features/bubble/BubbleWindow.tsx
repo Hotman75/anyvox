@@ -2,18 +2,22 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
+import { currentError } from "../../lib/currentError";
+import { hearsOthers } from "../../lib/hearsOthers";
 import { laneInputOf } from "../../lib/laneView";
 import { modeView } from "../../lib/modeView";
 import { untranslatedView } from "../../lib/untranslated";
 import { useEngine } from "../../state/engine";
 import { rolesOf } from "../languages/languageRoles";
 import { BubbleLanguagePanel } from "./BubbleLanguagePanel";
+import { bubbleNotice } from "./bubbleNotice";
 import { bubbleTone, bubbleView } from "./bubbleView";
 import { CompactBubble } from "./compact/CompactBubble";
 import { FullBubble } from "./FullBubble";
 import { useBubbleLanguages } from "./useBubbleLanguages";
 import { useFitWindow } from "./useFitWindow";
 import { usePanelPlacement } from "./usePanelPlacement";
+import { usePassingError } from "./usePassingError";
 import { useToolbarArrows } from "./useToolbarArrows";
 import "./bubble.css";
 
@@ -44,6 +48,7 @@ export function BubbleWindow() {
   const snapshot = useEngine((s) => s.snapshot);
   const setError = useEngine((s) => s.setError);
   const lastError = useEngine((s) => s.lastError);
+  const error = useEngine(currentError);
   // The bubble and its language panel: the window fits both.
   const stack = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
@@ -60,6 +65,7 @@ export function BubbleWindow() {
     PANEL_GAP,
   );
 
+  usePassingError();
   const onArrows = useToolbarArrows(bubble);
 
   useEffect(() => {
@@ -96,15 +102,17 @@ export function BubbleWindow() {
     );
   }
 
+  const compact = snapshot.settings.bubbleStyle === "compact";
+  const mode = modeView(snapshot.assembly, laneInputOf(snapshot));
   const view = bubbleView(
-    modeView(snapshot.assembly, laneInputOf(snapshot)),
+    mode,
     snapshot.mode === "speak" &&
       snapshot.settings.speakOutput.kind === "file" &&
       snapshot.recording.state === "ready",
     untranslatedView(snapshot)?.ways[0] ?? null,
+    bubbleNotice(snapshot, mode, error, !compact && hearsOthers(snapshot, snapshot.mode)),
   );
   const direction = DIRECTIONS[snapshot.mode];
-  const compact = snapshot.settings.bubbleStyle === "compact";
   const Content = compact ? CompactBubble : FullBubble;
   const look = ["bulle", compact && "compacte", bubbleTone(view)].filter(Boolean).join(" ");
   // Nothing to start from here, or first use not finished (no consent yet):

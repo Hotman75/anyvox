@@ -1,12 +1,11 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../components/ui/Icon";
 import type { Snapshot } from "../../../ipc/types";
 import { formatTimer, splitDuration } from "../../../lib/duration";
-import { bubbleStatusText } from "../bubbleStatusText";
-import type { BubbleView } from "../bubbleView";
+import { type BubbleView, isFailure } from "../bubbleView";
+import { useStatusHover } from "../useStatusHover";
 import { CompactWave } from "./CompactWave";
-import { compactSummary } from "./compactSummary";
 
 interface CompactStatusProps {
   snapshot: Snapshot;
@@ -25,6 +24,8 @@ function drawing(view: BubbleView, idleStopped: boolean): [ReactNode, string] {
     case "weak":
     case "untranslated":
       return [<Icon name="warn" />, "attention"];
+    case "notice":
+      return view.severe ? [<Icon name="err" />, "echec"] : [<Icon name="warn" />, "attention"];
     case "blocked":
       return view.reason === "impossible"
         ? [<Icon name="err" />, "echec"]
@@ -41,28 +42,14 @@ function drawing(view: BubbleView, idleStopped: boolean): [ReactNode, string] {
  * the cause and what to do. The bubble moves by it.
  */
 export function CompactStatus({ snapshot, view, idleStopped }: CompactStatusProps) {
-  const { t, i18n } = useTranslation();
-  // Taken as the pointer comes in: a hover that changed every second would
-  // blink.
-  const [summary, setSummary] = useState<string | null>(null);
-  const { text, detail } = bubbleStatusText(view, idleStopped, t, i18n.language);
+  const { t } = useTranslation();
+  const { words, hover } = useStatusHover(snapshot, view, idleStopped);
   const live = view.kind === "live";
-  const words = detail ? `${text} · ${detail}` : text;
   const [shape, colour] = drawing(view, idleStopped);
   return (
-    <span
-      className={`ce ${colour}`}
-      title={(live && summary) || words}
-      onPointerEnter={() =>
-        setSummary(live ? compactSummary(snapshot, t, i18n.language) : null)
-      }
-      data-tauri-drag-region
-    >
+    <span className={`ce ${colour}`} data-tauri-drag-region {...hover}>
       {shape}
-      <span
-        className="sr-only-text"
-        role={view.kind === "blocked" && view.reason === "impossible" ? "alert" : "status"}
-      >
+      <span className="sr-only-text" role={isFailure(view) ? "alert" : "status"}>
         {words}
       </span>
       {live && (

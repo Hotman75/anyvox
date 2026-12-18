@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 import { languageNameInSentence } from "../../lib/languages";
+import { isDeviceError } from "../../lib/deviceErrors";
+import type { BubbleNotice } from "./bubbleNotice";
 import type { BlockedReason, BubbleView } from "./bubbleView";
 
 /** Short state of a bubble that cannot start from here. */
@@ -16,6 +18,28 @@ export interface BubbleStatusText {
   text: string;
   /** The cause and what to do, when there is more to say. */
   detail?: string;
+}
+
+/** Words of `notice`: those of the main window's message, under a short name. */
+function noticeText(notice: BubbleNotice, t: TFunction): BubbleStatusText {
+  switch (notice.kind) {
+    case "error": {
+      const detail = t(`errors.${notice.code}`, { defaultValue: t("errors.unknown") });
+      if (isDeviceError(notice.code)) return { text: t("bubble.notice.device"), detail };
+      if (notice.code === "app_not_found") return { text: t("bubble.notice.appSilent"), detail };
+      return { text: t("bubble.notice.problem"), detail };
+    }
+    case "note":
+      return {
+        text: t(notice.note === "listenWaitsForApp" ? "bubble.needsApp" : "bubble.notice.mineOnly"),
+        detail: t(`start.notes.${notice.note}`),
+      };
+    case "oneVoice":
+      return {
+        text: t("bubble.notice.oneVoice"),
+        detail: t(`voicePerPerson.fallback.${notice.reason}`),
+      };
+  }
 }
 
 /** Words of the state, shared by both looks of the bubble. */
@@ -42,6 +66,8 @@ export function bubbleStatusText(
           language: languageNameInSentence(view.way.language, locale),
         }),
       };
+    case "notice":
+      return noticeText(view.notice, t);
     case "blocked": {
       const text = t(BLOCKED_TEXT[view.reason]);
       switch (view.reason) {

@@ -7,17 +7,53 @@ use std::time::Duration;
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
+use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::direction::Direction;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
+use anyvox_core::session::state::SessionState;
 use anyvox_testkit::fake_devices::device;
 use anyvox_testkit::signals;
-use engine_support::{Echo, Harness, MIC, block_peaks};
+use engine_support::{CABLE, Echo, Harness, MIC, block_peaks};
 
 const RATE: u32 = INTERNAL_SAMPLE_RATE;
 
 fn secs(s: f32) -> Duration {
     Duration::from_secs_f32(s)
+}
+
+/// The cable is gone before speaking: the session streams all the same, and
+/// the error stays until the cable is back.
+#[test]
+fn missing_output_is_told_while_the_session_streams() {
+    let mut h = Harness::new();
+    let mut echo = Echo::new(Duration::from_millis(300), vec![0.5]);
+    h.devices.remove_device(&DeviceId::new(CABLE));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run_with(&signals::speech_like(RATE, secs(2.0), 4), |h| echo.serve(h));
+    let outbound = &h.snapshot().outbound;
+    assert_eq!(outbound.state, SessionState::Streaming);
+    assert_eq!(outbound.last_error, Some(ErrorCode::DeviceNotFound));
+
+    // Not needed for a while, then needed again: told anew.
+    h.command(EngineCommand::SetCallScope(CallScope::Other));
+    h.run_with(&signals::silence(RATE, secs(0.1)), |h| echo.serve(h));
+    assert_eq!(h.snapshot().outbound.last_error, None, "not needed");
+    h.command(EngineCommand::SetCallScope(CallScope::Mine));
+    h.run_with(&signals::silence(RATE, secs(0.1)), |h| echo.serve(h));
+    assert_eq!(
+        h.snapshot().outbound.last_error,
+        Some(ErrorCode::DeviceNotFound)
+    );
+
+    h.devices.add_device(device(
+        CABLE,
+        DeviceFlow::Render,
+        DeviceKind::Virtual,
+        false,
+    ));
+    h.run_with(&signals::silence(RATE, secs(1.0)), |h| echo.serve(h));
+    assert_eq!(h.snapshot().outbound.last_error, None, "back");
 }
 
 /// The microphone disappears mid-sentence: the error is reported, the cable

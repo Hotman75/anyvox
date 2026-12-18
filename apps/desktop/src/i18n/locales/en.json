@@ -500,6 +500,13 @@
     "chooseRole": "{{role}}: choose the language",
     "chooseMine": "Choose my language",
     "chooseTheirs": "Choose the other language",
+    "notice": {
+      "device": "Audio problem",
+      "appSilent": "App not playing",
+      "problem": "Check this",
+      "mineOnly": "Your voice only",
+      "oneVoice": "One voice for all"
+    },
     "compact": {
       "mode": "Mode: {{mode}}",
       "next": "Press to choose “{{choice}}”",

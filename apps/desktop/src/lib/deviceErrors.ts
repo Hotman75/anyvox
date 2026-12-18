@@ -1,4 +1,4 @@
-import type { ErrorCode, Settings } from "../ipc/types";
+import type { ErrorCode, Settings, Snapshot } from "../ipc/types";
 
 /** Errors of the audio devices: starting again would most likely fail too. */
 const DEVICE_ERRORS: readonly ErrorCode[] = [
@@ -29,4 +29,22 @@ export function liftedByDeviceChoice(
     before.headphones !== after.headphones ||
     JSON.stringify(before.speakOutput) !== JSON.stringify(after.speakOutput)
   );
+}
+
+/** Whether `code` is about a device that the engine finds failing in `snapshot`. */
+export function deviceFailing(code: ErrorCode | null, snapshot: Snapshot | null): boolean {
+  if (code === null || !isDeviceError(code) || !snapshot) return false;
+  return snapshot.outbound.lastError === code || snapshot.inbound.lastError === code;
+}
+
+/**
+ * Whether the device that `code` tells about works again, or is no longer
+ * needed: the engine told it in `before` and no longer does.
+ */
+export function deviceRecovered(
+  code: ErrorCode | null,
+  before: Snapshot | null,
+  after: Snapshot,
+): boolean {
+  return deviceFailing(code, before) && !deviceFailing(code, after);
 }

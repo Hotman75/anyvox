@@ -46,6 +46,9 @@ pub struct OutboundState {
     direction: Direction,
     connection: ConnectionMonitor,
     snapshot: DirectionSnapshot,
+    /// The stream that fails now, shown again once an error of the session
+    /// that took its place is over.
+    stream_error: Option<ErrorCode>,
     usage: UsageTotals,
     peaks: DirectionLevels,
     longest_backlog: Duration,
@@ -75,6 +78,7 @@ impl OutboundState {
             direction,
             connection: ConnectionMonitor::new(thresholds),
             snapshot: DirectionSnapshot::default(),
+            stream_error: None,
             usage: UsageTotals::default(),
             peaks: DirectionLevels::default(),
             longest_backlog: Duration::ZERO,
@@ -206,7 +210,9 @@ impl OutboundState {
                 SupervisorOutput::StateChanged(state) => {
                     self.snapshot.state = state;
                     if state == SessionState::Streaming {
-                        self.snapshot.last_error = None;
+                        // A missing device is still missing: its stream tells
+                        // when that is over.
+                        self.clear_error_if(|code| !code.is_stream_error());
                     }
                     self.changed = true;
                     self.connection.on_state(state);
@@ -264,6 +270,9 @@ impl OutboundState {
 
     /// Records the last error.
     pub fn set_error(&mut self, code: ErrorCode) {
+        if code.is_stream_error() {
+            self.stream_error = Some(code);
+        }
         self.snapshot.last_error = Some(code);
         self.changed = true;
     }
@@ -309,9 +318,15 @@ impl OutboundState {
     /// Clears the last error if `which` selects it.
     pub fn clear_error_if(&mut self, which: impl Fn(ErrorCode) -> bool) {
         if self.snapshot.last_error.is_some_and(which) {
-            self.snapshot.last_error = None;
+            self.snapshot.last_error = self.stream_error;
             self.changed = true;
         }
+    }
+
+    /// Clears the error of the streams: they work again, or are closed.
+    pub fn clear_stream_error(&mut self) {
+        self.stream_error = None;
+        self.clear_error_if(ErrorCode::is_stream_error);
     }
 
     /// Records a latency measurement and the new median.
@@ -401,6 +416,20 @@ mod tests {
         assert!(state.take_changed());
         state.set_backlog(Duration::from_millis(39));
         assert!(!state.take_changed(), "same step");
+    }
+
+    #[test]
+    fn stream_error_outlives_those_of_the_session() {
+        let mut state = OutboundState::new();
+        state.set_error(ErrorCode::VirtualMicMissing);
+        state.set_error(ErrorCode::Network);
+        state.clear_error_if(|code| !code.is_stream_error());
+        assert_eq!(
+            state.snapshot().last_error,
+            Some(ErrorCode::VirtualMicMissing)
+        );
+        state.clear_stream_error();
+        assert_eq!(state.snapshot().last_error, None);
     }
 
     #[test]

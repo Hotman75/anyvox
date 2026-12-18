@@ -190,6 +190,46 @@ describe("engine store", () => {
     stop();
   });
 
+  it("drops a device error once the engine no longer tells it, and in a call for me alone", async () => {
+    let emit: (event: EngineEvent) => void = () => {};
+    listenMock.mockImplementation((_channel, handler) => {
+      emit = (event) => (handler as (e: { payload: EngineEvent }) => void)({ payload: event });
+      return Promise.resolve(() => {});
+    });
+    let failing: ErrorCode | null = "device_lost";
+    invokeMock.mockImplementation(() =>
+      Promise.resolve(
+        snapshot((s) => {
+          s.translationEnabled = true;
+          s.assembly.voice = null;
+          s.inbound.lastError = failing;
+        }),
+      ),
+    );
+    const stop = useEngine.getState().connect();
+    emit({ type: "error", data: { direction: "inbound", code: "device_lost" } });
+    await flush();
+    expect(useEngine.getState().lastError).toBe("device_lost");
+    // Speech translated, and still no headphones.
+    emit({
+      type: "stateChanged",
+      data: { direction: "inbound", state: { name: "streaming", blockCause: null } },
+    });
+    expect(useEngine.getState().lastError).toBe("device_lost");
+    failing = null;
+    emit({ type: "devicesChanged" });
+    await flush();
+    expect(useEngine.getState().lastError).toBeNull();
+    // No outbound session here: the inbound one tells it goes well again.
+    emit({ type: "error", data: { direction: "inbound", code: "network" } });
+    emit({
+      type: "stateChanged",
+      data: { direction: "inbound", state: { name: "streaming", blockCause: null } },
+    });
+    expect(useEngine.getState().lastError).toBeNull();
+    stop();
+  });
+
   it("drops a device error once another device is chosen, while stopped", async () => {
     let emit: (event: EngineEvent) => void = () => {};
     listenMock.mockImplementation((_channel, handler) => {
