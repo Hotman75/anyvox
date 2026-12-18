@@ -20,6 +20,7 @@
   Delete "${ANYVOX_DATA}\languages.json*"
   Delete "${ANYVOX_DATA}\model.json*"
   Delete "${ANYVOX_DATA}\volume-restore.json*"
+  Delete "${ANYVOX_DATA}\windows.json*"
   Delete "${ANYVOX_DATA}\separation\onnxruntime.dll*"
   Delete "${ANYVOX_DATA}\separation\two-voices.onnx*"
   Delete "${ANYVOX_DATA}\separation\voice-prints.onnx*"

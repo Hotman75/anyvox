@@ -30,6 +30,7 @@ pub mod placement;
 pub mod quit;
 pub mod recording;
 pub mod request_order;
+pub mod screens;
 pub mod separation_setup;
 pub mod settings_page;
 pub mod settings_requests;
@@ -49,6 +50,7 @@ pub mod updates;
 pub mod voices;
 pub mod webview_process;
 pub mod window;
+pub mod window_places;
 pub mod wiring;
 
 pub use app::run;

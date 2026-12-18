@@ -13,6 +13,7 @@ fn the_uninstaller_knows_every_data_file() {
         dir.settings_path(),
         dir.usage_path(),
         dir.volume_restore_path(),
+        dir.window_places_path(),
         dir.language_catalog_path(),
         dir.model_path(),
     ] {

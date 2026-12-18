@@ -8,10 +8,11 @@ import { CableSetup } from "./CableSetup";
 
 let status: CableSetupStatus;
 let install: () => Promise<unknown>;
+let lead: string | undefined;
 
 const show = async (change: Partial<CableSetupStatus> = {}) => {
   status = { shipped: true, presence: "absent", ...change };
-  const view = render(<CableSetup />);
+  const view = render(<CableSetup lead={lead && <p>{lead}</p>} />);
   await act(async () => {});
   return view;
 };
@@ -21,6 +22,7 @@ const pageButton = () => screen.queryByRole("button", { name: "Open the official
 describe("CableSetup", () => {
   beforeEach(() => {
     void i18n.changeLanguage("en");
+    lead = undefined;
     install = () => Promise.resolve("ready");
     invokeMock.mockImplementation((command) => {
       if (command === "cable_setup_status") return Promise.resolve(status);
@@ -51,7 +53,7 @@ describe("CableSetup", () => {
     expect(calls("install_cable")).toHaveLength(1);
     await act(async () => end("hidden"));
     // The keyboard goes on from what took the place of the button.
-    expect(document.activeElement).toBe(screen.getByText(/restart your computer/));
+    expect(document.activeElement).toBe(screen.getByText(/^Restart your computer/));
     expect(installButton()).toBeNull();
   });
 
@@ -92,6 +94,23 @@ describe("CableSetup", () => {
     status = { shipped: true, presence: "ready" };
     await act(async () => void window.dispatchEvent(new Event("focus")));
     expect(container.innerHTML).toBe("");
+  });
+
+  it("tells to run the setup as administrator when it comes from the official page", async () => {
+    await show({ shipped: false });
+    expect(screen.getByText(/as administrator/)).toBeTruthy();
+  });
+
+  it("says only to restart once installed", async () => {
+    lead = "Cable not found";
+    install = () => Promise.resolve("hidden");
+    await show();
+    expect(screen.getByText(lead)).toBeTruthy();
+    await userEvent.click(installButton()!);
+    expect(screen.queryByText(lead)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Restart your computer to finish installing VB-CABLE. Already done? See the audio settings.",
+    );
   });
 
   it("shows nothing when the status cannot be read", async () => {

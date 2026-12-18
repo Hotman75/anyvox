@@ -47,11 +47,14 @@
 .mode-cfg {
   min-height: 132px;
 }
-/* Translating: all of a call fits without scrolling. */
-.mode.direct .mode-cfg {
+/* Translating, or the virtual cable missing (its warning is tall): all of a
+   call fits without scrolling. */
+.mode.direct .mode-cfg,
+.mode.tight .mode-cfg {
   min-height: 0;
 }
-.mode.direct .mode-panel {
+.mode.direct .mode-panel,
+.mode.tight .mode-panel {
   gap: 8px;
 }
 .mode-alerts {
@@ -88,6 +91,14 @@
 }
 
 /* Links of the warnings (CableMissingNote.tsx, UntranslatedNote.tsx). */
+.cable-missing .btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+.cable-missing .cable-actions {
+  margin-top: 8px;
+}
 .cable-missing .note-body > .lien,
 .untranslated .note-body > .lien {
   margin-top: 4px;

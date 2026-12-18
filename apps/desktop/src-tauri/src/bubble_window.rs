@@ -2,17 +2,22 @@
 //! replaces the main window while the engine goes on. The page sizes the
 //! window to the bubble; it is moved by dragging it.
 //!
-//! Its last position is kept in memory for the rest of the run (not saved
-//! across restarts): the bubble's own, even while the window is raised to
-//! show the language panel above it (see [`crate::bubble_fit`]).
+//! It opens where the user last left it, even at the next launch (see
+//! [`crate::window_places`]). The place kept is the bubble's own, even while
+//! the window is raised to show the language panel above it (see
+//! [`crate::bubble_fit`]).
 
 use std::sync::{Mutex, PoisonError};
 
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
+};
 
-use crate::bubble_fit;
+use crate::placement::{self, Rect};
 use crate::shell::Shell;
 use crate::window::MAIN;
+use crate::{bubble_fit, screens, window_places};
 
 /// Label of the bubble window.
 pub const BUBBLE: &str = "bubble";
@@ -22,12 +27,12 @@ pub const BUBBLE: &str = "bubble";
 const WIDTH: f64 = 420.0;
 const HEIGHT: f64 = 64.0;
 
-/// Where the bubble was last, in physical pixels.
+/// Where the user last left the bubble, in physical pixels.
 #[derive(Debug, Default)]
 pub struct BubblePosition(Mutex<Option<PhysicalPosition<i32>>>);
 
 impl BubblePosition {
-    /// The last position, if the bubble was shown during this run.
+    /// The last position, if the user ever moved the bubble.
     pub fn get(&self) -> Option<PhysicalPosition<i32>> {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -74,17 +79,12 @@ pub fn open(app: &AppHandle) -> bool {
     };
     log::info!("bubble opened");
     bubble_fit::reset(app);
-    if let Some(position) = start_position(app) {
-        let _ = window.set_position(position);
-    }
+    place(app, &window);
     let _ = window.show();
     let positions = app.clone();
     window.on_window_event(move |event| match event {
-        WindowEvent::Moved(position) => {
-            if let Some(memory) = positions.try_state::<BubblePosition>() {
-                memory.set(bubble_fit::bubble_place(&positions, *position));
-            }
-        }
+        WindowEvent::Moved(position) => remember(&positions, *position),
+        WindowEvent::Focused(false) => window_places::save(&positions),
         // A destroyed window can no longer unsubscribe by itself.
         WindowEvent::Destroyed => {
             let _ = shell.levels().unsubscribe(BUBBLE);
@@ -99,23 +99,64 @@ pub fn open(app: &AppHandle) -> bool {
 /// Closes the bubble, if shown, remembering where it was.
 pub fn close(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(BUBBLE) {
-        if let (Ok(position), Some(memory)) =
-            (window.outer_position(), app.try_state::<BubblePosition>())
-        {
-            memory.set(bubble_fit::bubble_place(app, position));
+        if let Ok(position) = window.outer_position() {
+            remember(app, position);
         }
+        window_places::save(app);
         let _ = window.destroy();
     }
 }
 
-/// Last place of the bubble, else the top-left corner of the main window.
-fn start_position(app: &AppHandle) -> Option<PhysicalPosition<i32>> {
-    app.try_state::<BubblePosition>()
-        .and_then(|memory| memory.get())
-        .or_else(|| {
-            app.get_webview_window(MAIN)
-                .and_then(|main| main.outer_position().ok())
-        })
+/// Remembers the bubble's place for a window at `position`, if the user
+/// chose it; not while minimised (Windows then puts it far off the screens).
+fn remember(app: &AppHandle, position: PhysicalPosition<i32>) {
+    let minimised = app
+        .get_webview_window(BUBBLE)
+        .is_none_or(|window| window.is_minimized().unwrap_or(true));
+    if minimised {
+        return;
+    }
+    if let (Some(place), Some(memory)) = (
+        bubble_fit::user_place(app, position),
+        app.try_state::<BubblePosition>(),
+    ) {
+        memory.set(place);
+    }
+}
+
+/// Puts the new, still hidden `window` where the user last left the bubble;
+/// else (never moved, or left on a screen that is gone) at the top of the
+/// main window's screen, in the middle.
+fn place(app: &AppHandle, window: &WebviewWindow) {
+    let size = window.outer_size().unwrap_or_default();
+    let last = app
+        .try_state::<BubblePosition>()
+        .and_then(|memory| memory.get());
+    if let Some(position) = last {
+        let monitors = app.available_monitors().unwrap_or_default();
+        let screens: Vec<Rect> = monitors.iter().map(screens::bounds).collect();
+        let left = Rect::new(position.x, position.y, size.width, size.height);
+        if placement::touches(left, &screens) {
+            screens::move_to(window, position);
+            return;
+        }
+        log::debug!("bubble place off screen: first place");
+    }
+    let monitor = app
+        .get_webview_window(MAIN)
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else {
+        return;
+    };
+    let scale = monitor.scale_factor();
+    let from = window.scale_factor().unwrap_or(scale);
+    let size = placement::rescaled((size.width, size.height), from, scale);
+    let (x, y) = bubble_fit::first_place(size, screens::work_area(&monitor), scale);
+    let first = PhysicalPosition::new(x, y);
+    screens::move_to(window, first);
+    // Read back: Windows may have put it elsewhere.
+    bubble_fit::set_unplaced(app, window.outer_position().unwrap_or(first));
 }
 
 #[cfg(test)]

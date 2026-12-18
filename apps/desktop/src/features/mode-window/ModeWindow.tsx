@@ -154,7 +154,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
   const retryPeople = () => void setVoicePerPerson(true).catch(report);
   const openAudio = () => act({ kind: "settings", section: "audio" });
 
-  const classes = ["win", "mode", live ? "direct" : "", view.kind === "impossible" ? "impossible" : ""]
+  const classes = ["win", "mode", live ? "direct" : "", cableMissing ? "tight" : "", view.kind === "impossible" ? "impossible" : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -211,7 +211,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
               <ScopeSelector
                 value={settings.callScope}
                 appCapture={devices.appCaptureSupported}
-                compact={snapshot.translationEnabled}
+                compact={snapshot.translationEnabled || cableMissing}
                 onChange={(scope) => setCallScope(scope).catch(report)}
               />
             )}

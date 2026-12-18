@@ -26,6 +26,9 @@ const MODEL_FILE: &str = "model.json";
 /// Own volume of the application lowered by the "listen" mode.
 const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
 
+/// Where the user left the windows.
+const WINDOW_PLACES_FILE: &str = "windows.json";
+
 /// Folder of the files "One voice per person" needs. Named after the voice
 /// separation it was first made for: kept, so that nothing is downloaded again.
 const SEPARATION_FOLDER: &str = "separation";
@@ -67,6 +70,11 @@ impl DataDir {
     /// Path of the journal of the listened application's own volume.
     pub fn volume_restore_path(&self) -> PathBuf {
         self.root.join(VOLUME_RESTORE_FILE)
+    }
+
+    /// Path of the places of the windows.
+    pub fn window_places_path(&self) -> PathBuf {
+        self.root.join(WINDOW_PLACES_FILE)
     }
 
     /// Path of the cached language catalog.
@@ -117,6 +125,10 @@ mod tests {
         assert_eq!(
             dir.volume_restore_path(),
             Path::new("C:\\data\\Anyvox\\volume-restore.json")
+        );
+        assert_eq!(
+            dir.window_places_path(),
+            Path::new("C:\\data\\Anyvox\\windows.json")
         );
     }
 

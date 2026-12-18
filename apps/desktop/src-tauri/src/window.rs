@@ -1,6 +1,6 @@
 //! Main window lifecycle: closing destroys it (the engine keeps running),
 //! or quits if the user chose so (see [`crate::main_close`]); opening
-//! recreates it where it last was (see [`crate::main_placement`]). A new
+//! recreates it where it last was, even at the next launch (see [`crate::main_placement`]). A new
 //! window reads the snapshot, then listens.
 //!
 //! The settings are a page of this window: closing it ends "try my voice",
@@ -14,7 +14,7 @@ use crate::commands::mode;
 use crate::shell::Shell;
 use crate::toggle_shortcut::ToggleShortcut;
 use crate::voices::Voices;
-use crate::{main_close, main_placement, webview_process};
+use crate::{main_close, main_placement, webview_process, window_places};
 
 /// Label of the main window.
 pub const MAIN: &str = "main";
@@ -66,10 +66,14 @@ pub fn open(app: &AppHandle) {
                     }
                     main_close::on_close_requested(&events, api);
                 }
-                WindowEvent::Focused(false) => resume_shortcut(&events),
+                WindowEvent::Focused(false) => {
+                    window_places::save(&events);
+                    resume_shortcut(&events);
+                }
                 // A destroyed window can no longer unsubscribe by itself,
                 // nor stop its "try my voice".
                 WindowEvent::Destroyed => {
+                    window_places::save(&events);
                     let _ = shell.levels().unsubscribe(MAIN);
                     resume_shortcut(&events);
                     if let Some(voices) = events.try_state::<Voices>() {

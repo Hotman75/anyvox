@@ -70,7 +70,7 @@ export function BubbleWindow() {
     document.documentElement.classList.add(PAGE_CLASS);
     return () => document.documentElement.classList.remove(PAGE_CLASS);
   }, []);
-  const raised = useFitWindow(stack, MARGIN, placement === "above" ? bubble : null);
+  const raised = useFitWindow(stack, MARGIN, snapshot !== null, placement === "above" ? bubble : null);
   // The bubble sits at the window's bottom edge while the panel is above,
   // and until the window has come back down.
   const pageClass = placement === "above" || raised ? "bulle-page haut" : "bulle-page";

@@ -1,6 +1,7 @@
 //! Window geometry, in physical pixels and without any Tauri type: whether
-//! a remembered place is still on a screen, how a window is kept inside
-//! one, and how much room it has above and below it.
+//! a remembered place is still on a screen, where a window goes the first
+//! time, how it is kept inside a screen, and how much room it has above and
+//! below it.
 
 /// A rectangle on the virtual desktop, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +59,69 @@ pub fn is_reachable(window: Rect, areas: &[Rect]) -> bool {
             && top >= i64::from(area.y)
             && top + min <= area.bottom()
     })
+}
+
+/// Index of the one of `areas` that shows most of `window`, among those
+/// where it can be reached.
+pub fn main_area(window: Rect, areas: &[Rect]) -> Option<usize> {
+    let shown = |area: &Rect| {
+        overlap(window.x, window.width, area.x, area.width).saturating_mul(overlap(
+            window.y,
+            window.height,
+            area.y,
+            area.height,
+        ))
+    };
+    areas
+        .iter()
+        .enumerate()
+        .filter(|(_, area)| is_reachable(window, &[**area]))
+        .max_by_key(|(_, area)| shown(area))
+        .map(|(index, _)| index)
+}
+
+/// Whether any part of `window` lies on one of `areas`.
+pub fn touches(window: Rect, areas: &[Rect]) -> bool {
+    areas.iter().any(|area| {
+        overlap(window.x, window.width, area.x, area.width) > 0
+            && overlap(window.y, window.height, area.y, area.height) > 0
+    })
+}
+
+/// A window of `size` in the middle of `area`.
+pub fn centered(size: (u32, u32), area: Rect) -> Rect {
+    let x = middle(area.x, area.width, size.0);
+    let y = middle(area.y, area.height, size.1);
+    kept_inside(Rect::new(x, y, size.0, size.1), area)
+}
+
+/// A window of `size` in the middle of `area`'s width, `gap` under its top
+/// edge (above it when negative).
+pub fn top_centered(size: (u32, u32), area: Rect, gap: i32) -> Rect {
+    Rect::new(
+        middle(area.x, area.width, size.0),
+        area.y.saturating_add(gap),
+        size.0,
+        size.1,
+    )
+}
+
+/// Start of a segment of `len` centred in `[start, start + room)`.
+fn middle(start: i32, room: u32, len: u32) -> i32 {
+    let centred = i64::from(start) + (i64::from(room) - i64::from(len)) / 2;
+    i32::try_from(centred).unwrap_or(start)
+}
+
+/// A size read at the display scale `from`, at the scale `to`; unchanged if
+/// either is unusable.
+pub fn rescaled((width, height): (u32, u32), from: f64, to: f64) -> (u32, u32) {
+    let ratio = to / from;
+    if !ratio.is_finite() || ratio <= 0.0 {
+        return (width, height);
+    }
+    // Saturates at the bounds of `u32`.
+    let side = |length: u32| (f64::from(length) * ratio).round() as u32;
+    (side(width), side(height))
 }
 
 /// `window` moved, as little as possible, to lie entirely inside `area`;
@@ -119,6 +183,16 @@ mod tests {
     }
 
     #[test]
+    fn a_window_across_two_screens_belongs_to_the_one_showing_most_of_it() {
+        let mostly_left = Rect::new(-300, 300, 360, 600);
+        assert_eq!(main_area(mostly_left, &[SCREEN, LEFT_SCREEN]), Some(1));
+        assert_eq!(main_area(mostly_left, &[LEFT_SCREEN, SCREEN]), Some(0));
+        // Its own screen is unplugged: the other one still shows enough.
+        assert_eq!(main_area(mostly_left, &[SCREEN]), Some(0));
+        assert_eq!(main_area(Rect::new(-900, 300, 360, 600), &[SCREEN]), None);
+    }
+
+    #[test]
     fn a_window_grown_past_an_edge_comes_back_inside() {
         // Widened past the right edge.
         assert_eq!(
@@ -149,6 +223,44 @@ mod tests {
             kept_inside(Rect::new(500, 500, 3000, 2000), SCREEN),
             Rect::new(0, 0, 3000, 2000)
         );
+    }
+
+    #[test]
+    fn the_first_place_is_the_middle_of_the_screen() {
+        assert_eq!(centered((360, 640), SCREEN), Rect::new(780, 200, 360, 640));
+        assert_eq!(
+            centered((360, 640), LEFT_SCREEN),
+            Rect::new(-820, 372, 360, 640)
+        );
+        // Taller than the screen: its title bar still shows.
+        assert_eq!(centered((360, 1200), SCREEN), Rect::new(780, 0, 360, 1200));
+    }
+
+    #[test]
+    fn the_bubble_starts_at_the_top_in_the_middle() {
+        assert_eq!(
+            top_centered((420, 64), SCREEN, -2),
+            Rect::new(750, -2, 420, 64)
+        );
+        assert_eq!(
+            top_centered((420, 64), LEFT_SCREEN, 8),
+            Rect::new(-850, 208, 420, 64)
+        );
+    }
+
+    #[test]
+    fn a_window_partly_on_a_screen_touches_it() {
+        assert!(touches(Rect::new(1900, 1000, 420, 64), &[SCREEN]));
+        assert!(!touches(Rect::new(1920, 1000, 420, 64), &[SCREEN]));
+        assert!(!touches(Rect::new(0, 0, 420, 64), &[]));
+    }
+
+    #[test]
+    fn a_size_follows_the_display_scale() {
+        assert_eq!(rescaled((360, 640), 1.0, 1.5), (540, 960));
+        assert_eq!(rescaled((540, 960), 1.5, 1.0), (360, 640));
+        assert_eq!(rescaled((360, 640), 0.0, 1.5), (360, 640));
+        assert_eq!(rescaled((360, 640), f64::NAN, 1.5), (360, 640));
     }
 
     #[test]

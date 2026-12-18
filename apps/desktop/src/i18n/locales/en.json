@@ -857,10 +857,13 @@
   },
   "cable": {
     "about": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com). Accept Windows' permission request, then restart your computer once it is installed.",
+    "aboutShort": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com).",
     "aboutPage": "Anyvox uses VB-CABLE, a donationware by VB-Audio (www.vb-cable.com): download it from its official page, then run its setup program as administrator.",
+    "aboutPageShort": "VB-CABLE (donationware by VB-Audio, www.vb-cable.com): run its setup as administrator.",
     "install": "Install VB-CABLE",
     "installing": "Installing…",
     "openPage": "Open the official page",
+    "restartShort": "Restart your computer to finish installing VB-CABLE. Already done? See the audio settings.",
     "restart": "VB-CABLE is installed, but Windows does not show it yet: restart your computer. Already done? Check in Windows' sound settings that “CABLE Input” is not disabled."
   },
   "voice": {

@@ -13,6 +13,8 @@ interface CablePanelProps {
   setup: CableSetupState;
   /** Another way out, on the line of the buttons; shown in any case. */
   more?: ReactNode;
+  /** Little room: the essential only. */
+  short?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface CablePanelProps {
  * or else from VB-Audio's page. Nothing until Windows has told where it
  * stands.
  */
-export function CablePanel({ setup, more }: CablePanelProps) {
+export function CablePanel({ setup, more, short = false }: CablePanelProps) {
   const { t } = useTranslation();
   const about = useId();
   const { status, installing, justInstalled, error, install, openPage } = setup;
@@ -28,16 +30,17 @@ export function CablePanel({ setup, more }: CablePanelProps) {
   if (status.presence === "hidden") {
     return (
       <>
-        <CableRestart justInstalled={justInstalled} />
+        <CableRestart justInstalled={justInstalled} short={short} />
         {more}
       </>
     );
   }
   const canInstall = status.shipped && status.presence === "absent";
   const toPage = !canInstall || (error !== null && TO_OFFICIAL_PAGE.includes(error));
+  const text = canInstall ? "about" : "aboutPage";
   return (
     <div className="cable-setup">
-      <p id={about}>{t(canInstall ? "cable.about" : "cable.aboutPage")}</p>
+      <p id={about}>{t(short ? `cable.${text}Short` : `cable.${text}`)}</p>
       <div className="cable-actions">
         {canInstall && (
           // Not `disabled`: the keyboard would lose its place.

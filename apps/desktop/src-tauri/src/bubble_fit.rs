@@ -6,16 +6,20 @@
 //!
 //! Both moves are kept here, so the bubble's remembered place (see
 //! [`crate::bubble_window::BubblePosition`]) is always the one the user gave
-//! it, never the moved window's.
+//! it, never the moved window's. Until the user has given it one, it opens at
+//! the top of the screen, in the middle: centred once its width is known
+//! (the page's first fit), then left there, so that nothing moves under the
+//! pointer when its width changes.
 
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
-use tauri::{AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, Runtime, WebviewWindow};
+use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, Runtime, WebviewWindow};
 
 use crate::bubble_window::BUBBLE;
 use crate::error::ShellError;
 use crate::placement::{self, Rect};
+use crate::screens::work_area;
 
 /// Largest side the page may ask for, in logical pixels.
 const MAX_SIDE: f64 = 4096.0;
@@ -23,6 +27,22 @@ const MAX_SIDE: f64 = 4096.0;
 /// See-through margin around the bubble (its shadow), in logical pixels, the
 /// page's `MARGIN`: allowed past the edge, so a bubble can touch it.
 const SHADOW: f64 = 10.0;
+
+/// Gap between the top of the screen and a bubble never moved, in logical
+/// pixels.
+const TOP_GAP: f64 = 8.0;
+
+/// Who chose the bubble's place.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Origin {
+    /// The user.
+    #[default]
+    User,
+    /// Nobody: put at the top of the screen, its width not known yet.
+    ToCentre,
+    /// Nobody: centred at the top of the screen.
+    Centred,
+}
 
 /// Where the window was put, compared with where the user left the bubble,
 /// in physical pixels.
@@ -35,6 +55,8 @@ struct Offset {
     /// Where the window was moved to; elsewhere, the user has dragged it
     /// since, and that place is the one to keep.
     moved_to: Option<(i32, i32)>,
+    /// Who chose the place, as long as the window is still at `moved_to`.
+    origin: Origin,
 }
 
 impl Offset {
@@ -51,6 +73,25 @@ impl Offset {
         )
     }
 
+    /// A window just opened at `place` because the user never chose one.
+    fn unplaced(place: (i32, i32)) -> Self {
+        Self {
+            moved_to: Some(place),
+            origin: Origin::ToCentre,
+            ..Self::default()
+        }
+    }
+
+    /// Who chose the place of a window at `at`: the user as soon as it has
+    /// been dragged.
+    fn origin_at(self, at: (i32, i32)) -> Origin {
+        if self.moved_to == Some(at) {
+            self.origin
+        } else {
+            Origin::User
+        }
+    }
+
     /// Where a window of `size` goes, raised by `lift` above the bubble at
     /// `home` and kept inside `area` if known, and what to remember of it.
     fn placed(home: (i32, i32), size: (u32, u32), lift: i32, area: Option<Rect>) -> (Rect, Self) {
@@ -63,6 +104,7 @@ impl Offset {
                 wanted.y.saturating_sub(target.y),
             ),
             moved_to: Some((target.x, target.y)),
+            origin: Origin::User,
         };
         (target, offset)
     }
@@ -91,13 +133,36 @@ pub struct BubbleRoom {
     pub below: f64,
 }
 
-/// Where the user left the bubble, for a window at `window` (top-left corner).
-pub fn bubble_place<R: Runtime>(
+/// Where the user left the bubble, for a window at `window` (top-left
+/// corner); `None` while it is where Anyvox put it.
+pub fn user_place<R: Runtime>(
     app: &AppHandle<R>,
     window: PhysicalPosition<i32>,
-) -> PhysicalPosition<i32> {
-    let (x, y) = offset(app).home((window.x, window.y));
-    PhysicalPosition::new(x, y)
+) -> Option<PhysicalPosition<i32>> {
+    let offset = offset(app);
+    let at = (window.x, window.y);
+    (offset.origin_at(at) == Origin::User).then(|| {
+        let (x, y) = offset.home(at);
+        PhysicalPosition::new(x, y)
+    })
+}
+
+/// Where a bubble window of `size` (physical pixels) that the user never
+/// placed goes in `area`, at the display scale `scale`: the bubble itself
+/// `TOP_GAP` under the edge, its see-through margin not counted.
+pub fn first_place(size: (u32, u32), area: Rect, scale: f64) -> (i32, i32) {
+    let gap = ((TOP_GAP - SHADOW) * scale).round() as i32;
+    let place = placement::top_centered(size, area, gap);
+    (place.x, place.y)
+}
+
+/// Tells that the window was just opened at [`first_place`], its top-left
+/// corner at `window`: centred again at the first fit, and not remembered
+/// as the user's choice.
+pub fn set_unplaced<R: Runtime>(app: &AppHandle<R>, window: PhysicalPosition<i32>) {
+    if let Some(memory) = app.try_state::<BubbleLift>() {
+        memory.set(Offset::unplaced((window.x, window.y)));
+    }
 }
 
 /// How the window is moved at the moment.
@@ -135,17 +200,6 @@ fn with_shadow(area: Rect, scale: f64) -> Rect {
     )
 }
 
-/// Work area of `monitor` (its screen without the taskbar).
-fn work_area(monitor: &Monitor) -> Rect {
-    let area = monitor.work_area();
-    Rect::new(
-        area.position.x,
-        area.position.y,
-        area.size.width,
-        area.size.height,
-    )
-}
-
 /// Sizes the bubble window to `width` × `height` and raises it `lift` above
 /// the bubble (all in logical pixels); a lift of zero puts it back. The
 /// window is moved, if it must, so the bubble and its panel lie entirely on
@@ -167,25 +221,32 @@ pub fn fit<R: Runtime>(
         return Err(ShellError::InvalidArgument);
     }
     // Moved before it is resized: a window that grows is never seen past
-    // the edge of the screen.
-    if let (Some(memory), Ok(scale), Ok(position)) = (
-        app.try_state::<BubbleLift>(),
-        window.scale_factor(),
-        window.outer_position(),
-    ) {
+    // the edge of the screen. Not while minimised: Windows then puts it far
+    // off the screens.
+    if !window.is_minimized().unwrap_or(false)
+        && let (Some(memory), Ok(scale), Ok(position)) = (
+            app.try_state::<BubbleLift>(),
+            window.scale_factor(),
+            window.outer_position(),
+        )
+    {
         // At most `MAX_SIDE` times the scale: within `i32`.
         let lift = (lift * scale).round() as i32;
         let area = window
             .current_monitor()
             .ok()
             .flatten()
-            .map(|monitor| with_shadow(work_area(&monitor), scale));
-        let (target, offset) = Offset::placed(
-            memory.get().home((position.x, position.y)),
-            (physical_side(width, scale), physical_side(height, scale)),
-            lift,
-            area,
-        );
+            .map(|monitor| work_area(&monitor));
+        let at = (position.x, position.y);
+        let size = (physical_side(width, scale), physical_side(height, scale));
+        let before = memory.get();
+        let (home, origin) = match (before.origin_at(at), area) {
+            (Origin::ToCentre, Some(area)) => (first_place(size, area, scale), Origin::Centred),
+            (origin, _) => (before.home(at), origin),
+        };
+        let inside = area.map(|area| with_shadow(area, scale));
+        let (target, offset) = Offset::placed(home, size, lift, inside);
+        let offset = Offset { origin, ..offset };
         // Set first: the move it causes is remembered at the bubble's place.
         memory.set(offset);
         if (target.x, target.y) != (position.x, position.y) {
@@ -246,6 +307,27 @@ mod tests {
     fn a_window_dragged_after_it_was_moved_stays_there() {
         let (_, offset) = Offset::placed((1600, 500), (480, 64), 0, Some(AREA));
         assert_eq!(offset.home((1000, 300)), (1000, 300));
+    }
+
+    #[test]
+    fn the_first_place_is_the_users_only_once_dragged() {
+        let offset = Offset::unplaced((750, -2));
+        assert_eq!(offset.origin_at((750, -2)), Origin::ToCentre);
+        assert_eq!(offset.origin_at((751, -2)), Origin::User);
+        // A place the user gave stays theirs wherever the window is moved.
+        let (_, offset) = Offset::placed((1600, 500), (480, 64), 0, Some(AREA));
+        assert_eq!(offset.origin_at((1440, 500)), Origin::User);
+    }
+
+    #[test]
+    fn a_bubble_never_moved_shows_just_under_the_top_edge() {
+        // The window's margin (10) passes the edge, the bubble is 8 under it.
+        assert_eq!(first_place((420, 64), AREA, 1.0), (750, -2));
+        assert_eq!(first_place((630, 96), AREA, 1.5), (645, -3));
+        // Not moved back inside: the margin may pass the edge.
+        let inside = with_shadow(AREA, 1.0);
+        let (target, _) = Offset::placed((750, -2), (420, 64), 0, Some(inside));
+        assert_eq!((target.x, target.y), (750, -2));
     }
 
     #[test]

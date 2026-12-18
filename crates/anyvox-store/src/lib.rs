@@ -14,6 +14,8 @@
 //!   [`model_file::parse`].
 //! - [`volume_restore_file::JsonVolumeRestore`]: own volume of the
 //!   application lowered by the "listen" mode, set back after a crash.
+//! - [`window_places_file::JsonWindowPlaces`]: where the user left the
+//!   windows.
 //! - [`people_voices_file`]: voice suggested for each person heard, shipped
 //!   with the program.
 //! - [`voice_sentences_file`]: sentence a voice says when the user listens
@@ -42,6 +44,7 @@ pub mod usage_file;
 mod usage_schema;
 pub mod voice_sentences_file;
 pub mod volume_restore_file;
+pub mod window_places_file;
 mod wipe;
 
 pub use deferred_usage::DeferredUsageStore;
@@ -53,3 +56,4 @@ pub use secrets::CredentialSecretStore;
 pub use settings_file::JsonSettingsStore;
 pub use usage_file::JsonUsageStore;
 pub use volume_restore_file::JsonVolumeRestore;
+pub use window_places_file::JsonWindowPlaces;

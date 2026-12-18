@@ -5,6 +5,9 @@ import { fitBubble } from "../../ipc/window";
  * Keeps the window the size of `content` plus `margin` on each side (room
  * for the shadow drawn by the page, the window itself has none).
  *
+ * Nothing until `ready`: the first size places a bubble never moved (centred
+ * on its width), so it must be the real one, not the empty bubble's.
+ *
  * With `anchor` (the bubble, shown under a panel), the window is raised by
  * all of `content` above the anchor, so the anchor stays where it is on
  * screen. Returns whether the window is raised: until it comes back down,
@@ -13,13 +16,14 @@ import { fitBubble } from "../../ipc/window";
 export function useFitWindow(
   content: RefObject<HTMLElement | null>,
   margin: number,
+  ready: boolean,
   anchor: RefObject<HTMLElement | null> | null = null,
 ): boolean {
   const [raised, setRaised] = useState(false);
 
   useEffect(() => {
     const element = content.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
+    if (!ready || !element || typeof ResizeObserver === "undefined") return;
     let last = "";
     const fit = () => {
       const r = element.getBoundingClientRect();
@@ -38,7 +42,7 @@ export function useFitWindow(
     observer.observe(element);
     fit();
     return () => observer.disconnect();
-  }, [content, margin, anchor]);
+  }, [content, margin, ready, anchor]);
 
   return raised;
 }

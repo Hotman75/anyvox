@@ -15,8 +15,8 @@ export function CableMissingNote({ onSetUp }: CableMissingNoteProps) {
   const { t } = useTranslation();
   return (
     <Note tone="warn" className="cable-missing">
-      <p>{t("voice.cableMissing")}</p>
       <CableSetup
+        lead={<p>{t("voice.cableMissing")}</p>}
         more={
           <button type="button" className="lien" onClick={onSetUp}>
             {t("voice.audioSettings")}

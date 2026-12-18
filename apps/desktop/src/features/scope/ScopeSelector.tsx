@@ -6,7 +6,7 @@ interface ScopeSelectorProps {
   value: CallScope;
   /** Windows can capture one application's sound (the other side). */
   appCapture: boolean;
-  /** Without the explanation: room is short while translating. */
+  /** Without the explanation: room is short. */
   compact?: boolean;
   onChange: (scope: CallScope) => void;
 }

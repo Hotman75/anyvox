@@ -37,7 +37,7 @@ use crate::ui_sink::TauriSink;
 use crate::updates;
 use crate::voices::Voices;
 use crate::wiring::{self, Wiring};
-use crate::{floating, window};
+use crate::{floating, window, window_places};
 
 /// Folder of the log files, under the data folder.
 const LOG_FOLDER: &str = "logs";
@@ -182,6 +182,7 @@ pub fn run() {
             // Before the windows: the only call from the main thread.
             keys.start(&shell);
             app.manage(keys);
+            window_places::load(app.handle(), &data_dir);
             window::open(app.handle());
             Ok(())
         })
@@ -237,10 +238,11 @@ fn start_translation_model(data_dir: &DataDir) -> std::io::Result<ModelCell> {
     Ok(service.cell())
 }
 
-/// Stops the preview of a voice, then the engine (sessions closed, events
+/// Saves the places of the windows, stops the preview of a voice, then the engine (sessions closed, events
 /// drained), before the process ends.
 fn shut_down(app: &AppHandle) {
-    // First: the voice would go on while the engine stops.
+    window_places::save(app);
+    // Before the engine: the voice would go on while the engine stops.
     if let Some(voices) = app.try_state::<Voices>() {
         voices.stop_preview();
     }
