@@ -16,6 +16,8 @@
   --layer-in: rgba(0, 0, 0, 0.22);
   --stroke: rgba(255, 255, 255, 0.13);
   --stroke-hi: rgba(255, 255, 255, 0.17);
+  /* Edge of the main window, which casts no shadow. */
+  --win-edge: rgba(255, 255, 255, 0.24);
   --hl: rgba(255, 255, 255, 0.1);
   --text: #fff;
   --text2: rgba(255, 255, 255, 0.82);
@@ -87,6 +89,7 @@
   --layer-in: rgba(0, 0, 0, 0.05);
   --stroke: rgba(0, 0, 0, 0.12);
   --stroke-hi: rgba(0, 0, 0, 0.13);
+  --win-edge: rgba(0, 0, 0, 0.2);
   --hl: rgba(255, 255, 255, 0.8);
   --text: #1a1a1a;
   --text2: rgba(0, 0, 0, 0.68);

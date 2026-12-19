@@ -1,0 +1,29 @@
+/* Main window: opaque backdrop with rounded corners, drawn here because the
+   window itself is see-through (window.rs). The bubble draws its own. */
+html:not(.view-bubble) {
+  --win-radius: 16px;
+}
+html.win-filled {
+  --win-radius: 0px;
+}
+html:not(.view-bubble) body {
+  /* Cuts everything at the corners, dialogs and their backdrops included. */
+  clip-path: inset(0 round var(--win-radius));
+}
+/* Not on the body: its background would fill the see-through corners. */
+html:not(.view-bubble) #root {
+  background: linear-gradient(180deg, var(--win-top), var(--win-bottom)) var(--win-base);
+}
+/* Edge of the window, over everything: no system shadow sets it apart. */
+html:not(.view-bubble) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  border: 1px solid var(--win-edge);
+  border-radius: var(--win-radius);
+}
+html.win-filled body::after {
+  display: none;
+}

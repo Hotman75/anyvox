@@ -1,4 +1,5 @@
-/* Base of every window: font, opaque backdrop, focus ring, motion. */
+/* Base of every window: font, focus ring, motion. The backdrop of the main
+   window is in window-frame.css. */
 * {
   box-sizing: border-box;
 }
@@ -12,7 +13,6 @@ body {
   color: var(--text);
   font: 14px/1.4 var(--f-text);
   -webkit-font-smoothing: antialiased;
-  background: linear-gradient(180deg, var(--win-top), var(--win-bottom)) var(--win-base);
   overflow: hidden;
   user-select: none;
 }

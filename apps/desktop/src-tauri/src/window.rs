@@ -43,6 +43,11 @@ pub fn open(app: &AppHandle) {
         .min_inner_size(MAIN_WIDTH, MAIN_MIN_HEIGHT)
         // The interface draws its own title bar.
         .decorations(false)
+        // The interface also draws its rounded corners, the same on every
+        // computer: Windows leaves them square without a graphics card. A
+        // system shadow would show a square frame around them.
+        .transparent(true)
+        .shadow(false)
         // Placed below, once built: hidden until then, so it never shows
         // at the default place first.
         .visible(false)

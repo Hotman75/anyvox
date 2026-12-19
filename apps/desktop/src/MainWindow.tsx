@@ -10,6 +10,7 @@ import { TitleBar } from "./features/title-bar/TitleBar";
 import { useEngine } from "./state/engine";
 import { useSettingsPage } from "./state/settingsPage";
 import { useStartRefusal } from "./state/useStartRefusal";
+import { useSquareWhenFilled } from "./theme/useSquareWhenFilled";
 import "./features/mode-window/mode-window.css";
 
 /**
@@ -29,6 +30,7 @@ export function MainWindow() {
   useResumeShortcut();
   useSettingsRequests();
   useFocusAfterSettings(settingsOpen);
+  useSquareWhenFilled();
 
   if (!snapshot) return <Waiting />;
   const walkthrough =

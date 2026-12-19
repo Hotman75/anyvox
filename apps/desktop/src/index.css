@@ -1,4 +1,5 @@
 @import "tailwindcss";
 @import "./theme/tokens.css";
 @import "./theme/base.css";
+@import "./theme/window-frame.css";
 @import "./components/ui/ui.css";
