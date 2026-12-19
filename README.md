@@ -36,10 +36,12 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
   [step-by-step guide](docs/gemini-key.md) ([en français](docs/gemini-key.fr.md)).
 - **[VB-CABLE](https://vb-audio.com/Cable/)**, a virtual audio cable, for the other person to hear
   your translated voice. Not needed to translate only the other person, nor for the Listen mode.
-  The installer offers to install it (versions after 0.1.0).
+  The installer offers to install it.
 - **Headphones**, strongly recommended: they keep the translated voice out of your microphone.
 
 ## Installation
+
+*[Guide en français](docs/install.fr.md)*
 
 ### 1. Anyvox
 
@@ -62,7 +64,7 @@ paid certificate. If you downloaded it from this repository and the SHA-256 matc
 1. At the end of a first installation, Anyvox installs it for you if it is missing: accept Windows'
    permission request, then restart your computer. If you refused, the **Install VB-CABLE** button
    in Settings > Audio does the same.
-2. With version 0.1.0, which does not include it, or if that fails: download it from
+2. If that fails: download it from
    [vb-audio.com/Cable](https://vb-audio.com/Cable/), extract the whole archive, run the setup
    program as administrator, then restart your computer.
 3. In the audio settings of your **call app**, choose **CABLE Output** as the microphone. Keep your
@@ -152,7 +154,7 @@ For work or confidential conversations, use a paid key.
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
-French interface, installer (with VB-CABLE in the next version), updates. Next: tests in real calls,
+French interface, installer (with VB-CABLE), updates. Next: tests in real calls,
 then a first public version. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
 effects.
 
