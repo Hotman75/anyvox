@@ -176,7 +176,6 @@
     "streaming": "Translating",
     "idle": "Listening",
     "renewing": "Renewing the session",
-    "warm": "Ready to resume",
     "backoff": "Trying again",
     "blocked": "Stopped"
   },

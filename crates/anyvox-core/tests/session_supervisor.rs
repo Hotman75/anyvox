@@ -1,5 +1,5 @@
 //! J1-7 through the supervisor: lifecycle, blocking errors, back-off and
-//! warm sessions, on the fake connector and fake time.
+//! switching off, on the fake connector and fake time.
 
 mod session_support;
 
@@ -151,25 +151,19 @@ fn network_failures_back_off_and_play_the_original_voice() {
 }
 
 #[test]
-fn switching_off_keeps_the_session_warm_for_ninety_seconds() {
+fn switching_off_closes_the_session_and_back_on_opens_another() {
     let mut sim = Sim::new(1);
     sim.dirs[0].sup.enable();
     sim.run_until(5_000, &|_, _| true);
     sim.dirs[0].sup.disable();
-    assert_eq!(sim.dirs[0].sup.state(), SessionState::Warm);
-    assert_eq!(sim.dirs[0].sup.route(), SendRoute::Discard);
-    sim.run_until(30_000, &|_, _| true);
-    sim.dirs[0].sup.enable();
-    sim.run_until(35_000, &|_, _| true);
-    assert_eq!(sim.handle.opened(), 1, "warm session reused");
-    assert_eq!(sim.dirs[0].sup.state(), SessionState::Streaming);
-
-    sim.dirs[0].sup.disable();
-    sim.run_until(35_000 + 89_900, &|_, _| false);
-    assert_eq!(sim.dirs[0].sup.open_sessions(), 1);
-    sim.run_until(35_000 + 90_000, &|_, _| false);
     assert_eq!(sim.dirs[0].sup.state(), SessionState::Off);
+    assert_eq!(sim.dirs[0].sup.route(), SendRoute::Discard);
     assert!(sim.service.session(1).closed_by_client());
+
+    sim.dirs[0].sup.enable();
+    sim.run_until(8_000, &|_, _| true);
+    assert_eq!(sim.handle.opened(), 2, "never the old session again");
+    assert_eq!(sim.dirs[0].sup.state(), SessionState::Streaming);
 }
 
 #[test]

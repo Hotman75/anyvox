@@ -22,10 +22,7 @@ impl Engine {
         let retrying = source.is_retrying_quota();
         let serving = matches!(
             source.state(),
-            SessionState::Streaming
-                | SessionState::Idle
-                | SessionState::Renewing
-                | SessionState::Warm
+            SessionState::Streaming | SessionState::Idle | SessionState::Renewing
         );
         let Some(supervisor) = target.supervisor_mut() else {
             return;

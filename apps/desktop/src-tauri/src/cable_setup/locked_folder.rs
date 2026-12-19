@@ -11,6 +11,7 @@ use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
@@ -26,6 +27,9 @@ use windows::Win32::System::IO::IO_STATUS_BLOCK;
 use windows::core::PWSTR;
 
 use super::access::{CHANGE_ACCESS, Descriptor, give_back, make_fillable, make_read_only};
+
+/// Folders created so far: the clock alone may read the same twice in a row.
+static CREATED: AtomicU32 = AtomicU32::new(0);
 
 /// The folder, kept open; deleted with its content when dropped.
 #[derive(Debug)]
@@ -45,7 +49,11 @@ impl LockedFolder {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let path = parent.join(format!("anyvox-vb-cable-{}-{now}", std::process::id()));
+        let count = CREATED.fetch_add(1, Ordering::Relaxed);
+        let path = parent.join(format!(
+            "anyvox-vb-cable-{}-{now}-{count}",
+            std::process::id()
+        ));
         let folder = Self {
             handle: Some(create_open(&path)?),
             path: plain(&path),

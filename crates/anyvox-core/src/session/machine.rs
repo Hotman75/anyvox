@@ -126,12 +126,6 @@ enum Phase {
         until: Timestamp,
     },
     Live(Live),
-    Warm {
-        main: Main,
-        since: Timestamp,
-        /// When audio last went to `main`.
-        last_sent: Timestamp,
-    },
     /// The cause is kept in the `block` field.
     Blocked,
 }
@@ -221,7 +215,6 @@ impl Machine {
             Phase::Live(live) if live.replacement.is_some() => SessionState::Renewing,
             Phase::Live(live) if live.sending => SessionState::Streaming,
             Phase::Live(_) => SessionState::Idle,
-            Phase::Warm { .. } => SessionState::Warm,
             Phase::Blocked => self.block.map_or(SessionState::Off, SessionState::Blocked),
         }
     }
@@ -235,7 +228,7 @@ impl Machine {
     /// Sessions of this direction open, opening or closing.
     pub fn sessions_in_use(&self) -> usize {
         let active = match self.phase {
-            Phase::Connecting { .. } | Phase::Warm { .. } => 1,
+            Phase::Connecting { .. } => 1,
             Phase::Live(live) => {
                 1 + usize::from(live.replacement.is_some()) + usize::from(live.drain.is_some())
             }
@@ -343,11 +336,6 @@ impl Machine {
             }
             Phase::Backoff { until } => self.backoff(until, event, now, &mut out),
             Phase::Live(live) => self.live(live, event, now, &mut out),
-            Phase::Warm {
-                main,
-                since,
-                last_sent,
-            } => self.warm(main, since, last_sent, event, now, &mut out),
             Phase::Blocked => self.blocked(event, now, &mut out),
         };
         self.settle_orphan(now, &mut out);

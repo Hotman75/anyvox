@@ -82,9 +82,6 @@ pub struct Supervisor {
     /// Chunks of silence sent to replaced sessions finishing, not yet
     /// taken for the usage (see [`Supervisor::take_drain_chunks_sent`]).
     drain_chunks_sent: usize,
-    /// The machine runs a switch off asked by the user (an end of stream
-    /// then is never early).
-    disabling: bool,
 }
 
 impl Supervisor {
@@ -115,7 +112,6 @@ impl Supervisor {
             stream_ends: StreamEndTally::default(),
             drain_feed: DrainFeed::default(),
             drain_chunks_sent: 0,
-            disabling: false,
         }
     }
 
@@ -134,11 +130,10 @@ impl Supervisor {
         self.run(MachineEvent::Enable);
     }
 
-    /// Switches translation off (the session is kept warm for a while).
+    /// Switches translation off: every session is closed at once, none is
+    /// taken up again when switched back on.
     pub fn disable(&mut self) {
-        self.disabling = true;
         self.run(MachineEvent::Disable);
-        self.disabling = false;
     }
 
     /// Speech detection reported the start of speech.

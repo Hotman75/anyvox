@@ -63,11 +63,11 @@ fn translating(h: &mut Harness) {
     assert_eq!(h.snapshot().outbound.state, SessionState::Streaming);
 }
 
-/// A session opened, then translation switched off: it stays warm.
-fn warm(h: &mut Harness) {
+/// A session opened, then translation switched off: it is closed.
+fn stopped(h: &mut Harness) {
     translating(h);
     h.command(EngineCommand::SetTranslationEnabled(false));
-    assert_eq!(h.snapshot().outbound.state, SessionState::Warm);
+    assert_eq!(h.snapshot().outbound.state, SessionState::Off);
 }
 
 /// Translation on, every session refused with `reason`: blocked.
@@ -228,7 +228,7 @@ fn a_key_stored_in_the_other_slot_leaves_the_key_in_use() {
 #[test]
 fn deleting_the_key_in_use_falls_back_to_the_other() {
     let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
-    warm(&mut h);
+    stopped(&mut h);
     let session = h.service.last().expect("opened");
 
     h.command(EngineCommand::ClearApiKey(KeySlot::Free));
@@ -292,16 +292,6 @@ fn deleting_the_only_key_in_use_is_allowed_while_translating() {
 }
 
 #[test]
-fn deleting_the_key_in_use_closes_its_warm_session() {
-    let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
-    warm(&mut h);
-    let session = h.service.last().expect("opened");
-    h.command(EngineCommand::ClearApiKey(KeySlot::Free));
-    assert!(session.closed_by_client());
-    assert_eq!(h.snapshot().outbound.state, SessionState::Off);
-}
-
-#[test]
 fn deleting_the_key_in_use_keeps_a_configuration_block() {
     let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
     blocked_by(
@@ -349,9 +339,9 @@ fn deleting_the_last_key_blocks_on_the_missing_key() {
 }
 
 #[test]
-fn selecting_a_slot_closes_the_warm_session_of_the_previous_key() {
+fn selecting_a_slot_after_a_stop_opens_the_next_session_on_its_key() {
     let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
-    warm(&mut h);
+    stopped(&mut h);
     let session = h.service.last().expect("opened");
 
     assert_eq!(select(&mut h, KeySlot::Paid), Ok(()));
@@ -474,22 +464,6 @@ fn selecting_the_other_key_keeps_a_configuration_block() {
         h.snapshot().outbound.state,
         SessionState::Blocked(BlockCause::Configuration),
         "another key does not fix the configuration"
-    );
-}
-
-#[test]
-fn replacing_the_key_in_use_closes_its_warm_session() {
-    let mut h = harness(KeySlot::Free, Some("free"), None);
-    warm(&mut h);
-    let session = h.service.last().expect("opened");
-    let presence = presence_events(&h);
-
-    h.command(store(KeySlot::Free));
-    assert!(session.closed_by_client(), "no audio on the replaced key");
-    assert_eq!(
-        presence_events(&h),
-        presence,
-        "the key in use was present before and after"
     );
 }
 
@@ -646,8 +620,7 @@ fn a_failed_deletion_of_the_key_in_use_changes_nothing() {
 #[test]
 fn selecting_is_refused_when_the_choice_cannot_be_saved() {
     let mut h = harness(KeySlot::Free, Some("free"), Some("paid"));
-    warm(&mut h);
-    let session = h.service.last().expect("opened");
+    stopped(&mut h);
     h.settings.set_failure(Some(ErrorCode::SettingsUnavailable));
 
     assert_eq!(
@@ -656,7 +629,6 @@ fn selecting_is_refused_when_the_choice_cannot_be_saved() {
     );
     assert_active(&h, KeySlot::Free);
     assert_eq!(key_in_use_events(&h), 0);
-    assert!(!session.closed_by_client(), "nothing changed");
 
     h.settings.set_failure(None);
     assert_eq!(select(&mut h, KeySlot::Paid), Ok(()));

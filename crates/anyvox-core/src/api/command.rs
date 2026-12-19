@@ -122,7 +122,7 @@ pub enum EngineCommand {
     /// other slot when it holds a key.
     ClearApiKey(KeySlot),
     /// Uses the key of a slot from now on: sessions opened with the
-    /// previous key (the warm one included) are closed. Answers on `reply`
+    /// previous key are closed. Answers on `reply`
     /// once the snapshot showing it is published; refused there (no error
     /// event) with [`ErrorCode::ApiKeyMissing`] when that slot holds no
     /// key, or [`ErrorCode::KeySwitchBusy`] while a translation or a "try

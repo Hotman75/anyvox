@@ -245,17 +245,18 @@ fn main_lost_during_renewal_promotes_or_waits_for_b() {
 }
 
 #[test]
-fn switching_off_during_a_renewal_closes_b_and_gives_the_slot_back() {
+fn switching_off_during_a_renewal_closes_both_and_gives_the_slot_back() {
     let mut rig = Rig::streaming();
     rig.config_changed();
     rig.send(MachineEvent::RenewalSlotGranted);
     let actions = rig.send(MachineEvent::Disable);
+    assert!(has(&actions, Action::Close(s(1))));
     assert!(has(&actions, Action::Close(s(2))));
     assert!(
         !has(&actions, Action::ReleaseRenewalSlot),
-        "B still closing"
+        "both still closing"
     );
-    assert_eq!(rig.state(), SessionState::Warm);
+    assert_eq!(rig.state(), SessionState::Off);
     assert_eq!(rig.closed(s(2)), [Action::ReleaseRenewalSlot]);
 }
 
@@ -302,19 +303,6 @@ fn go_away_on_main_cuts_a_long_drain_short() {
     assert_eq!(cut, Some(5_600));
     let actions = rig.closed(s(1));
     assert!(has(&actions, Action::Open(s(3))), "{actions:?}");
-}
-
-/// The end announced while the session was kept warm: switched back on,
-/// it is renewed at once rather than cut by the service.
-#[test]
-fn go_away_while_warm_renews_once_switched_back_on() {
-    let mut rig = Rig::streaming();
-    rig.at(1_000, MachineEvent::Disable);
-    rig.at(2_000, MachineEvent::GoAway(s(1), Duration::from_secs(60)));
-    let actions = rig.at(3_000, MachineEvent::Enable);
-    assert!(has(&actions, Action::RequestRenewalSlot), "{actions:?}");
-    let actions = rig.send(MachineEvent::RenewalSlotGranted);
-    assert!(has(&actions, Action::Open(s(2))), "{actions:?}");
 }
 
 /// The service announces the end of the session being drained: it is

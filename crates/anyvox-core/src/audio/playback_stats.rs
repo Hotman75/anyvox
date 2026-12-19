@@ -83,12 +83,10 @@ impl<K: Copy + PartialEq> StreamEndTally<K> {
         self.last_heard = Some(now);
     }
 
-    /// The stream of `source` was ended at `now`; `by_user`: because the
-    /// user switched translation off (never early: nothing more is played).
-    pub fn ended(&mut self, source: K, now: Timestamp, by_user: bool) {
+    /// The stream of `source` was ended at `now`.
+    pub fn ended(&mut self, source: K, now: Timestamp) {
         self.counts.stream_ends = self.counts.stream_ends.saturating_add(1);
-        let audible = !by_user
-            && self.source == Some(source)
+        let audible = self.source == Some(source)
             && self
                 .last_heard
                 .is_some_and(|last| now.saturating_duration_since(last) < RUN_BREAK);
@@ -120,7 +118,7 @@ mod tests {
         let mut tally = StreamEndTally::default();
         tally.heard(1, at(1_000));
         tally.heard(1, at(1_250));
-        tally.ended(1, at(1_300), false);
+        tally.ended(1, at(1_300));
         assert_eq!(tally.counts().stream_ends, 1);
         assert_eq!(tally.counts().early_stream_ends, 1);
     }
@@ -131,8 +129,8 @@ mod tests {
         for ms in (1_000..4_000).step_by(250) {
             tally.heard(1, at(ms));
         }
-        tally.ended(1, at(4_000), false);
-        tally.ended(1, at(9_000), false);
+        tally.ended(1, at(4_000));
+        tally.ended(1, at(9_000));
         assert_eq!(tally.counts().stream_ends, 2);
         assert_eq!(tally.counts().early_stream_ends, 0);
     }
@@ -140,7 +138,7 @@ mod tests {
     #[test]
     fn end_without_any_sound_is_counted_only_as_an_end() {
         let mut tally = StreamEndTally::<u8>::default();
-        tally.ended(1, at(500), false);
+        tally.ended(1, at(500));
         assert_eq!(tally.counts().stream_ends, 1);
         assert_eq!(tally.counts().early_stream_ends, 0);
     }
@@ -152,17 +150,7 @@ mod tests {
         let mut tally = StreamEndTally::default();
         tally.heard(1, at(1_000));
         tally.heard(2, at(1_250));
-        tally.ended(1, at(1_300), false);
-        assert_eq!(tally.counts().stream_ends, 1);
-        assert_eq!(tally.counts().early_stream_ends, 0);
-    }
-
-    /// Switched off by the user while the translation was heard: not early.
-    #[test]
-    fn end_asked_by_the_user_is_not_early() {
-        let mut tally = StreamEndTally::default();
-        tally.heard(1, at(1_000));
-        tally.ended(1, at(1_100), true);
+        tally.ended(1, at(1_300));
         assert_eq!(tally.counts().stream_ends, 1);
         assert_eq!(tally.counts().early_stream_ends, 0);
     }

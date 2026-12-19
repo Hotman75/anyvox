@@ -49,21 +49,18 @@ fn switch_in_a_pause_sends_the_tail_to_no_one() {
     assert_eq!(rig.state(), SessionState::Streaming);
 }
 
-/// Switched off and back on after the phrase, without speaking: a
-/// language change then replaces S1 in a pause, and A's drain counts from
-/// the end of its last stream, not from switching back on, so B's
-/// translation is held back only for A's quiet once B is heard (500 ms),
-/// not `drain_wait` (3 s) after switching back on.
+/// A language change long after the phrase replaces S1 in a pause: A's
+/// drain counts from the end of its last stream, not from the change, so
+/// B's translation is held back only for A's quiet once B is heard
+/// (500 ms), not `drain_wait` (3 s) after the change.
 #[test]
-fn drain_after_switching_back_on_counts_from_the_last_stream() {
+fn drain_after_a_long_pause_counts_from_the_last_stream() {
     let mut rig = Rig::streaming();
     rig.at(500, MachineEvent::AudibleOutput(s(1)));
     rig.at(1_000, MachineEvent::SpeechEnded);
     let actions = rig.tick_to(3_000);
     assert!(has(&actions, Action::EndAudioStream(s(1))), "phrase ended");
-    rig.at(4_000, MachineEvent::Disable);
-    assert_eq!(rig.state(), SessionState::Warm);
-    rig.at(10_000, MachineEvent::Enable);
+    rig.tick_to(10_000);
     assert_eq!(rig.state(), SessionState::Idle);
     rig.config_changed();
     rig.send(MachineEvent::RenewalSlotGranted);

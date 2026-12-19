@@ -7,11 +7,11 @@
 //! key falls back to the other one.
 //!
 //! Whenever the key in use changes (another slot, or a new key in the same
-//! slot), every session opened with the previous key is closed, the warm
-//! one kept after a stop included: no audio goes out on the old key. Blocks
-//! tied to the key (missing, rejected, project to verify or stopped over its
-//! billing, quota: limits are per project) are lifted; the others (budget, configuration) stay. Both directions use the
-//! same key: everything here applies to both.
+//! slot), every session opened with the previous key is closed: no audio
+//! goes out on the old key. Blocks tied to the key (missing, rejected,
+//! project to verify or stopped over its billing, quota: limits are per
+//! project) are lifted; the others (budget, configuration) stay. Both
+//! directions use the same key: everything here applies to both.
 
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::event::EngineEvent;
@@ -144,8 +144,8 @@ impl Engine {
     }
 
     /// Whether audio is being translated now: translation (or a "try my
-    /// voice" trial) is on and a direction taking part is not blocked. Off,
-    /// warm or blocked, the key may change.
+    /// voice" trial) is on and a direction taking part is not blocked. Off
+    /// or blocked, the key may change.
     fn key_switch_busy(&self) -> bool {
         let running = self.toggle.is_on() || self.assembly().always_on();
         let translating = [&self.outbound, &self.inbound]
@@ -207,9 +207,8 @@ impl Engine {
         }
     }
 
-    /// Closes the sessions opened with the previous key (the warm one too)
-    /// and lifts the blocks another key may resolve; budget and
-    /// configuration blocks stay.
+    /// Closes the sessions opened with the previous key and lifts the blocks
+    /// another key may resolve; budget and configuration blocks stay.
     fn renew_key_session(&mut self) {
         // The kept block is restored before the new supervisor may connect:
         // speech in progress must not open a session past a budget block.

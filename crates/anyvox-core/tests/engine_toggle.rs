@@ -10,9 +10,10 @@ use anyvox_core::api::snapshot::OutputRoute;
 use anyvox_core::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE};
 use anyvox_core::engine::worker;
 use anyvox_core::ports::devices::DeviceId;
+use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::session::policy::Policy;
 use anyvox_testkit::signals;
-use engine_support::{CABLE, Harness, block_peaks, worker_deps};
+use engine_support::{CABLE, Harness, block_peaks, tone, worker_deps};
 
 const RATE: u32 = INTERNAL_SAMPLE_RATE;
 const LIMIT: Duration = Duration::from_millis(100);
@@ -129,4 +130,37 @@ fn worker_applies_the_switch_within_100_ms() {
     assert!(announced);
     drop(worker);
     assert!(!handle.send(EngineCommand::ToggleTranslation), "stopped");
+}
+
+/// Stopped in the middle of a translation and started again at once: the
+/// old session is closed, another one is opened, and what the old one still
+/// had to say is never heard.
+#[test]
+fn nothing_of_the_old_translation_is_heard_after_a_restart() {
+    let mut h = Harness::new();
+    // The service takes its time to confirm that the old session ended.
+    h.service.set_slow_close(true);
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run(&signals::speech_like(RATE, Duration::from_secs(1), 5));
+    let old = h.service.last().expect("opened");
+    old.emit(SessionEvent::Audio(tone(0.5, Duration::from_secs(3))));
+    h.run(&signals::silence(RATE, Duration::from_secs(1)));
+    let loud = |samples: &[f32]| block_peaks(samples).into_iter().any(|peak| peak > 0.01);
+    assert!(loud(&h.played()), "the translation was being heard");
+
+    h.command(EngineCommand::SetTranslationEnabled(false));
+    assert!(old.closed_by_client(), "a stop ends the session");
+    h.run(&signals::silence(RATE, Duration::from_millis(200)));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    let restarted = h.played().len();
+    old.emit(SessionEvent::Audio(tone(0.5, Duration::from_secs(1))));
+    h.run(&signals::silence(RATE, Duration::from_secs(1)));
+    assert!(
+        !loud(&h.played()[restarted..]),
+        "the old translation came back"
+    );
+
+    h.service.finish_closes();
+    h.run(&signals::speech_like(RATE, Duration::from_secs(1), 6));
+    assert_eq!(h.service.opened(), 2, "a new session");
 }

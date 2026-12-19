@@ -41,7 +41,7 @@ fn errors(h: &Harness, wanted: ErrorCode) -> usize {
 }
 
 /// Whether `session` receives no more audio while both sides keep
-/// speaking (a stopped chain may keep its session warm a while).
+/// speaking.
 fn stopped_sending(h: &mut Harness, session: &FakeSessionControl) -> bool {
     let before = session.sent_log().len();
     talk(h, 2, 7);

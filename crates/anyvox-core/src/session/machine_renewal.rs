@@ -48,7 +48,7 @@ impl Machine {
             && self.continuous_wanted(now)
             && self.enabled_at.is_some_and(|on| on >= live.idle_since)
         {
-            // Continuous sending chosen (or translation switched on) since
+            // Continuous sending chosen (or translation unblocked) since
             // the stream ended: it opens again at once.
             live.sending = true;
             live.stream_since = now;
@@ -76,8 +76,7 @@ impl Machine {
             self.retry_replacement_later(&mut live, replacement.reason, now);
         }
         let busy = live.replacement.is_some() || live.drain.is_some();
-        // Renewed at its age, or as close to its deadline (one announced by
-        // the service while it was kept warm, say).
+        // Renewed at its age, or as close to its deadline.
         let renew_lead = policy.assumed_lifetime.saturating_sub(policy.renew_at_age);
         if !busy
             && live.wish.is_none()

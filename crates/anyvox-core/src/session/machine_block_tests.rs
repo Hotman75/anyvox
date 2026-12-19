@@ -100,11 +100,11 @@ fn block_cause_survives_switching_off_and_on() {
 }
 
 #[test]
-fn block_while_warm_is_reported_and_kept() {
+fn block_right_after_switching_off_is_reported_and_kept() {
     let mut rig = Rig::streaming();
-    rig.send(MachineEvent::Disable);
-    let actions = rig.send(MachineEvent::Block(BlockCause::KeyRejected));
+    let actions = rig.send(MachineEvent::Disable);
     assert!(has(&actions, Action::Close(s(1))));
+    let actions = rig.send(MachineEvent::Block(BlockCause::KeyRejected));
     assert!(has(
         &actions,
         Action::ReportError(ErrorCode::ApiKeyRejected)

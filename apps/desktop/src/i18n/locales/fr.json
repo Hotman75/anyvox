@@ -176,7 +176,6 @@
     "streaming": "Traduction en cours",
     "idle": "À l'écoute",
     "renewing": "Renouvellement de la session",
-    "warm": "Prêt à reprendre",
     "backoff": "Nouvel essai",
     "blocked": "Arrêté"
   },

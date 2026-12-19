@@ -42,22 +42,17 @@ fn start(active_key: KeySlot, usage: &MemoryUsageStore) -> Harness {
     Harness::with_usage(saved, keys, usage.clone(), FakeCalendar::new(test_date()))
 }
 
-/// Translates and uses 100 input and 50 output tokens (200 micro-dollars).
+/// Translates and uses 100 input and 50 output tokens (200 micro-dollars)
+/// on the open session (a stop ends it: the next one counts from zero).
 fn use_some(h: &mut Harness) {
-    use_up_to(h, 1);
-}
-
-/// Translates until the open session has used `times` as much in all: a
-/// session reports its totals, and is kept when translation goes off.
-fn use_up_to(h: &mut Harness, times: u64) {
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run(&speech(0.5));
     h.service
         .last()
         .expect("open")
         .emit(SessionEvent::Usage(TokenUsage {
-            input_tokens: 100 * times,
-            output_tokens: 50 * times,
+            input_tokens: 100,
+            output_tokens: 50,
         }));
     h.run(&silence(1.2));
 }
@@ -123,7 +118,7 @@ fn usage_is_saved_on_stop_on_close_and_every_half_minute() {
     assert_eq!(usage.saves(), 1);
     assert_eq!(usage.saved().expect("saved").month.cost, UsdMicros(200));
 
-    use_up_to(&mut h, 2);
+    use_some(&mut h);
     assert_eq!(usage.saves(), 1);
     h.run(&silence(31.0));
     assert!(usage.saves() >= 2, "saved while translating");

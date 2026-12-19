@@ -9,8 +9,9 @@ use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
 /// Sends a normal close, then waits for the server's answer; the whole
-/// exchange takes at most `timeout`.
-pub(crate) async fn close_locally<S, E>(socket: &mut S, timeout: Duration)
+/// exchange takes at most `timeout`. Data still received meanwhile goes to
+/// `late`.
+pub(crate) async fn close_locally<S, E>(socket: &mut S, timeout: Duration, late: impl FnMut(&[u8]))
 where
     S: Sink<Message> + Stream<Item = Result<Message, E>> + Unpin,
 {
@@ -20,7 +21,7 @@ where
     };
     let _ = tokio::time::timeout(timeout, async {
         if socket.send(Message::Close(Some(frame))).await.is_ok() {
-            drain(socket).await;
+            drain(socket, late).await;
         }
     })
     .await;
@@ -32,14 +33,20 @@ pub(crate) async fn finish_handshake<S, E>(socket: &mut S, timeout: Duration)
 where
     S: Stream<Item = Result<Message, E>> + Unpin,
 {
-    let _ = tokio::time::timeout(timeout, drain(socket)).await;
+    let _ = tokio::time::timeout(timeout, drain(socket, |_| {})).await;
 }
 
-async fn drain<S, E>(socket: &mut S)
+async fn drain<S, E>(socket: &mut S, mut late: impl FnMut(&[u8]))
 where
     S: Stream<Item = Result<Message, E>> + Unpin,
 {
-    while let Some(Ok(_)) = socket.next().await {}
+    while let Some(Ok(message)) = socket.next().await {
+        match message {
+            Message::Text(text) => late(text.as_bytes()),
+            Message::Binary(bytes) => late(&bytes),
+            _ => {}
+        }
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +90,7 @@ mod tests {
     async fn close_to_a_dead_peer_is_bounded() {
         let timeout = Duration::from_millis(100);
         let started = tokio::time::Instant::now();
-        close_locally(&mut DeadPeer, timeout).await;
+        close_locally(&mut DeadPeer, timeout, |_| {}).await;
         let elapsed = started.elapsed();
         assert!(elapsed >= timeout && elapsed < Duration::from_secs(2));
     }

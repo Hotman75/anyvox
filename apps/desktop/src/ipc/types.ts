@@ -9,7 +9,6 @@ export type SessionStateName =
   | "streaming"
   | "idle"
   | "renewing"
-  | "warm"
   | "backoff"
   | "blocked";
 

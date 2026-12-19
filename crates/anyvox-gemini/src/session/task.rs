@@ -6,6 +6,7 @@
 //! server silent while sent data is unanswered counts as a lost connection.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyvox_core::ports::secrets::{ApiKey, SecretStore};
 use anyvox_core::ports::translation::{SessionConfig, SessionEvent};
@@ -94,6 +95,7 @@ async fn session(mut context: TaskContext) -> CloseReason {
         Err(reason) => return reason,
     };
     log::debug!("gemini: connected, sending setup");
+    let mut usage = UsageAccumulator::default();
     let setup = setup::setup_message(&context.config.model, &context.session);
     let sent = send_frame(
         &mut socket,
@@ -102,10 +104,10 @@ async fn session(mut context: TaskContext) -> CloseReason {
         &shared,
     )
     .await;
-    if let Some(reason) = unsent(sent, &mut socket, &context).await {
+    if let Some(reason) = unsent(sent, &mut socket, &context, &mut usage).await {
         return reason;
     }
-    relay(&mut socket, &mut context).await
+    relay(&mut socket, &mut context, usage).await
 }
 
 /// Reads the key off the async threads. A store failure counts as a
@@ -129,11 +131,16 @@ async fn load_key(secrets: Arc<dyn SecretStore>) -> Option<ApiKey> {
 }
 
 /// Ends the session if a frame could not be sent: `None` if it was.
-async fn unsent(sent: Sent, socket: &mut Socket, context: &TaskContext) -> Option<CloseReason> {
+async fn unsent(
+    sent: Sent,
+    socket: &mut Socket,
+    context: &TaskContext,
+    usage: &mut UsageAccumulator,
+) -> Option<CloseReason> {
     match sent {
         Sent::Done => None,
         Sent::CloseWanted => {
-            close_locally(socket, context.config.close_timeout).await;
+            close_counting(socket, context.config.close_timeout, &context.shared, usage).await;
             Some(CloseReason::Local)
         }
         Sent::Failed => {
@@ -147,6 +154,24 @@ async fn unsent(sent: Sent, socket: &mut Socket, context: &TaskContext) -> Optio
     }
 }
 
+/// Closes from this side. What the service still says is not played, but the
+/// usage it still reports is counted: it is billed.
+async fn close_counting(
+    socket: &mut Socket,
+    timeout: Duration,
+    shared: &Shared,
+    usage: &mut UsageAccumulator,
+) {
+    close_locally(socket, timeout, |payload| {
+        for message in server_msg::parse(payload).unwrap_or_default() {
+            if let ServerMessage::Usage(delta) = message {
+                shared.emit(SessionEvent::Usage(usage.add(delta)));
+            }
+        }
+    })
+    .await;
+}
+
 /// What to do after a frame.
 enum Step {
     Continue,
@@ -157,11 +182,14 @@ enum Step {
 }
 
 /// Waits for `setupComplete`, then relays both ways.
-async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
+async fn relay(
+    socket: &mut Socket,
+    context: &mut TaskContext,
+    mut usage: UsageAccumulator,
+) -> CloseReason {
     let shared = Arc::clone(&context.shared);
     let close_timeout = context.config.close_timeout;
     let setup_deadline = Instant::now() + context.config.setup_timeout;
-    let mut usage = UsageAccumulator::default();
     let mut watchdog = ResponseWatchdog::new(context.config.response_timeout);
     loop {
         let ready = shared.phase() != Phase::Connecting;
@@ -169,7 +197,7 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
         tokio::select! {
             biased;
             () = shared.close_wanted() => {
-                close_locally(socket, close_timeout).await;
+                close_counting(socket, close_timeout, &shared, &mut usage).await;
                 return CloseReason::Local;
             }
             // Frames already received are read before any deadline fires, so a
@@ -202,19 +230,19 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
                     Step::Continue => {}
                     Step::Finish(reason) => return reason,
                     Step::Abort(reason) => {
-                        close_locally(socket, close_timeout).await;
+                        close_counting(socket, close_timeout, &shared, &mut usage).await;
                         return reason;
                     }
                 }
             }
             () = sleep_until(setup_deadline), if !ready => {
                 log::warn!("gemini: setup not acknowledged in time");
-                close_locally(socket, close_timeout).await;
+                close_counting(socket, close_timeout, &shared, &mut usage).await;
                 return CloseReason::ServiceUnavailable;
             }
             () = sleep_until_some(silence_deadline), if ready && silence_deadline.is_some() => {
                 log::warn!("gemini: no answer from the server in time, connection considered lost");
-                close_locally(socket, close_timeout).await;
+                close_counting(socket, close_timeout, &shared, &mut usage).await;
                 return CloseReason::Network;
             }
             outgoing = context.outgoing.recv(), if ready => {
@@ -222,7 +250,7 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
                     Some(Outgoing::Audio(samples)) => client_msg::audio(&samples),
                     Some(Outgoing::StreamEnd) => client_msg::audio_stream_end(),
                     None => {
-                        close_locally(socket, close_timeout).await;
+                        close_counting(socket, close_timeout, &shared, &mut usage).await;
                         return CloseReason::Local;
                     }
                 };
@@ -233,7 +261,7 @@ async fn relay(socket: &mut Socket, context: &mut TaskContext) -> CloseReason {
                     &shared,
                 )
                 .await;
-                if let Some(reason) = unsent(sent, socket, context).await {
+                if let Some(reason) = unsent(sent, socket, context, &mut usage).await {
                     return reason;
                 }
                 watchdog.on_sent(Instant::now());

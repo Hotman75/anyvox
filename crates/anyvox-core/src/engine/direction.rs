@@ -372,7 +372,7 @@ impl OutboundDirection {
         }
         self.supervisor = Some(supervisor);
         self.settle(events);
-        // The previous supervisor's state (warm, blocked...) must not stay
+        // The previous supervisor's state (streaming, blocked...) must not stay
         // published.
         if let Some(supervisor) = self.supervisor.as_ref() {
             self.state.sync_state(supervisor.state(), events);

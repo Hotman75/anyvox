@@ -1,4 +1,4 @@
-//! A live session: end of the speech tail, idle and warm sessions,
+//! A live session: end of the speech tail, idle sessions, switching off,
 //! configuration changes, closures of the main session and unknown events.
 
 use super::*;
@@ -95,45 +95,32 @@ fn speech_in_idle_streams_again_on_the_same_session() {
     assert_eq!(rig.state(), SessionState::Streaming);
 }
 
+/// A stop is final: the session closes at once, and switching back on opens
+/// another one, so nothing left of the old translation is ever heard.
 #[test]
-fn switching_off_keeps_the_session_warm() {
+fn switching_off_closes_the_session_for_good() {
     let mut rig = Rig::streaming();
     let actions = rig.at(1_000, MachineEvent::Disable);
-    assert!(has(&actions, Action::EndAudioStream(s(1))));
+    assert!(has(&actions, Action::Close(s(1))));
     assert!(has(&actions, Action::Output(OutputRoute::Original)));
     assert!(has(&actions, Action::Route(SendRoute::Discard)));
-    assert_eq!(rig.state(), SessionState::Warm);
+    assert!(has(&actions, Action::Play(PlayRoute::default())));
+    assert_eq!(rig.state(), SessionState::Off);
 
-    let actions = rig.at(5_000, MachineEvent::Enable);
-    assert!(!actions.iter().any(|a| matches!(a, Action::Open(_))));
-    assert_eq!(rig.machine.output(), OutputRoute::Translation);
-    assert_eq!(rig.state(), SessionState::Streaming, "still speaking");
-
-    rig.send(MachineEvent::Disable);
-    rig.send(MachineEvent::SpeechStarted);
+    // Back on before the old session's end is confirmed, still speaking.
+    rig.at(1_200, MachineEvent::Enable);
+    assert_eq!(rig.machine.route(), SendRoute::Hold);
+    rig.send(MachineEvent::AudibleOutput(s(1)));
     assert_eq!(
-        rig.machine.route(),
-        SendRoute::Discard,
-        "nothing sent in Warm"
+        rig.machine.play(),
+        PlayRoute::default(),
+        "old one not heard"
     );
-    assert!(rig.tick_to(94_900).is_empty());
-    let actions = rig.tick_to(95_000);
-    assert_eq!(actions, [Action::Close(s(1))]);
-    assert_eq!(rig.state(), SessionState::Off);
-}
-
-#[test]
-fn warm_session_closed_or_reconfigured_ends_in_off() {
-    let mut rig = Rig::streaming();
-    rig.send(MachineEvent::Disable);
-    rig.send(MachineEvent::SessionClosed(s(1), CloseReason::Network));
-    assert_eq!(rig.state(), SessionState::Off);
-
-    let mut rig = Rig::streaming();
-    rig.send(MachineEvent::Disable);
-    let actions = rig.config_changed();
-    assert!(has(&actions, Action::Close(s(1))));
-    assert_eq!(rig.state(), SessionState::Off);
+    let actions = rig.closed(s(1));
+    assert!(has(&actions, Action::Open(s(2))), "{actions:?}");
+    rig.send(MachineEvent::SessionReady(s(2)));
+    assert_eq!(rig.machine.play().current, Some(s(2)));
+    assert_eq!(rig.state(), SessionState::Streaming);
 }
 
 #[test]

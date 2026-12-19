@@ -3,7 +3,7 @@
 use super::*;
 
 /// Deterministic pseudo-random walk over every event: audio only ever goes
-/// to the main session of a live phase, never in Dormant, Warm or Backoff.
+/// to the main session of a live phase, never in Dormant, Off or Backoff.
 #[test]
 fn never_sends_outside_streaming() {
     let mut seed: u64 = 0x2545_F491_4F6C_DD1D;
@@ -68,5 +68,5 @@ fn never_sends_outside_streaming() {
             SendRoute::Discard => {}
         }
     }
-    assert_eq!(seen.len(), 9, "every state visited");
+    assert_eq!(seen.len(), 8, "every state visited");
 }

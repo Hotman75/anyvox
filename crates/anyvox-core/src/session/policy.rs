@@ -15,7 +15,7 @@ pub const CONTINUOUS_SILENCE_MAX: Duration = Duration::from_secs(5 * 60);
 ///
 /// Defaults follow the validated plan (revised on 11/12/2026 after the
 /// technical spike, then on 14/12/2026 for the audio quality): 2 s tail,
-/// 90 s idle and warm closures, renewal from 55 min, switch on a 300 ms
+/// 90 s idle closure, renewal from 55 min, switch on a 300 ms
 /// pause or 10 s before the deadline. The tail stretches while the
 /// translation still has sound (`tail_quiet`, `tail_max`), and waits
 /// longer for the first sound of a phrase (`first_audio_wait`). Measured:
@@ -58,9 +58,6 @@ pub struct Policy {
     pub continuous_silence_max: Duration,
     /// An idle session (nothing sent) is closed after this long.
     pub idle_close: Duration,
-    /// A session kept warm after the user switched translation off is closed
-    /// after this long.
-    pub warm_close: Duration,
     /// Translation is switched off once nothing has been heard for this
     /// long, in any active direction (forgotten on after a call).
     pub idle_stop: Duration,
@@ -163,7 +160,6 @@ impl Default for Policy {
             continuous_idle: Duration::from_secs(30),
             continuous_silence_max: CONTINUOUS_SILENCE_MAX,
             idle_close: Duration::from_secs(90),
-            warm_close: Duration::from_secs(90),
             idle_stop: Duration::from_secs(10 * 60),
             connect_timeout: Duration::from_secs(10),
             connect_silence: Duration::from_secs(3),
@@ -260,7 +256,6 @@ mod tests {
     fn idle_closure_stays_under_the_documented_inactivity_limit() {
         let policy = Policy::default();
         assert!(policy.idle_close < Duration::from_secs(120));
-        assert_eq!(policy.idle_close, policy.warm_close);
     }
 
     #[test]

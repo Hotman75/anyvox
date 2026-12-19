@@ -42,7 +42,7 @@ fn a_new_key_waits_for_the_old_sessions_to_close() {
         if step == 200 {
             opened_before = h.service.opened();
             assert_eq!(opened_before, 2, "one session per direction");
-            // Paused (both sessions kept warm), a new key, back on at once
+            // Paused (both sessions closing), a new key, back on at once
             // while both people talk.
             h.command(EngineCommand::SetTranslationEnabled(false));
             h.command(EngineCommand::SetApiKey {

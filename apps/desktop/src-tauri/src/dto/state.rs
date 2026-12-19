@@ -38,7 +38,7 @@ impl From<DirectionDto> for Direction {
 #[serde(rename_all = "camelCase")]
 pub struct SessionStateDto {
     /// State name (`off`, `dormant`, `connecting`, `streaming`, `idle`,
-    /// `renewing`, `warm`, `backoff`, `blocked`).
+    /// `renewing`, `backoff`, `blocked`).
     pub name: &'static str,
     /// Why the direction is blocked (`keyMissing`, `keyRejected`,
     /// `keyVerification`, `billingStopped`, `quota`, `budget`, `configuration`).
@@ -54,7 +54,6 @@ impl From<SessionState> for SessionStateDto {
             SessionState::Streaming => ("streaming", None),
             SessionState::Idle => ("idle", None),
             SessionState::Renewing => ("renewing", None),
-            SessionState::Warm => ("warm", None),
             SessionState::Backoff => ("backoff", None),
             SessionState::Blocked(cause) => ("blocked", Some(block_cause_name(cause))),
         };

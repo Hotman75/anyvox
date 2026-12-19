@@ -80,11 +80,7 @@ const AT_REST_POLLS: u32 = 2;
 fn is_at_rest(outbound: &DirectionSnapshot) -> bool {
     matches!(
         outbound.state,
-        SessionState::Idle
-            | SessionState::Dormant
-            | SessionState::Off
-            | SessionState::Warm
-            | SessionState::Blocked(_)
+        SessionState::Idle | SessionState::Dormant | SessionState::Off | SessionState::Blocked(_)
     ) && outbound.playback_backlog.is_zero()
 }
 

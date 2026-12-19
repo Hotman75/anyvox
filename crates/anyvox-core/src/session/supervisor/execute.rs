@@ -23,7 +23,7 @@ impl Supervisor {
             Action::EndAudioStream(id) => {
                 if self.session_mut(id).is_some() {
                     let now = self.clock.now();
-                    self.stream_ends.ended(id, now, self.disabling);
+                    self.stream_ends.ended(id, now);
                 }
                 if let Some(session) = self.session_mut(id) {
                     session.end_stream();

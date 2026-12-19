@@ -46,7 +46,7 @@ impl Machine {
         }
 
         let output = match self.phase {
-            Phase::Off | Phase::Warm { .. } | Phase::Blocked => OutputRoute::Original,
+            Phase::Off | Phase::Blocked => OutputRoute::Original,
             _ if self.orphan_heard().is_some() => OutputRoute::Translation,
             Phase::Dormant => OutputRoute::Silence,
             Phase::AwaitingRoom | Phase::Connecting { .. } | Phase::Backoff { .. } => {

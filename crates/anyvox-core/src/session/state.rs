@@ -53,8 +53,6 @@ pub enum SessionState {
     Idle,
     /// Session A still open while replacement session B opens.
     Renewing,
-    /// Session kept open after the user switched translation off; pass-through.
-    Warm,
     /// Session closed after a network error, waiting before the next attempt.
     Backoff,
     /// Session closed for a cause that needs the user; pass-through.
