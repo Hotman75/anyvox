@@ -101,7 +101,7 @@ impl OutboundDirection {
             matches!(supervisor.route(), SendRoute::Send(_)) && !supervisor.awaits_held_audio()
         });
         let queued = if live {
-            self.outbound.uplink().queued_chunks()
+            self.outbound.uplink().overdue_chunks()
         } else {
             0
         };

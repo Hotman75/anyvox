@@ -4,8 +4,10 @@
 const FRAME: usize = 1_024;
 /// Samples between two frames.
 const SHIFT: usize = 480;
-/// Periods searched, in samples: 400 Hz down to 70 Hz.
-const PERIODS: std::ops::Range<usize> = 40..230;
+/// Periods searched, in samples: 320 Hz down to 70 Hz. Shorter ones are nearly
+/// always the ring of a vowel of a deep voice, or a noise. A voice that high
+/// or higher may be measured an octave too low.
+const PERIODS: std::ops::Range<usize> = 50..230;
 /// Mean power under which there is nothing to measure.
 const FAINT: f32 = 1e-6;
 /// How alike two periods in a row must be.
@@ -38,13 +40,16 @@ fn period(frame: &[f32]) -> Option<usize> {
         return None;
     }
     let likeness: Vec<f32> = PERIODS.map(alike).collect();
+    // A sound is like itself a moment later: until that fades, nothing repeats.
+    let fading = likeness.windows(2).take_while(|w| w[1] <= w[0]).count();
+    let likeness = &likeness[fading..];
     let best = likeness.iter().copied().max_by(f32::total_cmp)?;
     if best <= ALIKE * power {
         return None;
     }
     let close = likeness.iter().position(|value| *value >= 0.9 * best)?;
     let rising = likeness[close..].windows(2).take_while(|w| w[1] > w[0]);
-    Some(PERIODS.start + close + rising.count())
+    Some(PERIODS.start + fading + close + rising.count())
 }
 
 #[cfg(test)]
@@ -67,6 +72,24 @@ mod tests {
             let found = pitch(&voice(hertz)).unwrap();
             assert!((found - hertz).abs() < 0.05 * hertz, "{hertz}: {found}");
         }
+    }
+
+    #[test]
+    fn a_dull_deep_voice_is_not_measured_high() {
+        // Hardly more than its fundamental: it fades slowly.
+        let dull: Vec<f32> = (0..4_000)
+            .map(|n| {
+                let turn = std::f32::consts::TAU * 75.0 * n as f32 / 16_000.0;
+                0.1 * (turn.sin() + 0.1 * (2.0 * turn).sin())
+            })
+            .collect();
+        let found = pitch(&dull).unwrap();
+        assert!((found - 75.0).abs() < 5.0, "{found}");
+        // Nothing but the slow part of a noise.
+        let slow: Vec<f32> = (0..4_000)
+            .map(|n| 0.1 * (std::f32::consts::TAU * 30.0 * n as f32 / 16_000.0).sin())
+            .collect();
+        assert_eq!(pitch(&slow), None);
     }
 
     #[test]

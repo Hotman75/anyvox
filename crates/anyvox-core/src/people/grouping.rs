@@ -2,13 +2,16 @@
 //! of them; someone resembling nobody for long enough is a new one.
 //!
 //! What is heard is attributed two prints late, and up to six when it
-//! becomes unclear whether the same person goes on: a person is recognised
+//! becomes unclear whether the same person goes on, or while the first words
+//! do not make a person yet: a person is recognised
 //! only some time after they began, and their first words would otherwise
 //! go to the one before. The figures were measured on recorded
-//! conversations.
+//! conversations, and on people speaking alone: one person must never be
+//! taken for two.
 
 use crate::people::MAX_PEOPLE;
-use crate::ports::voice_print::VoicePrint;
+use crate::people::register::Register;
+use crate::ports::voice_print::{HowHigh, VoicePrint};
 
 /// Prints always waited for before attributing one.
 const HELD: usize = 2;
@@ -17,14 +20,20 @@ const HELD_IN_DOUBT: usize = 6;
 /// Prints before the first doubt that already go to the new person.
 const BEFORE_DOUBT: usize = 2;
 /// Level (linear RMS) under which nobody speaks.
-const QUIET: f32 = 0.004;
+pub(super) const QUIET: f32 = 0.004;
 /// Prints a new person takes to be one, the first person and the others.
 const FIRST_PRINTS: usize = 2;
 const NEW_PRINTS: usize = 5;
+/// Prints (2 s of speech) during which the first person is the only one,
+/// for their voice to be known well enough to tell others from it.
+const LEARNT: usize = 8;
+/// Likeness under which a print is not learnt from meanwhile: someone else
+/// may already have answered.
+const STRANGE: f32 = 0.2;
 /// Likeness (cosine) from which two prints are of one person.
-const SAME: f32 = 0.45;
+const SAME: f32 = 0.35;
 /// Likeness under which a print is of nobody known.
-const UNKNOWN: f32 = 0.4;
+const UNKNOWN: f32 = 0.3;
 /// How much more like someone else a print must be to change person.
 const MARGIN: f32 = 0.15;
 /// Longest sum kept for a person, so that it still follows their voice.
@@ -40,13 +49,20 @@ pub struct Attributed {
 }
 
 /// The people heard so far, and who speaks now.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Grouping {
+    how_high: HowHigh,
     people: Vec<Vec<f32>>,
-    /// Pitch of each person when they appeared.
-    pitches: Vec<Option<f32>>,
+    /// Whether each person's voice is deep or high.
+    registers: Vec<Register>,
+    /// First print of each person.
+    began: Vec<usize>,
+    /// The last sound let go before anyone was known.
+    lone: Option<Register>,
     /// Prints like nobody known, perhaps of a new person.
     unknown: Vec<VoicePrint>,
+    /// Prints where someone spoke.
+    voiced: usize,
     now: usize,
     /// Print from which it is unclear whether `now` still speaks.
     doubt: Option<usize>,
@@ -56,8 +72,20 @@ pub struct Grouping {
 
 impl Grouping {
     /// Nobody heard yet.
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(how_high: HowHigh) -> Self {
+        Self {
+            how_high,
+            people: Vec::new(),
+            registers: Vec::new(),
+            began: Vec::new(),
+            lone: None,
+            unknown: Vec::new(),
+            voiced: 0,
+            now: 0,
+            doubt: None,
+            heard: 0,
+            attributed: 0,
+        }
     }
 
     /// The person last attributed something.
@@ -66,13 +94,30 @@ impl Grouping {
     }
 
     /// Whether `person` was heard.
-    pub fn knows(&self, person: usize) -> bool {
+    #[cfg(test)]
+    fn knows(&self, person: usize) -> bool {
         person < self.people.len()
     }
 
-    /// Pitch of `person` when they appeared; `None` as well before that.
-    pub fn pitch(&self, person: usize) -> Option<f32> {
-        self.pitches.get(person).copied().flatten()
+    /// Whether the voice of `person` is deep or high; `None` until they are
+    /// heard.
+    pub fn register(&self, person: usize) -> Option<&Register> {
+        self.registers.get(person)
+    }
+
+    /// Voice of a sound too short to make a person, heard before anyone.
+    pub fn lone(&self) -> Option<&Register> {
+        self.lone.as_ref()
+    }
+
+    /// The lone sound was handed out.
+    pub fn forget_lone(&mut self) {
+        self.lone = None;
+    }
+
+    /// Whether what goes up to the print `until` holds words of `person`.
+    pub fn holds_words_of(&self, person: usize, until: usize) -> bool {
+        self.began.get(person).is_some_and(|began| until > *began)
     }
 
     /// Takes the next print; gives what can be attributed since: to the
@@ -92,6 +137,12 @@ impl Grouping {
         } else if let Some(doubt) = self.doubt {
             let longest = self.heard.saturating_sub(HELD_IN_DOUBT);
             until = until.min(longest.max(doubt.saturating_sub(BEFORE_DOUBT)));
+            if self.people.is_empty() && doubt < longest {
+                // A lone sound: not the beginning of someone's words.
+                self.lone = Some(Register::of(&self.unknown, false, self.how_high));
+                self.unknown.clear();
+                self.doubt = None;
+            }
         }
         [ended, self.attribute(self.now, until)]
     }
@@ -106,10 +157,25 @@ impl Grouping {
 
     /// Updates who speaks from the print number `index`.
     fn recognise(&mut self, index: usize, print: VoicePrint) {
+        self.voiced += 1;
         if self.people.is_empty() {
+            self.doubt.get_or_insert(index);
             self.unknown.push(print);
             if self.unknown.len() >= FIRST_PRINTS {
                 self.add_person();
+                self.voiced = FIRST_PRINTS;
+                self.doubt = None;
+            }
+            return;
+        }
+        if self.people.len() == 1 && self.voiced <= LEARNT {
+            if alike(&self.people[0], &print.values) < STRANGE {
+                // What they say may prove not to be the first person's.
+                self.doubt.get_or_insert(index);
+                self.unknown.push(print);
+            } else {
+                self.doubt = None;
+                self.add_to(0, &print);
             }
             return;
         }
@@ -144,19 +210,30 @@ impl Grouping {
             self.now = best;
         }
         if best == self.now && highest > SAME {
-            let person = &mut self.people[best];
-            let shrink = (MEMORY / norm(person).max(f32::EPSILON)).min(1.0);
-            for (total, value) in person.iter_mut().zip(&print.values) {
-                *total = *total * shrink + value;
-            }
+            self.add_to(best, &print);
+        }
+    }
+
+    /// Learns the voice of `person` from one more print of theirs.
+    fn add_to(&mut self, person: usize, print: &VoicePrint) {
+        let sum = &mut self.people[person];
+        let shrink = (MEMORY / norm(sum).max(f32::EPSILON)).min(1.0);
+        for (total, value) in sum.iter_mut().zip(&print.values) {
+            *total = *total * shrink + value;
+        }
+        let register = &mut self.registers[person];
+        if !register.is_settled() {
+            register.add(print);
         }
     }
 
     /// Makes a person of the unknown prints, who speaks now.
     fn add_person(&mut self) {
-        let mut pitches: Vec<f32> = self.unknown.iter().filter_map(|p| p.pitch).collect();
-        pitches.sort_by(f32::total_cmp);
-        self.pitches.push(pitches.get(pitches.len() / 2).copied());
+        let follows = !self.people.is_empty();
+        self.began
+            .push(self.doubt.unwrap_or(self.heard.saturating_sub(1)));
+        self.registers
+            .push(Register::of(&self.unknown, follows, self.how_high));
         self.people.push(sum(&self.unknown));
         self.unknown.clear();
         self.now = self.people.len() - 1;
@@ -200,7 +277,7 @@ mod tests {
 
     /// Person each print is attributed to, for one voice per print.
     fn attributed(prints: impl IntoIterator<Item = VoicePrint>) -> (Vec<usize>, Grouping) {
-        let mut grouping = Grouping::new();
+        let mut grouping = Grouping::new(|_, octaves| octaves);
         let mut people = Vec::new();
         for print in prints {
             for step in grouping.push(print).into_iter().flatten() {
@@ -225,7 +302,7 @@ mod tests {
         // Two prints early: they still hold the previous voice mostly.
         assert_eq!(people[..8], [0; 8]);
         assert_eq!(people[8..], [1; 10]);
-        assert_eq!(grouping.pitch(1), Some(150.0));
+        assert!(!grouping.register(1).unwrap().is_high());
         assert_eq!(grouping.now(), 1);
     }
 
@@ -250,7 +327,7 @@ mod tests {
 
     #[test]
     fn nothing_waits_longer_than_six_prints() {
-        let mut grouping = Grouping::new();
+        let mut grouping = Grouping::new(|_, octaves| octaves);
         let mut sent = 0;
         for (index, print) in turns(&[(0, 9), (1, 4), (2, 4), (3, 4), (1, 4)])
             .into_iter()
@@ -271,6 +348,53 @@ mod tests {
         };
         let (people, grouping) = attributed(vec![quiet; 10]);
         assert_eq!(people, [0; 8]);
-        assert_eq!(grouping.pitch(0), None);
+        assert!(grouping.register(0).is_none());
+    }
+
+    #[test]
+    fn the_first_person_is_learnt_before_anyone_else_is_heard() {
+        // Prints still changing while the first words fill them.
+        let (people, grouping) = attributed(turns(&[(0, 4), (1, 4), (0, 10)]));
+        assert_eq!(people, [0; 16]);
+        assert!(!grouping.knows(1));
+    }
+
+    #[test]
+    fn an_answer_to_the_first_words_is_not_theirs() {
+        let (people, _) = attributed(turns(&[(0, 5), (1, 10)]));
+        assert_eq!(people[..3], [0; 3]);
+        assert_eq!(people[3..], [1; 10]);
+    }
+
+    #[test]
+    fn two_people_answering_each_other_at_once_are_two() {
+        let (_, grouping) = attributed(turns(&[(0, 4), (1, 4), (0, 4), (1, 10)]));
+        assert!(grouping.knows(1));
+        assert_eq!(grouping.now(), 1);
+    }
+
+    #[test]
+    fn the_first_word_waits_for_the_next_ones() {
+        let quiet = || VoicePrint {
+            level: 0.0,
+            ..voice(3)
+        };
+        let mut grouping = Grouping::new(|_, octaves| octaves);
+        let mut until = 0;
+        for print in [quiet(), quiet(), quiet(), voice(0), quiet(), quiet()] {
+            for step in grouping.push(print).into_iter().flatten() {
+                until = step.until;
+            }
+        }
+        assert!(until <= 3, "nobody has said the word yet");
+        // Alone, it is let go.
+        for _ in 0..5 {
+            for step in grouping.push(quiet()).into_iter().flatten() {
+                until = step.until;
+            }
+        }
+        assert_eq!(until, 9);
+        assert!(!grouping.knows(0));
+        assert!(grouping.lone().is_some());
     }
 }

@@ -9,7 +9,8 @@ use serde::Serialize;
 pub enum PeopleStateDto {
     /// Not asked for, or nothing is being translated.
     Off,
-    /// Getting ready; everyone has the same voice meanwhile.
+    /// Getting ready: what is said waits, then everyone has the same voice
+    /// if it takes long.
     Preparing,
     /// Giving each person a voice of their own.
     On,

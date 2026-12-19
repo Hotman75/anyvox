@@ -3,17 +3,19 @@
 
 use crate::people::MAX_PEOPLE;
 
-/// Pitch under which a voice is deep, in hertz.
-const DEEP_BELOW: f32 = 165.0;
+/// Voice for a person whose own is `high` or deep, `given` being those the
+/// others have: never one of the other kind, so the third deep voice of a
+/// conversation shares the first one's rather than sound like a high one.
+pub fn voice_for(high: bool, given: &[usize]) -> usize {
+    let kind = MAX_PEOPLE / 2;
+    let first = if high { kind } else { 0 };
+    let shared = |voice: &usize| given.iter().filter(|other| *other == voice).count();
+    (first..first + kind).min_by_key(shared).unwrap_or(first)
+}
 
-/// Voice for a person speaking at `pitch`, among those not `taken`: one
-/// close to theirs if any is left. `None` once all are taken.
-pub fn free_voice(pitch: Option<f32>, taken: &[usize]) -> Option<usize> {
-    let high = pitch.is_some_and(|pitch| pitch >= DEEP_BELOW);
-    let first = if high { MAX_PEOPLE / 2 } else { 0 };
-    (0..MAX_PEOPLE)
-        .map(|index| (first + index) % MAX_PEOPLE)
-        .find(|voice| !taken.contains(voice))
+/// Whether `voice` suits a person whose own is `high` or deep.
+pub fn suits(high: bool, voice: usize) -> bool {
+    high == (voice >= MAX_PEOPLE / 2)
 }
 
 #[cfg(test)]
@@ -21,13 +23,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn close_to_the_persons_own_while_some_are_left() {
-        assert_eq!(free_voice(Some(110.0), &[]), Some(0));
-        assert_eq!(free_voice(Some(210.0), &[0]), Some(2));
-        assert_eq!(free_voice(Some(120.0), &[0, 2]), Some(1));
-        assert_eq!(free_voice(Some(120.0), &[0, 1]), Some(2));
-        assert_eq!(free_voice(Some(220.0), &[2, 3]), Some(0));
-        assert_eq!(free_voice(None, &[0]), Some(1));
-        assert_eq!(free_voice(None, &[0, 1, 2, 3]), None);
+    fn always_of_the_persons_own_kind() {
+        assert_eq!(voice_for(false, &[]), 0);
+        assert_eq!(voice_for(true, &[0]), 2);
+        assert_eq!(voice_for(false, &[0, 2]), 1);
+        assert_eq!(voice_for(true, &[2]), 3);
+        assert_eq!(voice_for(false, &[0, 1]), 0);
+        assert_eq!(voice_for(false, &[0, 1, 0]), 1);
+        assert_eq!(voice_for(true, &[2, 3]), 2);
     }
 }

@@ -150,7 +150,7 @@ impl OutboundDirection {
     }
 
     /// Ends the telling apart without losing a word: what the line held
-    /// back goes to the person speaking, then the other voices finish their
+    /// back goes to who said it, then the other voices finish their
     /// sentences (for [`ENDING_MAX`] at most) while the direction's own
     /// session translates everyone. To be called until it returns whether
     /// it is over.
@@ -158,17 +158,15 @@ impl OutboundDirection {
         let Some(people) = self.people.as_deref_mut() else {
             return true;
         };
-        if let Some(mut line) = people.line.take() {
+        if let Some(line) = people.line.take() {
             people.ending_since = Some(now);
-            let speaking = line.current_voice();
             // A voice just refused translates nothing.
-            let refused = speaking
-                .checked_sub(1)
-                .is_some_and(|index| !people.extras[index].direction.is_active());
-            let voice = if refused { 0 } else { speaking };
-            for held in line.into_held() {
-                self.send_to_person(voice, &held, events);
-            }
+            let refused: [bool; EXTRA_PEOPLE] =
+                std::array::from_fn(|index| !people.extras[index].direction.is_active());
+            line.finish(|voice, held| {
+                let refused = voice.checked_sub(1).is_some_and(|index| refused[index]);
+                self.send_to_person(if refused { 0 } else { voice }, &held, events);
+            });
             return false;
         }
         let Some(since) = people.ending_since else {

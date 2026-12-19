@@ -40,8 +40,10 @@ pub struct ExtraVoice {
 impl ExtraVoice {
     /// A voice without session, played at `volume`.
     pub(super) fn new(policy: &Policy, volume: Volume) -> Self {
+        let mut direction = OutboundDirection::inbound(policy, volume);
+        direction.outbound.uplink_mut().set_steady(true);
         Self {
-            direction: OutboundDirection::inbound(policy, volume),
+            direction,
             events: Events::new(),
             mirrored: None,
             failing_since: None,

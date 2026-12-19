@@ -6,11 +6,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyvox_core::audio::block::AudioBlock;
-use anyvox_core::ports::voice_print::{PrinterState, VoicePrint, VoicePrinter, VoicePrints};
+use anyvox_core::ports::voice_print::{
+    HowHigh, PrinterState, VoicePrint, VoicePrinter, VoicePrints,
+};
 
 use crate::files::SeparationFiles;
 use crate::model_thread::ModelThread;
 use crate::speakers::print_model::OnnxPrintModel;
+use crate::speakers::register::{self, how_high};
 use crate::speakers::stream::PrintStream;
 
 /// Voice prints with the files of a folder. Its clones share what is known
@@ -63,7 +66,10 @@ impl VoicePrints for LocalVoicePrints {
         }
         let this = self.clone();
         let thread = ModelThread::spawn(
-            move || OnnxPrintModel::load(&this.files).inspect_err(|_| this.recheck()),
+            move || {
+                register::prepare();
+                OnnxPrintModel::load(&this.files).inspect_err(|_| this.recheck())
+            },
             |model, blocks, ready| {
                 let mut stream = PrintStream::new(model);
                 for block in blocks {
@@ -87,6 +93,10 @@ impl VoicePrints for LocalVoicePrints {
 struct WorkerPrinter(ModelThread<VoicePrint>);
 
 impl VoicePrinter for WorkerPrinter {
+    fn how_high(&self) -> HowHigh {
+        how_high
+    }
+
     fn state(&self) -> PrinterState {
         self.0.state()
     }

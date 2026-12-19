@@ -8,6 +8,9 @@ use crate::audio::block::AudioBlock;
 /// Blocks between two prints (250 ms).
 pub const PRINT_BLOCKS: usize = 25;
 
+/// Pitch between deep and high voices, in hertz.
+pub const BETWEEN_VOICES: f32 = 165.0;
+
 /// The voice heard lately, as numbers close to one another for one person.
 #[derive(Clone, Debug, PartialEq)]
 pub struct VoicePrint {
@@ -19,10 +22,16 @@ pub struct VoicePrint {
     pub pitch: Option<f32>,
 }
 
+/// How high rather than deep a voice is: above zero for most women, under
+/// for most men, the further from zero the surer. Told from the mean
+/// of its prints, of norm 1, and its pitch in octaves above
+/// [`BETWEEN_VOICES`].
+pub type HowHigh = fn(&[f32], f32) -> f32;
+
 /// Progress of a printer just opened.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PrinterState {
-    /// Loading its model: nothing may be pushed yet.
+    /// Loading its model: what is pushed waits for it.
     Preparing,
     /// Working out the prints of what is pushed.
     Running,
@@ -34,6 +43,9 @@ pub enum PrinterState {
 pub trait VoicePrinter: Send + Debug {
     /// Current state.
     fn state(&self) -> PrinterState;
+
+    /// What tells a high voice from a deep one by these prints.
+    fn how_high(&self) -> HowHigh;
 
     /// Hands over the next 10 ms block heard.
     fn push(&mut self, block: &AudioBlock);

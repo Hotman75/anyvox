@@ -1,10 +1,11 @@
 //! A voice for each person heard, in the inbound direction: when it
 //! starts, stops and gives up (`people_split.rs` runs it).
 //!
-//! People are told apart once what that needs is ready. Everyone has the
-//! same voice until then, or after a failure (a computer that does not keep
-//! up, a session the service refuses, files missing), until translation is
-//! next switched on or the option is asked for again.
+//! People are told apart from the first word: what is heard while that gets
+//! ready waits for it, up to a point (`people/line.rs`). Everyone has the same
+//! voice while that takes too long, and after a failure (a computer that
+//! does not keep up, a session the service refuses, files missing) until
+//! translation is next switched on or the option is asked for again.
 //!
 //! While the option is wanted, the inbound direction's own session speaks
 //! with the first person's voice and is sent speech only, even in the
@@ -22,14 +23,12 @@ use crate::engine::extra_voice::{ExtraVoice, is_serving};
 use crate::engine::people_split::People;
 use crate::people::MAX_PEOPLE;
 use crate::ports::clock::Timestamp;
-use crate::ports::voice_print::{PrinterState, VoicePrinter};
+use crate::ports::voice_print::PrinterState;
 use crate::session::state::SessionState;
 
 /// Where telling people apart stands, beside the voices themselves.
 #[derive(Debug, Default)]
 pub(super) struct PeopleControl {
-    /// Printer getting ready.
-    opening: Option<Box<dyn VoicePrinter>>,
     /// Why it gave up, until it is tried again.
     fallback: Option<PeopleFallback>,
     /// Whether the inbound session was last set up for the first person.
@@ -45,7 +44,6 @@ impl PeopleControl {
     }
 
     fn reset(&mut self) {
-        self.opening = None;
         self.fallback = None;
     }
 }
@@ -80,6 +78,8 @@ impl Engine {
             return;
         }
         self.people.first_person = wanted;
+        // Who speaks is known by lumps of sound (`people_split.rs`).
+        self.inbound.outbound.uplink_mut().set_steady(wanted);
         let gating = self.listen_gating();
         self.inbound.set_gating(gating, &mut self.events);
         self.configure_direction(Direction::Inbound);
@@ -155,13 +155,16 @@ impl Engine {
             self.people.fallback = self.people_failure(now);
         }
         if let Some(reason) = self.people.fallback {
-            self.people.opening = None;
             self.inbound.end_people(now, &mut self.events);
             return PeopleState::FellBack(reason);
         }
         let people = self.inbound.people.as_deref();
-        if people.is_some_and(|people| people.line().is_some()) {
-            return PeopleState::On;
+        if let Some(line) = people.and_then(People::line) {
+            return if line.tells_apart() {
+                PeopleState::On
+            } else {
+                PeopleState::Preparing
+            };
         }
         // Switched off then on again: the former line ends first.
         if !self.inbound.end_people(now, &mut self.events) {
@@ -170,27 +173,20 @@ impl Engine {
         self.open_people(now)
     }
 
-    /// Opens the printer, or starts telling people apart once it is ready.
+    /// Opens the printer and starts telling people apart, ready or not.
     fn open_people(&mut self, now: Timestamp) -> PeopleState {
-        let opening = self
-            .people
-            .opening
-            .take()
-            .or_else(|| self.deps.voice_prints.open());
-        if let Some(printer) = opening {
-            match printer.state() {
-                PrinterState::Running => {
-                    self.ensure_people();
-                    if let Some(people) = self.inbound.people.as_deref_mut() {
-                        people.start(printer, now);
-                    }
-                    return PeopleState::On;
+        if let Some(printer) = self.deps.voice_prints.open() {
+            let state = match printer.state() {
+                PrinterState::Running => Some(PeopleState::On),
+                PrinterState::Preparing => Some(PeopleState::Preparing),
+                PrinterState::Failed => None,
+            };
+            if let Some(state) = state {
+                self.ensure_people();
+                if let Some(people) = self.inbound.people.as_deref_mut() {
+                    people.start(printer, now);
                 }
-                PrinterState::Preparing => {
-                    self.people.opening = Some(printer);
-                    return PeopleState::Preparing;
-                }
-                PrinterState::Failed => {}
+                return state;
             }
         }
         let reason = PeopleFallback::Unavailable;

@@ -7,6 +7,7 @@ mod engine_support;
 use std::time::Duration;
 
 use anyvox_core::api::command::EngineCommand;
+use anyvox_core::api::connection::ConnectionQuality;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::people::{PeopleFallback, PeopleState};
 use anyvox_core::ports::voice_print::PrinterState;
@@ -20,8 +21,9 @@ use engine_support::sounds::{silence, speech};
 use engine_support::{Echo, Harness, block_peaks};
 
 /// Most silence sent after a turn, so that the service ends the sentence
-/// (`speech_tail`, then `tail_quiet` after the translation's last sound).
-const TURN_END: f32 = 4.2;
+/// (`speech_tail`, then `tail_quiet` after the translation's last sound,
+/// itself up to a second later for first words that waited for their voice).
+const TURN_END: f32 = 5.0;
 
 fn echo() -> Echo {
     let mut echo = Echo::new(Duration::from_millis(300), vec![0.2]);
@@ -97,6 +99,47 @@ fn the_first_words_go_to_the_one_who_says_them() {
 }
 
 #[test]
+fn what_is_said_is_sent_evenly() {
+    let (mut h, mut echo) = started();
+    for person in [0, 1] {
+        h.run_person(&mut echo, person, &speech(6, 1));
+    }
+    for name in ["deep-1", "high-1"] {
+        let log = h.sessions_of(name)[0].sent_log();
+        let gaps: Vec<Duration> = log
+            .windows(2)
+            .map(|w| w[1].at.saturating_duration_since(w[0].at))
+            .collect();
+        let at_once = gaps.iter().filter(|gap| gap.is_zero()).count();
+        assert_eq!(at_once, 0, "{name}");
+        // Past what was held first, the pace of speech.
+        let hurried = gaps[35..55]
+            .iter()
+            .filter(|gap| **gap < Duration::from_millis(80));
+        assert_eq!(hurried.count(), 0, "{name}: {gaps:?}");
+    }
+}
+
+#[test]
+fn someone_coming_back_does_not_look_like_a_weak_connection() {
+    let (mut h, mut echo) = started();
+    for person in [0, 1, 0, 1, 0] {
+        h.run_person(&mut echo, person, &speech(4, 5));
+        h.run_person(&mut echo, person, &silence(1));
+    }
+    let weak = h.events.iter().any(|event| {
+        matches!(
+            event,
+            EngineEvent::ConnectionChanged {
+                quality: ConnectionQuality::Weak(_),
+                ..
+            }
+        )
+    });
+    assert!(!weak);
+}
+
+#[test]
 fn someone_coming_back_keeps_their_voice_and_session() {
     let (mut h, mut echo) = started();
     for person in [0, 1, 0, 1] {
@@ -137,20 +180,70 @@ fn everyone_counts_in_the_usage() {
 }
 
 #[test]
-fn getting_ready_everyone_has_the_first_voice() {
+fn what_is_said_while_getting_ready_waits_for_its_voice() {
     let mut h = Harness::with_people();
     let mut echo = echo();
     h.voice_prints.set_state(PrinterState::Preparing);
+    h.voice_prints.set_lag(usize::MAX);
     h.command(EngineCommand::SetTranslationEnabled(true));
     assert_eq!(h.people_state(), PeopleState::Preparing);
-    h.run_person(&mut echo, 0, &speech(3, 1));
-    h.run_person(&mut echo, 1, &speech(3, 2));
-    assert_eq!(h.inbound_sessions().len(), 1);
-    assert_eq!(h.sessions_of("deep-1").len(), 1);
+    // A high voice: the first session's is deep.
+    h.run_person(&mut echo, 1, &speech(3, 1));
+    assert_eq!(h.seconds_sent("deep-1"), 0.0, "not sent to another voice");
     h.voice_prints.set_state(PrinterState::Running);
-    h.run_person(&mut echo, 1, &silence(1));
+    h.voice_prints.set_lag(0);
+    h.run_person(&mut echo, 1, &speech(3, 2));
+    h.run_person(&mut echo, 1, &silence(3));
     assert_eq!(h.people_state(), PeopleState::On);
     assert_eq!(h.voice_prints.opened(), 1);
+    assert_eq!(h.seconds_sent("deep-1"), 0.0, "one person, one voice");
+    let sent = h.seconds_sent("high-1");
+    assert!(sent > 5.9, "nothing of it is missing: {sent} s");
+}
+
+#[test]
+fn too_long_to_get_ready_everyone_has_the_first_voice_meanwhile() {
+    let mut h = Harness::with_people();
+    let mut echo = echo();
+    h.voice_prints.set_state(PrinterState::Preparing);
+    h.voice_prints.set_lag(usize::MAX);
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    h.run_person(&mut echo, 0, &speech(7, 1));
+    assert_eq!(h.people_state(), PeopleState::Preparing);
+    h.run_person(&mut echo, 1, &speech(3, 2));
+    h.run_person(&mut echo, 1, &silence(3));
+    assert_eq!(h.inbound_sessions().len(), 1);
+    let sent = h.seconds_sent("deep-1");
+    assert!(sent > 9.9, "nothing of it is missing: {sent} s");
+    h.voice_prints.set_lag(0);
+    h.voice_prints.set_state(PrinterState::Running);
+    h.run_person(&mut echo, 1, &silence(12));
+    assert_eq!(h.people_state(), PeopleState::On);
+    assert_eq!(h.voice_prints.opened(), 1, "not loaded again");
+}
+
+#[test]
+fn stopping_while_getting_ready_nothing_said_is_lost() {
+    for option in [true, false] {
+        let mut h = Harness::with_people();
+        let mut echo = echo();
+        h.voice_prints.set_state(PrinterState::Preparing);
+        h.voice_prints.set_lag(usize::MAX);
+        h.command(EngineCommand::SetTranslationEnabled(true));
+        h.run_person(&mut echo, 0, &speech(3, 1));
+        if option {
+            h.command(EngineCommand::SetVoicePerPerson(false));
+        } else {
+            h.voice_prints.set_state(PrinterState::Failed);
+        }
+        h.run_person(&mut echo, 0, &silence(4));
+        let sent: f32 = h
+            .inbound_sessions()
+            .iter()
+            .map(|session| session.sent_samples().len() as f32 / 16_000.0)
+            .sum();
+        assert!(sent > 2.9, "{sent} s");
+    }
 }
 
 #[test]

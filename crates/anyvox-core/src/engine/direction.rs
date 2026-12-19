@@ -43,6 +43,7 @@
 //! `direction_block.rs`.
 
 use std::collections::VecDeque;
+use std::time::Duration;
 
 use crate::api::envelope::EnvelopeBatch;
 use crate::api::event::EngineEvent;
@@ -80,12 +81,24 @@ use crate::vad::energy::EnergyVad;
 /// (about -50 dBFS).
 pub const ECHO_FLOOR: f32 = 0.003;
 
+/// Audio kept at most by the inbound direction while it cannot be sent.
+const INBOUND_HELD_MAX: Duration = Duration::from_secs(10);
+
 /// Outbound chain settings tied to the session policy.
 pub fn outbound_config(policy: &Policy) -> OutboundConfig {
     let mut config = OutboundConfig::default();
     config.uplink.speech_tail = policy.speech_tail;
     config.uplink.burst_factor = policy.burst_factor;
     config.downlink.audible_floor = policy.audible_floor;
+    config
+}
+
+/// Chain configuration of the inbound direction: the first words of a
+/// person may come several seconds at once (`people_split.rs`), and none may
+/// be dropped.
+fn inbound_config(policy: &Policy) -> OutboundConfig {
+    let mut config = outbound_config(policy);
+    config.uplink.held_max = INBOUND_HELD_MAX;
     config
 }
 
@@ -158,7 +171,7 @@ impl OutboundDirection {
             Direction::Inbound,
             inbound_chain(
                 Box::new(EnergyVad::default()),
-                outbound_config(policy),
+                inbound_config(policy),
                 volume,
             ),
             policy,

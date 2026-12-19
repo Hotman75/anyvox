@@ -540,7 +540,7 @@
     "short": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle.",
     "limits": "Jusqu'à {{people}} personnes · un peu plus d'usage Gemini",
     "hint": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle. Pour Appel et Écouter.",
-    "price": "Tout ce que tu entends traduit arrive une demi-seconde à environ une seconde plus tard. Chaque changement de personne ajoute quelques secondes de silence au coût et aux limites de ta clé. C'est ton ordinateur qui reconnaît les voix : s'il ne suit pas, Anyvox revient à une seule voix et te le dit. Deux personnes qui parlent en même temps ne sont pas séparées. Les voix se choisissent dans la section Voix.",
+    "price": "Tout ce que tu entends traduit arrive une demi-seconde à environ une seconde plus tard, un peu plus pour les premiers mots de chacun : le temps de choisir une voix grave ou aiguë comme la sienne. À partir de trois voix graves, ou de trois aiguës, deux personnes partagent la même. Chaque changement de personne ajoute quelques secondes de silence au coût et aux limites de ta clé. C'est ton ordinateur qui reconnaît les voix : s'il ne suit pas, Anyvox revient à une seule voix et te le dit. Deux personnes qui parlent en même temps ne sont pas séparées. Les voix se choisissent dans la section Voix.",
     "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : les voix y sont distinguées, puis oubliées à l'arrêt de la traduction. Modèle CAM++ du projet 3D-Speaker (licence Apache 2.0), moteur ONNX Runtime de Microsoft.",
     "preparing": "Activation…",
     "setUp": "Télécharger…",

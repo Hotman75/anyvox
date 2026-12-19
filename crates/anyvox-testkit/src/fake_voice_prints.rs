@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use anyvox_core::audio::block::AudioBlock;
 use anyvox_core::ports::voice_print::{
-    PRINT_BLOCKS, PrinterState, VoicePrint, VoicePrinter, VoicePrints,
+    HowHigh, PRINT_BLOCKS, PrinterState, VoicePrint, VoicePrinter, VoicePrints,
 };
 
 use crate::shared::Shared;
@@ -111,6 +111,10 @@ struct FakePrinter {
 }
 
 impl VoicePrinter for FakePrinter {
+    fn how_high(&self) -> HowHigh {
+        |_, octaves| 4.0 * octaves
+    }
+
     fn state(&self) -> PrinterState {
         self.shared.lock().state
     }

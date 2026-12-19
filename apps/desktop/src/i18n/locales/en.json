@@ -540,7 +540,7 @@
     "short": "Everyone gets their own translated voice: you know at once who is speaking.",
     "limits": "Up to {{people}} people · a little more Gemini usage",
     "hint": "Everyone gets their own translated voice, so you know at once who is speaking. For Call and Listen.",
-    "price": "Everything you hear translated comes half a second to about a second later. Each change of speaker adds a few seconds of silence to the cost and limits of your key. Your computer recognises the voices: if it can't keep up, Anyvox goes back to a single voice and tells you. Two people speaking at once are not separated. The voices are chosen in the Voice section.",
+    "price": "Everything you hear translated comes half a second to about a second later, a little more for each person's first words: the time to choose a deep or high voice like theirs. From three deep voices, or three high ones, two people share the same one. Each change of speaker adds a few seconds of silence to the cost and limits of your key. Your computer recognises the voices: if it can't keep up, Anyvox goes back to a single voice and tells you. Two people speaking at once are not separated. The voices are chosen in the Voice section.",
     "filesHint": "Free, no account. They stay on your computer: voices are told apart there, and forgotten when you stop the translation. CAM++ model by the 3D-Speaker project (Apache 2.0 licence), ONNX Runtime engine by Microsoft.",
     "preparing": "Turning on…",
     "setUp": "Download…",
