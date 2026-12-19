@@ -8,7 +8,6 @@ pub mod connection;
 pub mod envelope;
 pub mod event;
 pub mod levels;
-pub mod people;
 pub mod recording;
 pub mod reply;
 pub mod saved_usage;

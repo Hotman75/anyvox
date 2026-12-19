@@ -31,7 +31,7 @@ use crate::settings_migration::{
 use crate::settings_speak::{
     read_speak_output, read_speak_playback, speak_output_fields, speak_playback_name,
 };
-use crate::settings_voice::{VoiceV1, people_voices_fields, read_people_voices};
+use crate::settings_voice::VoiceV1;
 
 /// Schema version written by this module.
 pub(crate) const SCHEMA_VERSION: u32 = 1;
@@ -51,14 +51,9 @@ pub(crate) struct VersionHeader {
 pub(crate) struct SettingsV1 {
     version: u32,
     languages: Option<LanguagePairV1>,
-    /// Voice per direction; absent in files written when both shared
-    /// `voice`.
+    /// Voice the other side hears; absent in files written when it was
+    /// named `voice`.
     voice_outbound: Option<VoiceV1>,
-    voice_inbound: Option<VoiceV1>,
-    /// A voice for each person; absent in files written before it existed
-    /// (then off). `null`: the voice suggested for that person.
-    voice_per_person: bool,
-    people_voices: Vec<Option<VoiceV1>>,
     /// Former single voice, read only.
     #[serde(skip_serializing)]
     voice: Option<VoiceV1>,
@@ -143,7 +138,6 @@ impl Default for SettingsV1 {
             call_scope: None,
             original_volume_percent: None,
             voice_outbound: None,
-            voice_inbound: None,
             ..Self::from(&Settings::default())
         }
     }
@@ -158,9 +152,6 @@ impl From<&Settings> for SettingsV1 {
                 theirs: pair.theirs.as_str().to_owned(),
             }),
             voice_outbound: Some(VoiceV1::from(&s.voice_outbound)),
-            voice_inbound: Some(VoiceV1::from(&s.voice_inbound)),
-            voice_per_person: s.voice_per_person,
-            people_voices: people_voices_fields(&s.people_voices),
             voice: None,
             call_scope: Some(call_scope_name(s.call_scope).to_owned()),
             outbound_enabled: None,
@@ -235,9 +226,6 @@ impl SettingsV1 {
                 })
             }),
             voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
-            voice_inbound: read_voice(self.voice_inbound.as_ref(), self.voice.as_ref()),
-            voice_per_person: self.voice_per_person,
-            people_voices: read_people_voices(&self.people_voices),
             call_scope: read_call_scope(
                 self.call_scope.as_deref(),
                 self.outbound_enabled,
@@ -387,18 +375,16 @@ mod tests {
     }
 
     #[test]
-    fn the_former_single_voice_applies_to_both_directions() {
+    fn the_former_single_voice_is_the_one_the_other_side_hears() {
         let voice = |name: &str| VoiceChoice::Prebuilt(VoiceName::new(name).unwrap());
         let former = r#""voice": { "kind": "prebuilt", "name": "Kore" }"#;
         let settings = read(&format!(r#"{{ "version": 1, {former} }}"#));
         assert_eq!(settings.voice_outbound, voice("Kore"));
-        assert_eq!(settings.voice_inbound, voice("Kore"));
-        // The new fields win, each for its direction.
+        // The new field wins.
         let settings = read(&format!(
-            r#"{{ {former}, "voice_inbound": {{ "kind": "prebuilt", "name": "Puck" }} }}"#
+            r#"{{ {former}, "voice_outbound": {{ "kind": "prebuilt", "name": "Puck" }} }}"#
         ));
-        assert_eq!(settings.voice_outbound, voice("Kore"));
-        assert_eq!(settings.voice_inbound, voice("Puck"));
+        assert_eq!(settings.voice_outbound, voice("Puck"));
         // Never written again.
         let written = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
         assert!(written.get("voice").is_none());
@@ -446,7 +432,6 @@ mod tests {
             .into_settings();
         assert_eq!(settings.languages, None);
         assert_eq!(settings.voice_outbound, VoiceChoice::Reproduced);
-        assert_eq!(settings.voice_inbound, VoiceChoice::Reproduced);
         assert_eq!(settings.microphone, None);
         assert_eq!(settings.currency, None);
         assert_eq!(

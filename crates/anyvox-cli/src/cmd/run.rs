@@ -43,7 +43,6 @@ use anyvox_core::ports::app_volume::NoAppVolume;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::DeviceCatalog;
 use anyvox_core::ports::virtual_mic::VirtualMic;
-use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_core::session::state::SessionState;
@@ -223,8 +222,6 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         usage: Arc::new(MemoryUsageStore::new()),
         calendar: Arc::new(LocalCalendar),
         pricing: PriceList::default(),
-        voice_prints: Arc::new(NoVoicePrints),
-        people_voices: Default::default(),
     };
 
     let mut policy = Policy::default();

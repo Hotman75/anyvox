@@ -1,10 +1,8 @@
 import { Icon } from "../../components/ui/Icon";
-import { hearsOthers } from "../../lib/hearsOthers";
 import { BubbleActions } from "./BubbleActions";
 import type { BubbleContentProps } from "./bubbleContent";
 import { BubbleLanguageButtons } from "./BubbleLanguageButtons";
 import { BubbleModes } from "./BubbleModes";
-import { BubblePeople } from "./BubblePeople";
 import { BubbleStatus } from "./BubbleStatus";
 
 /** The bubble with every control, in words where they help. */
@@ -29,9 +27,6 @@ export function FullBubble({
         appCapture={snapshot.devices.appCaptureSupported}
         translating={snapshot.translationEnabled}
       />
-      {hearsOthers(snapshot, snapshot.mode) && (
-        <BubblePeople state={snapshot.people} on={snapshot.settings.voicePerPerson} />
-      )}
       <BubbleActions on={snapshot.translationEnabled} opensMain={opensMain} />
     </>
   );

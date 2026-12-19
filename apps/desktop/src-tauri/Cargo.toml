@@ -19,7 +19,6 @@ anyvox-audio-win = { path = "../../../crates/anyvox-audio-win" }
 anyvox-core = { path = "../../../crates/anyvox-core" }
 anyvox-gemini = { path = "../../../crates/anyvox-gemini" }
 anyvox-recording = { path = "../../../crates/anyvox-recording" }
-anyvox-separation = { path = "../../../crates/anyvox-separation" }
 anyvox-store = { path = "../../../crates/anyvox-store" }
 # `max_level_debug` compiles out every `trace!` in the binary (tungstenite
 # logs the key header and audio frames at trace); set here too so the shell

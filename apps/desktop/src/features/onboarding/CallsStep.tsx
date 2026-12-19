@@ -17,7 +17,7 @@ interface CallsStepProps {
 }
 
 /**
- * Step 5: the virtual cable calls need. Found: only the choice to make in
+ * Step 4: the virtual cable calls need. Found: only the choice to make in
  * the call app is left. Missing: how to install it, or "Later" (the same
  * steps stay in Settings > Audio).
  */

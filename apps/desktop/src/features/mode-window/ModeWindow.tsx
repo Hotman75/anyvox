@@ -6,11 +6,10 @@ import { discardRecording } from "../../ipc/recording";
 import { setCallScope, setTranslationEnabled } from "../../ipc/engine";
 import { errorCode } from "../../ipc/errors";
 import { selectListenApp } from "../../ipc/listen";
-import { dismissUsageReset, setLanguages, setVoicePerPerson } from "../../ipc/settings";
+import { dismissUsageReset, setLanguages } from "../../ipc/settings";
 import type { Snapshot } from "../../ipc/types";
 import { currentError } from "../../lib/currentError";
 import { isDeviceError } from "../../lib/deviceErrors";
-import { hearsOthers } from "../../lib/hearsOthers";
 import { laneInputOf } from "../../lib/laneView";
 import { canStartWithoutApp, launchAppRole, savedApp } from "../../lib/launchApp";
 import { modeShowsError, modeView } from "../../lib/modeView";
@@ -33,10 +32,8 @@ import { TitleBar } from "../title-bar/TitleBar";
 import { UpdateNote } from "../updates/UpdateNote";
 import { CableMissingNote } from "./CableMissingNote";
 import { CapUsageNote } from "./CapUsageNote";
-import { FallbackNote } from "./FallbackNote";
 import { ModeLanes } from "./ModeLanes";
 import { OutputLine } from "./OutputLine";
-import { PeopleSwitch } from "./PeopleSwitch";
 import { StartOverConfirm } from "./StartOverConfirm";
 import { UntranslatedNote } from "./UntranslatedNote";
 import "./mode-window.css";
@@ -59,10 +56,9 @@ function startMode(snapshot: Snapshot): StartMode {
 
 /**
  * Main window of every mode, kept light: the tabs, the languages, who a
- * call translates, where "listen" and "speak" play, a voice for each person
- * heard, the recording of "speak", the start button and, under it so that
- * it never moves, what goes wrong. The window takes the height of it all.
- * Devices and volumes live in Settings > Audio; the application to translate
+ * call translates, where "listen" and "speak" play, the recording of "speak",
+ * the start button and, under it so that it never moves, what goes wrong. The
+ * window takes the height of it all. Devices and volumes live in Settings > Audio; the application to translate
  * is asked when Start is pressed (`AppPicker`).
  */
 export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
@@ -155,8 +151,6 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
         .catch(report);
     } else openSettings(action.section);
   };
-  // Asked for again while on: tried again at once, the translation going on.
-  const retryPeople = () => void setVoicePerPerson(true).catch(report);
   const openAudio = () => act({ kind: "settings", section: "audio" });
 
   const classes = ["win", "mode", live ? "direct" : "", view.kind === "impossible" ? "impossible" : ""]
@@ -220,9 +214,6 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
                 onChange={(scope) => setCallScope(scope).catch(report)}
               />
             )}
-            {hearsOthers(snapshot, tabs.shown) && (
-              <PeopleSwitch snapshot={snapshot} onSetUp={openAudio} onError={report} />
-            )}
           </div>
           <div className="mode-act">
             {live && busyIn === null && (
@@ -256,7 +247,6 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
                 onDismiss={dismissUntranslated}
               />
             )}
-            {busyIn === null && <FallbackNote state={snapshot.people} onRetry={retryPeople} />}
             {cableMissing && <CableMissingNote onSetUp={openAudio} />}
             <CapUsageNote
               snapshot={snapshot}

@@ -150,14 +150,6 @@ describe("CompactBubble", () => {
     expect(state().title).toMatch(/^App not playing · [^]*\nTranslating · 12:34 · Cost: /);
   });
 
-  it("tells when one voice per person gave up, having no button for it", () => {
-    show((s) => {
-      live(s);
-      s.people = { available: true, state: "fellBack", fallback: "tooSlow" };
-    });
-    expect(screen.getByRole("status").textContent).toContain("One voice for all · ");
-  });
-
   it("says why it stopped by itself", () => {
     show();
     expect(screen.getByRole("status").textContent).toBe("Ready");

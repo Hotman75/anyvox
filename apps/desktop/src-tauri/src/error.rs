@@ -5,7 +5,6 @@ use anyvox_recording::{RecordingError, RecordingErrorCode};
 use serde::{Serialize, Serializer};
 
 use crate::cable_setup::CableError;
-use crate::separation_setup::SeparationSetupError;
 use crate::updates::UpdateError;
 
 /// Why a command failed. Serialized as its code (a snake_case string), which
@@ -39,8 +38,6 @@ pub enum ShellError {
     Update(UpdateError),
     /// The virtual cable was not installed.
     Cable(CableError),
-    /// What telling people apart needs was not downloaded.
-    Separation(SeparationSetupError),
 }
 
 impl ShellError {
@@ -70,7 +67,6 @@ impl ShellError {
             Self::ShortcutUnavailable => "shortcut_unavailable",
             Self::Update(error) => error.code(),
             Self::Cable(error) => error.code(),
-            Self::Separation(error) => error.code(),
         }
     }
 }
@@ -96,12 +92,6 @@ impl From<UpdateError> for ShellError {
 impl From<CableError> for ShellError {
     fn from(error: CableError) -> Self {
         Self::Cable(error)
-    }
-}
-
-impl From<SeparationSetupError> for ShellError {
-    fn from(error: SeparationSetupError) -> Self {
-        Self::Separation(error)
     }
 }
 
@@ -138,7 +128,6 @@ mod tests {
         .into_iter()
         .chain(UpdateError::ALL.map(ShellError::Update))
         .chain(CableError::ALL.map(ShellError::Cable))
-        .chain(SeparationSetupError::ALL.map(ShellError::Separation))
         {
             assert!(
                 ErrorCode::ALL

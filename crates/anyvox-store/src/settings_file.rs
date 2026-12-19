@@ -103,14 +103,6 @@ mod tests {
                 theirs: lang("pt-BR"),
             }),
             voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
-            voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
-            voice_per_person: true,
-            people_voices: [
-                None,
-                Some(VoiceChoice::Prebuilt(VoiceName::new("Aoede").unwrap())),
-                Some(VoiceChoice::Reproduced),
-                None,
-            ],
             daily_cap: Some(UsdMicros(500_000)),
             stop_at_cap: false,
             notify_spending: false,
@@ -171,23 +163,36 @@ mod tests {
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 
-    /// Files written while two people speaking at once could be told apart.
+    /// Files written while the people heard could be told apart, and the
+    /// voice heard could be chosen.
     #[test]
-    fn the_former_separation_of_voices_is_forgotten() {
-        let dir = scratch("former-separation");
+    fn the_former_voices_heard_are_forgotten() {
+        let dir = scratch("former-voices-heard");
         std::fs::create_dir_all(dir.root()).unwrap();
         let former = r#"{ "version": 1, "separate_voices": true,
             "voice_second": { "kind": "prebuilt", "name": "Zephyr" },
+            "voice_per_person": true,
+            "people_voices": [null, { "kind": "reproduced" }, null, null],
+            "voice_inbound": { "kind": "prebuilt", "name": "Puck" },
+            "voice_outbound": { "kind": "prebuilt", "name": "Kore" },
             "theme": "dark" }"#;
         std::fs::write(dir.settings_path(), former).unwrap();
         let store = JsonSettingsStore::new(&dir);
         let read = store.load().unwrap().unwrap();
         assert_eq!(read.theme, Theme::Dark, "the rest is kept");
-        assert!(!read.voice_per_person);
+        let kore = VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap());
+        assert_eq!(read.voice_outbound, kore);
         store.save(&read).unwrap();
         let written = std::fs::read_to_string(dir.settings_path()).unwrap();
-        assert!(!written.contains("separate_voices"));
-        assert!(!written.contains("voice_second"));
+        for former in [
+            "separate_voices",
+            "voice_second",
+            "voice_per_person",
+            "people_voices",
+            "voice_inbound",
+        ] {
+            assert!(!written.contains(former), "{former}");
+        }
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 

@@ -8,7 +8,6 @@ use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use anyvox_core::api::snapshot::EngineSnapshot;
-use anyvox_core::config::direction::Direction;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::voices::VoiceName;
 use anyvox_core::engine::device_watch::{resolve_cable, resolve_headphones};
@@ -55,7 +54,7 @@ impl VoicePreviews {
         &self.turns
     }
 
-    /// Plays `voice`, in the language `direction` translates into. Blocking;
+    /// Plays `voice`, in the language the user is translated into. Blocking;
     /// `Ok` too when the turn ended before the sentence did. Nothing is
     /// asked of the service without headphones, nor once the month's cap is
     /// spent and stops spending. `on_start` is called once the sentence is
@@ -64,7 +63,6 @@ impl VoicePreviews {
         &self,
         shell: &Shell,
         ticket: Ticket,
-        direction: Direction,
         voice: &VoiceName,
         on_start: &dyn Fn(),
     ) -> Result<(), ErrorCode> {
@@ -74,7 +72,7 @@ impl VoicePreviews {
             return Err(ErrorCode::BudgetReached);
         }
         let device = headphones(&snapshot).ok_or(ErrorCode::DeviceNotFound)?;
-        let language = spoken_language(&snapshot, direction);
+        let language = spoken_language(&snapshot);
         let (language, sentence) = self.sentences.pick(language);
         let Some(sound) = self.sounds.get(voice, language, sentence, &over)? else {
             return Ok(());
@@ -113,11 +111,8 @@ fn headphones(snapshot: &EngineSnapshot) -> Option<DeviceId> {
     )
 }
 
-/// The language `direction` translates into, once chosen.
-fn spoken_language(snapshot: &EngineSnapshot, direction: Direction) -> Option<&str> {
+/// The language the user is translated into, once chosen.
+fn spoken_language(snapshot: &EngineSnapshot) -> Option<&str> {
     let languages = snapshot.settings.languages.as_ref()?;
-    Some(match direction {
-        Direction::Outbound => languages.theirs.as_str(),
-        Direction::Inbound => languages.mine.as_str(),
-    })
+    Some(languages.theirs.as_str())
 }

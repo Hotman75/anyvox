@@ -16,14 +16,14 @@
 //!   application lowered by the "listen" mode, set back after a crash.
 //! - [`window_places_file::JsonWindowPlaces`]: where the user left the
 //!   windows.
-//! - [`people_voices_file`]: voice suggested for each person heard, shipped
-//!   with the program.
 //! - [`voice_sentences_file`]: sentence a voice says when the user listens
 //!   to it before choosing, shipped with the program.
+//! - [`former_separation`]: deletes the files earlier versions downloaded.
 //! - [`paths::DataDir`]: where the files live (standard Windows location).
 
 mod credential_manager;
 pub mod deferred_usage;
+pub mod former_separation;
 mod json_file;
 pub mod language_catalog_cache;
 pub mod language_catalog_file;
@@ -31,7 +31,6 @@ pub mod local_calendar;
 pub mod model_cache;
 pub mod model_file;
 pub mod paths;
-pub mod people_voices_file;
 pub mod pricing_file;
 pub mod secrets;
 mod set_aside;

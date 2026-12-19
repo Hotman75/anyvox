@@ -2,24 +2,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { errorCode } from "../../ipc/errors";
 import type { ErrorCode } from "../../ipc/types";
 import { playVoicePreview, stopVoicePreview } from "../../ipc/voices";
-import { directionOf, type VoiceSlot } from "./voiceSlot";
 
 /** Sentence asked of the service, then heard. */
 export type PreviewPhase = "preparing" | "playing";
 
 interface Preview {
-  slot: VoiceSlot;
   voice: string;
   phase: PreviewPhase;
 }
 
 export interface VoicePreview {
   /** Where the preview of a voice stands; `null` when not under way. */
-  phaseOf: (slot: VoiceSlot, voice: string) => PreviewPhase | null;
+  phaseOf: (voice: string) => PreviewPhase | null;
   /** Plays a voice, or stops it when it is the one under way. */
-  toggle: (slot: VoiceSlot, voice: string) => void;
-  /** Stops the preview of `slot`, unless it is of the voice `kept`. */
-  stopOthers: (slot: VoiceSlot, kept: string | null) => void;
+  toggle: (voice: string) => void;
+  /** Stops the preview under way, unless it is of the voice `kept`. */
+  stopOthers: (kept: string | null) => void;
   error: ErrorCode | null;
   clearError: () => void;
 }
@@ -47,28 +45,28 @@ export function useVoicePreview(): VoicePreview {
   }, [show]);
 
   const stopOthers = useCallback(
-    (slot: VoiceSlot, kept: string | null) => {
+    (kept: string | null) => {
       const { current } = latest;
-      if (current?.slot === slot && current.voice !== kept) stop();
+      if (current !== null && current.voice !== kept) stop();
     },
     [stop],
   );
 
-  const phaseOf = (slot: VoiceSlot, voice: string) =>
-    preview?.slot === slot && preview.voice === voice ? preview.phase : null;
+  const phaseOf = (voice: string) =>
+    preview?.voice === voice ? preview.phase : null;
 
-  const toggle = (slot: VoiceSlot, voice: string) => {
+  const toggle = (voice: string) => {
     setError(null);
     const { current } = latest;
-    if (current?.slot === slot && current.voice === voice) {
+    if (current?.voice === voice) {
       stop();
       return;
     }
     turn.current += 1;
     const mine = turn.current;
-    show({ slot, voice, phase: "preparing" });
+    show({ voice, phase: "preparing" });
     const started = () => {
-      if (turn.current === mine) show({ slot, voice, phase: "playing" });
+      if (turn.current === mine) show({ voice, phase: "playing" });
     };
     const over = (code: ErrorCode | null) => {
       if (turn.current !== mine) return;
@@ -77,7 +75,7 @@ export function useVoicePreview(): VoicePreview {
       show(null);
       setError(code);
     };
-    playVoicePreview(directionOf(slot), voice, started).then(
+    playVoicePreview(voice, started).then(
       () => over(null),
       (e: unknown) => over(errorCode(e)),
     );

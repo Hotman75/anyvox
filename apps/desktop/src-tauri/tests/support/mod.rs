@@ -23,7 +23,6 @@ use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::clock::MonotonicClock;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
-use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
 use anyvox_desktop::bridge::{self, UiSink};
@@ -185,8 +184,6 @@ impl Rig {
                 LocalDate::new(2026, 11, 15).expect("date"),
             )),
             pricing: PriceList::default(),
-            voice_prints: Arc::new(NoVoicePrints),
-            people_voices: Default::default(),
         };
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");
         let shell = Shell::new(handle);

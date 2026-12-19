@@ -33,7 +33,6 @@ pub mod quit;
 pub mod recording;
 pub mod request_order;
 pub mod screens;
-pub mod separation_setup;
 pub mod settings_page;
 pub mod settings_requests;
 pub mod shell;

@@ -1,8 +1,0 @@
-{
-  "schema": 1,
-  "source": "https://ai.google.dev/gemini-api/docs/speech-generation#voices",
-  "retrieved": "2026-12-18",
-  "note": "Voices suggested when each person heard is translated with a voice of their own: two that suit deep voices, two that suit high ones. Names as the voice list of the API gives them, in lower case. The user can choose others. Keep `schema` at 1 for additive changes.",
-  "deep": ["puck", "charon"],
-  "high": ["kore", "aoede"]
-}

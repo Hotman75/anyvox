@@ -1,23 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { nextRequest } from "./requests";
-import type { BubbleStyle, CloseAction, Direction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
+import type { BubbleStyle, CloseAction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
 
 export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
-/**
- * Changes the voice of a direction: `outbound` is what the other side
- * hears. The latest call wins.
- */
-export const setVoice = (direction: Direction, voice: Voice) =>
-  invoke<void>("set_voice", { request: nextRequest(), direction, voice });
-/** Gives each person heard a voice of their own, or one voice for all. */
-export const setVoicePerPerson = (enabled: boolean) =>
-  invoke<void>("set_voice_per_person", { enabled });
-/**
- * Changes the voice of one person (from 0); `null`: the suggested one. The
- * latest call wins.
- */
-export const setPersonVoice = (person: number, voice: Voice | null) =>
-  invoke<void>("set_person_voice", { request: nextRequest(), person, voice });
+/** Changes the voice the other side hears. The latest call wins. */
+export const setVoice = (voice: Voice) =>
+  invoke<void>("set_voice", { request: nextRequest(), voice });
 /** Monthly spending threshold; `null`: none. */
 export const setMonthlyCap = (capUsdMicros: number | null) =>
   invoke<void>("set_monthly_cap", { capUsdMicros });

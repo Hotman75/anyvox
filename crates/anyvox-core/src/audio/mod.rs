@@ -12,4 +12,3 @@ pub mod level;
 pub mod playback_stats;
 pub mod resample;
 pub mod ring;
-pub mod voice_mix;

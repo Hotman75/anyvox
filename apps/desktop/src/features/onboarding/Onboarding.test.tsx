@@ -41,13 +41,6 @@ async function toConnection() {
   await screen.findByRole("heading", { level: 2, name: /Connect Anyvox|Before your first/ });
 }
 
-/** Leaves the step about several people, nothing turned on. */
-async function pastPeople() {
-  expect(heading().textContent).toBe("Several people?");
-  expect(document.activeElement).toBe(heading());
-  await userEvent.click(await screen.findByRole("button", { name: /^(Not now|Continue)$/ }));
-}
-
 let languages: MockInstance;
 
 // jsdom lays nothing out: the language menu scrolls its active option.
@@ -292,7 +285,6 @@ describe("Onboarding", () => {
     await userEvent.click(button("Continue"));
     expect(screen.queryByRole("button", { name: "Finish" })).toBeNull();
     await userEvent.click(button("Skip"));
-    await pastPeople();
     expect(calls("set_onboarding_done")).toEqual([]);
     expect(heading().textContent).toBe("For your calls");
     expect(document.activeElement).toBe(heading());
@@ -317,7 +309,6 @@ describe("Onboarding", () => {
     await toConnection();
     await userEvent.click(button("Continue"));
     await userEvent.click(button("Skip"));
-    await pastPeople();
     await show(
       ready((s) => {
         s.devices.virtualMic = {
@@ -492,7 +483,6 @@ describe("Onboarding", () => {
       }),
     );
     await userEvent.click(button("Continue"));
-    await pastPeople();
     expect(heading().textContent).toBe("For your calls");
 
     await show(snapshot((s) => (s.mode = "tryVoice")));
@@ -510,7 +500,7 @@ describe("Onboarding", () => {
         s.apiKeyPresent = true;
       }),
     );
-    const raw = /\b(onboarding|settings|voicePerPerson|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
+    const raw = /\b(onboarding|settings|apiKey|tryVoice|languages)\.[A-Za-z.]+/;
     const texts = [document.body.textContent];
     await userEvent.click(button("Commencer"));
     texts.push(document.body.textContent);
@@ -521,9 +511,6 @@ describe("Onboarding", () => {
     texts.push(document.body.textContent);
     expect(heading().textContent).toBe("Essaie ta voix");
     await userEvent.click(button("Passer"));
-    texts.push(document.body.textContent);
-    expect(heading().textContent).toBe("Plusieurs personnes ?");
-    await userEvent.click(button("Continuer"));
     texts.push(document.body.textContent);
     expect(heading().textContent).toBe("Pour tes appels");
     for (const text of texts) expect(text).not.toMatch(raw);

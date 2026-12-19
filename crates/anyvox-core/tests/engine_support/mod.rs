@@ -7,8 +7,6 @@
 #![allow(dead_code, reason = "shared by several test files")]
 
 pub mod listen;
-pub mod people;
-pub mod sounds;
 pub mod speak;
 pub mod try_voice;
 pub mod two_way;
@@ -33,7 +31,6 @@ use anyvox_core::ports::clock::{Clock, MonotonicClock, Timestamp};
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
-use anyvox_core::ports::voice_print::NoVoicePrints;
 use anyvox_core::session::policy::Policy;
 use anyvox_testkit::fake_app_volume::FakeAppVolume;
 use anyvox_testkit::fake_calendar::FakeCalendar;
@@ -41,7 +38,6 @@ use anyvox_testkit::fake_clock::FakeClock;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
 use anyvox_testkit::fake_session::{FakeConnector, FakeConnectorHandle, OpenBehavior};
 use anyvox_testkit::fake_sink::{FakeSinkHandle, Recording};
-use anyvox_testkit::fake_voice_prints::FakeVoicePrints;
 use anyvox_testkit::memory_secrets::MemorySecretStore;
 use anyvox_testkit::memory_settings::MemorySettingsStore;
 use anyvox_testkit::memory_usage::MemoryUsageStore;
@@ -71,8 +67,6 @@ pub struct Harness {
     pub usage: MemoryUsageStore,
     /// Local date.
     pub calendar: FakeCalendar,
-    /// Who speaks, for a voice per person.
-    pub voice_prints: FakeVoicePrints,
     /// Slot in use, as the connector would read it.
     pub active_key: ActiveKeyCell,
     pub events: Vec<EngineEvent>,
@@ -234,7 +228,6 @@ impl Harness {
         });
         let catalog = Arc::new(catalog);
         let active_key = ActiveKeyCell::default();
-        let voice_prints = FakeVoicePrints::new();
         let deps = EngineDeps {
             clock: Arc::new(clock.clone()),
             connector: Arc::new(connector),
@@ -249,8 +242,6 @@ impl Harness {
             usage: Arc::new(usage.clone()),
             calendar: Arc::new(calendar.clone()),
             pricing: test_prices(),
-            voice_prints: Arc::new(voice_prints.clone()),
-            people_voices: people::voices(),
         };
         let engine = Engine::new(deps, policy);
         let mut harness = Self {
@@ -264,7 +255,6 @@ impl Harness {
             volume_restore,
             usage,
             calendar,
-            voice_prints,
             active_key,
             events: Vec::new(),
             steps: 0,
@@ -547,8 +537,6 @@ pub fn worker_deps() -> (EngineDeps, FakeDevicesHandle, FakeConnectorHandle) {
         usage: Arc::new(MemoryUsageStore::new()),
         calendar: Arc::new(FakeCalendar::new(test_date())),
         pricing: test_prices(),
-        voice_prints: Arc::new(NoVoicePrints),
-        people_voices: people::voices(),
     };
     (deps, devices, service)
 }

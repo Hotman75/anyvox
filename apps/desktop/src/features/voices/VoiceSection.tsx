@@ -1,18 +1,16 @@
 import { useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { setPersonVoice, setVoice } from "../../ipc/settings";
+import { setVoice } from "../../ipc/settings";
 import type { Snapshot, Voice } from "../../ipc/types";
 import { SameLanguageNote } from "../same-language/SameLanguageNote";
 import { SectionError } from "../settings/SectionError";
 import { useReportError } from "../settings/useReportError";
-import { PeopleVoices } from "./PeopleVoices";
 import { PreviewErrorNote } from "./PreviewErrorNote";
 import { useFavoriteVoices } from "./useFavoriteVoices";
 import { useVoiceList } from "./useVoiceList";
 import { useVoicePreview } from "./useVoicePreview";
-import { VoiceDirectionGroup } from "./VoiceDirectionGroup";
+import { VoiceGroup } from "./VoiceGroup";
 import { VoiceListNote } from "./VoiceListNote";
-import type { VoiceSlot } from "./voiceSlot";
 import "./voices.css";
 
 interface VoiceSectionProps {
@@ -24,8 +22,8 @@ interface VoiceSectionProps {
 }
 
 /**
- * Voice that says the translation, for each direction, and for the other
- * people when they are told apart.
+ * Voice the other person hears, the user's own or one of the list. What the
+ * user hears always keeps the voice of the person speaking.
  */
 export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSectionProps) {
   const { t } = useTranslation();
@@ -44,18 +42,17 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
     },
   };
 
-  // Latest choice of each group.
-  const choices = useRef<Partial<Record<VoiceSlot, number>>>({});
+  const saved = settings.voiceOutbound;
+  const latestChoice = useRef(0);
 
-  const choose = (slot: VoiceSlot, saved: Voice, save: () => Promise<void>) => {
-    const mine = (choices.current[slot] ?? 0) + 1;
-    choices.current[slot] = mine;
+  const choose = (voice: Voice) => {
+    const mine = ++latestChoice.current;
     return run(
-      save().catch((e: unknown) => {
+      setVoice(voice).catch((e: unknown) => {
         // Not chosen after all: its button is not on screen. A later choice
         // has its own.
-        if (choices.current[slot] === mine) {
-          preview.stopOthers(slot, saved.kind === "prebuilt" ? saved.name : null);
+        if (latestChoice.current === mine) {
+          preview.stopOthers(saved.kind === "prebuilt" ? saved.name : null);
         }
         throw e;
       }),
@@ -69,47 +66,15 @@ export function VoiceSection({ snapshot, onOpenKey, onOpenTryVoice }: VoiceSecti
       <SectionError code={error} onDismiss={clear} />
       <PreviewErrorNote code={preview.error} onDismiss={preview.clearError} />
       <VoiceListNote hasKey={hasKey} list={list} onOpenKey={onOpenKey} />
-      <VoiceDirectionGroup
-        slot="outbound"
-        voice={settings.voiceOutbound}
+      <VoiceGroup
+        voice={saved}
         language={languages?.theirs ?? null}
         hasKey={hasKey}
         list={list}
         preview={preview}
         favorites={favorites}
-        onChange={(voice) =>
-          choose("outbound", settings.voiceOutbound, () => setVoice("outbound", voice))
-        }
+        onChange={choose}
       />
-      {settings.voicePerPerson && (
-        <PeopleVoices
-          voices={snapshot.peopleVoices}
-          choices={settings.peopleVoices}
-          language={languages?.mine ?? null}
-          hasKey={hasKey}
-          list={list}
-          preview={preview}
-          favorites={favorites}
-          onChange={(person, voice) =>
-            choose(`person${person}`, snapshot.peopleVoices[person], () =>
-              setPersonVoice(person, voice),
-            )
-          }
-        />
-      )}
-      <VoiceDirectionGroup
-        slot="inbound"
-        voice={settings.voiceInbound}
-        language={languages?.mine ?? null}
-        hasKey={hasKey}
-        list={list}
-        preview={preview}
-        favorites={favorites}
-        onChange={(voice) =>
-          choose("inbound", settings.voiceInbound, () => setVoice("inbound", voice))
-        }
-      />
-      {settings.voicePerPerson && <p className="pied">{t("voices.people.fallback")}</p>}
       {languages !== null && languages.mine === languages.theirs && <SameLanguageNote />}
       {hasKey && (
         <p className="pied">

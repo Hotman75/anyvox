@@ -13,9 +13,7 @@ pub mod turns;
 use std::fmt;
 use std::sync::Arc;
 
-use anyvox_core::config::direction::Direction;
 use anyvox_core::config::voices::VoiceName;
-use anyvox_core::people::MAX_PEOPLE;
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_store::voice_sentences_file::VoiceSentences;
@@ -34,16 +32,7 @@ use turns::Ticket;
 pub struct Voices {
     list: Arc<VoiceList>,
     previews: Arc<VoicePreviews>,
-    choices: Arc<ChoiceOrders>,
-}
-
-/// Order of the choices made for each direction, and for each person when
-/// they all have a voice of their own.
-#[derive(Debug, Default)]
-struct ChoiceOrders {
-    outbound: RequestOrder,
-    inbound: RequestOrder,
-    people: [RequestOrder; MAX_PEOPLE],
+    choices: Arc<RequestOrder>,
 }
 
 impl Voices {
@@ -67,17 +56,9 @@ impl Voices {
         &self.list
     }
 
-    /// Order of the choices of `direction`'s voice.
-    pub fn choices(&self, direction: Direction) -> &RequestOrder {
-        match direction {
-            Direction::Outbound => &self.choices.outbound,
-            Direction::Inbound => &self.choices.inbound,
-        }
-    }
-
-    /// Order of the choices of `person`'s voice; `None` past the last one.
-    pub fn person_choices(&self, person: usize) -> Option<&RequestOrder> {
-        self.choices.people.get(person)
+    /// Order of the choices of the voice.
+    pub fn choices(&self) -> &RequestOrder {
+        &self.choices
     }
 
     /// Starts the turn of the preview `request` asks for, which stops the
@@ -86,14 +67,13 @@ impl Voices {
         self.previews.turns().begin(request)
     }
 
-    /// Plays `voice` to the headphones, as `direction` would use it;
+    /// Plays `voice` to the headphones, as the other side would hear it;
     /// `on_start` is called as the sound starts. Blocking: returns once the
     /// sentence is over or another turn started.
     pub fn play_preview(
         &self,
         shell: &Shell,
         ticket: Ticket,
-        direction: Direction,
         voice: &VoiceName,
         on_start: &dyn Fn(),
     ) -> Result<(), ShellError> {
@@ -102,7 +82,7 @@ impl Voices {
         }
         self.list.require(shell, voice)?;
         let previews = &self.previews;
-        Ok(previews.play(shell, ticket, direction, voice, on_start)?)
+        Ok(previews.play(shell, ticket, voice, on_start)?)
     }
 
     /// Stops the preview being prepared or played, if any, unless the user

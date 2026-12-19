@@ -200,8 +200,8 @@
     "about": {
       "general": "Langues, démarrage, raccourci, mises à jour",
       "tryVoice": "T'entendre traduit",
-      "audio": "Casque, appels, plusieurs personnes",
-      "voice": "Les voix qui disent la traduction",
+      "audio": "Micro, casque, appels",
+      "voice": "La voix que l'autre entend",
       "key": "Ta connexion à Google",
       "usage": "Temps traduit et coût"
     },
@@ -215,7 +215,7 @@
       "themeLight": "Clair",
       "themeDark": "Sombre",
       "replay": "Première utilisation",
-      "replayHint": "Revois les étapes du début : langues, connexion, essai de ta voix, plusieurs personnes",
+      "replayHint": "Revois les étapes du début : langues, connexion, essai de ta voix",
       "replayBusy": "Arrête d'abord la traduction ou l'essai de ta voix",
       "replayAction": "Revoir la première utilisation",
       "closeAction": "Quand je ferme la fenêtre",
@@ -504,8 +504,7 @@
       "device": "Problème audio",
       "appSilent": "Application muette",
       "problem": "À vérifier",
-      "mineOnly": "Ta voix seulement",
-      "oneVoice": "Une seule voix"
+      "mineOnly": "Ta voix seulement"
     },
     "compact": {
       "mode": "Mode : {{mode}}",
@@ -524,33 +523,6 @@
     "swap": "Inverser : {{from}} → {{to}}",
     "short": "Rien à traduire"
   },
-  "voicePerPerson": {
-    "heading": "Plusieurs personnes",
-    "missing": "Les fichiers nécessaires à cette option manquent sur cet ordinateur : la traduction reste normale.",
-    "files": "Fichiers à télécharger une seule fois : {{size}} Mo",
-    "size": "{{size}} Mo",
-    "active": "activée",
-    "turnOn": "Activer",
-    "download": "Télécharger et activer",
-    "retry": "Réessayer",
-    "downloading": "Téléchargement des fichiers",
-    "cancelling": "Arrêt du téléchargement",
-    "openVisualCpp": "Ouvrir la page de Microsoft",
-    "title": "Une voix par personne",
-    "short": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle.",
-    "limits": "Jusqu'à {{people}} personnes · un peu plus d'usage Gemini",
-    "hint": "Chacun a sa propre voix traduite : tu reconnais tout de suite qui parle. Pour Appel et Écouter.",
-    "price": "Tout ce que tu entends traduit arrive une demi-seconde à environ une seconde plus tard, un peu plus pour les premiers mots de chacun : le temps de choisir une voix grave ou aiguë comme la sienne. À partir de trois voix graves, ou de trois aiguës, deux personnes partagent la même. Chaque changement de personne ajoute quelques secondes de silence au coût et aux limites de ta clé. C'est ton ordinateur qui reconnaît les voix : s'il ne suit pas, Anyvox revient à une seule voix et te le dit. Deux personnes qui parlent en même temps ne sont pas séparées. Les voix se choisissent dans la section Voix.",
-    "filesHint": "Gratuit, sans compte. Ils restent sur ton ordinateur : les voix y sont distinguées, puis oubliées à l'arrêt de la traduction. Modèle CAM++ du projet 3D-Speaker (licence Apache 2.0), moteur ONNX Runtime de Microsoft.",
-    "preparing": "Activation…",
-    "setUp": "Télécharger…",
-    "percent": "Téléchargement {{percent}} %",
-    "fallback": {
-      "tooSlow": "Tout le monde a de nouveau la même voix : ton ordinateur ne suit pas. La traduction continue normalement.",
-      "sessionRefused": "Tout le monde a de nouveau la même voix : Google a refusé une connexion de plus. La traduction continue normalement.",
-      "unavailable": "Tout le monde a la même voix : cette partie d'Anyvox n'a pas pu démarrer. La traduction continue normalement."
-    }
-  },
   "startup": {
     "title": "Anyvox",
     "failed": "Anyvox n'a pas pu démarrer. Les journaux sont dans {{folder}}."
@@ -560,14 +532,13 @@
       "title": "Parle dans ta langue, l'autre entend la sienne",
       "text": "Anyvox traduit ta voix et celle de l'autre pendant tes appels, en direct.",
       "start": "Commencer",
-      "duration": "Cinq étapes, environ quatre minutes"
+      "duration": "Quatre étapes, environ trois minutes"
     },
     "steps": {
       "label": "Étapes",
       "languages": "Langues",
       "connection": "Connexion",
       "tryVoice": "Ta voix",
-      "people": "Groupe",
       "done": "étape terminée",
       "calls": "Appels"
     },
@@ -593,14 +564,6 @@
     "tryVoice": {
       "title": "Essaie ta voix",
       "intro": "Entends ce que l'autre entendra."
-    },
-    "people": {
-      "title": "Plusieurs personnes ?",
-      "intro": "Active cette option si tu appelles en groupe.",
-      "later": "Modifiable à tout moment dans la fenêtre principale ou dans Réglages > Audio.",
-      "none": "Cette option n'est pas disponible sur cet ordinateur pour le moment. Elle apparaîtra dans Réglages > Audio dès qu'elle le sera.",
-      "goesOn": "Tu peux continuer : l'option s'activera toute seule une fois les fichiers arrivés.",
-      "notNow": "Pas maintenant"
     },
     "actions": {
       "back": "Retour",
@@ -680,13 +643,6 @@
     "cable_busy": "L'installation de VB-CABLE est déjà en cours.",
     "cable_closing": "Anyvox va se fermer pour se mettre à jour : installe VB-CABLE ensuite.",
     "cable_failed": "VB-CABLE n'a pas pu être installé. Réessaie, ou télécharge-le sur sa page officielle.",
-    "separation_not_offered": "Ces fichiers ne peuvent pas encore être téléchargés.",
-    "separation_busy": "Le téléchargement est déjà en cours.",
-    "separation_needs_visual_cpp": "Il manque un composant gratuit de Microsoft : Visual C++ (version x64). Installe-le depuis sa page, puis réessaie.",
-    "separation_unreachable": "Les fichiers n'ont pas pu être téléchargés. Vérifie ta connexion internet, puis réessaie.",
-    "separation_untrusted": "Un fichier téléchargé n'est pas celui attendu : il a été supprimé. Réessaie plus tard.",
-    "separation_disk_full": "Le disque est plein. Libère de la place, puis réessaie.",
-    "separation_failed": "Les fichiers n'ont pas pu être enregistrés sur cet ordinateur. Réessaie.",
     "unknown": "Erreur inconnue."
   },
   "updates": {
@@ -812,28 +768,12 @@
     "startOverTitle": "Supprimer cet enregistrement ?"
   },
   "voices": {
-    "intro": "La voix qui dit la traduction. Le prix ne change pas selon la voix.",
+    "intro": "La voix qui te traduit pour l'autre. Dans ton casque, chacun garde son propre timbre. Le prix ne change pas selon la voix.",
     "outbound": {
       "heading": "Ce que l'autre entend",
       "title": "Ta voix traduite",
       "hint": "« Ta voix » garde ton timbre dans l'autre langue",
       "own": "Ta voix"
-    },
-    "inbound": {
-      "heading": "Ce que tu entends",
-      "title": "Voix de l'autre traduite",
-      "hint": "Une voix au choix se distingue mieux de sa vraie voix",
-      "own": "Sa voix"
-    },
-    "people": {
-      "heading": "Chaque personne que tu entends",
-      "intro": "Dans l'ordre où elles prennent la parole. Chacune garde sa voix jusqu'à l'arrêt de la traduction.",
-      "person": "Personne {{number}}",
-      "suggested": "Voix suggérée",
-      "own": "Ton choix",
-      "reset": "Revenir à la voix suggérée",
-      "same": "Deux personnes ont la même voix : choisis-en une autre pour les distinguer.",
-      "fallback": "Quand chacun a sa voix, celle-ci ne sert que si Anyvox revient à une seule voix."
     },
     "fromList": "Voix au choix",
     "chosen": "Voix choisie",

@@ -11,7 +11,7 @@ import { VoiceSection } from "./VoiceSection";
 
 const chosen = (change: (s: Snapshot) => void = () => {}) =>
   snapshot((s) => {
-    s.settings.voiceInbound = { kind: "prebuilt", name: "test-zoe" };
+    s.settings.voiceOutbound = { kind: "prebuilt", name: "test-zoe" };
     change(s);
   });
 const section = (s: Snapshot, onOpenKey = () => {}, onOpenTryVoice = () => {}) => (
@@ -64,16 +64,16 @@ describe("VoiceSection", () => {
     expect(calls("set_voice")).toEqual([]);
     await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
     expect(calls("set_voice")).toEqual([
-      { request, direction: "outbound", voice: { kind: "prebuilt", name: "test-bob" } },
+      { request, voice: { kind: "prebuilt", name: "test-bob" } },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("goes back to the speaker's own voice", async () => {
     await show(section(chosen()));
-    await userEvent.click(screen.getByRole("radio", { name: "Their voice" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Your voice" }));
     expect(calls("set_voice")).toEqual([
-      { request, direction: "inbound", voice: { kind: "reproduced" } },
+      { request, voice: { kind: "reproduced" } },
     ]);
   });
 
@@ -91,7 +91,7 @@ describe("VoiceSection", () => {
     expect(menu().getByText("No voice matches.")).toBeTruthy();
   });
 
-  it("offers each direction the voices of the language it is said in", async () => {
+  it("offers the voices of the language the other person hears", async () => {
     list = () =>
       Promise.resolve([
         voice("paris", { languageCode: "fr-FR" }),
@@ -101,12 +101,10 @@ describe("VoiceSection", () => {
       snapshot((s) => {
         s.settings.languages = { mine: "fr", theirs };
         s.settings.voiceOutbound = { kind: "prebuilt", name: "gone" };
-        s.settings.voiceInbound = { kind: "prebuilt", name: "gone" };
       });
     const lines = () => menu().getAllByRole("row").map((line) => line.textContent);
-    const pickers = () => screen.getAllByRole("button", { name: /^Chosen voice/ });
     const { rerender } = await show(section(speaking("en")));
-    await userEvent.click(pickers()[0]!);
+    await openList();
     expect(lines()).toEqual([expect.stringContaining("boston")]);
     await userEvent.click(menu().getByRole("button", { name: "Listen to boston" }));
     // Its line goes with the language: it stops.
@@ -117,8 +115,6 @@ describe("VoiceSection", () => {
     rerender(section(speaking("da")));
     expect(lines()).toHaveLength(2);
     expect(menu().getByText(/No voice is made for this language \(Danish\)/)).toBeTruthy();
-    await userEvent.click(pickers()[1]!);
-    expect(lines()).toEqual([expect.stringContaining("paris")]);
   });
 
   describe("favorites", () => {
@@ -234,7 +230,7 @@ describe("VoiceSection", () => {
     const named = (name: string | RegExp) => menu().getAllByRole("button", { name })[0];
     const french = (change: (s: Snapshot) => void = () => {}) =>
       chosen((s) => {
-        s.settings.languages = { mine: "fr", theirs: "en" };
+        s.settings.languages = { mine: "en", theirs: "fr" };
         change(s);
       });
     const paris = voice("paris", { languageCode: "fr-FR", gender: "female" });
@@ -373,7 +369,7 @@ describe("VoiceSection", () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("button", { name: "Listen to Zoé" }));
     expect(calls("play_voice_preview")).toEqual([
-      { request, direction: "inbound", voice: "test-zoe", onStart: expect.anything() },
+      { request, voice: "test-zoe", onStart: expect.anything() },
     ]);
     await openList();
     await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));
@@ -445,7 +441,7 @@ describe("VoiceSection", () => {
         ? new Promise((_, reject) => saves.push(reject))
         : usual(command, args),
     );
-    await show(section(snapshot((s) => (s.settings.voiceInbound = { kind: "prebuilt", name: "gone" }))));
+    await show(section(snapshot((s) => (s.settings.voiceOutbound = { kind: "prebuilt", name: "gone" }))));
     await openList();
     await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
     await openList();
@@ -487,7 +483,7 @@ describe("VoiceSection", () => {
   it("stops the voice when going back to the speaker's own", async () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("button", { name: "Listen to Zoé" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Their voice" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Your voice" }));
     expect(calls("stop_voice_preview")).toHaveLength(1);
   });
 

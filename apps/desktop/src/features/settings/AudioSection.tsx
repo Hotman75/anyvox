@@ -16,7 +16,6 @@ import { CallAppNotes } from "./CallAppNotes";
 import { CallAppRow } from "./CallAppRow";
 import { HeadphonesRow } from "./HeadphonesRow";
 import { ListenVolumeRow } from "./ListenVolumeRow";
-import { PeopleOptions } from "./PeopleOptions";
 import { Row } from "./Row";
 import { SectionError } from "./SectionError";
 import { SpeakOutputRows } from "./SpeakOutputRows";
@@ -26,7 +25,7 @@ import { useReportError } from "./useReportError";
 /**
  * Microphone, headphones (each named, the Windows default included),
  * virtual cable state; the Call mode's application (offered first when
- * Start asks which one) and speaker mode; a voice for each person; where the Speak mode's
+ * Start asks which one) and speaker mode; where the Speak mode's
  * translation goes; the volumes of the translation and of the original.
  * Who is translated is chosen in the main window and the bubble.
  */
@@ -116,8 +115,6 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
         </Row>
       </div>
       <CallAppNotes supported={appCapture} inboundEnabled={theirs} />
-
-      <PeopleOptions snapshot={snapshot} run={run} />
 
       <h2>{t("audio.speakMode")}</h2>
       <SpeakOutputRows

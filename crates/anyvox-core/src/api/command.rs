@@ -8,7 +8,6 @@ use crate::config::bubble_style::BubbleStyle;
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
-use crate::config::direction::Direction;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::mode::Mode;
@@ -39,24 +38,8 @@ pub enum EngineCommand {
     SetCallScope(CallScope),
     /// Changes the language pair (applied without a gap through a new session).
     SetLanguages(LanguagePair),
-    /// Changes the voice of one direction's translation.
-    SetVoice {
-        /// Direction translated.
-        direction: Direction,
-        /// Its voice.
-        voice: VoiceChoice,
-    },
-    /// Gives each person heard a voice of their own, or not. Applied at
-    /// once, even while translating.
-    SetVoicePerPerson(bool),
-    /// Changes the voice of one person's translation.
-    SetPersonVoice {
-        /// Person, from 0 to [`MAX_PEOPLE`](crate::people::MAX_PEOPLE) - 1
-        /// (nothing happens beyond).
-        person: usize,
-        /// Their voice; `None` for the default one.
-        voice: Option<VoiceChoice>,
-    },
+    /// Changes the voice of the user's translation, the one the others hear.
+    SetVoice(VoiceChoice),
     /// Selects the microphone; `None` follows the system default.
     SelectMicrophone(Option<DeviceId>),
     /// Selects the headphones; `None` follows the system default.

@@ -85,11 +85,6 @@ pub fn set_translation_volume(shell: &Shell, percent: u8) -> Result<(), ShellErr
     )))
 }
 
-/// Gives each person heard a voice of their own, or the same to all.
-pub fn set_voice_per_person(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
-    shell.send(EngineCommand::SetVoicePerPerson(enabled))
-}
-
 /// Lets the user hear their own translation, or not.
 pub fn set_hear_own_translation(shell: &Shell, enabled: bool) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetHearOwnTranslation(enabled))
@@ -209,11 +204,6 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_translation_volume(shell: State<'_, Shell>, percent: u8) -> Result<(), ShellError> {
         super::set_translation_volume(&shell, percent)
-    }
-
-    #[tauri::command]
-    pub fn set_voice_per_person(shell: State<'_, Shell>, enabled: bool) -> Result<(), ShellError> {
-        super::set_voice_per_person(&shell, enabled)
     }
 
     #[tauri::command]

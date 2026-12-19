@@ -200,8 +200,8 @@
     "about": {
       "general": "Languages, start-up, shortcut, updates",
       "tryVoice": "Hear yourself translated",
-      "audio": "Headphones, calls, several people",
-      "voice": "The voices that say the translation",
+      "audio": "Microphone, headphones, calls",
+      "voice": "The voice the other person hears",
       "key": "Your connection to Google",
       "usage": "Time translated and cost"
     },
@@ -215,7 +215,7 @@
       "themeLight": "Light",
       "themeDark": "Dark",
       "replay": "First use",
-      "replayHint": "Go through the first steps again: languages, connection, trying your voice, several people",
+      "replayHint": "Go through the first steps again: languages, connection, trying your voice",
       "replayBusy": "Stop translating or trying your voice first",
       "replayAction": "Show first use again",
       "closeAction": "When I close the window",
@@ -504,8 +504,7 @@
       "device": "Audio problem",
       "appSilent": "App not playing",
       "problem": "Check this",
-      "mineOnly": "Your voice only",
-      "oneVoice": "One voice for all"
+      "mineOnly": "Your voice only"
     },
     "compact": {
       "mode": "Mode: {{mode}}",
@@ -524,33 +523,6 @@
     "swap": "Swap: {{from}} → {{to}}",
     "short": "Nothing to translate"
   },
-  "voicePerPerson": {
-    "heading": "Several people",
-    "missing": "The files this option needs are missing on this computer: the translation stays normal.",
-    "files": "Files to download, only once: {{size}} MB",
-    "size": "{{size}} MB",
-    "active": "turned on",
-    "turnOn": "Turn on",
-    "download": "Download and turn on",
-    "retry": "Try again",
-    "downloading": "Downloading the files",
-    "cancelling": "Stopping the download",
-    "openVisualCpp": "Open Microsoft's page",
-    "title": "One voice per person",
-    "short": "Everyone gets their own translated voice: you know at once who is speaking.",
-    "limits": "Up to {{people}} people · a little more Gemini usage",
-    "hint": "Everyone gets their own translated voice, so you know at once who is speaking. For Call and Listen.",
-    "price": "Everything you hear translated comes half a second to about a second later, a little more for each person's first words: the time to choose a deep or high voice like theirs. From three deep voices, or three high ones, two people share the same one. Each change of speaker adds a few seconds of silence to the cost and limits of your key. Your computer recognises the voices: if it can't keep up, Anyvox goes back to a single voice and tells you. Two people speaking at once are not separated. The voices are chosen in the Voice section.",
-    "filesHint": "Free, no account. They stay on your computer: voices are told apart there, and forgotten when you stop the translation. CAM++ model by the 3D-Speaker project (Apache 2.0 licence), ONNX Runtime engine by Microsoft.",
-    "preparing": "Turning on…",
-    "setUp": "Download…",
-    "percent": "Downloading {{percent}}%",
-    "fallback": {
-      "tooSlow": "Everyone has the same voice again: your computer can't keep up. The translation goes on normally.",
-      "sessionRefused": "Everyone has the same voice again: Google refused one more connection. The translation goes on normally.",
-      "unavailable": "Everyone has the same voice: this part of Anyvox could not start. The translation goes on normally."
-    }
-  },
   "startup": {
     "title": "Anyvox",
     "failed": "Anyvox could not start. The logs are in {{folder}}."
@@ -560,14 +532,13 @@
       "title": "Speak your language, they hear theirs",
       "text": "Anyvox translates your voice and the other person's during your calls, live.",
       "start": "Get started",
-      "duration": "Five steps, about four minutes"
+      "duration": "Four steps, about three minutes"
     },
     "steps": {
       "label": "Steps",
       "languages": "Languages",
       "connection": "Connection",
       "tryVoice": "Your voice",
-      "people": "People",
       "done": "step done",
       "calls": "Calls"
     },
@@ -593,14 +564,6 @@
     "tryVoice": {
       "title": "Try your voice",
       "intro": "Hear what the other person will hear."
-    },
-    "people": {
-      "title": "Several people?",
-      "intro": "Turn this on if you call in a group.",
-      "later": "You can change it at any time in the main window or in Settings > Audio.",
-      "none": "This option is not available on this computer for now. It will show in Settings > Audio when it is.",
-      "goesOn": "You can go on: the option turns on by itself once the files are here.",
-      "notNow": "Not now"
     },
     "actions": {
       "back": "Back",
@@ -680,13 +643,6 @@
     "cable_busy": "The VB-CABLE installation is already under way.",
     "cable_closing": "Anyvox is about to close for its update: install VB-CABLE afterwards.",
     "cable_failed": "VB-CABLE could not be installed. Try again, or download it from its official page.",
-    "separation_not_offered": "These files cannot be downloaded yet.",
-    "separation_busy": "The download is already under way.",
-    "separation_needs_visual_cpp": "A free Microsoft component is missing: Visual C++ (x64 version). Install it from its page, then try again.",
-    "separation_unreachable": "The files could not be downloaded. Check your internet connection, then try again.",
-    "separation_untrusted": "A downloaded file is not the expected one: it was deleted. Try again later.",
-    "separation_disk_full": "The disk is full. Free some space, then try again.",
-    "separation_failed": "The files could not be saved on this computer. Try again.",
     "unknown": "Unknown error."
   },
   "updates": {
@@ -812,28 +768,12 @@
     "startOverTitle": "Delete this recording?"
   },
   "voices": {
-    "intro": "The voice that says the translation. The price is the same for every voice.",
+    "intro": "The voice that translates you for the other person. In your headphones, everyone keeps their own tone. The price is the same for every voice.",
     "outbound": {
       "heading": "What the other person hears",
       "title": "Your translated voice",
       "hint": "“Your voice” keeps your tone in the other language",
       "own": "Your voice"
-    },
-    "inbound": {
-      "heading": "What you hear",
-      "title": "The other person's translated voice",
-      "hint": "A voice from the list is easier to tell from their real one",
-      "own": "Their voice"
-    },
-    "people": {
-      "heading": "Each person you hear",
-      "intro": "In the order they first speak. Each person keeps their voice until you stop the translation.",
-      "person": "Person {{number}}",
-      "suggested": "Suggested voice",
-      "own": "Your choice",
-      "reset": "Back to the suggested voice",
-      "same": "Two people have the same voice: choose another one to tell them apart.",
-      "fallback": "While each person has their own voice, this one is only used if Anyvox goes back to a single voice."
     },
     "fromList": "Pick a voice",
     "chosen": "Chosen voice",

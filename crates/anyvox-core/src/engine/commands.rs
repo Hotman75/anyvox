@@ -25,25 +25,8 @@ impl Engine {
                     self.configure_session();
                 }
             }
-            EngineCommand::SetVoice { direction, voice } => {
-                if self.edit_settings(|s| s.set_voice(direction, voice)) {
-                    self.configure_session();
-                }
-            }
-            EngineCommand::SetVoicePerPerson(on) => {
-                let edited = self.edit_settings(|s| s.voice_per_person = on);
-                // Asked again while on: it is tried again.
-                if edited || (on && self.people.forget_fallback()) {
-                    self.update_voices(now);
-                }
-            }
-            EngineCommand::SetPersonVoice { person, voice } => {
-                let changed = self.edit_settings(|s| {
-                    if let Some(chosen) = s.people_voices.get_mut(person) {
-                        *chosen = voice;
-                    }
-                });
-                if changed {
+            EngineCommand::SetVoice(voice) => {
+                if self.edit_settings(|s| s.voice_outbound = voice) {
                     self.configure_session();
                 }
             }
@@ -231,7 +214,6 @@ impl Engine {
             .set_whole_sentence(false, now, &mut self.events);
         self.outbound.set_active(false, now, &mut self.events);
         self.inbound.set_active(false, now, &mut self.events);
-        self.update_voices(now);
         self.renew_supervisor();
         self.snapshot.mode = mode;
         self.reassemble();

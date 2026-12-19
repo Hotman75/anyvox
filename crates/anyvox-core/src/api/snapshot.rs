@@ -5,7 +5,6 @@ use std::time::Duration;
 use crate::api::api_keys::ApiKeysSnapshot;
 use crate::api::assembly::Assembly;
 use crate::api::connection::ConnectionQuality;
-use crate::api::people::PeopleSnapshot;
 use crate::api::recording::RecordingSnapshot;
 use crate::api::saved_usage::SavedUsage;
 use crate::api::try_voice::TryVoiceSnapshot;
@@ -14,10 +13,8 @@ use crate::config::direction::Direction;
 use crate::config::mode::Mode;
 use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
-use crate::config::voices::VoiceChoice;
 use crate::error::ErrorCode;
 use crate::metrics::usage::UsageSnapshot;
-use crate::people::MAX_PEOPLE;
 use crate::ports::app_audio::AppAudioInfo;
 use crate::ports::devices::{DeviceId, DeviceInfo};
 use crate::ports::virtual_mic::VirtualMicStatus;
@@ -148,10 +145,6 @@ pub struct EngineSnapshot {
     pub outbound: DirectionSnapshot,
     /// Inbound direction.
     pub inbound: DirectionSnapshot,
-    /// A voice for each person heard, in the inbound direction.
-    pub people: PeopleSnapshot,
-    /// Voice of each person: the one chosen in [`Settings`], or the default.
-    pub people_voices: [VoiceChoice; MAX_PEOPLE],
     /// Current settings (languages, voice, selections, preferences).
     pub settings: Settings,
     /// Available devices and applications.

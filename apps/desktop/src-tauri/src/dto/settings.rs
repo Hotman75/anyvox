@@ -126,12 +126,6 @@ pub struct SettingsDto {
     pub languages: Option<LanguagePairDto>,
     /// Voice the other side hears.
     pub voice_outbound: VoiceDto,
-    /// Voice the user hears.
-    pub voice_inbound: VoiceDto,
-    /// Whether each person heard has a voice of their own.
-    pub voice_per_person: bool,
-    /// Voice chosen for each person; `null`: the suggested one.
-    pub people_voices: Vec<Option<VoiceDto>>,
     /// Voices a call translates.
     pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
@@ -164,7 +158,7 @@ pub struct SettingsDto {
     pub recent_languages: Vec<String>,
     /// Favourite languages, in the user's order.
     pub favorite_languages: Vec<String>,
-    /// Favourite voices of both directions, in the user's order.
+    /// Favourite voices, in the user's order.
     pub favorite_voices: Vec<String>,
     /// Whether the floating pill is shown while translating.
     pub pill_visible: bool,
@@ -226,13 +220,6 @@ impl From<&Settings> for SettingsDto {
         Self {
             languages: settings.languages.as_ref().map(Into::into),
             voice_outbound: (&settings.voice_outbound).into(),
-            voice_inbound: (&settings.voice_inbound).into(),
-            voice_per_person: settings.voice_per_person,
-            people_voices: settings
-                .people_voices
-                .iter()
-                .map(|voice| voice.as_ref().map(Into::into))
-                .collect(),
             call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
@@ -400,9 +387,7 @@ mod tests {
         assert_eq!(json["checkUpdates"], json!(true));
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
-        assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
-        assert_eq!(json["voicePerPerson"], json!(false));
-        assert_eq!(json["peopleVoices"], json!([null, null, null, null]));
+        assert_eq!(json["voiceOutbound"], json!({ "kind": "reproduced" }));
     }
 
     #[test]

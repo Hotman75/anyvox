@@ -1,5 +1,5 @@
-//! Preferences applied by the engine: mode at start-up, one voice per
-//! direction, spending options and shortcut saved as given.
+//! Preferences applied by the engine: mode at start-up, the voice the other
+//! side hears, spending options and shortcut saved as given.
 
 mod engine_support;
 
@@ -8,7 +8,6 @@ use std::time::Duration;
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::audio::format::INTERNAL_SAMPLE_RATE;
 use anyvox_core::config::bubble_style::BubbleStyle;
-use anyvox_core::config::direction::Direction;
 use anyvox_core::config::mode::Mode;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::shortcut::Shortcut;
@@ -41,16 +40,12 @@ fn the_engine_starts_in_the_chosen_mode() {
 }
 
 #[test]
-fn each_direction_has_its_own_voice() {
+fn the_chosen_voice_is_the_one_of_the_users_own_translation() {
     let voice = VoiceChoice::Prebuilt(VoiceName::new("Kore").expect("valid name"));
     let mut h = Harness::new();
-    h.command(EngineCommand::SetVoice {
-        direction: Direction::Outbound,
-        voice: voice.clone(),
-    });
+    h.command(EngineCommand::SetVoice(voice.clone()));
     let settings = h.settings.saved().expect("saved");
     assert_eq!(settings.voice_outbound, voice);
-    assert_eq!(settings.voice_inbound, VoiceChoice::default());
     h.command(EngineCommand::SetTranslationEnabled(true));
     h.run(&signals::speech_like(
         INTERNAL_SAMPLE_RATE,

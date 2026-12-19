@@ -38,9 +38,7 @@
 //!
 //! Device streams are handled in `direction_streams.rs`, the block cadence
 //! (microphone blocks, or silence standing in for them) in
-//! `direction_cadence.rs`, where each goes in `direction_split.rs`
-//! (`people_split.rs` when people are told apart), each block in
-//! `direction_block.rs`.
+//! `direction_cadence.rs`, each block in `direction_block.rs`.
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -56,7 +54,6 @@ use crate::echo::envelope::EchoEnvelope;
 use crate::echo::mic_gate::{GateMode, MicGate};
 use crate::echo::self_echo::SelfEchoGuard;
 use crate::engine::outbound_state::{OutboundState, TranslationSink};
-use crate::engine::people_split::People;
 use crate::engine::source_target::SourceTarget;
 use crate::engine::stream_slot::StreamSlot;
 use crate::listen::compensation::Compensation;
@@ -93,9 +90,8 @@ pub fn outbound_config(policy: &Policy) -> OutboundConfig {
     config
 }
 
-/// Chain configuration of the inbound direction: the first words of a
-/// person may come several seconds at once (`people_split.rs`), and none may
-/// be dropped.
+/// Chain configuration of the inbound direction: more is kept than for the
+/// user's voice, so that a slow connection drops none of the first words.
 fn inbound_config(policy: &Policy) -> OutboundConfig {
     let mut config = outbound_config(policy);
     config.uplink.held_max = INBOUND_HELD_MAX;
@@ -147,11 +143,6 @@ pub struct OutboundDirection {
     pub(super) compensation: Compensation,
     /// Sound traces: heard, sent and played, per 20 ms window.
     pub(super) envelope: EnvelopeTrace,
-    /// The other people's voices (the inbound direction only, once people
-    /// were told apart).
-    pub(super) people: Option<Box<People>>,
-    /// Peak of what the other voices heard in the block being processed.
-    pub(super) others_peak: f32,
 }
 
 impl OutboundDirection {
@@ -208,8 +199,6 @@ impl OutboundDirection {
             echo_blocks: 0,
             compensation: Compensation::new(),
             envelope: EnvelopeTrace::new(),
-            people: None,
-            others_peak: 0.0,
         }
     }
 
@@ -268,9 +257,6 @@ impl OutboundDirection {
     /// Volume of what this direction plays (the translation, inbound).
     pub fn set_volume(&mut self, volume: Volume) {
         self.outbound.set_output_gain(volume.gain());
-        for extra in self.extras_mut() {
-            extra.direction.set_volume(volume);
-        }
     }
 
     /// The source is at `factor` of its own level from `from` (the
@@ -457,12 +443,6 @@ impl OutboundDirection {
         self.supervisor = None;
         self.sentence = None;
         self.recording = None;
-        if let Some(people) = self.people.as_deref_mut() {
-            people.stop(now);
-        }
-        for extra in self.extras_mut() {
-            extra.shutdown(now);
-        }
         self.close_streams();
     }
 

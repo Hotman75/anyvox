@@ -1,13 +1,11 @@
-import type { ErrorCode, People, Snapshot } from "../../ipc/types";
+import type { ErrorCode, Snapshot } from "../../ipc/types";
 import { isDeviceError } from "../../lib/deviceErrors";
 import { type ModeNote, type ModeView, modeShowsError } from "../../lib/modeView";
 
 /** A problem the main window tells in a message, told by the bubble as a sign. */
 export type BubbleNotice =
   | { kind: "error"; code: ErrorCode }
-  | { kind: "note"; note: ModeNote }
-  /** "One voice per person" gave up. */
-  | { kind: "oneVoice"; reason: NonNullable<People["fallback"]> };
+  | { kind: "note"; note: ModeNote };
 
 /** Errors the bubble shows or handles in another way. */
 const HANDLED_APART: readonly ErrorCode[] = ["idle_stopped", "recording_pending"];
@@ -55,14 +53,12 @@ function deviceError(snapshot: Snapshot, error: ErrorCode | null): ErrorCode | n
 
 /**
  * What the bubble has to signal besides the state of the connection, the
- * worst first. `error`: the error to show now; `peopleShown`: the bubble has
- * the "One voice per person" button, which tells by itself when it gave up.
+ * worst first. `error`: the error to show now.
  */
 export function bubbleNotice(
   snapshot: Snapshot,
   view: ModeView,
   error: ErrorCode | null,
-  peopleShown: boolean,
 ): BubbleNotice | null {
   const device = deviceError(snapshot, error);
   if (device) return { kind: "error", code: device };
@@ -75,9 +71,5 @@ export function bubbleNotice(
   if (notes.includes("listenWaitsForApp")) return { kind: "note", note: "listenWaitsForApp" };
   // Windows too old: nothing to do about it, said before starting only.
   if (view.kind === "off" && notes[0]) return { kind: "note", note: notes[0] };
-  const { fallback } = snapshot.people;
-  if (snapshot.translationEnabled && fallback !== null && !peopleShown) {
-    return { kind: "oneVoice", reason: fallback };
-  }
   return null;
 }

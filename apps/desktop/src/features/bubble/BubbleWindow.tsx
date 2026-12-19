@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
 import { currentError } from "../../lib/currentError";
-import { hearsOthers } from "../../lib/hearsOthers";
 import { laneInputOf } from "../../lib/laneView";
 import { modeView } from "../../lib/modeView";
 import { untranslatedView } from "../../lib/untranslated";
@@ -110,7 +109,7 @@ export function BubbleWindow() {
       snapshot.settings.speakOutput.kind === "file" &&
       snapshot.recording.state === "ready",
     untranslatedView(snapshot)?.ways[0] ?? null,
-    bubbleNotice(snapshot, mode, error, !compact && hearsOthers(snapshot, snapshot.mode)),
+    bubbleNotice(snapshot, mode, error),
   );
   const direction = DIRECTIONS[snapshot.mode];
   const Content = compact ? CompactBubble : FullBubble;

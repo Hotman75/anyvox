@@ -29,10 +29,6 @@ const VOLUME_RESTORE_FILE: &str = "volume-restore.json";
 /// Where the user left the windows.
 const WINDOW_PLACES_FILE: &str = "windows.json";
 
-/// Folder of the files "One voice per person" needs. Named after the voice
-/// separation it was first made for: kept, so that nothing is downloaded again.
-const SEPARATION_FOLDER: &str = "separation";
-
 /// Folder holding Anyvox's data files. Created on first save.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DataDir {
@@ -86,11 +82,6 @@ impl DataDir {
     pub fn model_path(&self) -> PathBuf {
         self.root.join(MODEL_FILE)
     }
-
-    /// Folder of the runtime and the model that tell people apart.
-    pub fn separation_path(&self) -> PathBuf {
-        self.root.join(SEPARATION_FOLDER)
-    }
 }
 
 /// `%LOCALAPPDATA%`, or `%USERPROFILE%\AppData\Local` if the former is unset.
@@ -118,10 +109,6 @@ mod tests {
             Path::new("C:\\data\\Anyvox\\languages.json")
         );
         assert_eq!(dir.model_path(), Path::new("C:\\data\\Anyvox\\model.json"));
-        assert_eq!(
-            dir.separation_path(),
-            Path::new("C:\\data\\Anyvox\\separation")
-        );
         assert_eq!(
             dir.volume_restore_path(),
             Path::new("C:\\data\\Anyvox\\volume-restore.json")

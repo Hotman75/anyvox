@@ -1,5 +1,5 @@
 //! Favourite voices: the user's own ordered short list, shown first in the
-//! voice lists. The same list serves both directions.
+//! voice list.
 
 use crate::config::voices::VoiceName;
 

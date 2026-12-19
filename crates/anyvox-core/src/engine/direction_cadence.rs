@@ -26,7 +26,6 @@ use crate::audio::block::AudioBlock;
 use crate::audio::format::{BLOCK_DURATION, BLOCK_SAMPLES, INTERNAL_SAMPLE_RATE, duration_of};
 use crate::echo::envelope::EchoEnvelope;
 use crate::engine::direction::{Events, OutboundDirection, before};
-use crate::people::heard::HeardBlock;
 use crate::ports::clock::Timestamp;
 use crate::ports::stream_health::StreamState;
 use crate::session::action::SendRoute;
@@ -76,16 +75,6 @@ impl OutboundDirection {
         if processed == 0 {
             self.settle(events);
         }
-        self.judge_connection(now, events);
-        for extra in self.extras_mut() {
-            extra.after_run(now, processed == 0);
-        }
-        self.gather_latencies(now, events);
-    }
-
-    /// Publishes the playback's figures and judges the connection after a
-    /// run.
-    pub(super) fn judge_connection(&mut self, now: Timestamp, events: &mut Events) {
         let backlog = self.outbound.downlink().playback().backlog();
         self.state.set_backlog(backlog);
         let ends = self
@@ -101,7 +90,7 @@ impl OutboundDirection {
             matches!(supervisor.route(), SendRoute::Send(_)) && !supervisor.awaits_held_audio()
         });
         let queued = if live {
-            self.outbound.uplink().overdue_chunks()
+            self.outbound.uplink().queued_chunks()
         } else {
             0
         };
@@ -150,16 +139,12 @@ impl OutboundDirection {
             let start = before(now, behind + BLOCK_DURATION);
             self.compensation.apply(start, block.samples_mut());
             self.screen_echo(&mut block, other_played);
-            let caught_up = self.stood_in_for(start);
-            if !caught_up {
+            if self.stood_in_for(start) {
+                self.process_caught_up(start, &block, events);
+            } else {
                 self.stood_in_until = None;
+                self.process_block(now, start, &block, events);
             }
-            let heard = HeardBlock {
-                start,
-                missing: false,
-                block,
-            };
-            self.hear(now, heard, caught_up, events);
             processed += 1;
         }
         processed
@@ -198,14 +183,9 @@ impl OutboundDirection {
         for index in 0..count {
             let start = before(now, BLOCK_DURATION * (count - index));
             if to_uplink {
-                let heard = HeardBlock {
-                    start,
-                    missing: true,
-                    block: AudioBlock::silence(),
-                };
-                self.hear(now, heard, false, events);
+                self.process_missing(now, start, events);
             } else {
-                self.pass_gap(now, start, events);
+                self.process_gap(now, start, events);
             }
         }
         count

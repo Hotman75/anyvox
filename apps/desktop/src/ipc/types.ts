@@ -133,12 +133,6 @@ export interface Settings {
   languages: LanguagePair | null;
   /** Voice the other side hears. */
   voiceOutbound: Voice;
-  /** Voice the user hears. */
-  voiceInbound: Voice;
-  /** Each person heard has a voice of their own. */
-  voicePerPerson: boolean;
-  /** Their voices, in the order they are first heard; `null`: the suggested one. */
-  peopleVoices: (Voice | null)[];
   /** Voices a call translates. */
   callScope: CallScope;
   microphone: string | null;
@@ -164,7 +158,7 @@ export interface Settings {
   recentLanguages: string[];
   /** The user's favourite languages, in their order (no repeats, 50 at most). */
   favoriteLanguages: string[];
-  /** Favourite voices of both directions, in the user's order (no repeats, 50 at most). */
+  /** Favourite voices, in the user's order (no repeats, 50 at most). */
   favoriteVoices: string[];
   pillVisible: boolean;
   speakerMode: boolean;
@@ -334,28 +328,6 @@ export type Sentence = TryVoice;
  */
 export type SavedUsage = "read" | "unread" | "reset";
 
-/** Why people are no longer told apart, although asked for. */
-export type PeopleFallback = "tooSlow" | "sessionRefused" | "unavailable";
-
-/** A voice for each person heard. */
-export interface People {
-  /** Whether this computer has what it needs. */
-  available: boolean;
-  state: "off" | "preparing" | "on" | "fellBack";
-  /** `null` unless it gave up, until translation is next switched on. */
-  fallback: PeopleFallback | null;
-}
-
-/** The download of what tells people apart (see `SeparationSetupDto`). */
-export interface SeparationSetup {
-  /** What there is to download; `null` when nothing is offered. */
-  downloadBytes: number | null;
-  /** Percentage there while downloading; `null` otherwise. */
-  progress: number | null;
-  /** Why the last download failed. */
-  error: ErrorCode | null;
-}
-
 /** Engine state. Holds whether a key is stored, never the key. */
 export interface Snapshot {
   mode: Mode;
@@ -367,10 +339,6 @@ export interface Snapshot {
   translationElapsedMs: number;
   outbound: DirectionSnapshot;
   inbound: DirectionSnapshot;
-  /** A voice for each person. */
-  people: People;
-  /** Voices of the people heard, the suggested ones included. */
-  peopleVoices: Voice[];
   settings: Settings;
   devices: Devices;
   usage: Usage;
@@ -399,7 +367,6 @@ export type EngineEvent =
   | { type: "latencyMeasured"; data: { direction: Direction; latencyMs: number } }
   | { type: "connectionChanged"; data: { direction: Direction; connection: Connection } }
   | { type: "untranslatedChanged"; data: { direction: Direction; untranslated: boolean } }
-  | { type: "peopleChanged"; data: People }
   | { type: "modeChanged"; data: Mode }
   | { type: "tryVoiceChanged"; data: TryVoice }
   | { type: "recordingChanged"; data: Recording };

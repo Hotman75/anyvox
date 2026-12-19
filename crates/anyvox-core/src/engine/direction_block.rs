@@ -8,9 +8,7 @@
 //!   keeps going out, but nothing is analysed;
 //! - a late microphone block whose time silence already filled on the
 //!   cable: detected and sent only, so the cable stays in real time and the
-//!   translation is not pulled twice for the same 10 ms;
-//! - a block someone else spoke, when each person has their own session:
-//!   as the previous one, with silence the detector does not learn from.
+//!   translation is not pulled twice for the same 10 ms.
 //!
 //! Each block also feeds the direction's sound traces ([`EnvelopeTrace`]):
 //! what was heard once analysed, what went to the session once sent, what
@@ -31,9 +29,7 @@ use crate::session::supervisor::Supervisor;
 use crate::vad::SpeechChange;
 
 impl OutboundDirection {
-    /// Processes one microphone block captured from `start`, at `now`, its
-    /// output played for the time from `slot` (`start` too, unless the
-    /// block was held back to tell voices apart).
+    /// Processes one microphone block captured from `start`, at `now`.
     pub(super) fn process_block(
         &mut self,
         now: Timestamp,
@@ -48,8 +44,7 @@ impl OutboundDirection {
     }
 
     /// Processes one block of silence standing in for a microphone gone or
-    /// silent for too long, as if heard from `start`, at `now`, its output
-    /// played for the time from `slot`.
+    /// silent for too long, as if heard from `start`, at `now`.
     pub(super) fn process_missing(
         &mut self,
         now: Timestamp,
@@ -71,20 +66,7 @@ impl OutboundDirection {
         events: &mut Events,
     ) {
         self.hold_tail();
-        let report = self.outbound.detect(block);
-        self.send_only(start, report, events);
-    }
-
-    /// As [`Self::process_caught_up`] for a block of `start` that is not for
-    /// this session: it hears nothing.
-    pub(super) fn process_unheard(&mut self, start: Timestamp, events: &mut Events) {
-        self.hold_tail();
-        let report = self.outbound.detect_missing();
-        self.send_only(start, report, events);
-    }
-
-    /// Sends a detected block without playing anything.
-    fn send_only(&mut self, start: Timestamp, mut report: OutboundReport, events: &mut Events) {
+        let mut report = self.outbound.detect(block);
         self.trace_heard(start, &report);
         self.report_speech(start, &report);
         let route = self.send_route();
@@ -137,13 +119,7 @@ impl OutboundDirection {
     /// Traces the block just analysed, captured from `start`, as heard.
     fn trace_heard(&mut self, start: Timestamp, report: &OutboundReport) {
         let ordinal = self.outbound.uplink().analysed_blocks().saturating_sub(1);
-        let peak = self.heard_peak(report);
-        self.envelope.captured(start, ordinal, peak);
-    }
-
-    /// Peak of the block just heard, the other voices' included.
-    fn heard_peak(&self, report: &OutboundReport) -> f32 {
-        report.input.peak.max(self.others_peak)
+        self.envelope.captured(start, ordinal, report.input.peak);
     }
 
     /// Passes a speech change of the block captured from `start` to the
@@ -290,23 +266,21 @@ impl OutboundDirection {
             output_peak = Level::measure(self.out.samples()).peak;
             played = output_peak;
         }
-        let mut out = std::mem::take(&mut self.out);
-        for extra in self.extras_mut() {
-            let peak = extra.play_over(&mut out);
-            output_peak = output_peak.max(peak);
-            played = played.max(peak);
-        }
-        self.out = out;
         self.envelope.played(slot, played);
         self.envelope
             .playback(self.outbound.downlink().playback().stats());
         let translated =
             report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
         if let Some(latency) = self.latency.block_written(now, translated) {
-            self.report_latency(now, latency, events);
+            self.state
+                .set_latency(latency, self.latency.median().unwrap_or(latency));
+            self.state.connection_mut().on_latency(latency, now);
+            events.push_back(EngineEvent::LatencyMeasured {
+                direction: self.direction,
+                latency,
+            });
         }
-        self.state
-            .record_levels(self.heard_peak(report), output_peak);
+        self.state.record_levels(report.input.peak, output_peak);
         self.write_out();
         if sentence_started && self.relayed_speaking {
             // Cut while the user still speaks: nothing is sent during the
@@ -318,21 +292,5 @@ impl OutboundDirection {
         if sentence_over {
             self.resync_speech(now, events);
         }
-    }
-
-    /// Publishes a latency just measured, already in the tracker.
-    pub(super) fn report_latency(
-        &mut self,
-        now: Timestamp,
-        latency: std::time::Duration,
-        events: &mut Events,
-    ) {
-        self.state
-            .set_latency(latency, self.latency.median().unwrap_or(latency));
-        self.state.connection_mut().on_latency(latency, now);
-        events.push_back(EngineEvent::LatencyMeasured {
-            direction: self.direction,
-            latency,
-        });
     }
 }

@@ -33,16 +33,13 @@ impl Engine {
             self.counters_pending |= state.take_counters_changed();
             changed |= state.take_changed();
         }
-        for extra in self.inbound.extras_mut() {
-            changed |= extra.direction.state_mut().take_changed();
-        }
         let counters_due = self
             .last_counters
             .is_none_or(|at| now.saturating_duration_since(at) >= COUNTERS_INTERVAL);
         if changed || (self.counters_pending && counters_due) {
             // Any copy carries the counters too.
             self.snapshot.outbound = self.outbound.state().snapshot().clone();
-            self.snapshot.inbound = self.shown_inbound();
+            self.snapshot.inbound = self.inbound.state().snapshot().clone();
             self.changed = true;
             if self.counters_pending {
                 self.counters_pending = false;

@@ -1,4 +1,5 @@
-//! Prebuilt voices: the list, the choice of each direction and the preview.
+//! Prebuilt voices: the list, the choice of the one the other side
+//! hears and the preview.
 
 use anyvox_core::api::command::EngineCommand;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
@@ -6,7 +7,6 @@ use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use crate::dto::input;
 use crate::dto::request::RequestDto;
 use crate::dto::settings::VoiceDto;
-use crate::dto::state::DirectionDto;
 use crate::dto::voice_info::VoiceInfoDto;
 use crate::error::ShellError;
 use crate::shell::Shell;
@@ -19,50 +19,22 @@ pub fn voice_list(shell: &Shell, voices: &Voices) -> Result<Vec<VoiceInfoDto>, S
     Ok(list.iter().map(VoiceInfoDto::from).collect())
 }
 
-/// Changes the voice of a direction's translated speech. Blocking: a
+/// Changes the voice of the user's own translated speech. Blocking: a
 /// prebuilt voice must be in the list (`voice_unknown` otherwise), since a
 /// session would not refuse it. Does nothing, without error, when a later
-/// request already changed the voice of that direction.
+/// request already changed the voice.
 pub fn set_voice(
     shell: &Shell,
     voices: &Voices,
     request: RequestDto,
-    direction: DirectionDto,
     voice: VoiceDto,
 ) -> Result<(), ShellError> {
-    let voice = checked(shell, voices, voice)?;
-    let direction = direction.into();
-    let send = || shell.send(EngineCommand::SetVoice { direction, voice });
-    let sent = voices.choices(direction).run(request, send);
-    sent.unwrap_or(Ok(()))
-}
-
-/// Changes the voice of `person` (from 0) when each has their own, in the
-/// same way as [`set_voice`]; `None`: the suggested one. Blocking.
-pub fn set_person_voice(
-    shell: &Shell,
-    voices: &Voices,
-    request: RequestDto,
-    person: usize,
-    voice: Option<VoiceDto>,
-) -> Result<(), ShellError> {
-    let order = voices
-        .person_choices(person)
-        .ok_or(ShellError::InvalidArgument)?;
-    let voice = voice
-        .map(|voice| checked(shell, voices, voice))
-        .transpose()?;
-    let send = || shell.send(EngineCommand::SetPersonVoice { person, voice });
-    order.run(request, send).unwrap_or(Ok(()))
-}
-
-/// The voice asked for, in the list if it is a prebuilt one. Blocking.
-fn checked(shell: &Shell, voices: &Voices, voice: VoiceDto) -> Result<VoiceChoice, ShellError> {
     let voice = input::voice(voice)?;
     if let VoiceChoice::Prebuilt(name) = &voice {
         voices.list().require(shell, name)?;
     }
-    Ok(voice)
+    let send = || shell.send(EngineCommand::SetVoice(voice));
+    voices.choices().run(request, send).unwrap_or(Ok(()))
 }
 
 /// Plays `voice` to the headphones during `ticket`'s turn; `on_start` is
@@ -72,12 +44,11 @@ pub fn play_voice_preview(
     shell: &Shell,
     voices: &Voices,
     ticket: Ticket,
-    direction: DirectionDto,
     voice: String,
     on_start: &dyn Fn(),
 ) -> Result<(), ShellError> {
     let voice = VoiceName::new(voice).ok_or(ShellError::InvalidArgument)?;
-    voices.play_preview(shell, ticket, direction.into(), &voice, on_start)
+    voices.play_preview(shell, ticket, &voice, on_start)
 }
 
 /// Tauri wrappers. Those that wait for the service run on a blocking thread,
@@ -89,7 +60,6 @@ pub mod ipc {
 
     use crate::dto::request::RequestDto;
     use crate::dto::settings::VoiceDto;
-    use crate::dto::state::DirectionDto;
     use crate::dto::voice_info::VoiceInfoDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
@@ -118,23 +88,10 @@ pub mod ipc {
         shell: State<'_, Shell>,
         voices: State<'_, Voices>,
         request: RequestDto,
-        direction: DirectionDto,
         voice: VoiceDto,
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
-        blocking(move || super::set_voice(&shell, &voices, request, direction, voice)).await
-    }
-
-    #[tauri::command]
-    pub async fn set_person_voice(
-        shell: State<'_, Shell>,
-        voices: State<'_, Voices>,
-        request: RequestDto,
-        person: usize,
-        voice: Option<VoiceDto>,
-    ) -> Result<(), ShellError> {
-        let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
-        blocking(move || super::set_person_voice(&shell, &voices, request, person, voice)).await
+        blocking(move || super::set_voice(&shell, &voices, request, voice)).await
     }
 
     #[tauri::command]
@@ -142,7 +99,6 @@ pub mod ipc {
         shell: State<'_, Shell>,
         voices: State<'_, Voices>,
         request: RequestDto,
-        direction: DirectionDto,
         voice: String,
         on_start: Channel<()>,
     ) -> Result<(), ShellError> {
@@ -151,7 +107,7 @@ pub mod ipc {
         blocking(move || {
             // A page that is gone needs no news.
             let on_start = || drop(on_start.send(()));
-            super::play_voice_preview(&shell, &voices, ticket, direction, voice, &on_start)
+            super::play_voice_preview(&shell, &voices, ticket, voice, &on_start)
         })
         .await
     }

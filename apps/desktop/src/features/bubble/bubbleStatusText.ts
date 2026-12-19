@@ -34,11 +34,6 @@ function noticeText(notice: BubbleNotice, t: TFunction): BubbleStatusText {
         text: t(notice.note === "listenWaitsForApp" ? "bubble.needsApp" : "bubble.notice.mineOnly"),
         detail: t(`start.notes.${notice.note}`),
       };
-    case "oneVoice":
-      return {
-        text: t("bubble.notice.oneVoice"),
-        detail: t(`voicePerPerson.fallback.${notice.reason}`),
-      };
   }
 }
 

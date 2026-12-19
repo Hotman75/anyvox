@@ -115,9 +115,6 @@ impl Engine {
                 }
                 direction.refresh(&mut self.events);
             }
-            for extra in self.inbound.extras_mut() {
-                extra.follow_block(Some(BlockCause::KeyMissing));
-            }
         }
     }
 

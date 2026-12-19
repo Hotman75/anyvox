@@ -22,7 +22,7 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 | **Speak** | Your voice | Your speakers or headphones, the virtual microphone, or a file |
 
 - A language for each side, among those Gemini Live Translate supports.
-- Your own voice timbre by default, or one of the prebuilt voices.
+- The other person hears your own voice timbre by default, or one of the prebuilt voices.
 - Translation is switched on and off from the window, the floating bubble, the tray icon, or a
   global shortcut (`Ctrl+Alt+T` by default). When your own voice is translated in a call, your
   real voice passes through while translation is off.
@@ -131,12 +131,8 @@ For work or confidential conversations, use a paid key.
   current list of languages and the model name from this repository: at each start, every 12 hours
   for the model name while the app runs, and when Google refuses the model. Once installed, Anyvox
   also looks there for a newer version, at start then every day (every hour while GitHub cannot be
-  reached): turn it off in Settings > General. Nothing is installed unless you ask. If you turn on
-  **One voice per person**, the files it needs (46 MB) are
-  [downloaded from GitHub](https://github.com/Hotman75/anyvox-voice-separation) once; their
-  licences are listed there. The voices are then recognised on your computer; what tells them apart
-  is forgotten when you stop the translation. GitHub sees your IP address, as for any download.
-  Anyvox has no server and collects no statistics.
+  reached): turn it off in Settings > General. Nothing is installed unless you ask. GitHub sees
+  your IP address, as for any download. Anyvox has no server and collects no statistics.
 
 ## Troubleshooting
 

@@ -18,12 +18,11 @@
 //!    first word is kept;
 //! 5. chunking into 100 ms chunks of 3,200 bytes; at the end of the tail
 //!    the last partial chunk is padded and queued;
-//! 6. the send queue ([`UplinkConfig::held_max`], oldest dropped) holds chunks until the route
+//! 6. the send queue (5 s, oldest dropped) holds chunks until the route
 //!    allows sending; held audio then goes out in a burst limited to four
 //!    times real time by default (accepted by the service, H4;
 //!    [`Uplink::set_burst_factor`]), except for the first pre-roll's
-//!    worth, sent at once. Audio coming in lumps goes out evenly instead
-//!    with [`Uplink::set_steady`] ([`SendPace`]).
+//!    worth, sent at once.
 //!
 //! The peaks of the audio actually sent are kept per block of capture, for
 //! the sound traces ([`Uplink::take_sent`]).
@@ -36,7 +35,6 @@
 use std::time::Duration;
 
 pub use super::send_gating::SendGating;
-use super::send_pace::SendPace;
 use super::send_queue::{ChunkSpan, DEFAULT_HELD_AUDIO, SendQueue};
 use super::sent_levels::SentLevels;
 use crate::audio::block::AudioBlock;
@@ -53,6 +51,12 @@ use crate::vad::{SpeechChange, VoiceDetector};
 /// Uplink samples per 10 ms block (160 at 16 kHz).
 pub(super) const BLOCK_UPLINK_SAMPLES: usize =
     BLOCK_SAMPLES * UPLINK_SAMPLE_RATE as usize / INTERNAL_SAMPLE_RATE as usize;
+
+/// Uplink samples a block may send at `factor` times real time (at least
+/// real time, at most `usize::MAX`).
+fn burst_credit(factor: u32) -> usize {
+    BLOCK_UPLINK_SAMPLES.saturating_mul(usize::try_from(factor.max(1)).unwrap_or(usize::MAX))
+}
 
 /// Where speech audio goes, as decided by the session state machine.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -137,8 +141,10 @@ pub struct Uplink {
     /// speech is not one block short. Forgotten once a send or hold is
     /// decided for it.
     last_passed: Option<([i16; BLOCK_UPLINK_SAMPLES], usize)>,
-    /// How fast held chunks may go out.
-    pace: SendPace,
+    /// Sending allowance, in uplink samples.
+    credit: usize,
+    credit_per_block: usize,
+    credit_max: usize,
     /// Uplink samples analysed so far (never reset): where each sample was
     /// captured.
     position: u64,
@@ -176,6 +182,7 @@ impl Uplink {
     /// An uplink using `detector` with the given sizes.
     pub fn new(detector: Box<dyn VoiceDetector>, config: UplinkConfig) -> Self {
         let pre_roll = PreRoll::new(config.pre_roll);
+        let credit_max = pre_roll.capacity().saturating_add(UPLINK_CHUNK_SAMPLES);
         Self {
             detector,
             decimator: Decimator::uplink(),
@@ -190,7 +197,9 @@ impl Uplink {
             discarding: true,
             passing: false,
             last_passed: None,
-            pace: SendPace::new(pre_roll.capacity(), config.burst_factor),
+            credit: credit_max,
+            credit_per_block: burst_credit(config.burst_factor),
+            credit_max,
             pre_roll,
             position: 0,
             pending_at: 0,
@@ -258,13 +267,7 @@ impl Uplink {
     /// block (1 is real time; 0 counts as 1). The allowance already gained
     /// is kept.
     pub fn set_burst_factor(&mut self, factor: u32) {
-        self.pace.set_burst_factor(factor);
-    }
-
-    /// Sends evenly audio that comes in lumps, from the next block, or as
-    /// it comes (the default). See [`SendPace::set_steady`].
-    pub fn set_steady(&mut self, steady: bool) {
-        self.pace.set_steady(steady);
+        self.credit_per_block = burst_credit(factor);
     }
 
     /// Whether the gate is held open without speech: the tail kept open by
@@ -379,8 +382,10 @@ impl Uplink {
         tx: Option<&mut dyn SessionTx>,
         report: &mut UplinkReport,
     ) {
-        self.pace
-            .block_elapsed(self.queue.len(), route != UplinkRoute::Send);
+        self.credit = self
+            .credit
+            .saturating_add(self.credit_per_block)
+            .min(self.credit_max);
         self.send_held(route, tx, report);
     }
 
@@ -433,7 +438,7 @@ impl Uplink {
 
     /// Sends held chunks within the burst allowance.
     fn drain(&mut self, tx: &mut dyn SessionTx, report: &mut UplinkReport) {
-        while self.pace.allows_chunk() {
+        while self.credit >= UPLINK_CHUNK_SAMPLES {
             let Some(chunk) = self.queue.front() else {
                 break;
             };
@@ -443,7 +448,7 @@ impl Uplink {
                         self.sent.record(span.start, &chunk[..span.len]);
                     }
                     self.queue.pop();
-                    self.pace.chunk_sent();
+                    self.credit -= UPLINK_CHUNK_SAMPLES;
                     report.sent_chunks += 1;
                 }
                 Err(error) => {
@@ -483,16 +488,6 @@ impl Uplink {
         self.queue.len()
     }
 
-    /// Chunks waiting that should have gone out by now: none while a steady
-    /// pace catches up.
-    pub fn overdue_chunks(&self) -> usize {
-        if self.pace.is_catching_up() {
-            0
-        } else {
-            self.queue.len()
-        }
-    }
-
     /// Chunks dropped so far because the send queue was full.
     pub fn dropped_chunks(&self) -> u64 {
         self.queue.dropped()
@@ -522,7 +517,7 @@ impl Uplink {
         self.keep_open = false;
         self.discarding = true;
         self.passing = false;
-        self.pace.reset();
+        self.credit = self.credit_max;
     }
 }
 

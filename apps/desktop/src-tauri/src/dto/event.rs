@@ -7,7 +7,6 @@ use crate::dto::api_keys::ApiKeysDto;
 use crate::dto::connection::ConnectionDto;
 use crate::dto::millis;
 use crate::dto::mode::{ModeDto, TryVoiceDto};
-use crate::dto::people::PeopleDto;
 use crate::dto::recording::RecordingDto;
 use crate::dto::settings::SettingsDto;
 use crate::dto::state::{DirectionDto, OutputRouteDto, SessionStateDto};
@@ -85,8 +84,6 @@ pub enum EventDto {
         /// Whether it goes untranslated.
         untranslated: bool,
     },
-    /// Giving each person a voice of their own started, stopped or gave up.
-    PeopleChanged(PeopleDto),
     /// The engine switched mode.
     ModeChanged(ModeDto),
     /// The "try my voice" state changed.
@@ -141,7 +138,6 @@ impl EventDto {
                 direction: (*direction).into(),
                 untranslated: *untranslated,
             },
-            EngineEvent::PeopleChanged(people) => Self::PeopleChanged((*people).into()),
             EngineEvent::ModeChanged(mode) => Self::ModeChanged((*mode).into()),
             EngineEvent::TryVoiceChanged(state) => Self::TryVoiceChanged((*state).into()),
             EngineEvent::RecordingChanged(recording) => Self::RecordingChanged((*recording).into()),
@@ -219,22 +215,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
             json!({ "type": "spendingAlert", "data": { "period": "month" } })
-        );
-    }
-
-    #[test]
-    fn people_changes_carry_what_became_of_it() {
-        use anyvox_core::api::people::{PeopleSnapshot, PeopleState};
-        let event = EngineEvent::PeopleChanged(PeopleSnapshot {
-            available: true,
-            state: PeopleState::Preparing,
-        });
-        assert_eq!(
-            serde_json::to_value(EventDto::from_engine(&event).unwrap()).unwrap(),
-            json!({
-                "type": "peopleChanged",
-                "data": { "available": true, "state": "preparing", "fallback": null }
-            })
         );
     }
 

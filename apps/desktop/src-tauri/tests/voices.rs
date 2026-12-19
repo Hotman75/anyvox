@@ -13,7 +13,6 @@ use anyvox_core::config::voice_info::VoiceInfo;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 use anyvox_core::error::ErrorCode;
 use anyvox_core::metrics::cost::UsdMicros;
-use anyvox_core::people::MAX_PEOPLE;
 use anyvox_core::ports::calendar::LocalDate;
 use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::sink::AudioSink;
@@ -24,7 +23,6 @@ use anyvox_desktop::commands::{api_key, devices, settings, spending, voices as c
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::dto::request::RequestDto;
 use anyvox_desktop::dto::settings::VoiceDto;
-use anyvox_desktop::dto::state::DirectionDto;
 use anyvox_desktop::error::ShellError;
 use anyvox_desktop::shell::Shell;
 use anyvox_desktop::voices::Voices;
@@ -170,21 +168,20 @@ impl Fakes {
         request(self.asked.fetch_add(1, Ordering::SeqCst) + 1)
     }
 
-    fn play(&self, shell: &Shell, direction: DirectionDto, voice: &str) -> Result<(), ShellError> {
-        self.play_asked(shell, self.next(), direction, voice, &|| ())
+    fn play(&self, shell: &Shell, voice: &str) -> Result<(), ShellError> {
+        self.play_asked(shell, self.next(), voice, &|| ())
     }
 
     fn play_asked(
         &self,
         shell: &Shell,
         request: RequestDto,
-        direction: DirectionDto,
         voice: &str,
         on_start: &dyn Fn(),
     ) -> Result<(), ShellError> {
         let ticket = self.voices.begin_preview(request);
         let voice = voice.to_owned();
-        commands::play_voice_preview(shell, &self.voices, ticket, direction, voice, on_start)
+        commands::play_voice_preview(shell, &self.voices, ticket, voice, on_start)
     }
 }
 
@@ -253,8 +250,7 @@ fn only_a_listed_voice_is_chosen() {
         let voice = VoiceDto::Prebuilt {
             name: name.to_owned(),
         };
-        let outbound = DirectionDto::Outbound;
-        commands::set_voice(&rig.shell, &fakes.voices, fakes.next(), outbound, voice)
+        commands::set_voice(&rig.shell, &fakes.voices, fakes.next(), voice)
     };
     let chosen = || rig.shell.engine().snapshot().settings.voice_outbound;
     assert_eq!(choose("made-up"), Err(code(ErrorCode::VoiceUnknown)));
@@ -269,51 +265,20 @@ fn only_a_listed_voice_is_chosen() {
 fn the_voice_chosen_last_stays_whatever_the_arrival() {
     let rig = Rig::start(Key::Stored);
     let fakes = Fakes::new();
-    let choose = |number, direction, name: &str| {
+    let choose = |number, name: &str| {
         let voice = VoiceDto::Prebuilt {
             name: name.to_owned(),
         };
-        commands::set_voice(&rig.shell, &fakes.voices, request(number), direction, voice).unwrap();
+        commands::set_voice(&rig.shell, &fakes.voices, request(number), voice).unwrap();
     };
-    choose(3, DirectionDto::Outbound, OTHER);
-    choose(2, DirectionDto::Outbound, KNOWN);
-    // The other direction has its own order; its change comes last, so the
-    // engine has handled the ones before.
-    choose(1, DirectionDto::Inbound, KNOWN);
-    let voice = |name| VoiceChoice::Prebuilt(VoiceName::new(name).unwrap());
-    let settings = || rig.shell.engine().snapshot().settings;
-    assert!(wait_for(WAIT, || settings().voice_inbound == voice(KNOWN)));
-    assert_eq!(settings().voice_outbound, voice(OTHER));
-}
-
-#[test]
-fn the_voice_of_each_person_has_its_own_order() {
-    let rig = Rig::start(Key::Stored);
-    let fakes = Fakes::new();
-    let choose = |number, person, name: Option<&str>| {
-        let voice = name.map(|name| VoiceDto::Prebuilt {
-            name: name.to_owned(),
-        });
-        commands::set_person_voice(&rig.shell, &fakes.voices, request(number), person, voice)
-    };
-    let unknown = choose(1, 0, Some("made-up"));
-    assert_eq!(unknown, Err(code(ErrorCode::VoiceUnknown)));
-    assert_eq!(
-        choose(1, MAX_PEOPLE, Some(KNOWN)),
-        Err(ShellError::InvalidArgument)
-    );
-    choose(3, 1, Some(OTHER)).unwrap();
-    // Asked for before, arrived after.
-    choose(2, 1, None).unwrap();
-    choose(1, 3, Some(KNOWN)).unwrap();
-    settings::set_voice_per_person(&rig.shell, true).unwrap();
+    choose(3, OTHER);
+    choose(2, KNOWN);
+    // Comes last: the engine has handled the ones before.
+    settings::set_speaker_mode(&rig.shell, true).unwrap();
     let saved = || rig.shell.engine().snapshot().settings;
-    assert!(wait_for(WAIT, || saved().voice_per_person));
-    let named = |name| Some(VoiceChoice::Prebuilt(VoiceName::new(name).unwrap()));
-    assert_eq!(
-        saved().people_voices,
-        [None, named(OTHER), None, named(KNOWN)]
-    );
+    assert!(wait_for(WAIT, || saved().speaker_mode));
+    let other = VoiceChoice::Prebuilt(VoiceName::new(OTHER).unwrap());
+    assert_eq!(saved().voice_outbound, other);
 }
 
 #[test]
@@ -324,7 +289,6 @@ fn the_reproduced_voice_needs_no_list() {
         &rig.shell,
         &fakes.voices,
         fakes.next(),
-        DirectionDto::Inbound,
         VoiceDto::Reproduced,
     )
     .unwrap();
@@ -336,12 +300,8 @@ fn a_preview_plays_whole_in_the_headphones_and_is_kept() {
     let rig = Rig::start(Key::Stored);
     add_headphones(&rig);
     let fakes = Fakes::new();
-    fakes
-        .play(&rig.shell, DirectionDto::Outbound, KNOWN)
-        .unwrap();
-    fakes
-        .play(&rig.shell, DirectionDto::Outbound, KNOWN)
-        .unwrap();
+    fakes.play(&rig.shell, KNOWN).unwrap();
+    fakes.play(&rig.shell, KNOWN).unwrap();
     let sentences = voice_sentences_file::embedded().unwrap();
     let said = |language| {
         let (_, sentence) = sentences.pick(Some(language));
@@ -349,11 +309,6 @@ fn a_preview_plays_whole_in_the_headphones_and_is_kept() {
     };
     assert_eq!(fakes.speaker.said(), [said("en")]);
     assert!(fakes.output.written(0) >= 48_000);
-    // What the user hears is in their own language.
-    fakes
-        .play(&rig.shell, DirectionDto::Inbound, KNOWN)
-        .unwrap();
-    assert_eq!(fakes.speaker.said(), [said("en"), said("fr")]);
     let headphones = DeviceId::new(HEADPHONES);
     assert!(fakes.output.devices().iter().all(|id| *id == headphones));
 }
@@ -367,7 +322,7 @@ fn a_preview_never_goes_to_the_virtual_microphone() {
         let chosen = rig.shell.engine().snapshot().settings.headphones;
         chosen == Some(DeviceId::new(CABLE))
     }));
-    let played = fakes.play(&rig.shell, DirectionDto::Outbound, KNOWN);
+    let played = fakes.play(&rig.shell, KNOWN);
     assert_eq!(played, Err(code(ErrorCode::DeviceNotFound)));
     assert!(fakes.output.devices().is_empty());
     // Nothing consumed either.
@@ -379,7 +334,7 @@ fn an_unknown_voice_is_not_spoken() {
     let rig = Rig::start(Key::Stored);
     add_headphones(&rig);
     let fakes = Fakes::new();
-    let played = fakes.play(&rig.shell, DirectionDto::Outbound, "made-up");
+    let played = fakes.play(&rig.shell, "made-up");
     assert_eq!(played, Err(code(ErrorCode::VoiceUnknown)));
     assert!(fakes.speaker.said().is_empty());
 }
@@ -391,9 +346,9 @@ fn stopping_or_playing_another_ends_the_preview() {
     let fakes = Fakes::new();
     fakes.output.stuck.store(true, Ordering::SeqCst);
     thread::scope(|scope| {
-        let first = scope.spawn(|| fakes.play(&rig.shell, DirectionDto::Outbound, KNOWN));
+        let first = scope.spawn(|| fakes.play(&rig.shell, KNOWN));
         assert!(wait_for(WAIT, || fakes.output.devices().len() == 1));
-        let second = scope.spawn(|| fakes.play(&rig.shell, DirectionDto::Outbound, OTHER));
+        let second = scope.spawn(|| fakes.play(&rig.shell, OTHER));
         assert_eq!(first.join().unwrap(), Ok(()));
         assert!(wait_for(WAIT, || fakes.output.devices().len() == 2));
         fakes.voices.stop_preview();
@@ -408,9 +363,9 @@ fn a_preview_does_not_wait_for_the_request_of_the_one_before() {
     let fakes = Fakes::new();
     fakes.speaker.holding.store(true, Ordering::SeqCst);
     thread::scope(|scope| {
-        let first = scope.spawn(|| fakes.play(&rig.shell, DirectionDto::Outbound, KNOWN));
+        let first = scope.spawn(|| fakes.play(&rig.shell, KNOWN));
         assert!(wait_for(WAIT, || fakes.speaker.said().len() == 1));
-        let second = fakes.play(&rig.shell, DirectionDto::Outbound, OTHER);
+        let second = fakes.play(&rig.shell, OTHER);
         assert_eq!(second, Ok(()));
         assert_eq!(fakes.output.devices().len(), 1);
         assert!(!first.is_finished());
@@ -431,10 +386,7 @@ fn the_start_of_the_sound_is_told_once_and_only_if_heard() {
         assert_eq!(fakes.speaker.said().len(), 1);
         started.fetch_add(1, Ordering::SeqCst);
     };
-    let play = |number| {
-        let outbound = DirectionDto::Outbound;
-        fakes.play_asked(&rig.shell, request(number), outbound, KNOWN, &on_start)
-    };
+    let play = |number| fakes.play_asked(&rig.shell, request(number), KNOWN, &on_start);
     play(2).unwrap();
     assert_eq!(started.load(Ordering::SeqCst), 1);
     // Asked before, arrived after.
@@ -449,25 +401,12 @@ fn a_late_stop_spares_the_preview_asked_after_it() {
     let fakes = Fakes::new();
     let ticket = fakes.voices.begin_preview(request(2));
     fakes.voices.stop_preview_asked(request(1));
-    commands::play_voice_preview(
-        &rig.shell,
-        &fakes.voices,
-        ticket,
-        DirectionDto::Outbound,
-        KNOWN.to_owned(),
-        &|| (),
-    )
-    .unwrap();
+    commands::play_voice_preview(&rig.shell, &fakes.voices, ticket, KNOWN.to_owned(), &|| ())
+        .unwrap();
     assert_eq!(fakes.output.devices().len(), 1);
     // And a preview arrived after its own stop is not played.
     fakes.voices.stop_preview_asked(request(4));
-    let late = fakes.play_asked(
-        &rig.shell,
-        request(3),
-        DirectionDto::Outbound,
-        OTHER,
-        &|| (),
-    );
+    let late = fakes.play_asked(&rig.shell, request(3), OTHER, &|| ());
     assert_eq!(late, Ok(()));
     assert_eq!(fakes.output.devices().len(), 1);
 }
@@ -479,14 +418,8 @@ fn a_turn_already_over_asks_for_nothing() {
     let fakes = Fakes::new();
     let ticket = fakes.voices.begin_preview(fakes.next());
     fakes.voices.stop_preview();
-    let played = commands::play_voice_preview(
-        &rig.shell,
-        &fakes.voices,
-        ticket,
-        DirectionDto::Outbound,
-        KNOWN.to_owned(),
-        &|| (),
-    );
+    let played =
+        commands::play_voice_preview(&rig.shell, &fakes.voices, ticket, KNOWN.to_owned(), &|| ());
     assert_eq!(played, Ok(()));
     assert!(fakes.speaker.said().is_empty());
     assert!(fakes.output.devices().is_empty());
@@ -505,9 +438,7 @@ fn a_spent_cap_refuses_the_preview_on_a_paid_key_when_it_stops_spending() {
         cap == Some(UsdMicros(1_000_000))
     }));
     // The free key in use spends nothing.
-    fakes
-        .play(&rig.shell, DirectionDto::Outbound, KNOWN)
-        .unwrap();
+    fakes.play(&rig.shell, KNOWN).unwrap();
     api_key::set_api_key(&rig.shell, KeySlotDto::Paid, KEY.to_owned()).unwrap();
     api_key::select_api_key(&rig.shell, KeySlotDto::Paid).unwrap();
     let stop_at_cap = |stop: bool| {
@@ -517,13 +448,11 @@ fn a_spent_cap_refuses_the_preview_on_a_paid_key_when_it_stops_spending() {
         }));
     };
     stop_at_cap(true);
-    let played = fakes.play(&rig.shell, DirectionDto::Outbound, OTHER);
+    let played = fakes.play(&rig.shell, OTHER);
     assert_eq!(played, Err(code(ErrorCode::BudgetReached)));
     assert_eq!(fakes.speaker.said().len(), 1);
     // The cap only warns.
     stop_at_cap(false);
-    fakes
-        .play(&rig.shell, DirectionDto::Outbound, OTHER)
-        .unwrap();
+    fakes.play(&rig.shell, OTHER).unwrap();
     assert_eq!(fakes.speaker.said().len(), 2);
 }

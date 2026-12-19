@@ -126,7 +126,7 @@ describe("SettingsPage", () => {
     act(() => useEngine.setState({ snapshot: snapshot() }));
     expect((replay as HTMLButtonElement).disabled).toBe(false);
     expect(hint?.textContent).toBe(
-      "Go through the first steps again: languages, connection, trying your voice, several people",
+      "Go through the first steps again: languages, connection, trying your voice",
     );
   });
 

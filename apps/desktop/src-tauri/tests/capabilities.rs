@@ -145,10 +145,6 @@ fn only_the_main_window_sets_voices_spending_start_and_shortcut() {
         &[
             "allow-voice-list",
             "allow-set-voice",
-            "allow-set-person-voice",
-            "allow-separation-setup-status",
-            "allow-install-separation",
-            "allow-cancel-separation-install",
             "allow-set-favorite-voices",
             "allow-play-voice-preview",
             "allow-stop-voice-preview",
@@ -190,12 +186,11 @@ fn no_window_is_granted_the_dialog_file_notification_shortcut_or_updater_plugins
 }
 
 #[test]
-fn the_bubble_switches_mode_call_scope_languages_and_voices() {
+fn the_bubble_switches_mode_call_scope_and_languages() {
     let bubble = all_permissions("bubble.json");
     for command in [
         "allow-set-mode",
         "allow-set-call-scope",
-        "allow-set-voice-per-person",
         "allow-set-languages",
         "allow-set-favorite-languages",
         "allow-fit-bubble",

@@ -5,8 +5,7 @@
 //! - `call_scope` (`"both"`, `"mine"`, `"other"`) replaced the two booleans
 //!   `outbound_enabled` and `inbound_enabled`;
 //! - `original_volume_percent` replaced `listen_volume_percent`;
-//! - `voice_outbound` and `voice_inbound` replaced `voice`, which both
-//!   directions shared.
+//! - `voice_outbound` replaced `voice`, which both directions shared.
 
 use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::original_volume::{DEFAULT_ORIGINAL_VOLUME, floored};
@@ -15,8 +14,8 @@ use anyvox_core::config::volume::Volume;
 
 use crate::settings_voice::VoiceV1;
 
-/// Voice of a direction read from the file: its own field, else the former
-/// one both directions shared, else the default.
+/// Voice read from the file: its own field, else the former one both
+/// directions shared, else the default.
 pub(crate) fn read_voice(own: Option<&VoiceV1>, former: Option<&VoiceV1>) -> VoiceChoice {
     own.or(former)
         .map_or_else(VoiceChoice::default, VoiceV1::to_choice)

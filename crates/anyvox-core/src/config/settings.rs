@@ -4,7 +4,6 @@ use crate::config::bubble_style::BubbleStyle;
 use crate::config::call_scope::CallScope;
 use crate::config::close_action::CloseAction;
 use crate::config::currency::CurrencyCode;
-use crate::config::direction::Direction;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::original_volume::DEFAULT_ORIGINAL_VOLUME;
@@ -15,7 +14,6 @@ use crate::config::theme::Theme;
 use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
 use crate::metrics::cost::UsdMicros;
-use crate::people::MAX_PEOPLE;
 use crate::ports::app_audio::AppId;
 use crate::ports::devices::DeviceId;
 use std::path::PathBuf;
@@ -29,14 +27,6 @@ pub struct Settings {
     pub languages: Option<LanguagePair>,
     /// Voice of the user's translation, the one the others hear.
     pub voice_outbound: VoiceChoice,
-    /// Voice of the others' translation, the one the user hears.
-    pub voice_inbound: VoiceChoice,
-    /// Whether each person heard (four at most) is recognised by their
-    /// voice on this computer and translated with a voice of their own.
-    /// Off by default.
-    pub voice_per_person: bool,
-    /// Voice of each person; `None` for the default one.
-    pub people_voices: [Option<VoiceChoice>; MAX_PEOPLE],
     /// Directions translated in the call mode.
     pub call_scope: CallScope,
     /// Microphone; `None` follows the system default.
@@ -66,8 +56,8 @@ pub struct Settings {
     /// The user's favourite languages, in their order, without repeats and
     /// at most [`MAX_FAVORITE_LANGUAGES`](crate::config::favorite_languages::MAX_FAVORITE_LANGUAGES).
     pub favorite_languages: Vec<LanguageCode>,
-    /// The user's favourite voices, shared by both directions, in their
-    /// order, without repeats and at most
+    /// The user's favourite voices, in their order, without repeats and at
+    /// most
     /// [`MAX_FAVORITE_VOICES`](crate::config::favorite_voices::MAX_FAVORITE_VOICES).
     pub favorite_voices: Vec<VoiceName>,
     /// Whether the floating pill is shown while translating.
@@ -120,22 +110,6 @@ pub struct Settings {
 impl Settings {
     /// Current schema version.
     pub const CURRENT_VERSION: u32 = 1;
-
-    /// Voice of the translation of `direction`.
-    pub fn voice(&self, direction: Direction) -> &VoiceChoice {
-        match direction {
-            Direction::Outbound => &self.voice_outbound,
-            Direction::Inbound => &self.voice_inbound,
-        }
-    }
-
-    /// Chooses the voice of the translation of `direction`.
-    pub fn set_voice(&mut self, direction: Direction, voice: VoiceChoice) {
-        match direction {
-            Direction::Outbound => self.voice_outbound = voice,
-            Direction::Inbound => self.voice_inbound = voice,
-        }
-    }
 }
 
 impl Default for Settings {
@@ -144,9 +118,6 @@ impl Default for Settings {
             version: Self::CURRENT_VERSION,
             languages: None,
             voice_outbound: VoiceChoice::default(),
-            voice_inbound: VoiceChoice::default(),
-            voice_per_person: false,
-            people_voices: [const { None }; MAX_PEOPLE],
             call_scope: CallScope::default(),
             microphone: None,
             headphones: None,

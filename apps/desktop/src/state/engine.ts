@@ -14,9 +14,6 @@ export interface EngineStore {
   untranslatedDismissed: boolean;
   /** Closes that warning, until speech is translated again. */
   dismissUntranslated: () => void;
-  /** The user closed the message of "One voice per person" giving up, until it does anew. */
-  fallbackDismissed: boolean;
-  dismissFallback: () => void;
   /** Records an error; `null` closes the one shown. */
   setError: (code: ErrorCode | null) => void;
   /** Listens to the engine, then reads its snapshot. Returns the cleanup. */
@@ -75,7 +72,6 @@ export const useEngine = create<EngineStore>((set, get) => {
           untranslatedDismissed:
             s.untranslatedDismissed &&
             (snapshot.inbound.untranslated || snapshot.outbound.untranslated),
-          fallbackDismissed: s.fallbackDismissed && snapshot.people.fallback !== null,
         }));
       },
       () => {
@@ -105,8 +101,7 @@ export const useEngine = create<EngineStore>((set, get) => {
       case "translationEnabledChanged":
         switched = true;
         set({ appMissingDismissed: false, untranslatedDismissed: false });
-        // Started again: why it had stopped is over, a voice per person is tried anew.
-        if (event.data) set({ fallbackDismissed: false });
+        // Started again: why it had stopped is over.
         if (event.data && STOP_REASONS.includes(get().lastError ?? "")) set({ lastError: null });
         break;
       case "apiKeyPresenceChanged":
@@ -180,8 +175,6 @@ export const useEngine = create<EngineStore>((set, get) => {
     appMissingDismissed: false,
     untranslatedDismissed: false,
     dismissUntranslated: () => set({ untranslatedDismissed: true }),
-    fallbackDismissed: false,
-    dismissFallback: () => set({ fallbackDismissed: true }),
     setError: (code) =>
       set((s) =>
         code === null && s.lastError === null
