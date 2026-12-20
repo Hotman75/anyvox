@@ -1,9 +1,14 @@
 // Checks a running server of the site: node scripts/check-server.mjs http://127.0.0.1:8080
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { request } from "node:http";
+import path from "node:path";
 
 const base = process.argv[2];
 if (!base) throw new Error("usage: check-server.mjs <address>");
 
+const release = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "release.json"), "utf8"));
+const INSTALLER = `/dl/${release.file}`;
 const YEAR = "public, max-age=31536000, immutable";
 const SECURITY = [
   "content-security-policy",
@@ -17,9 +22,12 @@ const SECURITY = [
 function get(address, headers = {}) {
   return new Promise((resolve, reject) => {
     request(new URL(address, base), { headers }, (response) => {
-      let body = "";
-      response.on("data", (chunk) => (body += chunk));
-      response.on("end", () => resolve({ status: response.statusCode, headers: response.headersDistinct, body }));
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => {
+        const { statusCode: status, headersDistinct } = response;
+        resolve({ status, headers: headersDistinct, body: Buffer.concat(chunks) });
+      });
     })
       .on("error", reject)
       .end();
@@ -27,7 +35,7 @@ function get(address, headers = {}) {
 }
 
 // Addresses come from the page being served: another build may name its files differently.
-const { body: homePage } = await get("/en/");
+const homePage = (await get("/en/")).body.toString();
 const linked = (pattern) => {
   const [address] = homePage.match(pattern) ?? [];
   if (!address) throw new Error(`nothing like ${pattern} in /en/`);
@@ -50,7 +58,9 @@ const CASES = [
   ["/fr/", { status: 200, cache: "no-cache", type: "text/html; charset=utf-8", encoding: "gzip" }, gzip],
   ["/en/gemini-key/", { status: 200, cache: "no-cache" }],
   ["/fr", { status: 301, location: "/fr/" }],
-  ["/download", { status: 302, location: "https://github.com/Hotman75/anyvox/releases", cache: "no-store" }],
+  ["/download", { status: 302, location: INSTALLER, cache: "no-store" }],
+  [INSTALLER, { status: 200, cache: YEAR, type: "application/octet-stream", sha256: release.sha256 }],
+  ["/dl/missing.exe", { status: 404, cache: "no-cache" }],
   ["/missing", { status: 404, cache: "no-cache", type: "text/html; charset=utf-8" }],
   ["/_astro/missing.css", { status: 404, cache: "no-cache" }],
   ["/_astro/", { status: 403, cache: "no-cache" }],
@@ -63,10 +73,13 @@ const CASES = [
 
 const NAMES = { cache: "cache-control", type: "content-type", encoding: "content-encoding", location: "location" };
 const errors = [];
-for (const [address, { status, ...expected }, headers] of CASES) {
+for (const [address, { status, sha256, ...expected }, headers] of CASES) {
   const answer = await get(address, headers);
   const label = `${address} ${JSON.stringify(headers ?? {})}`;
   if (answer.status !== status) errors.push(`${label}: status ${answer.status}, expected ${status}`);
+  if (sha256 && createHash("sha256").update(answer.body).digest("hex") !== sha256) {
+    errors.push(`${label}: not the file of release.json`);
+  }
   for (const [key, value] of Object.entries(expected)) {
     const found = answer.headers[NAMES[key]]?.join(" | ");
     if (found !== value) errors.push(`${label}: ${NAMES[key]} is ${found}, expected ${value}`);
