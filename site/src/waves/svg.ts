@@ -12,17 +12,35 @@ function stops({ bleed, from, to }: WavePreset): string {
   );
 }
 
-export function waveSvg(name: WaveName): string {
-  const preset = WAVES[name];
-  const { width, height } = preset;
-  const lines = Array.from({ length: preset.lines }, (_, line) => {
+/** Parts of a bundle that move on their own, from the leading line to the last. */
+export const LAYERS = ["lead", "middle", "tail"] as const;
+/** Space between two layers in the file, so that none shows in the view of another. */
+const GAP = 20;
+
+function layer(preset: WavePreset, index: number): string {
+  const { width, height, lines } = preset;
+  const top = index * (height + GAP);
+  const start = Math.round((index * lines) / LAYERS.length);
+  const end = Math.round(((index + 1) * lines) / LAYERS.length);
+  const paths = Array.from({ length: end - start }, (_, offset) => {
+    const line = start + offset;
     const thickness = line === 0 ? preset.lead : 1.2;
     return `<path d="${linePath(preset, line)}" stroke-width="${thickness}" opacity="${lineOpacity(preset, line)}" vector-effect="non-scaling-stroke"/>`;
   });
   return (
+    `<view id="${LAYERS[index]}" viewBox="0 ${top} ${width} ${height}" preserveAspectRatio="none"/>` +
+    `<g transform="translate(0 ${top})">${paths.join("")}</g>`
+  );
+}
+
+/** One file holds the three layers: `#lead`, `#middle` and `#tail` each show one. */
+export function waveSvg(name: WaveName): string {
+  const preset = WAVES[name];
+  const { width, height } = preset;
+  return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">` +
     `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${width}" y1="0" y2="0">${stops(preset)}</linearGradient>` +
-    `<g fill="none" stroke="url(#g)">${lines.join("")}</g></svg>`
+    `<g fill="none" stroke="url(#g)">${LAYERS.map((_, index) => layer(preset, index)).join("")}</g></svg>`
   );
 }
 

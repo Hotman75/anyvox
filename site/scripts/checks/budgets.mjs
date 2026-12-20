@@ -7,12 +7,12 @@ const LIMITS = { html: 15 * KB, css: 12 * KB, js: 3 * KB, total: 350 * KB, reque
 const COMPRESSED = /\.(html|css|js|svg)$/;
 const weight = (name, content) => (COMPRESSED.test(name) ? gzipSync(content).length : content.length);
 
-/** Files a home page loads, images below the fold included. */
+/** Files a home page loads, images below the fold included. Views of one file count once. */
 function loadedFiles(html) {
   const links = html.match(/<link\b[^>]*\srel="(?:stylesheet|preload|icon)"[^>]*>/g) ?? [];
   return new Set([
     ...links.flatMap((tag) => attributes(tag, "link", "href")),
-    ...attributes(html, "script|img", "src"),
+    ...attributes(html, "script|img", "src").map((address) => address.split("#")[0]),
   ]);
 }
 
