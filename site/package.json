@@ -8,6 +8,7 @@
     "check": "astro check",
     "build": "astro build",
     "verify": "node scripts/check-dist.mjs",
+    "verify:server": "node scripts/check-server.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

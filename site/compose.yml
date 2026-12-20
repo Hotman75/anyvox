@@ -1,0 +1,18 @@
+# No port is published: only the reverse proxy reaches the site, by its network.
+services:
+  anyvox-site:
+    container_name: anyvox-site
+    image: anyvox-site:latest
+    # Without this, a redeployment may start the previous image again.
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: site/Dockerfile
+    restart: always
+    security_opt: ["no-new-privileges:true"]
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?name of the reverse proxy network}

@@ -1,0 +1,13 @@
+# Private preview, on one address of the server only (a VPN one, never 0.0.0.0).
+name: anyvox-site-preview
+services:
+  site:
+    image: anyvox-site:preview
+    # Without this, a redeployment may start the previous image again.
+    pull_policy: build
+    build:
+      context: ..
+      dockerfile: site/Dockerfile
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    ports: ["${PREVIEW_ADDRESS:?address to listen on}:${PREVIEW_PORT:-8090}:80"]
