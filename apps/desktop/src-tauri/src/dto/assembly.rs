@@ -40,7 +40,7 @@ impl From<&VoiceOutput> for VoiceOutputDto {
 pub struct VoiceSetupDto {
     /// Where the translation plays.
     pub output: VoiceOutputDto,
-    /// `continuous` or `bySentence`.
+    /// `continuous`, `bySentence` or `onRequest`.
     pub playback: &'static str,
     /// `pass` (the original voice plays until the translation takes over)
     /// or `mute`.
@@ -59,6 +59,7 @@ impl From<&VoiceSetup> for VoiceSetupDto {
             playback: match voice.playback {
                 VoicePlayback::Continuous => "continuous",
                 VoicePlayback::BySentence => "bySentence",
+                VoicePlayback::OnRequest => "onRequest",
             },
             original: match voice.original {
                 OriginalVoice::Pass => "pass",

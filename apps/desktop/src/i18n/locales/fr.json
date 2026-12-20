@@ -243,19 +243,22 @@
     }
   },
   "tryVoice": {
-    "intro": "Entends ta voix traduite, sans appel ni réglage. La traduction est jouée à la fin de ta phrase.",
+    "intro": "Entends ta voix traduite, sans appel ni réglage : enregistre-toi, puis clique sur Arrêter pour écouter la traduction.",
     "start": "Parler",
-    "ready": "Appuie, puis dis une phrase",
-    "readyHint": "Fais une pause à la fin : tu entendras ta phrase traduite.",
+    "ready": "Appuie sur le micro et parle",
+    "readyHint": "Clique ensuite sur Arrêter pour entendre ta voix traduite.",
     "listening": "Je t'écoute…",
-    "listeningHint": "Dis une phrase, puis fais une pause pour entendre la traduction.",
+    "listeningHint": "Quand tu as fini, clique sur Arrêter pour entendre ta voix traduite.",
     "translating": "Traduction en cours…",
-    "translatingHint": "Fais une pause pour entendre la traduction.",
+    "translatingHint": "Tu vas l'entendre dans un instant.",
     "playing": "Voici ta phrase en {{language}}",
     "playingHint": "C'est ce que l'autre entendra pendant un appel.",
     "tooLong": "Ta phrase était trop longue : seules ses {{seconds}} premières secondes sont jouées.",
     "noLanguages": "Choisis d'abord ta langue et celle vers laquelle traduire.",
     "noKey": "Ajoute d'abord ta clé Gemini, dans la section Clé Gemini.",
+    "cancel": "Annuler",
+    "noSpeech": "Je n'ai rien entendu. Vérifie le micro choisi dans Réglages > Audio, puis réessaie.",
+    "noTranslation": "Aucune traduction n'est arrivée. Vérifie ta connexion Internet, puis réessaie avec une phrase un peu plus longue.",
     "stop": "Arrêter",
     "inProgress": "Essai de ta voix en cours, dans les réglages"
   },
@@ -688,6 +691,7 @@
     "cable": "Câble virtuel · {{name}}",
     "insteadOfCable": "{{name}} (à la place du câble virtuel)",
     "insteadOfDevice": "{{name}} (sortie choisie non branchée)",
+    "defaultIsCable": "Windows utilise le câble virtuel par défaut. Choisis ton casque",
     "none": "Aucun appareil utilisable"
   },
   "start": {

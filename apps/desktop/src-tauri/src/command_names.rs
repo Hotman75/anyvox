@@ -15,6 +15,7 @@ pub const COMMANDS: &[&str] = &[
     "take_start_refusal",
     "set_call_scope",
     "set_mode",
+    "finish_try_voice",
     "leave_try_voice",
     "set_languages",
     "voice_list",

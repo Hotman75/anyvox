@@ -26,6 +26,9 @@ pub enum VoicePlayback {
     Continuous,
     /// Each sentence once it is over, never the original voice.
     BySentence,
+    /// What was said, once the user says they are done, never the original
+    /// voice ([`EngineCommand::FinishTryVoice`](crate::api::command::EngineCommand::FinishTryVoice)).
+    OnRequest,
 }
 
 /// Whether the user's own voice is heard on the voice chain's output

@@ -18,7 +18,7 @@ première version, télécharge le fichier `Anyvox_…_x64-setup.exe`.
    payant. Si le fichier vient bien de la page ci-dessus, clique sur **Informations
    complémentaires**, puis sur **Exécuter quand même**. Sinon, ne le lance pas.
 3. À la fin, Anyvox propose d'installer **VB-CABLE**, qui porte ta voix traduite dans tes appels.
-   Accepte la demande de Windows, puis redémarre l'ordinateur. Tu peux refuser si tu veux seulement
+   Accepte la demande de Windows, puis le redémarrage proposé. Tu peux refuser si tu veux seulement
    écouter une traduction : Anyvox te le reproposera.
 
 ## 3. Créer ta clé Gemini

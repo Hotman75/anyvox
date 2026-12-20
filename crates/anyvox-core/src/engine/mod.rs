@@ -31,6 +31,7 @@ mod speak_recording;
 mod spending;
 pub mod stream_slot;
 pub mod toggle;
+mod try_voice_end;
 mod untranslated_watch;
 mod usage_accounts;
 mod voice_over;

@@ -17,14 +17,20 @@ export type OutputView =
   | { kind: "instead"; name: string; of: ReplacedOutput }
   /** The chosen device is not connected, and nothing replaces it. */
   | { kind: "missing" }
+  /** Windows plays to the virtual cable by default: never listened to. */
+  | { kind: "defaultIsCable" }
   /** No device to play on. */
   | { kind: "none" };
+
+/** Whether Windows plays to the virtual cable by default. */
+export function defaultIsCable(render: Device[]): boolean {
+  return render.some((d) => d.isDefault && d.kind === "virtual");
+}
 
 /**
  * Device a mode that is not the engine's would use, by the engine's own
  * rules (`resolve_headphones`, `resolve_speak_output`): the chosen one
- * while connected, else the Windows default if physical. The virtual cable
- * only serves to speak, when chosen.
+ * while connected, else the Windows default. The virtual cable only serves to speak, when chosen.
  */
 function expectedDevice(
   mode: OutputMode,
@@ -36,7 +42,7 @@ function expectedDevice(
   const usable = render.filter((d) => d.id !== cable || cableChosen);
   return (
     usable.find((d) => d.id === chosen) ??
-    usable.find((d) => d.isDefault && d.kind === "physical") ??
+    usable.find((d) => d.isDefault && d.kind !== "virtual") ??
     null
   );
 }
@@ -61,7 +67,8 @@ export function outputView(snapshot: Snapshot, mode: OutputMode): OutputView {
 
   if (!used) {
     const gone = chosen !== null && !devices.render.some((d) => d.id === chosen);
-    return { kind: gone ? "missing" : "none" };
+    if (gone) return { kind: "missing" };
+    return { kind: defaultIsCable(devices.render) ? "defaultIsCable" : "none" };
   }
   const { id, name } = used;
   if (chosen !== null && id !== chosen) {

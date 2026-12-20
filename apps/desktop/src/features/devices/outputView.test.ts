@@ -75,8 +75,18 @@ describe("outputView of a mode only looked at", () => {
     expect(outputView(s, "speak")).toEqual({ kind: "cable", name: "cable name" });
   });
 
-  it("never takes a virtual default", () => {
-    const virtual = device("mixer", { kind: "virtual", isDefault: true });
-    expect(looked(null, (s) => (s.devices.render = [virtual, USB]))).toEqual({ kind: "none" });
+  it("takes a default made by another program", () => {
+    const surround = device("surround", { kind: "software", isDefault: true });
+    expect(looked(null, (s) => (s.devices.render = [surround, USB]))).toEqual({
+      kind: "windowsDefault",
+      name: "surround name",
+    });
+  });
+
+  it("never takes the cable as the default, and says so", () => {
+    const cable = device("cable", { kind: "virtual", isDefault: true });
+    expect(looked(null, (s) => (s.devices.render = [cable, USB]))).toEqual({
+      kind: "defaultIsCable",
+    });
   });
 });

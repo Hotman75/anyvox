@@ -38,7 +38,7 @@ impl OutboundDirection {
         events: &mut Events,
     ) {
         self.hold_tail();
-        let report = self.outbound.detect(block);
+        let report = self.detect(block);
         self.trace_heard(start, &report);
         self.play_block(now, start, report, events);
     }
@@ -66,7 +66,7 @@ impl OutboundDirection {
         events: &mut Events,
     ) {
         self.hold_tail();
-        let mut report = self.outbound.detect(block);
+        let mut report = self.detect(block);
         self.trace_heard(start, &report);
         self.report_speech(start, &report);
         let route = self.send_route();
@@ -114,6 +114,21 @@ impl OutboundDirection {
         self.count_speech(route);
         self.after_send(route, &report, events);
         self.write_block(now, start, &report, events);
+    }
+
+    /// Analyses a microphone block; once the recording of "try my voice" is
+    /// finished, silence stands in for it: speech ends, and the service goes
+    /// on receiving what it needs to finish its translation.
+    fn detect(&mut self, block: &AudioBlock) -> OutboundReport {
+        if self
+            .sentence
+            .as_ref()
+            .is_some_and(WholeSentence::is_finished)
+        {
+            self.outbound.detect_missing()
+        } else {
+            self.outbound.detect(block)
+        }
     }
 
     /// Traces the block just analysed, captured from `start`, as heard.
@@ -289,7 +304,8 @@ impl OutboundDirection {
             self.relay_speech(false, now);
             self.settle(events);
         }
-        if sentence_over {
+        // Over for good, the engine leaves the mode: nothing to resume.
+        if sentence_over && self.sentence_outcome().is_none() {
             self.resync_speech(now, events);
         }
     }

@@ -42,6 +42,7 @@
     "allow-language-catalog",
     "allow-app-icon",
     "allow-show-bubble-window",
+    "allow-finish-try-voice",
     "allow-leave-try-voice",
     "allow-set-close-action",
     "allow-set-bubble-style",

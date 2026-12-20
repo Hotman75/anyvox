@@ -2,6 +2,7 @@
 
 use crate::api::command::EngineCommand;
 use crate::api::event::EngineEvent;
+use crate::api::try_voice::TryVoiceOutcome;
 use crate::config::favorite_languages::normalize_favorites;
 use crate::config::favorite_voices::normalize_favorite_voices;
 use crate::config::mode::Mode;
@@ -139,7 +140,11 @@ impl Engine {
                 self.replies.push((reply, answer));
             }
             EngineCommand::SetLevelsSubscribed(on) => self.levels_subscribed = on,
-            EngineCommand::SetMode(mode) => self.set_mode(mode),
+            EngineCommand::SetMode(mode) => {
+                self.try_voice_outcome = TryVoiceOutcome::None;
+                self.set_mode(mode);
+            }
+            EngineCommand::FinishTryVoice => self.finish_try_voice(),
             EngineCommand::SetSpeakOutput(output) => self.set_speak_output(output),
             EngineCommand::SetSpeakPlayback(playback) => self.set_speak_playback(playback),
             EngineCommand::SetSpeakEchoGuard(on) => self.set_speak_echo_guard(on),
@@ -204,14 +209,14 @@ impl Engine {
     /// dropped. The session is not handed over (a fresh supervisor serves
     /// the new mode) and the output moves to the new mode's endpoint, its
     /// missing-device error reported anew.
-    fn set_mode(&mut self, mode: Mode) {
+    pub(super) fn set_mode(&mut self, mode: Mode) {
         if mode == self.snapshot.mode {
             return;
         }
         let now = self.deps.clock.now();
         self.switch_translation(false);
         self.outbound
-            .set_whole_sentence(false, now, &mut self.events);
+            .set_whole_sentence(None, now, &mut self.events);
         self.outbound.set_active(false, now, &mut self.events);
         self.inbound.set_active(false, now, &mut self.events);
         self.renew_supervisor();

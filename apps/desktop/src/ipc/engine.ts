@@ -10,6 +10,8 @@ export const takeStartRefusal = () => invoke<ErrorCode | null>("take_start_refus
 /** Voices a call translates; during a call only the chain concerned starts or stops. */
 export const setCallScope = (scope: CallScope) => invoke<void>("set_call_scope", { scope });
 export const setMode = (mode: Mode) => invoke<void>("set_mode", { mode });
+/** Ends the recording of "try my voice": its translation plays, then the call mode is back. */
+export const finishTryVoice = () => invoke<void>("finish_try_voice");
 /**
  * The calling window stops showing "try my voice": Rust goes back to the
  * call mode only if this window's "try my voice" is the one running.

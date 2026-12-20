@@ -161,8 +161,11 @@ fn only_the_main_window_sets_voices_spending_start_and_shortcut() {
 }
 
 #[test]
-fn only_the_main_window_leaves_its_try_my_voice() {
-    granted_only_in("default.json", &["allow-leave-try-voice"]);
+fn only_the_main_window_finishes_and_leaves_its_try_my_voice() {
+    granted_only_in(
+        "default.json",
+        &["allow-finish-try-voice", "allow-leave-try-voice"],
+    );
 }
 
 #[test]

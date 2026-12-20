@@ -1,4 +1,4 @@
-//! Physical device or virtual cable.
+//! Physical device, virtual cable or endpoint of another program.
 
 use anyvox_core::ports::devices::DeviceKind;
 
@@ -26,16 +26,21 @@ impl NodeTraits {
     }
 }
 
-/// Classifies an endpoint. VB-Cable is always virtual; any other device
-/// node created by software (root-enumerated) is assumed virtual too, which
-/// remains to be checked against more virtual cables.
+/// Classifies an endpoint. Only VB-Cable is the virtual cable; any other
+/// device node created by software (root-enumerated) belongs to another
+/// program: a headset's surround sound, a mixer, another cable. A software
+/// node whose hardware id could not be read may be VB-Cable: it is taken for
+/// it, as playing a translation into the call is worse than refusing an
+/// output.
 pub(crate) fn kind_of(traits: &NodeTraits) -> DeviceKind {
     let software = traits
         .enumerator
         .as_deref()
         .is_some_and(|name| name.eq_ignore_ascii_case(SOFTWARE_ENUMERATOR));
-    if traits.is_vb_cable() || software {
+    if traits.is_vb_cable() || (software && traits.matching_id.is_none()) {
         DeviceKind::Virtual
+    } else if software {
+        DeviceKind::Software
     } else {
         DeviceKind::Physical
     }
@@ -60,12 +65,17 @@ mod tests {
         );
         assert_eq!(
             kind_of(&traits(Some("other"), Some("root"))),
-            DeviceKind::Virtual
+            DeviceKind::Software
         );
         assert_eq!(
             kind_of(&traits(Some("HDAUDIO\\FUNC_01"), Some("HDAUDIO"))),
             DeviceKind::Physical
         );
         assert_eq!(kind_of(&traits(None, None)), DeviceKind::Physical);
+        assert_eq!(
+            kind_of(&traits(None, Some("ROOT"))),
+            DeviceKind::Virtual,
+            "perhaps the cable"
+        );
     }
 }

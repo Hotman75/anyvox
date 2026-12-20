@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use crate::api::event::EngineEvent;
 use crate::api::levels::LevelsFrame;
+use crate::api::try_voice::TryVoiceSnapshot;
 use crate::engine::engine::Engine;
 use crate::ports::clock::Timestamp;
 
@@ -53,7 +54,10 @@ impl Engine {
     }
 
     fn publish_try_voice(&mut self) {
-        let try_voice = self.outbound.try_voice();
+        let try_voice = TryVoiceSnapshot {
+            outcome: self.try_voice_outcome,
+            ..self.outbound.try_voice()
+        };
         if try_voice == self.snapshot.sentence {
             return;
         }

@@ -138,6 +138,10 @@ pub enum EngineCommand {
     /// Switches to another mode, stopping the current one (leaving the
     /// call mode switches translation off). Not saved.
     SetMode(Mode),
+    /// Finishes the recording of "try my voice": its translation plays once
+    /// complete, then the engine goes back to the call mode and the
+    /// snapshot says how it ended. Does nothing in another mode.
+    FinishTryVoice,
     /// Chooses where the "speak" mode plays its translation: a device, or
     /// memory for a file. Refused with [`ErrorCode::LockedWhileLive`] (an
     /// error event) while the "speak" mode translates.

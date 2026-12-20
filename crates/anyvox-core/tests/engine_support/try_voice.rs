@@ -55,3 +55,8 @@ pub fn trying() -> Harness {
     h.command(EngineCommand::SetMode(Mode::TryVoice));
     h
 }
+
+/// The user clicks Stop: the recording is finished.
+pub fn finish(h: &mut Harness) {
+    h.command(EngineCommand::FinishTryVoice);
+}

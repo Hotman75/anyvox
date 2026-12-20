@@ -19,6 +19,12 @@ pub fn set_mode_from(shell: &Shell, window: &str, mode: ModeDto) -> Result<(), S
     Ok(())
 }
 
+/// Finishes the recording of "try my voice": its translation plays, then
+/// the engine goes back to the call mode.
+pub fn finish_try_voice(shell: &Shell) -> Result<(), ShellError> {
+    shell.send(EngineCommand::FinishTryVoice)
+}
+
 /// `window` was closed: if its "try my voice" (settings section or first-use
 /// walkthrough) is the one running, the engine goes back to the call mode;
 /// otherwise nothing changes, so neither a call nor the "try my voice" of
@@ -60,6 +66,11 @@ pub mod ipc {
         mode: ModeDto,
     ) -> Result<(), ShellError> {
         super::set_mode_from(&shell, window.label(), mode)
+    }
+
+    #[tauri::command]
+    pub fn finish_try_voice(shell: State<'_, Shell>) -> Result<(), ShellError> {
+        super::finish_try_voice(&shell)
     }
 
     /// The calling window left its "try my voice" without being closed.

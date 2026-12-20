@@ -91,6 +91,7 @@ pub fn run() {
             engine::ipc::take_start_refusal,
             engine::ipc::set_call_scope,
             mode::ipc::set_mode,
+            mode::ipc::finish_try_voice,
             mode::ipc::leave_try_voice,
             settings::ipc::set_languages,
             voices::ipc::voice_list,

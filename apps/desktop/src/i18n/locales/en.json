@@ -243,19 +243,22 @@
     }
   },
   "tryVoice": {
-    "intro": "Hear your voice translated, with no call and nothing to set up. The translation plays at the end of your sentence.",
+    "intro": "Hear your voice translated, with no call and nothing to set up: record yourself, then click Stop to hear the translation.",
     "start": "Speak",
-    "ready": "Press, then say a sentence",
-    "readyHint": "Pause at the end: you'll hear your sentence translated.",
+    "ready": "Press the microphone and speak",
+    "readyHint": "Then click Stop to hear your voice translated.",
     "listening": "I'm listening…",
-    "listeningHint": "Say a sentence, then pause to hear the translation.",
+    "listeningHint": "When you're done, click Stop to hear your voice translated.",
     "translating": "Translating…",
-    "translatingHint": "Pause to hear the translation.",
+    "translatingHint": "You'll hear it in a moment.",
     "playing": "Here is your sentence in {{language}}",
     "playingHint": "This is what the other person will hear during a call.",
     "tooLong": "Your sentence was too long: only its first {{seconds}} seconds are played.",
     "noLanguages": "Choose your language and the one to translate into first.",
     "noKey": "Add your Gemini key first, in the Gemini key section.",
+    "cancel": "Cancel",
+    "noSpeech": "I didn't hear anything. Check the microphone chosen in Settings > Audio, then try again.",
+    "noTranslation": "No translation came. Check your internet connection, then try again with a slightly longer sentence.",
     "stop": "Stop",
     "inProgress": "Trying your voice, in the settings"
   },
@@ -688,6 +691,7 @@
     "cable": "Virtual cable · {{name}}",
     "insteadOfCable": "{{name}} (instead of the virtual cable)",
     "insteadOfDevice": "{{name}} (chosen output not connected)",
+    "defaultIsCable": "Windows uses the virtual cable by default. Choose your headphones",
     "none": "No usable device"
   },
   "start": {

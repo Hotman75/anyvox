@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Select } from "../../components/ui/Select";
 import type { Device, UsedDevice } from "../../ipc/types";
 import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "../devices/deviceOptions";
+import { defaultIsCable } from "../devices/outputView";
 import { Row } from "./Row";
 
 interface HeadphonesRowProps {
@@ -25,8 +26,13 @@ export function HeadphonesRow({ render, value, inUse = null, onChange }: Headpho
     windowsDefault: t("devices.windowsDefault"),
     windowsDefaultNamed: (name) => t("devices.windowsDefaultNamed", { name }),
   });
+  const silent = value === null && defaultIsCable(render);
   return (
-    <Row id="a-head" title={t("audio.headphones")} hint={t("audio.headphonesHint")}>
+    <Row
+      id="a-head"
+      title={t("audio.headphones")}
+      hint={t(silent ? "output.defaultIsCable" : "audio.headphonesHint")}
+    >
       <Select
         labelledBy="a-head"
         icon="head"

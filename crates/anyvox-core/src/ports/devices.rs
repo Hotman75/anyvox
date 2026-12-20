@@ -38,14 +38,17 @@ pub enum DeviceFlow {
     Render,
 }
 
-/// Physical device or virtual cable. Virtual endpoints are never offered as
-/// a real microphone.
+/// Physical device, virtual cable or endpoint made by another program.
+/// Anything but the virtual cable may be a microphone or be listened to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DeviceKind {
     /// Hardware endpoint.
     Physical,
     /// Virtual audio cable endpoint.
     Virtual,
+    /// Endpoint made by another program (the surround sound of a headset's
+    /// software, noise removal, a mixer): a legitimate device.
+    Software,
 }
 
 /// Description of one endpoint.
@@ -57,7 +60,7 @@ pub struct DeviceInfo {
     pub name: String,
     /// Recording or playback.
     pub flow: DeviceFlow,
-    /// Physical or virtual.
+    /// Hardware, virtual cable or made by another program.
     pub kind: DeviceKind,
     /// Whether it is the system default for its flow.
     pub is_default: bool,

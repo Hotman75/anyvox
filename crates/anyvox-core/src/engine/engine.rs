@@ -22,6 +22,7 @@ use crate::api::event::EngineEvent;
 use crate::api::reply::Reply;
 use crate::api::snapshot::DevicesInUse;
 use crate::api::snapshot::EngineSnapshot;
+use crate::api::try_voice::TryVoiceOutcome;
 use crate::audio::playback_stats::PlaybackStats;
 use crate::config::direction::Direction;
 use crate::config::original_volume::original_depth;
@@ -144,6 +145,8 @@ pub struct Engine {
     pub(super) accounts: UsageAccounts,
     /// Whether the month's cap held translation back at the last check.
     pub(super) budget_spent: bool,
+    /// How the last "try my voice" ended, until a mode is chosen.
+    pub(super) try_voice_outcome: TryVoiceOutcome,
 }
 
 impl Engine {
@@ -213,6 +216,7 @@ impl Engine {
             playback_at_start: [PlaybackStats::default(); 2],
             accounts,
             budget_spent: false,
+            try_voice_outcome: TryVoiceOutcome::None,
         };
         engine.reassemble();
         engine.enter_assembly();
@@ -246,6 +250,7 @@ impl Engine {
             .run(now, self.outbound.played(), &mut self.events);
         self.share_quota(Direction::Inbound);
         self.update_listen_lowering(now);
+        self.leave_finished_try();
         self.check_recording_full();
         self.check_idle_stop(now);
         self.publish(now);

@@ -193,7 +193,7 @@ export interface Device {
   id: string;
   name: string;
   flow: "capture" | "render";
-  kind: "physical" | "virtual";
+  kind: "physical" | "virtual" | "software";
   isDefault: boolean;
 }
 
@@ -264,7 +264,7 @@ export type VoiceOutput =
   | { kind: "device"; deviceId: string | null }
   | { kind: "memory" };
 
-export type VoicePlayback = "continuous" | "bySentence";
+export type VoicePlayback = "continuous" | "bySentence" | "onRequest";
 
 /** When the microphone is closed to the session. */
 export type MicClosing = "never" | "whileListenPlays" | "whileOwnOutputPlays";
@@ -307,12 +307,16 @@ export type SaveRecordingResult = { outcome: "saved"; fileName: string } | { out
 
 export type TryVoicePhase = "idle" | "listening" | "translating" | "playing";
 
+/** How the last "try my voice" ended; the engine is then back in the call mode. */
+export type TryVoiceOutcome = "none" | "played" | "noSpeech" | "noTranslation";
+
 /**
  * Sentence-by-sentence playback ("try my voice", or "speak" played sentence
  * by sentence); `tooLong` stays set until the next sentence.
  */
 export interface TryVoice {
   phase: TryVoicePhase;
+  outcome: TryVoiceOutcome;
   tooLong: boolean;
   /** Length limit of a sentence, in seconds; 0 outside the mode. */
   maxSentenceSecs: number;

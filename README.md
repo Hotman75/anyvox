@@ -62,7 +62,7 @@ paid certificate. If you downloaded it from this repository and the SHA-256 matc
 ### 2. VB-CABLE
 
 1. At the end of a first installation, Anyvox installs it for you if it is missing: accept Windows'
-   permission request, then restart your computer. If you refused, the **Install VB-CABLE** button
+   permission request, then restart your computer when asked. If you refused, the **Install VB-CABLE** button
    in Settings > Audio does the same.
 2. If that fails: download it from
    [vb-audio.com/Cable](https://vb-audio.com/Cable/), extract the whole archive, run the setup

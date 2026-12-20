@@ -34,6 +34,7 @@ impl From<DeviceInfo> for DeviceDto {
             kind: match info.kind {
                 DeviceKind::Physical => "physical",
                 DeviceKind::Virtual => "virtual",
+                DeviceKind::Software => "software",
             },
             is_default: info.is_default,
         }

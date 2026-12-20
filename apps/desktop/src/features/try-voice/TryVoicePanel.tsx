@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { Note } from "../../components/ui/Note";
-import { setMode } from "../../ipc/engine";
+import { finishTryVoice, setMode } from "../../ipc/engine";
 import type { Mode, Snapshot } from "../../ipc/types";
 import { languageNameInSentence } from "../../lib/languages";
+import { outputView } from "../devices/outputView";
 import { LanguagePicker } from "../languages/LanguagePicker";
 import { TryVoiceIcon, TryVoiceStatus, tryVoiceView } from "./TryVoiceScene";
 import "../power/power.css";
@@ -23,7 +24,9 @@ interface TryVoicePanelProps {
 
 /**
  * Languages, speak button and status of "try my voice", shown by the
- * settings section and by the first-use walkthrough. Whoever shows it
+ * settings section and by the first-use walkthrough. Stop ends the recording,
+ * whose translation then plays; from there, or when the session is blocked,
+ * the button gives the try up. Whoever shows it
  * switches the engine back to the call mode when it goes away.
  */
 export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
@@ -33,20 +36,28 @@ export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
   const keyPresent = snapshot.apiKeyPresent;
   const view = tryVoiceView(snapshot);
 
-  // Speak and Stop replace each other: the focus follows to the new one.
+  // Speak and Stop replace each other: the focus follows to the new one,
+  // unless the user has moved it meanwhile (a try ends by itself).
   const button = useRef<HTMLButtonElement>(null);
+  // Set from the first use on, as a recording may end by itself.
   const focusNext = useRef(false);
   useEffect(() => {
     if (!focusNext.current) return;
-    focusNext.current = false;
-    button.current?.focus();
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) button.current?.focus();
   }, [active]);
   const switchTo = (mode: Mode) => {
     focusNext.current = true;
     onSwitch?.(mode);
     run(setMode(mode));
   };
+  const finish = () => {
+    focusNext.current = true;
+    run(finishTryVoice());
+  };
 
+  const { outcome } = snapshot.sentence;
+  const failed = outcome === "noSpeech" || outcome === "noTranslation" ? outcome : null;
   const language = pair ? languageNameInSentence(pair.theirs, i18n.language) : "";
   const reasons = [!pair && NO_LANGUAGES_ID, !keyPresent && NO_KEY_ID].filter(Boolean).join(" ");
 
@@ -75,9 +86,18 @@ export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
         )}
         <TryVoiceStatus view={view} language={language} />
         {active && (
-          <button ref={button} type="button" className="btn sec" onClick={() => switchTo("call")}>
+          <button
+            ref={button}
+            type="button"
+            className="btn sec"
+            onClick={(event) => {
+              if (view.kind === "listening") finish();
+              // The second click of a double click on Stop must not cancel.
+              else if (event.detail < 2) switchTo("call");
+            }}
+          >
             <Icon name="stop" />
-            {t("tryVoice.stop")}
+            {t(view.kind === "translating" ? "tryVoice.cancel" : "tryVoice.stop")}
           </button>
         )}
       </div>
@@ -91,12 +111,16 @@ export function TryVoicePanel({ snapshot, run, onSwitch }: TryVoicePanelProps) {
           <span id={NO_KEY_ID}>{t("tryVoice.noKey")}</span>
         </Note>
       )}
+      {outputView(snapshot, "listen").kind === "defaultIsCable" && (
+        <Note tone="warn">{t("output.defaultIsCable")}</Note>
+      )}
       <div role="status">
         {active && snapshot.sentence.tooLong && (
           <Note tone="warn">
             {t("tryVoice.tooLong", { seconds: snapshot.sentence.maxSentenceSecs })}
           </Note>
         )}
+        {!active && failed && <Note tone="warn">{t(`tryVoice.${failed}`)}</Note>}
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ use std::time::Duration;
 
 use crate::api::envelope::EnvelopeBatch;
 use crate::api::event::EngineEvent;
-use crate::api::try_voice::TryVoiceSnapshot;
+use crate::api::try_voice::{TryVoiceOutcome, TryVoiceSnapshot};
 use crate::audio::block::AudioBlock;
 use crate::audio::drift::{DriftCompensator, DriftConfig, MAX_OUTPUT_SAMPLES};
 use crate::config::direction::Direction;
@@ -64,7 +64,7 @@ use crate::pipeline::outbound::{Outbound, OutboundConfig};
 use crate::pipeline::recording::{Recording, RecordingConfig};
 use crate::pipeline::send_gating::SendGating;
 use crate::pipeline::uplink::UplinkRoute;
-use crate::pipeline::whole_sentence::{WholeSentence, WholeSentenceConfig};
+use crate::pipeline::whole_sentence::{SentenceEnd, WholeSentence, WholeSentenceConfig};
 use crate::ports::clock::Timestamp;
 use crate::ports::sink::AudioSink;
 use crate::ports::source::AudioSource;
@@ -120,7 +120,7 @@ pub struct OutboundDirection {
     pub(super) state: OutboundState,
     pub(super) out: AudioBlock,
     pub(super) stretched: [f32; MAX_OUTPUT_SAMPLES],
-    /// Whole-sentence sink, in the "try my voice" mode only.
+    /// Whole-sentence sink, in the modes played by sentence only.
     pub(super) sentence: Option<WholeSentence>,
     /// Translated voice kept in memory instead of played (the "speak"
     /// mode to a file), while it records.
@@ -287,16 +287,24 @@ impl OutboundDirection {
         self.echo_blocks
     }
 
-    /// Plays whole sentences (the "try my voice" mode) or not, from `now`.
+    /// Plays whole sentences, ended as `end` says, or not, from `now`.
     /// Switched on during speech, the sentence starts at once; switched off,
     /// a sentence being played ends with a fade and the one in memory is
     /// dropped.
-    pub fn set_whole_sentence(&mut self, on: bool, now: Timestamp, events: &mut Events) {
-        if on == self.sentence.is_some() {
+    pub fn set_whole_sentence(
+        &mut self,
+        end: Option<SentenceEnd>,
+        now: Timestamp,
+        events: &mut Events,
+    ) {
+        if end.is_some() == self.sentence.is_some() {
             return;
         }
-        if on {
-            let mut sentence = WholeSentence::new(self.sentence_config);
+        if let Some(end) = end {
+            let mut sentence = WholeSentence::new(WholeSentenceConfig {
+                end,
+                ..self.sentence_config
+            });
             if self.outbound.uplink().is_speaking() {
                 sentence.speech_started(now);
             }
@@ -310,6 +318,19 @@ impl OutboundDirection {
             self.write_out();
             self.resync_speech(now, events);
         }
+    }
+
+    /// Finishes the recording of "try my voice" ([`WholeSentence::finish`]):
+    /// silence replaces the microphone from now on.
+    pub fn finish_sentence(&mut self, now: Timestamp) {
+        if let Some(sentence) = self.sentence.as_mut() {
+            sentence.finish(now);
+        }
+    }
+
+    /// How "try my voice" ended, once over ([`WholeSentence::outcome`]).
+    pub fn sentence_outcome(&self) -> Option<TryVoiceOutcome> {
+        self.sentence.as_ref().and_then(WholeSentence::outcome)
     }
 
     /// State of the "try my voice" mode (idle outside it).

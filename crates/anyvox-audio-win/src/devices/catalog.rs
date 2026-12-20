@@ -19,8 +19,8 @@ use crate::render::EndpointRender;
 /// Lists, watches and opens the system's audio endpoints.
 ///
 /// Identifiers are the endpoint ids of Windows, stable across restarts.
-/// Virtual endpoints are listed too, marked [`DeviceKind::Virtual`]
-/// (`anyvox_core::ports::devices::DeviceKind`); keeping them out of the
+/// The virtual cable and the endpoints of other programs are listed too,
+/// marked by their `anyvox_core::ports::devices::DeviceKind`; keeping them out of the
 /// microphone choice is up to the caller. "Default" means the default for
 /// the console role.
 pub struct WasapiDeviceCatalog {

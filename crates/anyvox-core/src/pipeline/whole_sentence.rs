@@ -1,4 +1,5 @@
-//! Whole-sentence sink of the "try my voice" mode.
+//! Whole-sentence sink of the "try my voice" mode, and of the "speak" mode
+//! played sentence by sentence.
 //!
 //! The translation of a sentence (PCM16 mono at 24 kHz) is kept in memory
 //! and played, resampled to 48 kHz, only once the sentence is over: the
@@ -19,13 +20,20 @@
 //!   microphone hears the playback), and translation arriving then is
 //!   ignored.
 //!
+//! With [`SentenceEnd::OnRequest`] ("try my voice") the sink records until
+//! [`WholeSentence::finish`]: pauses are part of the recording, which the
+//! length limit also finishes (counted from the opening while nothing is
+//! said: a forgotten microphone does not stay open). It plays once what was said last is
+//! translated, then is over ([`WholeSentence::outcome`]) and takes nothing
+//! more.
+//!
 //! The memory is allocated once, at construction, and nothing is ever
 //! written to disk; the audio is dropped once played.
 
 use std::fmt;
 use std::time::Duration;
 
-use crate::api::try_voice::{TryVoicePhase, TryVoiceSnapshot};
+use crate::api::try_voice::{TryVoiceOutcome, TryVoicePhase, TryVoiceSnapshot};
 use crate::audio::block::AudioBlock;
 use crate::audio::convert::i16_to_f32;
 use crate::audio::format::{BLOCK_DURATION, DOWNLINK_SAMPLE_RATE, samples_in};
@@ -40,9 +48,21 @@ const SAMPLES_PER_BLOCK: usize = samples_in(DOWNLINK_SAMPLE_RATE, BLOCK_DURATION
 /// its filter releases the last samples.
 const FLUSH_BLOCKS: u8 = 1;
 
+/// What ends a sentence.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SentenceEnd {
+    /// A pause of the user; the sink then waits for the next sentence.
+    #[default]
+    OnPause,
+    /// [`WholeSentence::finish`]; a single recording, then the sink is over.
+    OnRequest,
+}
+
 /// Settings of the whole-sentence sink.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WholeSentenceConfig {
+    /// What ends a sentence.
+    pub end: SentenceEnd,
     /// The sentence is over once speech has ended and no sound has come
     /// from the service for this long (longer than the pauses kept inside a
     /// translated response).
@@ -53,6 +73,9 @@ pub struct WholeSentenceConfig {
     /// Without any translated sound this long after the end of speech, the
     /// sentence is given up.
     pub max_wait: Duration,
+    /// On request: without any sound since the user stopped speaking, what
+    /// was received before plays this long after the end of speech.
+    pub late_wait: Duration,
     /// Fade ending a cut sentence.
     pub fade: Duration,
     /// PCM16 magnitude at or below which a sample is silence.
@@ -62,9 +85,11 @@ pub struct WholeSentenceConfig {
 impl Default for WholeSentenceConfig {
     fn default() -> Self {
         Self {
+            end: SentenceEnd::OnPause,
             quiet: Duration::from_millis(1_500),
             max_sentence: Duration::from_secs(30),
             max_wait: Duration::from_secs(10),
+            late_wait: Duration::from_secs(4),
             fade: Duration::from_millis(20),
             audible_floor: 32,
         }
@@ -80,7 +105,13 @@ pub struct WholeSentence {
     too_long: bool,
     speaking: bool,
     speech_start: Option<Timestamp>,
+    /// On request: first block of the recording.
+    opened: Option<Timestamp>,
     speech_end: Option<Timestamp>,
+    /// On request: when the recording was finished.
+    finished: Option<Timestamp>,
+    /// On request: how it ended, once over.
+    outcome: TryVoiceOutcome,
     /// The memory filled up and sound had to be dropped: the sentence is
     /// cut at the next block.
     full: bool,
@@ -110,7 +141,10 @@ impl WholeSentence {
             too_long: false,
             speaking: false,
             speech_start: None,
+            opened: None,
             speech_end: None,
+            finished: None,
+            outcome: TryVoiceOutcome::None,
             full: false,
             heard: false,
             fresh: false,
@@ -123,19 +157,57 @@ impl WholeSentence {
         }
     }
 
-    /// Current state, as codes.
+    /// Current state, as codes. A recording not finished yet is still
+    /// listening, whatever was already translated.
     pub fn snapshot(&self) -> TryVoiceSnapshot {
+        let recording = self.on_request() && self.finished.is_none();
+        let phase = match self.phase {
+            TryVoicePhase::Translating if recording => TryVoicePhase::Listening,
+            phase => phase,
+        };
         TryVoiceSnapshot {
-            phase: self.phase,
+            phase,
+            outcome: TryVoiceOutcome::None,
             too_long: self.too_long,
             max_sentence_secs: u32::try_from(self.config.max_sentence.as_secs())
                 .unwrap_or(u32::MAX),
         }
     }
 
+    fn on_request(&self) -> bool {
+        self.config.end == SentenceEnd::OnRequest
+    }
+
+    /// On request, finishes the recording at `now`: its translation plays
+    /// once complete. Without any speech the sink is over at once. Does
+    /// nothing the second time, nor when a pause ends the sentence.
+    pub fn finish(&mut self, now: Timestamp) {
+        if !self.on_request() || self.is_finished() {
+            return;
+        }
+        self.finished = Some(now);
+        if self.phase == TryVoicePhase::Listening {
+            self.outcome = TryVoiceOutcome::NoSpeech;
+        }
+    }
+
+    /// Whether the recording is finished: the microphone is no longer part
+    /// of it.
+    pub fn is_finished(&self) -> bool {
+        self.finished.is_some()
+    }
+
+    /// On request, how it ended once over; `None` until then.
+    pub fn outcome(&self) -> Option<TryVoiceOutcome> {
+        (self.outcome != TryVoiceOutcome::None).then_some(self.outcome)
+    }
+
     /// Speech began at `at`: a new sentence when listening, the same one
     /// going on while it is translated; ignored for playback.
     pub fn speech_started(&mut self, at: Timestamp) {
+        if self.outcome().is_some() {
+            return;
+        }
         self.speaking = true;
         match self.phase {
             TryVoicePhase::Listening | TryVoicePhase::Idle => self.begin(at),
@@ -185,6 +257,11 @@ impl WholeSentence {
     pub fn next_block(&mut self, now: Timestamp, out: &mut AudioBlock) {
         if self.phase == TryVoicePhase::Translating {
             self.follow(now);
+        } else if self.phase == TryVoicePhase::Listening && self.on_request() {
+            let opened = *self.opened.get_or_insert(now);
+            if now.saturating_duration_since(opened) >= self.config.max_sentence {
+                self.finish(now);
+            }
         }
         if self.phase == TryVoicePhase::Playing {
             self.play(out);
@@ -212,18 +289,30 @@ impl WholeSentence {
         if std::mem::take(&mut self.fresh) {
             self.last_sound = Some(now);
         }
-        let too_long_speech = self.speaking
-            && self
-                .speech_start
-                .is_some_and(|at| now.saturating_duration_since(at) >= self.config.max_sentence);
+        let at_limit = self
+            .speech_start
+            .is_some_and(|at| now.saturating_duration_since(at) >= self.config.max_sentence);
+        if self.on_request() && at_limit && !self.is_finished() {
+            // The translation still due is waited for; only speech going on,
+            // or in a short pause, is cut.
+            self.too_long = self.speaking
+                || self
+                    .speech_end
+                    .is_some_and(|at| now.saturating_duration_since(at) < self.config.quiet);
+            self.finished = Some(now);
+        }
+        let too_long_speech = !self.on_request() && self.speaking && at_limit;
         if self.full || too_long_speech {
+            if self.on_request() {
+                self.finished.get_or_insert(now);
+            }
             // Nothing heard yet: nothing is cut, the sentence is dropped.
             self.too_long = self.audible_end > 0;
             self.fade_out();
             self.start_playing();
             return;
         }
-        if self.speaking {
+        if self.speaking || (self.on_request() && !self.is_finished()) {
             return;
         }
         let since = |at: Option<Timestamp>| at.map(|at| now.saturating_duration_since(at));
@@ -231,12 +320,26 @@ impl WholeSentence {
         if self.heard {
             // Both quiet: sound received early must not start the playback
             // as soon as speech ends, before the rest of the translation.
-            if quiet(self.last_sound) && quiet(self.speech_end) {
+            if quiet(self.last_sound) && quiet(self.speech_end) && !self.awaits_last_words(now) {
                 self.start_playing();
             }
-        } else if since(self.speech_end).is_some_and(|d| d >= self.config.max_wait) {
+        } else if since(self.speech_end.max(self.finished))
+            .is_some_and(|d| d >= self.config.max_wait)
+        {
             self.listen();
         }
+    }
+
+    /// On request, whether the translation of what was said last is still
+    /// due: no sound since the user stopped speaking. Sound received while
+    /// they spoke may be the late translation of what came before a pause,
+    /// which must not play without the rest.
+    fn awaits_last_words(&self, now: Timestamp) -> bool {
+        self.on_request()
+            && self.last_sound < self.speech_end
+            && self
+                .speech_end
+                .is_some_and(|at| now.saturating_duration_since(at) < self.config.late_wait)
     }
 
     fn start_playing(&mut self) {
@@ -272,8 +375,15 @@ impl WholeSentence {
         self.listen();
     }
 
-    /// Drops the sentence and waits for the next one.
+    /// Drops the sentence and waits for the next one; on request there is
+    /// none, the sink is over.
     fn listen(&mut self) {
+        if self.on_request() {
+            self.outcome = match self.phase {
+                TryVoicePhase::Playing => TryVoiceOutcome::Played,
+                _ => TryVoiceOutcome::NoTranslation,
+            };
+        }
         self.buffer.clear();
         self.audible_end = 0;
         self.cursor = 0;

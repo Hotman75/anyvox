@@ -4,12 +4,12 @@
 //! re-reads the lists. Endpoints are chosen as follows:
 //!
 //! - microphone: the selected one if present, otherwise the system default
-//!   if it is a physical device (a virtual cable is never taken for a
-//!   microphone), otherwise none;
+//!   (one made by another program included, never the virtual cable),
+//!   otherwise none;
 //! - outbound output: the playback end of the virtual microphone in the
 //!   call mode; the headphones in the "try my voice" mode (the selected
-//!   ones if present, otherwise the default physical playback endpoint,
-//!   never the virtual cable); in the "speak" mode the chosen output,
+//!   ones if present, otherwise the default playback endpoint, one made by
+//!   another program included, never the virtual cable); in the "speak" mode the chosen output,
 //!   which may be the virtual cable, otherwise as for the headphones;
 //! - inbound source: the chosen call application (listed with
 //!   [`scan_apps`]); inbound output: the headphones, chosen as above.
@@ -121,7 +121,8 @@ pub fn scan_apps(apps: &dyn AppAudioCatalog, devices: &mut DevicesSnapshot) -> O
 }
 
 /// Microphone to capture: the selected one if listed, otherwise the default
-/// physical recording endpoint.
+/// recording endpoint, hardware or made by another program (noise removal, a
+/// headset's software); never the virtual cable.
 pub fn resolve_microphone(capture: &[DeviceInfo], selected: Option<&DeviceId>) -> Option<DeviceId> {
     if let Some(id) = selected
         && capture.iter().any(|d| &d.id == id)
@@ -130,7 +131,7 @@ pub fn resolve_microphone(capture: &[DeviceInfo], selected: Option<&DeviceId>) -
     }
     capture
         .iter()
-        .find(|d| d.is_default && d.kind == DeviceKind::Physical)
+        .find(|d| d.is_default && d.kind != DeviceKind::Virtual)
         .map(|d| d.id.clone())
 }
 
@@ -143,7 +144,8 @@ pub fn resolve_cable(status: &VirtualMicStatus) -> Option<DeviceId> {
 }
 
 /// Headphones to play to: the selected endpoint if listed, otherwise the
-/// default physical playback endpoint; never the virtual cable.
+/// default playback endpoint, hardware or made by another program (surround
+/// sound of a headset, mixer); never the virtual cable.
 pub fn resolve_headphones(
     render: &[DeviceInfo],
     selected: Option<&DeviceId>,
@@ -157,7 +159,7 @@ pub fn resolve_headphones(
     }
     render
         .iter()
-        .find(|d| d.is_default && d.kind == DeviceKind::Physical && Some(&d.id) != cable)
+        .find(|d| d.is_default && d.kind != DeviceKind::Virtual && Some(&d.id) != cable)
         .map(|d| d.id.clone())
 }
 
@@ -217,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn selected_microphone_first_then_physical_default() {
+    fn selected_microphone_first_then_default_never_the_cable() {
         let list = [
             info("cable", DeviceKind::Virtual, true),
             info("headset", DeviceKind::Physical, false),
@@ -251,6 +253,22 @@ mod tests {
             resolve_headphones(&list, Some(&DeviceId::new("gone")), None),
             Some(DeviceId::new("usb"))
         );
+    }
+
+    #[test]
+    fn a_default_made_by_another_program_is_used() {
+        let list = [
+            info("surround", DeviceKind::Software, true),
+            info("headset", DeviceKind::Physical, false),
+        ];
+        let surround = Some(DeviceId::new("surround"));
+        assert_eq!(resolve_headphones(&list, None, None), surround);
+        assert_eq!(resolve_speak_output(&list, None, None), surround);
+        assert_eq!(resolve_microphone(&list, None), surround);
+        // The cable's other endpoint, which is not the one spoken to.
+        let list = [info("cable-16ch", DeviceKind::Virtual, true)];
+        let cable = DeviceId::new("cable-in");
+        assert_eq!(resolve_headphones(&list, None, Some(&cable)), None);
     }
 
     #[test]

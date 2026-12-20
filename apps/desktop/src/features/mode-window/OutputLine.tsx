@@ -31,9 +31,15 @@ export function OutputLine({ output, onOpen }: OutputLineProps) {
         return t("devices.outputMissing");
       case "none":
         return t("output.none");
+      case "defaultIsCable":
+        return t("output.defaultIsCable");
     }
   };
-  const wrong = output.kind === "instead" || output.kind === "missing" || output.kind === "none";
+  const wrong =
+    output.kind === "instead" ||
+    output.kind === "missing" ||
+    output.kind === "defaultIsCable" ||
+    output.kind === "none";
 
   return (
     <button

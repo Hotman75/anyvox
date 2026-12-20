@@ -35,6 +35,15 @@ describe("deviceOptions", () => {
       "Laptop mic",
     ]);
   });
+
+  it("offers and names what other programs make, as an output or a microphone", () => {
+    const labels = (flow: Device["flow"]) =>
+      deviceOptions([dev("s", "Surround", { kind: "software", flow, isDefault: true })], null, text).map(
+        (o) => o.label,
+      );
+    expect(labels("render")).toEqual(["Default · Surround", "Surround"]);
+    expect(labels("capture")).toEqual(["Default · Surround", "Surround"]);
+  });
 });
 
 describe("inUseNames", () => {

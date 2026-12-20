@@ -6,7 +6,7 @@
 //! | Call, both | cable, continuous, original passes | call application, voice-over |
 //! | Call, mine | idem | — |
 //! | Call, other | — (neither microphone nor cable) | idem |
-//! | Try my voice | headphones, by sentence, original muted, always on | — |
+//! | Try my voice | headphones, on request, original muted, always on | — |
 //! | Listen | — | listened application, voice-over |
 //! | Speak | device (continuous or by sentence) or memory, original muted, echo guard | — |
 //!
@@ -49,7 +49,7 @@ pub fn assemble(mode: Mode, settings: &Settings) -> Assembly {
         Mode::TryVoice => Assembly {
             voice: Some(VoiceSetup {
                 output: VoiceOutput::Device(settings.headphones.clone()),
-                playback: VoicePlayback::BySentence,
+                playback: VoicePlayback::OnRequest,
                 original: OriginalVoice::Mute,
                 mic_closing,
                 always_on: true,
@@ -133,7 +133,7 @@ mod tests {
                 Mode::TryVoice,
                 Some((
                     VoiceOutput::Device(Some(DeviceId::new("headset"))),
-                    VoicePlayback::BySentence,
+                    VoicePlayback::OnRequest,
                 )),
                 None,
                 false,
@@ -169,12 +169,12 @@ mod tests {
     }
 
     #[test]
-    fn original_is_muted_only_by_sentence() {
+    fn original_is_muted_only_out_of_a_call() {
         let s = settings();
         for mode in [Mode::Call, Mode::TryVoice] {
             let voice = assemble(mode, &s).voice.expect("voice chain");
             let muted = voice.original == OriginalVoice::Mute;
-            assert_eq!(muted, voice.playback == VoicePlayback::BySentence);
+            assert_eq!(muted, voice.playback != VoicePlayback::Continuous);
         }
     }
 

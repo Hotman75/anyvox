@@ -227,3 +227,137 @@ fn fade_block_ends_playback_softly() {
 fn block_is_the_internal_size() {
     assert_eq!(SAMPLES_PER_BLOCK * 2, BLOCK_SAMPLES);
 }
+
+fn on_request() -> WholeSentence {
+    WholeSentence::new(WholeSentenceConfig {
+        end: SentenceEnd::OnRequest,
+        ..WholeSentenceConfig::default()
+    })
+}
+
+#[test]
+fn on_request_pauses_never_play() {
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.push(&sound());
+    sink.speech_ended(at(1_000));
+    assert!(run(&mut sink, 1_000, 9_000).iter().all(|&p| p == 0.0));
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Listening);
+    sink.finish(at(9_000));
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Translating);
+    run(&mut sink, 9_000, 9_010);
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Playing);
+    run(&mut sink, 9_010, 9_200);
+    assert_eq!(sink.outcome(), Some(TryVoiceOutcome::Played));
+    // Over for good.
+    sink.speech_started(at(9_200));
+    sink.push(&sound());
+    assert!(run(&mut sink, 9_200, 12_000).iter().all(|&p| p == 0.0));
+}
+
+#[test]
+fn on_request_the_last_words_are_awaited() {
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.push(&sound());
+    sink.speech_ended(at(1_000));
+    run(&mut sink, 1_000, 4_000);
+    sink.speech_started(at(4_000));
+    run(&mut sink, 4_000, 5_000);
+    sink.finish(at(5_000));
+    sink.speech_ended(at(5_000));
+    // Their translation is late: the first words do not play without it.
+    assert!(run(&mut sink, 5_000, 8_000).iter().all(|&p| p == 0.0));
+    sink.push(&sound());
+    let peaks = run(&mut sink, 8_000, 10_000);
+    let audible = peaks.iter().filter(|&&p| p > 0.01).count();
+    assert!((19..=21).contains(&audible), "both: {audible}");
+}
+
+#[test]
+fn on_request_untranslated_last_words_do_not_hold_the_rest_forever() {
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.push(&sound());
+    sink.speech_ended(at(1_000));
+    run(&mut sink, 1_000, 4_000);
+    sink.speech_started(at(4_000));
+    sink.speech_ended(at(4_500));
+    sink.finish(at(4_500));
+    run(&mut sink, 4_500, 8_490);
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Translating);
+    run(&mut sink, 8_490, 8_510);
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Playing);
+}
+
+#[test]
+fn on_request_the_limit_finishes_by_itself() {
+    // Forgotten after a short sentence: nothing was cut.
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.push(&sound());
+    sink.speech_ended(at(1_000));
+    run(&mut sink, 0, 30_010);
+    assert!(sink.is_finished());
+    assert!(!sink.snapshot().too_long);
+    assert_eq!(sink.snapshot().phase, TryVoicePhase::Playing);
+}
+
+#[test]
+fn on_request_says_why_nothing_plays() {
+    let mut silent = on_request();
+    silent.finish(at(1_000));
+    assert_eq!(silent.outcome(), Some(TryVoiceOutcome::NoSpeech));
+
+    let mut unanswered = on_request();
+    unanswered.speech_started(at(0));
+    unanswered.speech_ended(at(1_000));
+    // The wait counts from Stop, not from the end of speech.
+    run(&mut unanswered, 1_000, 12_000);
+    unanswered.finish(at(12_000));
+    run(&mut unanswered, 12_000, 21_990);
+    assert_eq!(unanswered.outcome(), None);
+    run(&mut unanswered, 21_990, 22_010);
+    assert_eq!(unanswered.outcome(), Some(TryVoiceOutcome::NoTranslation));
+}
+
+#[test]
+fn on_request_a_late_first_translation_is_not_taken_for_the_last_words() {
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.speech_ended(at(1_000));
+    run(&mut sink, 1_000, 2_000);
+    sink.speech_started(at(2_000));
+    run(&mut sink, 2_000, 2_500);
+    // The first words' translation, while the last ones are being said.
+    sink.push(&sound());
+    run(&mut sink, 2_500, 4_000);
+    sink.speech_ended(at(4_000));
+    sink.finish(at(4_000));
+    assert!(run(&mut sink, 4_000, 6_700).iter().all(|&p| p == 0.0));
+    sink.push(&sound());
+    let peaks = run(&mut sink, 6_700, 9_000);
+    let audible = peaks.iter().filter(|&&p| p > 0.01).count();
+    assert!((19..=21).contains(&audible), "both: {audible}");
+}
+
+#[test]
+fn on_request_a_silent_recording_ends_at_the_limit() {
+    let mut sink = on_request();
+    run(&mut sink, 0, 29_990);
+    assert_eq!(sink.outcome(), None);
+    run(&mut sink, 29_990, 30_020);
+    assert_eq!(sink.outcome(), Some(TryVoiceOutcome::NoSpeech));
+}
+
+#[test]
+fn on_request_the_limit_within_a_short_pause_is_reported() {
+    let mut sink = on_request();
+    sink.speech_started(at(0));
+    sink.push(&sound());
+    run(&mut sink, 0, 29_500);
+    sink.speech_ended(at(29_500));
+    run(&mut sink, 29_500, 30_010);
+    assert!(sink.is_finished());
+    assert!(sink.snapshot().too_long);
+}

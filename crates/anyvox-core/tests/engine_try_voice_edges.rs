@@ -1,6 +1,6 @@
 //! J1-21: edges of the "try my voice" mode through the engine, on fake
 //! time: devices changing, leaving the mode during playback, late audio,
-//! sentences in a row and speech over the playback.
+//! tries in a row and speech over the playback.
 
 mod engine_support;
 
@@ -16,14 +16,15 @@ use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_testkit::fake_devices::device;
 use anyvox_testkit::signals;
-use engine_support::try_voice::{echo, run, run_until, secs, trying};
+use engine_support::try_voice::{echo, finish, run, run_until, secs, trying};
 use engine_support::{CABLE, HEADPHONES, Harness, block_peaks, tone};
 
 const RATE: u32 = INTERNAL_SAMPLE_RATE;
 
-/// One second of speech, then silence until the sentence plays.
+/// One second of speech, Stop, then silence until the sentence plays.
 fn speak_until_playing(h: &mut Harness, echo: &mut engine_support::Echo) {
     run(h, echo, &signals::sine(RATE, 300.0, 0.3, secs(1.0)));
+    finish(h);
     assert!(
         run_until(h, echo, TryVoicePhase::Playing, 600),
         "the sentence plays"
@@ -39,7 +40,8 @@ fn headphones_unplugged_during_playback() {
     let mut h = trying();
     let mut echo = echo();
     speak_until_playing(&mut h, &mut echo);
-    let cable = h.cable().expect("opened").written_count();
+    let during = h.cable().expect("opened");
+    let written = during.written_count();
 
     h.devices.remove_device(&DeviceId::new(HEADPHONES));
     run(&mut h, &mut echo, &signals::silence(RATE, secs(3.0)));
@@ -50,16 +52,11 @@ fn headphones_unplugged_during_playback() {
             code: ErrorCode::DeviceLost | ErrorCode::DeviceNotFound,
         }
     )));
-    assert_eq!(h.snapshot().mode, Mode::TryVoice);
-    assert_eq!(
-        h.snapshot().sentence.phase,
-        TryVoicePhase::Listening,
-        "the sentence ends anyway"
-    );
-    assert_eq!(
-        h.cable().expect("opened").written_count(),
-        cable,
-        "never the cable instead"
+    assert_eq!(h.snapshot().mode, Mode::Call, "the try ends anyway");
+    assert_eq!(during.written_count(), written, "never the cable instead");
+    assert!(
+        peak(&h.cable().expect("opened").written()) < 0.01,
+        "nor once back in the call"
     );
 }
 
@@ -82,12 +79,17 @@ fn selecting_headphones_moves_the_output() {
     // The harness plays only the default headphones: this one is played
     // here, a block per step.
     let mut echo = echo();
+    let mut steps = 0;
     let speech = signals::sine(RATE, 300.0, 0.3, secs(1.0));
     let after = signals::silence(RATE, secs(5.0));
     for block in signals::concat(&[&speech, &after]).chunks(BLOCK_SAMPLES) {
         echo.serve(&h);
         h.step(block);
         headset.play(BLOCK_SAMPLES);
+        steps += 1;
+        if steps == 100 {
+            finish(&mut h);
+        }
     }
     assert!(peak(&headset.played()) > 0.4, "the sentence plays there");
 }
@@ -124,7 +126,9 @@ fn late_translation_never_reaches_the_cable() {
     echo.answer_silence = false;
     let speech = signals::sine(RATE, 300.0, 0.3, secs(1.0));
     let after = signals::silence(RATE, secs(1.0));
-    run(&mut h, &mut echo, &signals::concat(&[&speech, &after]));
+    run(&mut h, &mut echo, &speech);
+    finish(&mut h);
+    run(&mut h, &mut echo, &after);
     let session = h.service.last().expect("opened");
 
     // Back to the call and translating.
@@ -142,64 +146,46 @@ fn late_translation_never_reaches_the_cable() {
 }
 
 #[test]
-fn two_sentences_in_a_row() {
+fn two_tries_in_a_row() {
     let mut h = trying();
     let mut echo = echo();
-    let speech = signals::sine(RATE, 300.0, 0.3, secs(1.0));
-    let pause = signals::silence(RATE, secs(5.0));
-    let signal = signals::concat(&[&speech, &pause, &speech, &pause]);
-    let phases = run(&mut h, &mut echo, &signal);
-
-    let starts = phases
-        .windows(2)
-        .filter(|w| w[0] != TryVoicePhase::Playing && w[1] == TryVoicePhase::Playing)
-        .count();
-    assert_eq!(starts, 2, "each sentence plays");
-    let peaks = block_peaks(&h.heard());
-    let bursts = peaks
-        .windows(2)
-        .filter(|w| w[0] < 0.01 && w[1] > 0.01)
-        .count();
-    assert_eq!(bursts, 2, "two separate sentences heard");
-    assert_eq!(phases.last(), Some(&TryVoicePhase::Listening));
+    for _ in 0..2 {
+        h.command(EngineCommand::SetMode(Mode::TryVoice));
+        speak_until_playing(&mut h, &mut echo);
+        assert!(run_until(&mut h, &mut echo, TryVoicePhase::Idle, 300));
+        // Each try opens the headphones anew.
+        let heard = block_peaks(&h.heard())
+            .iter()
+            .filter(|p| **p > 0.01)
+            .count();
+        assert!((95..=150).contains(&heard), "its 1 s, once: {heard}");
+    }
 }
 
 #[test]
-fn speech_during_playback_is_not_sent_then_starts_a_sentence() {
+fn speech_during_playback_is_neither_sent_nor_holds_the_try() {
     let mut h = trying();
     let mut echo = echo();
     speak_until_playing(&mut h, &mut echo);
     let playing_since = h.now();
-    let session = h.service.last().expect("opened");
+    let opened = h.service.opened();
 
     // The user speaks over the playback, and on after it.
-    let speech = signals::sine(RATE, 300.0, 0.3, secs(4.0));
-    let mut playing_until = None;
-    for block in speech.chunks(BLOCK_SAMPLES) {
-        echo.serve(&h);
-        h.step(block);
-        if playing_until.is_none() && h.snapshot().sentence.phase != TryVoicePhase::Playing {
-            playing_until = Some(h.now());
-        }
-    }
-    let playing_until = playing_until.expect("the playback ends");
-    assert_eq!(
-        h.snapshot().sentence.phase,
-        TryVoicePhase::Translating,
-        "speech going on starts the next sentence"
+    run(
+        &mut h,
+        &mut echo,
+        &signals::sine(RATE, 300.0, 0.3, secs(4.0)),
     );
+    assert_eq!(h.snapshot().mode, Mode::Call);
+    assert_eq!(h.service.opened(), opened, "no session for it");
     let sessions = h.service.sessions();
-    let sent: Vec<_> = sessions.iter().flat_map(|s| s.sent_log()).collect();
     assert!(
-        sent.iter()
-            .all(|c| c.at <= playing_since || c.at >= playing_until),
-        "nothing sent during the playback"
+        sessions
+            .iter()
+            .flat_map(|s| s.sent_log())
+            .all(|c| c.at <= playing_since),
+        "nothing sent from the playback on"
     );
-    assert!(
-        sent.iter().any(|c| c.at >= playing_until),
-        "sent again afterwards"
-    );
-    assert!(!session.is_closed() || h.service.opened() > 1);
 }
 
 #[test]
@@ -211,6 +197,7 @@ fn entering_during_speech_starts_the_sentence_at_once() {
     let speech = signals::sine(RATE, 300.0, 0.3, secs(0.5));
     run(&mut h, &mut echo, &signals::concat(&[&quiet, &speech]));
     h.command(EngineCommand::SetMode(Mode::TryVoice));
+    finish(&mut h);
     assert_eq!(h.snapshot().sentence.phase, TryVoicePhase::Translating);
 }
 

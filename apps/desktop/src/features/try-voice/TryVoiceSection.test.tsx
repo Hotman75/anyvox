@@ -1,8 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "../../i18n";
-import type { TryVoice } from "../../ipc/types";
+import type { Device, TryVoice } from "../../ipc/types";
 import { snapshot } from "../../test/snapshot";
 import { calls } from "../../test/tauri";
 import { TryVoiceSection } from "./TryVoiceSection";
@@ -14,6 +14,7 @@ const trying = (tryVoice: TryVoice) =>
   });
 const phase = (p: TryVoice["phase"], tooLong = false): TryVoice => ({
   phase: p,
+  outcome: "none",
   tooLong,
   maxSentenceSecs: 30,
 });
@@ -36,7 +37,7 @@ describe("Try my voice", () => {
 
   it("starts the mode from the speak button", async () => {
     render(<TryVoiceSection snapshot={snapshot()} />);
-    expect(screen.getByText("Press, then say a sentence")).toBeTruthy();
+    expect(screen.getByText("Press the microphone and speak")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Speak" }));
     expect(calls("set_mode")).toEqual([{ mode: "tryVoice" }]);
   });
@@ -60,12 +61,55 @@ describe("Try my voice", () => {
     ).toBeTruthy();
   });
 
-  it("stops from the button, and unmounting alone changes nothing", async () => {
+  it("Stop ends the recording, and unmounting alone changes nothing", async () => {
     const { unmount } = render(<TryVoiceSection snapshot={trying(phase("listening"))} />);
+    expect(screen.getByText(/click Stop to hear/, { selector: ".essai-s" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
-    expect(calls("set_mode")).toEqual([{ mode: "call" }]);
+    expect(calls("finish_try_voice")).toEqual([undefined]);
     unmount();
-    expect(calls("set_mode")).toEqual([{ mode: "call" }]);
+    expect(calls("set_mode")).toEqual([]);
+  });
+
+  it("gives the try up while it translates or plays", async () => {
+    const { rerender } = render(<TryVoiceSection snapshot={trying(phase("translating"))} />);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    rerender(<TryVoiceSection snapshot={trying(phase("playing"))} />);
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(calls("set_mode")).toEqual([{ mode: "call" }, { mode: "call" }]);
+    expect(calls("finish_try_voice")).toEqual([]);
+  });
+
+  it("a double click on Stop does not cancel the try", async () => {
+    const { rerender } = render(<TryVoiceSection snapshot={trying(phase("listening"))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }), { detail: 1 });
+    rerender(<TryVoiceSection snapshot={trying(phase("translating"))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }), { detail: 2 });
+    expect(calls("finish_try_voice")).toEqual([undefined]);
+    expect(calls("set_mode")).toEqual([]);
+  });
+
+  it("says that Windows plays to the virtual cable by default", () => {
+    const cable: Device = {
+      id: "cable",
+      name: "CABLE Input",
+      flow: "render",
+      kind: "virtual",
+      isDefault: true,
+    };
+    render(<TryVoiceSection snapshot={snapshot((s) => void (s.devices.render = [cable]))} />);
+    expect(screen.getByText(/Windows uses the virtual cable by default/)).toBeTruthy();
+  });
+
+  it("says why nothing was played", () => {
+    const ended = (outcome: TryVoice["outcome"]) =>
+      snapshot((s) => void (s.sentence.outcome = outcome));
+    const { rerender } = render(<TryVoiceSection snapshot={ended("noSpeech")} />);
+    const notice = () => screen.getAllByRole("status")[1]?.textContent;
+    expect(notice()).toContain("I didn't hear anything");
+    rerender(<TryVoiceSection snapshot={ended("noTranslation")} />);
+    expect(notice()).toContain("No translation came");
+    rerender(<TryVoiceSection snapshot={ended("played")} />);
+    expect(notice()).toBe("");
   });
 
   it("moves the focus to the button that replaces the one pressed", async () => {
@@ -81,7 +125,7 @@ describe("Try my voice", () => {
   it("keeps its status regions mounted, changing only their text", () => {
     const { rerender } = render(<TryVoiceSection snapshot={snapshot()} />);
     const [status, notice] = screen.getAllByRole("status");
-    expect(status?.textContent).toBe("Press, then say a sentence");
+    expect(status?.textContent).toBe("Press the microphone and speak");
     expect(notice?.textContent).toBe("");
     rerender(<TryVoiceSection snapshot={trying(phase("listening"))} />);
     rerender(<TryVoiceSection snapshot={trying(phase("playing", true))} />);

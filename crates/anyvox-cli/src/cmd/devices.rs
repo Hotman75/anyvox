@@ -20,6 +20,7 @@ pub fn run() -> Result<(), CommandError> {
             let kind = match device.kind {
                 DeviceKind::Physical => "",
                 DeviceKind::Virtual => " [virtual]",
+                DeviceKind::Software => " [software]",
             };
             console::out(format_args!(
                 "  {default} {}{kind}  ({})",

@@ -1,6 +1,6 @@
 //! Engine mode and "try my voice" state, as stable camelCase names.
 
-use anyvox_core::api::try_voice::{TryVoicePhase, TryVoiceSnapshot};
+use anyvox_core::api::try_voice::{TryVoiceOutcome, TryVoicePhase, TryVoiceSnapshot};
 use anyvox_core::config::mode::Mode;
 use serde::{Deserialize, Serialize};
 
@@ -46,6 +46,9 @@ impl From<ModeDto> for Mode {
 pub struct TryVoiceDto {
     /// `idle`, `listening`, `translating` or `playing`.
     pub phase: &'static str,
+    /// How the last try ended: `none`, `played`, `noSpeech` or
+    /// `noTranslation`.
+    pub outcome: &'static str,
     /// The sentence was cut for being too long.
     pub too_long: bool,
     /// Length limit of a sentence, in seconds; 0 outside the mode.
@@ -60,8 +63,15 @@ impl From<TryVoiceSnapshot> for TryVoiceDto {
             TryVoicePhase::Translating => "translating",
             TryVoicePhase::Playing => "playing",
         };
+        let outcome = match state.outcome {
+            TryVoiceOutcome::None => "none",
+            TryVoiceOutcome::Played => "played",
+            TryVoiceOutcome::NoSpeech => "noSpeech",
+            TryVoiceOutcome::NoTranslation => "noTranslation",
+        };
         Self {
             phase,
+            outcome,
             too_long: state.too_long,
             max_sentence_secs: state.max_sentence_secs,
         }
@@ -85,12 +95,18 @@ mod tests {
         assert_eq!(Mode::from(mode), Mode::Listen);
         let state = TryVoiceSnapshot {
             phase: TryVoicePhase::Playing,
+            outcome: TryVoiceOutcome::NoSpeech,
             too_long: true,
             max_sentence_secs: 30,
         };
         assert_eq!(
             serde_json::to_value(TryVoiceDto::from(state)).unwrap(),
-            json!({ "phase": "playing", "tooLong": true, "maxSentenceSecs": 30 })
+            json!({
+                "phase": "playing",
+                "outcome": "noSpeech",
+                "tooLong": true,
+                "maxSentenceSecs": 30
+            })
         );
     }
 }

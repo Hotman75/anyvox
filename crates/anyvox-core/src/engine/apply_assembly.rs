@@ -12,6 +12,7 @@ use crate::engine::engine::Engine;
 use crate::engine::source_target::SourceTarget;
 use crate::error::ErrorCode;
 use crate::pipeline::send_gating::SendGating;
+use crate::pipeline::whole_sentence::SentenceEnd;
 use crate::ports::devices::DeviceId;
 
 impl Engine {
@@ -64,9 +65,9 @@ impl Engine {
         self.inbound.set_active(listen, now, &mut self.events);
         // By sentence, the sentence sink runs while the voice chain
         // translates (as long as the mode lasts for "try my voice").
-        if self.plays_by_sentence() {
+        if let Some(end) = self.sentence_end() {
             self.outbound
-                .set_whole_sentence(voice, now, &mut self.events);
+                .set_whole_sentence(voice.then_some(end), now, &mut self.events);
         }
         if !self.is_listening() {
             self.restore_listen_volume();
@@ -149,12 +150,14 @@ impl Engine {
             || (self.inbound_source().is_some() && !self.inbound.streams_complete())
     }
 
-    /// Whether the voice chain plays sentence by sentence.
-    fn plays_by_sentence(&self) -> bool {
-        self.assembly
-            .voice
-            .as_ref()
-            .is_some_and(|voice| voice.playback == VoicePlayback::BySentence)
+    /// What ends the voice chain's sentences; `None` when it plays
+    /// continuously.
+    fn sentence_end(&self) -> Option<SentenceEnd> {
+        match self.assembly.voice.as_ref()?.playback {
+            VoicePlayback::Continuous => None,
+            VoicePlayback::BySentence => Some(SentenceEnd::OnPause),
+            VoicePlayback::OnRequest => Some(SentenceEnd::OnRequest),
+        }
     }
 
     /// Sets the voice chain's original voice and microphone closing for a
@@ -177,7 +180,7 @@ impl Engine {
     pub(super) fn reenter_assembly(&mut self) {
         let now = self.deps.clock.now();
         self.outbound
-            .set_whole_sentence(false, now, &mut self.events);
+            .set_whole_sentence(None, now, &mut self.events);
         self.enter_assembly();
         self.outbound.forget_output_error();
         self.refresh_devices();

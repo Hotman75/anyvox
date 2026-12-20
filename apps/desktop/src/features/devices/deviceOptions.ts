@@ -13,8 +13,9 @@ interface DeviceOptionsText {
 
 /**
  * Choices of a device list: the Windows default first, with the real name of
- * the device it points to, then the physical devices. The virtual cable is
- * never offered: it is where Anyvox speaks to the call. `inUseName` is the
+ * the device it points to, then the devices, those made by other programs
+ * included (surround sound, noise removal, mixer). The virtual cable is never
+ * offered: it is where Anyvox speaks to the call. `inUseName` is the
  * device the engine really uses when following Windows.
  */
 export function deviceOptions(
@@ -22,14 +23,14 @@ export function deviceOptions(
   inUseName: string | null | undefined,
   text: DeviceOptionsText,
 ): SelectOption[] {
-  const physical = devices.filter((d) => d.kind === "physical");
-  const defaultName = inUseName ?? physical.find((d) => d.isDefault)?.name ?? null;
+  const offered = devices.filter((d) => d.kind !== "virtual");
+  const defaultName = inUseName ?? offered.find((d) => d.isDefault)?.name ?? null;
   return [
     {
       value: WINDOWS_DEFAULT,
       label: defaultName ? text.windowsDefaultNamed(defaultName) : text.windowsDefault,
     },
-    ...physical.map((d) => ({ value: d.id, label: d.name })),
+    ...offered.map((d) => ({ value: d.id, label: d.name })),
   ];
 }
 
