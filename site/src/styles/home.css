@@ -56,6 +56,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* On each layer rather than on the box: no extra full-width surface to blend. */
+.scene .wave img {
   opacity: 0.5;
 }
 .scene .wrap {
@@ -172,6 +175,8 @@
   left: 0;
   width: 100%;
   height: clamp(15rem, 24vw, 21rem);
+}
+.ending .wave img {
   opacity: 0.35;
 }
 .ending .wrap {

@@ -16,6 +16,8 @@ function stops({ bleed, from, to }: WavePreset): string {
 export const LAYERS = ["lead", "middle", "tail"] as const;
 /** Space between two layers in the file, so that none shows in the view of another. */
 const GAP = 20;
+/** Thinnest line: squashed to 72 % by the animation, it stays wider than a screen pixel. */
+const MIN_STROKE = 1.8;
 
 function layer(preset: WavePreset, index: number): string {
   const { width, height, lines } = preset;
@@ -24,8 +26,11 @@ function layer(preset: WavePreset, index: number): string {
   const end = Math.round(((index + 1) * lines) / LAYERS.length);
   const paths = Array.from({ length: end - start }, (_, offset) => {
     const line = start + offset;
-    const thickness = line === 0 ? preset.lead : 1.2;
-    return `<path d="${linePath(preset, line)}" stroke-width="${thickness}" opacity="${lineOpacity(preset, line)}" vector-effect="non-scaling-stroke"/>`;
+    const drawn = line === 0 ? preset.lead : 1.2;
+    const thickness = Math.max(drawn, MIN_STROKE);
+    // A thicker line is fainter in proportion: the bundle keeps its weight.
+    const opacity = Math.round(lineOpacity(preset, line) * (drawn / thickness) * 100) / 100;
+    return `<path d="${linePath(preset, line)}" stroke-width="${thickness}" opacity="${opacity}" vector-effect="non-scaling-stroke"/>`;
   });
   return (
     `<view id="${LAYERS[index]}" viewBox="0 ${top} ${width} ${height}" preserveAspectRatio="none"/>` +
@@ -38,7 +43,7 @@ export function waveSvg(name: WaveName): string {
   const preset = WAVES[name];
   const { width, height } = preset;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" shape-rendering="geometricPrecision">` +
     `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="${width}" y1="0" y2="0">${stops(preset)}</linearGradient>` +
     `<g fill="none" stroke="url(#g)">${LAYERS.map((_, index) => layer(preset, index)).join("")}</g></svg>`
   );
