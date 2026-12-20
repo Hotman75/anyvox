@@ -2,8 +2,8 @@
 
 *[In English](install.md)*
 
-Anyvox traduit la voix en direct sur Windows : une vidéo, un stream ou un appel. C'est une
-**version d'essai** : des défauts sont à prévoir.
+Anyvox traduit la voix en direct sur Windows : une vidéo, un stream ou un appel. C'est un
+**projet jeune** : des défauts sont à prévoir.
 
 Il te faut **Windows 11** (64 bits), un **casque ou des écouteurs**, et un **compte Google** (18 ans
 ou plus) pour créer ta clé Gemini.
@@ -61,7 +61,7 @@ La traduction arrive quelques secondes après la parole : c'est normal.
 **Préviens les personnes de l'appel** : leur voix est envoyée à Google pour être traduite, et il
 faut leur accord.
 
-Pendant l'essai, l'app n'annonce pas les nouvelles versions : prends-les sur cette page.
+Anyvox te prévient quand une nouvelle version est disponible, et ne l'installe que si tu le demandes.
 
 ## Un problème ?
 

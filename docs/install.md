@@ -2,7 +2,7 @@
 
 *[En français](install.fr.md)*
 
-Anyvox translates voices live on Windows: a video, a stream or a call. This is a **trial version**:
+Anyvox translates voices live on Windows: a video, a stream or a call. It is a **young project**:
 expect rough edges.
 
 You need **Windows 11** (64-bit), **headphones**, and a **Google account** (18 or older) to create
@@ -58,7 +58,7 @@ The translation arrives a few seconds after the speech: this is normal.
 
 **Tell the people in the call**: their voice is sent to Google to be translated, and they must agree.
 
-During the trial, the app does not announce new versions: get them from this page.
+Anyvox tells you when a new version is available, and installs it only if you ask.
 
 ## A problem?
 

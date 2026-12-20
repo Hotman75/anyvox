@@ -10,8 +10,8 @@ Anyvox sits between your microphone and your call app (Discord, Teams, Zoom, Mee
 Translation is direct speech-to-speech through the Gemini Live Translate API, with no separate
 transcription, translation and text-to-speech steps. You bring your own Gemini API key.
 
-> **Status: early development.** Only pre-releases are published, for testing (see
-> [Installation](#installation)); expect rough edges.
+> **Status: early development.** The first public version is out (see [Installation](#installation));
+> expect rough edges.
 
 ## What it does
 
@@ -126,8 +126,8 @@ talk at once, and may keep the previous speaker's timbre for a while. Full list:
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
-French interface, installer (with VB-CABLE), updates. Next: tests in real calls,
-then a first public version. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
+French interface, installer (with VB-CABLE), updates. first public version. Next: more tests in
+real calls. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
 effects.
 
 ## Built with
@@ -153,7 +153,7 @@ npx tauri build                # also the installer, in target/release/bundle/ns
 
 To publish, set the version in `Cargo.toml` (then `cargo update --workspace`), wait for the CI to pass
 on `main`, and push the tag `vX.Y.Z`: `.github/workflows/release.yml` builds and signs the installer,
-then publishes it as a pre-release. Run by hand, that workflow publishes nothing.
+then publishes it as a pre-release, which is made public by hand. Run by hand, that workflow publishes nothing.
 
 The Rust workspace, from the root:
 
