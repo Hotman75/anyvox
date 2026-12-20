@@ -1,13 +1,7 @@
 import { pages } from "./html.mjs";
 
-/** Pages whose guide is still to be written. Remove each one as its guide arrives. */
-const EXPECTED = new Set([
-  "/en/install/",
-  "/en/help/",
-  "/en/privacy/",
-  "/fr/aide/",
-  "/fr/confidentialite/",
-]);
+/** Pages allowed to have no guide yet. */
+const EXPECTED = new Set([]);
 
 /** Unwritten pages: the expected ones only block the opening, any other is a lost guide. */
 export function checkPending(files, strict) {

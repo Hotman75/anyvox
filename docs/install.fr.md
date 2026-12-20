@@ -1,30 +1,47 @@
 # Installer et essayer Anyvox
 
+*[In English](install.md)*
+
 Anyvox traduit la voix en direct sur Windows : une vidéo, un stream ou un appel. C'est une
 **version d'essai** : des défauts sont à prévoir.
 
-Il te faut **Windows 11**, un **casque ou des écouteurs**, et un **compte Google** (18 ans ou plus)
-pour créer ta clé Gemini.
+Il te faut **Windows 11** (64 bits), un **casque ou des écouteurs**, et un **compte Google** (18 ans
+ou plus) pour créer ta clé Gemini.
 
 ## 1. Télécharger
 
-Ouvre la [page des versions](https://github.com/Hotman75/anyvox/releases). Sous **Assets** de la
-première version, télécharge le fichier `Anyvox_…_x64-setup.exe`.
+[Télécharge Anyvox](https://anyvox.app/download). Le même fichier est sur GitHub, dans la
+[page des versions](https://github.com/Hotman75/anyvox/releases), sous **Assets**.
+
+Facultatif, mais conseillé : contrôle le fichier. Dans PowerShell, dans le dossier du téléchargement,
+lance `Get-FileHash Anyvox_*_x64-setup.exe`. Le résultat doit être le même que dans le fichier
+`SHA256SUMS.txt` de la même version sur GitHub (majuscules ou minuscules, peu importe).
 
 ## 2. Installer
 
-1. Lance le fichier téléchargé.
+1. Lance le fichier téléchargé. Anyvox s'installe pour ton compte Windows seulement, sans droits
+   d'administrateur.
 2. Windows peut afficher « Windows a protégé votre ordinateur », car Anyvox n'a pas de certificat
-   payant. Si le fichier vient bien de la page ci-dessus, clique sur **Informations
-   complémentaires**, puis sur **Exécuter quand même**. Sinon, ne le lance pas.
+   payant. Si le fichier vient bien d'un des deux liens ci-dessus et, si tu l'as contrôlé, que le
+   SHA-256 correspond, clique sur **Informations complémentaires**, puis sur **Exécuter quand
+   même**. Sinon, ne le lance pas.
 3. À la fin, Anyvox propose d'installer **VB-CABLE**, qui porte ta voix traduite dans tes appels.
    Accepte la demande de Windows, puis le redémarrage proposé. Tu peux refuser si tu veux seulement
-   écouter une traduction : Anyvox te le reproposera.
+   écouter une traduction.
+
+Si tu as refusé VB-CABLE, le bouton **Installer VB-CABLE** dans Réglages > Audio fait la même chose.
+En cas d'échec, télécharge-le sur [vb-audio.com/Cable](https://vb-audio.com/Cable/), extrais toute
+l'archive, lance le programme d'installation en tant qu'administrateur, puis redémarre ton ordinateur.
+
+VB-CABLE est un donationware de [VB-Audio](https://vb-audio.com) (www.vb-cable.com). C'est un produit
+à part, que la licence d'Anyvox ne couvre pas : l'installateur contient le paquet de VB-Audio, sans
+modification. S'il t'est utile, pense à soutenir son auteur.
 
 ## 3. Créer ta clé Gemini
 
 Au premier lancement, Anyvox demande tes langues, puis ta clé : suis le
-[guide de la clé](gemini-key.fr.md). Chacun crée la sienne ; ne la partage jamais.
+[guide de la clé](gemini-key.fr.md). Chacun crée la sienne ; ne la partage jamais. Anyvox te fait
+ensuite entendre ta voix traduite, avant ton premier appel.
 
 ## 4. Essayer
 
@@ -33,29 +50,25 @@ Au premier lancement, Anyvox demande tes langues, puis ta clé : suis le
 - **Un appel, pour comprendre l'autre** : rejoins l'appel, choisis **Appel** et **L'autre**, puis
   **Démarrer** et ton application d'appel.
 - **Un appel, pour être compris aussi** : choisis **Les deux**. Dans les réglages audio de ton
-  application d'appel, prends **CABLE Output** comme micro. Après l'appel, remets ton vrai micro.
+  application d'appel, prends **CABLE Output** comme micro, et garde ton vrai micro comme micro par
+  défaut de Windows.
+
+Le câble ne transporte du son que pendant qu'Anyvox traduit ta voix : remets ton vrai micro pour les
+appels sans Anyvox, ou quand seul l'autre est traduit.
 
 La traduction arrive quelques secondes après la parole : c'est normal.
 
 **Préviens les personnes de l'appel** : leur voix est envoyée à Google pour être traduite, et il
 faut leur accord.
 
-## Problèmes connus
-
-- Au tout début d'une session, un mot peut être coupé ou haché.
-- Quand plusieurs personnes parlent en même temps, la traduction a du mal : des phrases peuvent se
-  mélanger ou manquer.
-- Quand elles parlent à tour de rôle, la voix traduite garde parfois un moment le timbre de la
-  personne d'avant (une voix de femme pour un homme, par exemple). Arrêter puis redémarrer ouvre une
-  nouvelle session.
-- Redémarrer juste après un arrêt peut prendre environ 2 secondes.
-- En écoutant un navigateur, le son de tous ses onglets baisse pendant la traduction.
+Pendant l'essai, l'app n'annonce pas les nouvelles versions : prends-les sur cette page.
 
 ## Un problème ?
 
-Note ce que tu faisais, les langues, l'application et l'heure, puis dis-le à la personne qui t'a
-envoyé Anyvox, ou ouvre un [ticket](https://github.com/Hotman75/anyvox/issues) (il est public). Le
-journal `%LOCALAPPDATA%\Anyvox\logs\anyvox.log` peut aider ; il ne contient ni son, ni texte
-traduit, ni clé.
+Vois l'[aide et les problèmes connus](help.fr.md).
 
-Pour désinstaller : **Paramètres > Applications > Applications installées** dans Windows.
+## Désinstaller Anyvox
+
+Dans Windows, ouvre **Paramètres > Applications > Applications installées**. Tes réglages et ta clé
+sont gardés, sauf si tu coches la case qui supprime les données de l'application. VB-CABLE reste en
+place : il se désinstalle à part.

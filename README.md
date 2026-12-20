@@ -41,45 +41,19 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 
 ## Installation
 
-*[Guide en français](docs/install.fr.md)*
+1. [Download Anyvox](https://anyvox.app/download) from its site, or from the
+   [releases](https://github.com/Hotman75/anyvox/releases), and run it. No administrator rights needed.
+2. Windows SmartScreen may show "Windows protected your PC", because Anyvox is not signed with a paid
+   certificate: the guide explains how to check the file and what to do.
+3. Accept the installation of VB-CABLE at the end, then restart your computer when asked.
+4. In the audio settings of your **call app**, choose **CABLE Output** as the microphone while Anyvox
+   translates your voice.
 
-### 1. Anyvox
-
-1. Open the [releases](https://github.com/Hotman75/anyvox/releases) and, under **Assets** of the
-   first one, download `Anyvox_…_x64-setup.exe`.
-2. Optional, recommended: check the file. In PowerShell, in the folder of the download, run
-   `Get-FileHash Anyvox_*_x64-setup.exe`; the result must match `SHA256SUMS.txt`, next to the
-   installer (capital or small letters make no difference).
-3. Run it. Anyvox is installed for your Windows account only, without administrator rights.
-
-To remove Anyvox, use **Settings > Apps > Installed apps** in Windows. Your settings and your key
-are kept, unless you tick the box that deletes the application data.
-
-**Windows SmartScreen** may show "Windows protected your PC", because Anyvox is not signed with a
-paid certificate. If you downloaded it from this repository and the SHA-256 matches, click
-**More info**, then **Run anyway**. Otherwise, do not run it.
-
-### 2. VB-CABLE
-
-1. At the end of a first installation, Anyvox installs it for you if it is missing: accept Windows'
-   permission request, then restart your computer when asked. If you refused, the **Install VB-CABLE** button
-   in Settings > Audio does the same.
-2. If that fails: download it from
-   [vb-audio.com/Cable](https://vb-audio.com/Cable/), extract the whole archive, run the setup
-   program as administrator, then restart your computer.
-3. In the audio settings of your **call app**, choose **CABLE Output** as the microphone. Keep your
-   real microphone as the Windows default one. The cable carries sound only while Anyvox translates
-   your voice: choose your real microphone again for calls without Anyvox, in Listen, or when only
-   the other person is translated.
+**Full guide: [Install and try Anyvox](docs/install.md)** ([en français](docs/install.fr.md)).
 
 VB-CABLE is a donationware by [VB-Audio](https://vb-audio.com) (www.vb-cable.com). It is a separate
 product, not covered by Anyvox's licence: the installer carries VB-Audio's own package, unchanged,
 and removing Anyvox leaves it in place. If you find it useful, please consider supporting its author.
-
-### 3. First start
-
-Anyvox asks for your languages and your key, then lets you hear your translated voice before your
-first call.
 
 ## Cost
 
@@ -129,47 +103,25 @@ bill is what counts.
 - **Tell the people you talk to.** Anyvox sends the voice of everyone it translates to Google. Make
   sure they know and agree; in many places the law requires it.
 - By default, the translated voice imitates the timbre of the speaker. Use it responsibly.
-- **Audio** is not written to disk, with one exception you ask for: in Speak, with the file output,
-  the translated voice is kept (60 minutes at most) for you to save or delete.
-- **Your key** is stored in the Windows Credential Manager, never in a file, and is only used to
-  talk to Google.
-- **Settings, usage totals and logs** stay on your computer, in `%LOCALAPPDATA%\Anyvox`. Logs never
-  contain audio, translated text or your key.
-- **Connections:** Google, for the translation and the voices; and GitHub, to fetch the
-  current list of languages and the model name from this repository: at each start, every 12 hours
-  for the model name while the app runs, and when Google refuses the model. Once installed, Anyvox
-  also looks there for a newer version, at start then every day (every hour while GitHub cannot be
-  reached): turn it off in Settings > General. Nothing is installed unless you ask. GitHub sees
-  your IP address, as for any download. Anyvox has no server and collects no statistics.
+- Audio is not written to disk unless you ask for a file in Speak. Your key stays in the Windows
+  Credential Manager; settings, usage totals and logs stay on your computer.
+- The app only contacts Google, for the translation and the voices, and GitHub, for the list of
+  languages, the model name and updates. It sends no statistics, and nothing passes through a server
+  of Anyvox.
+
+**Full page: [Privacy](docs/privacy.md)** ([en français](docs/privacy.fr.md)). It also covers the site
+anyvox.app.
 
 ## Troubleshooting
 
-| Problem | What to check |
-|---|---|
-| The other person hears nothing | While Anyvox translates your voice, the microphone of your call app must be **CABLE Output**. If only the other person is translated, or Anyvox is stopped, it must be your real microphone. If Anyvox says the cable is not installed, restart your computer after installing VB-CABLE. |
-| The other person hears your real voice only | Translation is off, or cannot run (key refused, network down…): your microphone then passes through. The main window says why. |
-| You do not hear the other person translated | Choose your call app when you start, once it is playing sound. Do not mute it or turn it down in the Windows volume mixer. |
-| The call app is not in the list | Applications appear once they play sound: join the call first. |
-| The translation comes back to the other person | Use headphones, or turn on **Call without headphones: mute the microphone while the translation plays** in Settings > Audio. |
-| "Your key was refused" | Copy the whole key again, then replace it in Settings > Gemini key. |
-| "Google wants to verify your key's project first", "Google has stopped your key's project" | The key is good, its project is not ready: see the [key guide](docs/gemini-key.md#when-google-refuses-a-good-key). |
-| "Your usage limit is reached" | Wait a minute. If it happens often, see the limits in the [key guide](docs/gemini-key.md#limits-of-the-free-tier). |
-| The shortcut does nothing | Another application may use it: choose another one in Settings > General. |
-| Anything else | Open an [issue](https://github.com/Hotman75/anyvox/issues). The log is `%LOCALAPPDATA%\Anyvox\logs\anyvox.log`; read it before sharing it. |
+See [Help and known issues](docs/help.md) ([en français](docs/help.fr.md)). For anything else, open an
+[issue](https://github.com/Hotman75/anyvox/issues).
 
 ## Known issues
 
-- **First word of a session:** a word can be cut or sound choppy at the very start.
-- **Several people talking at once:** the translation struggles, and may mix or miss sentences.
-- **Voice of the translation:** when people speak in turn, it may keep the previous person's timbre
-  for a while, for example a woman's voice for a man. Stopping and starting again opens a fresh
-  session.
-- **Delay:** the translation arrives a few seconds after the speech.
-- **Quick restart:** starting again right after a stop can take about 2 seconds.
-- **Listening to a browser:** the sound of all its tabs is lowered while the translation plays.
-- **Other virtual cables and mixers:** if one of them is both your Windows default output and the
-  microphone of your call, the translation you hear may be sent into the call. Choose your
-  headphones in Settings > Audio.
+The main ones: the translation arrives a few seconds after the speech, struggles when several people
+talk at once, and may keep the previous speaker's timbre for a while. Full list:
+[known issues](docs/help.md#known-issues).
 
 ## Roadmap
 

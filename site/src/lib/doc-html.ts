@@ -25,5 +25,8 @@ export function docHtml(html: string, tableLabel: string): string {
       // Wide tables scroll inside their frame, which must be reachable by keyboard.
       .replace(/<table>/g, `<div class="table" role="region" aria-label="${tableLabel}" tabindex="0"><table>`)
       .replace(/<\/table>/g, "</table></div>")
+      // French punctuation stays on the line of the word it follows.
+      .replace(/ (?=[:;?!»])/g, "\u00a0")
+      .replace(/« /g, "«\u00a0")
   );
 }
