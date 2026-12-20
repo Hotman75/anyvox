@@ -157,6 +157,20 @@ bill is what counts.
 | The shortcut does nothing | Another application may use it: choose another one in Settings > General. |
 | Anything else | Open an [issue](https://github.com/Hotman75/anyvox/issues). The log is `%LOCALAPPDATA%\Anyvox\logs\anyvox.log`; read it before sharing it. |
 
+## Known issues
+
+- **First word of a session:** a word can be cut or sound choppy at the very start.
+- **Several people talking at once:** the translation struggles, and may mix or miss sentences.
+- **Voice of the translation:** when people speak in turn, it may keep the previous person's timbre
+  for a while, for example a woman's voice for a man. Stopping and starting again opens a fresh
+  session.
+- **Delay:** the translation arrives a few seconds after the speech.
+- **Quick restart:** starting again right after a stop can take about 2 seconds.
+- **Listening to a browser:** the sound of all its tabs is lowered while the translation plays.
+- **Other virtual cables and mixers:** if one of them is both your Windows default output and the
+  microphone of your call, the translation you hear may be sent into the call. Choose your
+  headphones in Settings > Audio.
+
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and

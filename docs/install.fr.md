@@ -40,6 +40,17 @@ La traduction arrive quelques secondes après la parole : c'est normal.
 **Préviens les personnes de l'appel** : leur voix est envoyée à Google pour être traduite, et il
 faut leur accord.
 
+## Problèmes connus
+
+- Au tout début d'une session, un mot peut être coupé ou haché.
+- Quand plusieurs personnes parlent en même temps, la traduction a du mal : des phrases peuvent se
+  mélanger ou manquer.
+- Quand elles parlent à tour de rôle, la voix traduite garde parfois un moment le timbre de la
+  personne d'avant (une voix de femme pour un homme, par exemple). Arrêter puis redémarrer ouvre une
+  nouvelle session.
+- Redémarrer juste après un arrêt peut prendre environ 2 secondes.
+- En écoutant un navigateur, le son de tous ses onglets baisse pendant la traduction.
+
 ## Un problème ?
 
 Note ce que tu faisais, les langues, l'application et l'heure, puis dis-le à la personne qui t'a
