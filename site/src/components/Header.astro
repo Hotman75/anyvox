@@ -1,0 +1,27 @@
+---
+import icon from "../assets/app-icon.svg?url";
+import wordmark from "../assets/wordmark-dark.svg?url";
+import { otherLang, path, type Lang, type PageId } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+
+interface Props {
+  lang: Lang;
+  page: PageId;
+}
+const { lang, page } = Astro.props;
+const { nav } = texts(lang);
+const other = otherLang(lang);
+const current = (id: PageId) => (id === page ? "page" : undefined);
+---
+
+<header class="header wrap">
+  <a class="logo" href={path("home", lang)} aria-label={nav.home}>
+    <img src={icon} width="38" height="38" alt="" />
+    <img class="wordmark" src={wordmark} alt="" />
+  </a>
+  <nav aria-label={nav.label}>
+    <a class="wide" href={path("install", lang)} aria-current={current("install")}>{nav.install}</a>
+    <a class="wide" href={path("help", lang)} aria-current={current("help")}>{nav.help}</a>
+    <a class="quiet" href={path(page, other)} hreflang={other} lang={other}>{texts(other).languageName}</a>
+  </nav>
+</header>

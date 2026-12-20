@@ -1,0 +1,44 @@
+---
+import { getEntry } from "astro:content";
+import { docId, LANGS, PAGE_IDS, slug, type Lang, type PageId } from "../../i18n/routes";
+import { texts } from "../../i18n/texts";
+import Base from "../../layouts/Base.astro";
+import { docHtml } from "../../lib/doc-html";
+import { REPOSITORY } from "../../lib/release";
+import "../../styles/prose.css";
+
+type GuideId = Exclude<PageId, "home">;
+
+export function getStaticPaths() {
+  const guides = PAGE_IDS.filter((id) => id !== "home");
+  return LANGS.flatMap((lang) =>
+    guides.map((page) => ({ params: { lang, slug: slug(page, lang) }, props: { lang, page } })),
+  );
+}
+interface Props {
+  lang: Lang;
+  page: GuideId;
+}
+const { lang, page } = Astro.props;
+const { pages, pending, table } = texts(lang);
+const { title, description } = pages[page];
+
+const id = docId(page, lang);
+const html = id ? (await getEntry("docs", id))?.rendered?.html : undefined;
+---
+
+<Base lang={lang} page={page} title={`${title} | Anyvox`} description={description} noindex={!html}>
+  {
+    html ? (
+      <article class="prose wrap" set:html={docHtml(html, table)} />
+    ) : (
+      <article class="prose wrap" data-pending>
+        <h1>{title}</h1>
+        <p>{pending.title}</p>
+        <p>
+          <a href={REPOSITORY}>{pending.text}</a>
+        </p>
+      </article>
+    )
+  }
+</Base>

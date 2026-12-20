@@ -1,0 +1,15 @@
+---
+import type { Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import { DOWNLOAD_URL } from "../lib/release";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<a class="button" href={DOWNLOAD_URL}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"></path></svg>
+  {texts(lang).download.button}
+</a>

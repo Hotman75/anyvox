@@ -1,0 +1,33 @@
+---
+// Pages outside any language: they show both.
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import "@fontsource-variable/figtree/wght.css";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/plain.css";
+import icon from "../assets/app-icon.svg?url";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#070d1f" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href={icon} type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="plain">
+      <img src={icon} width="64" height="64" alt="Anyvox" />
+      <slot />
+    </main>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+---
+import type { Lang } from "../i18n/routes";
+import { downloadDetails, versionLabel } from "../lib/release";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<p class="release">
+  <span class="version">{versionLabel(lang)}</span>
+  <span>{downloadDetails(lang)}</span>
+</p>

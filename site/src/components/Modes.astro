@@ -1,0 +1,27 @@
+---
+import type { Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import type { WaveName } from "../waves/presets";
+import Wave from "./Wave.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+// Same order as the modes of the texts.
+const waves: WaveName[] = ["call", "listen", "speak"];
+---
+
+<section class="modes wrap">
+  <h2 class="sr-only">{home.modesTitle}</h2>
+  {
+    waves.map((wave, i) => (
+      <div class="mode">
+        <h3>{home.modes[i]?.name}</h3>
+        <Wave name={wave} />
+        <p>{home.modes[i]?.text}</p>
+      </div>
+    ))
+  }
+</section>

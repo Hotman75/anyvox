@@ -1,0 +1,20 @@
+---
+// The web server sends visitors to their language before this page: it is only
+// seen when that redirection is missing.
+import { LANGS, path } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import Plain from "../layouts/Plain.astro";
+---
+
+<Plain title="Anyvox">
+  <h1 class="sr-only">Anyvox</h1>
+  <nav aria-label="Language">
+    {
+      LANGS.map((l) => (
+        <a class="button" href={path("home", l)} lang={l} hreflang={l}>
+          {texts(l).languageName}
+        </a>
+      ))
+    }
+  </nav>
+</Plain>

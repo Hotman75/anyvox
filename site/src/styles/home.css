@@ -1,0 +1,258 @@
+.wave {
+  max-width: none;
+}
+.release {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--text-soft);
+  font-size: 1rem;
+}
+.release .version {
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* First screen: the wave runs from one sentence to the other. */
+.hero {
+  padding-bottom: clamp(4rem, 9vw, 8rem);
+}
+.hero h1 {
+  padding-top: clamp(0.5rem, 2.4vw, 2.125rem);
+  font-size: clamp(2.5rem, min(13.6vw, 2.3rem + 4.1vw), 6rem);
+}
+.hero h1 span {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+.hero .second {
+  text-align: right;
+}
+.hero .wave {
+  width: 100%;
+  height: clamp(12rem, 30vw, 27rem);
+  margin-block: -2vw;
+}
+.action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+  padding-top: clamp(2.5rem, 5vw, 4.25rem);
+}
+.lead {
+  max-width: 27em;
+  color: var(--text-soft);
+  font-size: 1.25rem;
+}
+
+/* The app. */
+.scene {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(4rem, 7vw, 5.6rem);
+  background: var(--deep);
+}
+.scene .wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+}
+.scene .wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem);
+  align-items: center;
+  gap: clamp(2rem, 5.5vw, 5rem);
+}
+.scene h2 {
+  font-size: clamp(2.6rem, 1.3rem + 4vw, 4.875rem);
+}
+.scene p {
+  max-width: 25em;
+  margin-top: 1.6rem;
+  color: var(--text-on-deep);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+}
+.scene .app {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.22),
+    0 50px 90px -20px rgb(0 0 0 / 0.65);
+}
+
+/* The three modes. */
+.modes {
+  padding-top: clamp(2.5rem, 6vw, 5.6rem);
+}
+.mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 22.5rem);
+  align-items: center;
+  gap: clamp(1rem, 2.8vw, 2.5rem);
+  padding-block: 1.875rem;
+  border-bottom: 1px solid var(--line);
+}
+.mode h3 {
+  font-size: clamp(3.4rem, 6.4vw, 5.75rem);
+}
+.mode .wave {
+  width: 100%;
+  height: 5.75rem;
+}
+.mode p {
+  color: var(--text-soft);
+  font-size: 1.25rem;
+}
+
+/* The three steps. */
+.steps {
+  padding-top: clamp(5rem, 10vw, 9rem);
+}
+.steps h2 {
+  font-size: clamp(2.4rem, 1.4rem + 3vw, 4rem);
+}
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(2rem, 4vw, 3.5rem);
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  color: var(--sky);
+  font: 750 4.5rem/1 var(--display);
+  letter-spacing: -0.035em;
+}
+.steps li:nth-child(1)::before {
+  color: var(--lilac);
+}
+.steps li:nth-child(2)::before {
+  color: var(--periwinkle);
+}
+.steps h3 {
+  margin: 0.9rem 0 0.6rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.steps p {
+  max-width: 28em;
+  color: var(--text-soft);
+}
+.steps a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.35rem;
+  color: var(--sky);
+  font-weight: 600;
+}
+.steps a:hover {
+  color: var(--sky-light);
+}
+
+/* Last call. */
+.ending {
+  position: relative;
+  padding-block: clamp(6rem, 12vw, 11rem) clamp(2rem, 5vw, 4rem);
+  text-align: center;
+}
+.ending .wave {
+  position: absolute;
+  top: clamp(2rem, 5vw, 4.5rem);
+  left: 0;
+  width: 100%;
+  height: clamp(15rem, 24vw, 21rem);
+  opacity: 0.35;
+}
+.ending .wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ending h2 {
+  margin-bottom: 2.5rem;
+  font-size: clamp(2.5rem, min(13vw, 2rem + 4.4vw), 6rem);
+}
+.ending .release {
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+.ending .after {
+  margin-top: 2rem;
+  color: var(--text-soft);
+}
+
+@media (min-width: 64.01rem) {
+  .hero .release {
+    flex-direction: column;
+    text-align: right;
+  }
+}
+@media (max-width: 75rem) {
+  .scene .wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+  .scene h2 {
+    font-size: clamp(2.6rem, 4.8vw, 3.5rem);
+  }
+}
+@media (max-width: 64rem) {
+  .action {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .hero .release {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 56rem) {
+  .scene .wrap,
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene .app {
+    max-width: 32.5rem;
+  }
+  .mode {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .mode p {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 44rem) {
+  .action,
+  .mode {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .action .button,
+  .ending .button {
+    width: 100%;
+    padding-inline: 1rem;
+    font-size: clamp(1.05rem, 5vw, 1.2rem);
+  }
+  .mode {
+    gap: 0.5rem;
+  }
+  .mode .wave {
+    order: 3;
+    height: 3.4rem;
+  }
+  .lead,
+  .mode p {
+    font-size: 1.125rem;
+  }
+}

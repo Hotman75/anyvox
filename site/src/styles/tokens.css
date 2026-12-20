@@ -1,0 +1,20 @@
+:root {
+  --night: #070d1f;
+  --deep: #0e234b;
+  --text: #eef4ff;
+  --text-soft: #b4c3e0;
+  --text-on-deep: #c6d5ee;
+  --sky: #60cdff;
+  --sky-light: #a3e2ff;
+  --sky-deep: #3fb8f0;
+  --periwinkle: #8cb8ff;
+  --lilac: #b9a4ff;
+  --on-sky: #00131f;
+  --line: rgb(255 255 255 / 0.15);
+
+  --display: "Bricolage Grotesque Variable", "Segoe UI", sans-serif;
+  --body: "Figtree Variable", "Segoe UI", sans-serif;
+
+  --gutter: clamp(1.375rem, 5.5vw, 5rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}

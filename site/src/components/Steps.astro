@@ -1,0 +1,33 @@
+---
+import { isPageId, path, type Lang, type PageId } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+
+/** An empty name means no link; a wrong one must not hide the link silently. */
+function target(page: string): PageId | null {
+  if (!page) return null;
+  if (!isPageId(page)) throw new Error(`Unknown page in the steps: ${page}`);
+  return page;
+}
+const steps = home.steps.map((step) => ({ ...step, target: target(step.page) }));
+---
+
+<section class="steps wrap">
+  <h2>{home.stepsTitle}</h2>
+  <ol role="list">
+    {
+      steps.map((step) => (
+        <li>
+          <h3>{step.name}</h3>
+          <p>{step.text}</p>
+          {step.target && <a href={path(step.target, lang)}>{step.link}</a>}
+        </li>
+      ))
+    }
+  </ol>
+</section>

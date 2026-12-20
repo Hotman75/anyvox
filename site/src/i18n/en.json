@@ -1,0 +1,82 @@
+{
+  "languageName": "English",
+  "skip": "Skip to content",
+  "nav": {
+    "label": "Main menu",
+    "footerLabel": "Footer",
+    "home": "Anyvox, home",
+    "install": "Installation",
+    "help": "Help",
+    "knownIssues": "Help and known issues",
+    "privacy": "Privacy",
+    "source": "Source code"
+  },
+  "download": {
+    "button": "Download for Windows",
+    "trial": "Trial version {version}",
+    "stable": "Version {version}",
+    "details": "Free, for Windows 11, {size} MB"
+  },
+  "home": {
+    "title": "Anyvox: your calls translated live, on Windows",
+    "description": "Anyvox translates your voice and the other person's live during your calls on Windows. Free and open source.",
+    "heroFirst": "Speak your language.",
+    "heroSecond": "They hear theirs.",
+    "lead": "Your calls translated live, both ways, within a few seconds.",
+    "sceneTitle": "One button, and language stops being a barrier.",
+    "sceneText": "Choose the two languages, press, speak. Anyvox is designed for Discord, Teams, Zoom and your games.",
+    "sceneImage": "The Anyvox window during a call from French to English, with both directions translated",
+    "modesTitle": "Three ways to use Anyvox",
+    "modes": [
+      { "name": "Call", "text": "Everyone speaks their own language and hears the other person in it." },
+      { "name": "Listen", "text": "A video or a live stream in another language, translated in your headphones." },
+      { "name": "Speak", "text": "Say your sentence: it comes out translated on your speakers or in a file." }
+    ],
+    "stepsTitle": "Ready in three steps",
+    "steps": [
+      {
+        "name": "Install Anyvox",
+        "text": "One file to open, then a restart. The guide shows you what to do if Windows displays a warning.",
+        "link": "Installation guide",
+        "page": "install"
+      },
+      {
+        "name": "Add your Google key",
+        "text": "You can start with a free key, without a bank card. The guide explains its limits.",
+        "link": "Create your key",
+        "page": "key"
+      },
+      {
+        "name": "Start your call",
+        "text": "Choose the languages, take “CABLE Output” as the microphone of your call app, press the button and speak.",
+        "link": "",
+        "page": ""
+      }
+    ],
+    "endTitle": "Your turn to speak.",
+    "endText": "The guide takes you from installation to your first call."
+  },
+  "table": "Table",
+  "pending": {
+    "title": "This page is being written.",
+    "text": "In the meantime, the documentation is on GitHub."
+  },
+  "pages": {
+    "install": {
+      "title": "Install Anyvox",
+      "description": "Download Anyvox, install it on Windows 11 and make your first translated call, step by step."
+    },
+    "help": {
+      "title": "Help and known issues",
+      "description": "What to check when Anyvox does not translate as expected, and the known issues of this version."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "What Anyvox sends, to whom, and what stays on your computer."
+    },
+    "key": {
+      "title": "Your Gemini key",
+      "description": "Create the Google key Anyvox needs, free or paid, step by step."
+    }
+  }
+}

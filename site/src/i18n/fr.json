@@ -1,0 +1,82 @@
+{
+  "languageName": "Français",
+  "skip": "Aller au contenu",
+  "nav": {
+    "label": "Menu principal",
+    "footerLabel": "Pied de page",
+    "home": "Anyvox, accueil",
+    "install": "Installation",
+    "help": "Aide",
+    "knownIssues": "Aide et problèmes connus",
+    "privacy": "Confidentialité",
+    "source": "Code source"
+  },
+  "download": {
+    "button": "Télécharger pour Windows",
+    "trial": "Version d’essai {version}",
+    "stable": "Version {version}",
+    "details": "Gratuit, pour Windows 11, {size} Mo"
+  },
+  "home": {
+    "title": "Anyvox : tes appels traduits en direct, sous Windows",
+    "description": "Anyvox traduit en direct ta voix et celle de l’autre pendant tes appels sous Windows. Gratuit et open source.",
+    "heroFirst": "Tu parles français.",
+    "heroSecond": "Ils entendent anglais.",
+    "lead": "Tes appels traduits en direct, dans les deux sens, à quelques secondes près.",
+    "sceneTitle": "Un bouton, et la langue n’est plus un obstacle.",
+    "sceneText": "Choisis les deux langues, appuie, parle. Anyvox est conçu pour Discord, Teams, Zoom et tes jeux.",
+    "sceneImage": "La fenêtre d’Anyvox pendant un appel du français vers l’anglais, traduit dans les deux sens",
+    "modesTitle": "Trois façons d’utiliser Anyvox",
+    "modes": [
+      { "name": "Appel", "text": "Chacun parle sa langue et entend l’autre dans la sienne." },
+      { "name": "Écouter", "text": "Une vidéo ou un live en langue étrangère, traduit dans ton casque." },
+      { "name": "Parler", "text": "Dis ta phrase, elle sort traduite sur tes haut-parleurs ou dans un fichier." }
+    ],
+    "stepsTitle": "Prêt en trois étapes",
+    "steps": [
+      {
+        "name": "Installe Anyvox",
+        "text": "Un seul fichier à ouvrir, puis un redémarrage. Le guide te montre quoi faire si Windows affiche une alerte.",
+        "link": "Guide d’installation",
+        "page": "install"
+      },
+      {
+        "name": "Ajoute ta clé Google",
+        "text": "Tu peux commencer avec une clé gratuite, sans carte bancaire. Le guide explique ses limites.",
+        "link": "Créer ta clé",
+        "page": "key"
+      },
+      {
+        "name": "Lance ton appel",
+        "text": "Choisis les langues, prends « CABLE Output » comme micro dans ton application d’appel, appuie sur le bouton et parle.",
+        "link": "",
+        "page": ""
+      }
+    ],
+    "endTitle": "À toi de parler.",
+    "endText": "Le guide t’accompagne, de l’installation au premier appel."
+  },
+  "table": "Tableau",
+  "pending": {
+    "title": "Cette page est en cours d’écriture.",
+    "text": "En attendant, la documentation est sur GitHub."
+  },
+  "pages": {
+    "install": {
+      "title": "Installer Anyvox",
+      "description": "Télécharge Anyvox, installe-le sous Windows 11 et passe ton premier appel traduit, étape par étape."
+    },
+    "help": {
+      "title": "Aide et problèmes connus",
+      "description": "Quoi vérifier quand Anyvox ne traduit pas comme prévu, et les problèmes connus de cette version."
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "description": "Ce qu’Anyvox envoie, à qui, et ce qui reste sur ton ordinateur."
+    },
+    "key": {
+      "title": "Ta clé Gemini",
+      "description": "Crée la clé Google dont Anyvox a besoin, gratuite ou payante, étape par étape."
+    }
+  }
+}

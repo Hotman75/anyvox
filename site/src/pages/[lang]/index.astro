@@ -1,0 +1,28 @@
+---
+import Ending from "../../components/Ending.astro";
+import Hero from "../../components/Hero.astro";
+import Modes from "../../components/Modes.astro";
+import Scene from "../../components/Scene.astro";
+import Steps from "../../components/Steps.astro";
+import { LANGS, type Lang } from "../../i18n/routes";
+import { texts } from "../../i18n/texts";
+import Base from "../../layouts/Base.astro";
+import "../../styles/home.css";
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang }, props: { lang } }));
+}
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+---
+
+<Base lang={lang} page="home" title={home.title} description={home.description}>
+  <Hero lang={lang} />
+  <Scene lang={lang} />
+  <Modes lang={lang} />
+  <Steps lang={lang} />
+  <Ending lang={lang} />
+</Base>

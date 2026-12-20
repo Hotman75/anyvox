@@ -1,0 +1,20 @@
+---
+import { path, type Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import { REPOSITORY } from "../lib/release";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { nav } = texts(lang);
+---
+
+<footer class="footer wrap">
+  <nav aria-label={nav.footerLabel}>
+    <a href={path("install", lang)}>{nav.install}</a>
+    <a href={path("help", lang)}>{nav.knownIssues}</a>
+    <a href={path("privacy", lang)}>{nav.privacy}</a>
+    <a href={REPOSITORY}>{nav.source}</a>
+  </nav>
+</footer>

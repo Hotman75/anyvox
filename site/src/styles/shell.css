@@ -1,0 +1,80 @@
+/* Skip link, header and footer, on every page of a language. */
+.skip {
+  position: absolute;
+  z-index: 10;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--sky);
+  color: var(--on-sky);
+  font-weight: 650;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5.5rem;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+.logo .wordmark {
+  width: auto;
+  height: 1.5625rem;
+  margin-top: 0.6875rem;
+}
+.header nav {
+  display: flex;
+  gap: clamp(0.5rem, 2vw, 1.5rem);
+}
+.header nav a,
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.25s var(--ease);
+}
+.header nav a {
+  font-weight: 500;
+}
+.header nav a:hover,
+.header nav a[aria-current],
+.footer a:hover {
+  text-decoration-color: var(--sky);
+}
+.header .quiet,
+.footer {
+  color: var(--text-soft);
+}
+
+.footer {
+  padding-block: 3rem 2.5rem;
+  font-size: 1rem;
+}
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 2rem;
+}
+
+@media (max-width: 44rem) {
+  .header {
+    min-height: 4.5rem;
+  }
+  /* Still in the footer. */
+  .header .wide {
+    display: none;
+  }
+}

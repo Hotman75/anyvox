@@ -1,0 +1,26 @@
+---
+import type { Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import DownloadButton from "./DownloadButton.astro";
+import ReleaseNote from "./ReleaseNote.astro";
+import Wave from "./Wave.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+---
+
+<section class="hero">
+  <h1>
+    <span class="wrap">{home.heroFirst}</span>
+    <Wave name="hero" eager />
+    <span class="wrap second">{home.heroSecond}</span>
+  </h1>
+  <div class="wrap action">
+    <DownloadButton lang={lang} />
+    <p class="lead">{home.lead}</p>
+    <ReleaseNote lang={lang} />
+  </div>
+</section>

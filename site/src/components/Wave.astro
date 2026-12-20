@@ -1,0 +1,21 @@
+---
+import { WAVES, type WaveName } from "../waves/presets";
+import { waveFile } from "../waves/svg";
+
+interface Props {
+  name: WaveName;
+  eager?: boolean;
+}
+const { name, eager = false } = Astro.props;
+const { width, height } = WAVES[name];
+---
+
+<img
+  class="wave"
+  src={`/waves/${waveFile(name)}.svg`}
+  width={width}
+  height={height}
+  alt=""
+  loading={eager ? "eager" : "lazy"}
+  decoding="async"
+/>
