@@ -126,7 +126,8 @@ talk at once, and may keep the previous speaker's timbre for a while. Full list:
 ## Roadmap
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
-French interface, installer (with VB-CABLE), updates. first public version. Next: more tests in
+French interface, installer (with VB-CABLE), updates,
+first public version. Next: more tests in
 real calls. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
 effects.
 
