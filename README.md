@@ -32,7 +32,7 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 
 - **Windows 11**, 64-bit. On a Windows that cannot capture the sound of a single application,
   Anyvox only translates your own voice.
-- **A Gemini API key** from Google AI Studio: follow the
+- **A Gemini API key** from Google AI Studio, free to create and without a bank card: follow the
   [step-by-step guide](docs/gemini-key.md) ([en français](docs/gemini-key.fr.md)).
 - **[VB-CABLE](https://vb-audio.com/Cable/)**, a virtual audio cable, for the other person to hear
   your translated voice. Not needed to translate only the other person, nor for the Listen mode.
@@ -83,7 +83,29 @@ first call.
 
 ## Cost
 
-Anyvox is free. Google bills what your own key uses, if its project has billing set up.
+Anyvox is free, and you can start with a free Gemini key.
+
+### Free tier
+
+A new key starts on Google's free tier: no bank card, and nothing to pay while its project has no
+billing set up. It is enough to try Anyvox. Know its limits before relying on it:
+
+- Its rate is limited and may change. When last read, it was 20,000 input tokens per minute; one
+  direction of continuous speech uses about 1,500.
+- **Your data:** outside the European Economic Area, Switzerland and the United Kingdom, Google may
+  use what is sent on the free tier to improve its products, and human reviewers may read it. In
+  those regions, Google states that the data terms of the paid tier apply to all its services.
+- **Who may use it:** Google's terms restrict which services may be offered to users in the
+  European Economic Area, Switzerland and the United Kingdom. How this applies to someone using
+  their own key is not something this project can settle: read the
+  [Gemini API terms](https://aistudio.google.com/docs/terms). The paid tier is the safe choice.
+
+For work or confidential conversations, use a paid key.
+
+### Paid tier (optional)
+
+For regular use or higher limits, you can set up billing on your key's project. Google then bills
+what your key uses.
 
 Estimates from Google's prices as read on **2026-12-15** ($3.50 per million input audio tokens,
 $21.00 per million output audio tokens, 25 tokens per second of audio). Prices change: the
@@ -101,22 +123,6 @@ less. Listen sends the sound of the application continuously, pauses included.
 The app shows the time translated and, with a paid key, the estimated cost. It can warn you at a
 daily or monthly amount, and stop translating at the monthly one. These are estimates: Google's
 bill is what counts.
-
-### Free tier
-
-Google offers a free tier for this model, with no billing to set up. Know its limits before
-relying on it:
-
-- Its rate is limited (20,000 input tokens per minute when last read) and may change.
-- **Your data:** outside the European Economic Area, Switzerland and the United Kingdom, Google may
-  use what is sent on the free tier to improve its products, and human reviewers may read it. In
-  those regions, Google states that the data terms of the paid tier apply to all its services.
-- **Who may use it:** Google's terms restrict which services may be offered to users in the
-  European Economic Area, Switzerland and the United Kingdom. How this applies to someone using
-  their own key is not something this project can settle: read the
-  [Gemini API terms](https://aistudio.google.com/docs/terms). The paid tier is the safe choice.
-
-For work or confidential conversations, use a paid key.
 
 ## Consent and privacy
 
