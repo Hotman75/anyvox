@@ -13,31 +13,58 @@
   height: 100%;
 }
 
-/* Without this block, the layers line up as in the drawing. */
+/* Without this block, the layers line up as in the drawing. Each layer drifts
+   sideways, rises and flattens on three clocks of its own: the movements never
+   stop together, and the lines never jump. */
 @media (prefers-reduced-motion: no-preference) {
   .wave img {
-    animation: breathe 9s ease-in-out var(--wave-delay, 0s) infinite alternate;
-    will-change: transform;
+    --rise: 0.6%;
+    --flatten: 0.94;
+    scale: 1.04 1;
+    animation:
+      drift 23s ease-in-out var(--wave-delay, 0s) infinite alternate,
+      rise 7s ease-in-out var(--wave-delay, 0s) infinite alternate,
+      flatten 11s ease-in-out var(--wave-delay, 0s) infinite alternate;
   }
   .wave img:nth-child(2) {
-    animation-duration: 12s;
+    --rise: 1.4%;
+    --flatten: 0.88;
+    animation-duration: 29s, 9s, 13s;
   }
   .wave img:nth-child(3) {
-    animation-duration: 15s;
+    --rise: 2.4%;
+    --flatten: 0.8;
+    animation-duration: 37s, 11s, 17s;
   }
   .mode:nth-of-type(2) .wave {
-    --wave-delay: -4s;
+    --wave-delay: -5s;
   }
   .mode:nth-of-type(3) .wave {
-    --wave-delay: -7s;
+    --wave-delay: -9s;
   }
 }
-/* Wider than the box, so that the slide never uncovers an edge. */
-@keyframes breathe {
+@keyframes drift {
   from {
-    transform: translateX(-1.5%) scale(1.04, 1);
+    translate: -1.5% 0;
   }
   to {
-    transform: translateX(1.5%) scale(1.04, 0.72);
+    translate: 1.5% 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(calc(-1 * var(--rise)));
+  }
+  to {
+    transform: translateY(var(--rise));
+  }
+}
+/* Wider than the box, so that the drift never uncovers an edge. */
+@keyframes flatten {
+  from {
+    scale: 1.04 1;
+  }
+  to {
+    scale: 1.04 var(--flatten);
   }
 }

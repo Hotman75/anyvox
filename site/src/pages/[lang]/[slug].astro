@@ -4,6 +4,7 @@ import { docId, LANGS, PAGE_IDS, slug, type Lang, type PageId } from "../../i18n
 import { texts } from "../../i18n/texts";
 import Base from "../../layouts/Base.astro";
 import { docHtml } from "../../lib/doc-html";
+import { withImages } from "../../lib/doc-images";
 import { REPOSITORY } from "../../lib/release";
 import "../../styles/prose.css";
 
@@ -24,7 +25,8 @@ const { pages, pending, table } = texts(lang);
 const { title, description } = pages[page];
 
 const id = docId(page, lang);
-const html = id ? (await getEntry("docs", id))?.rendered?.html : undefined;
+const rendered = id ? (await getEntry("docs", id))?.rendered?.html : undefined;
+const html = rendered ? await withImages(rendered) : undefined;
 ---
 
 <Base lang={lang} page={page} title={`${title} | Anyvox`} description={description} noindex={!html}>

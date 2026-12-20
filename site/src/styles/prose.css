@@ -53,6 +53,18 @@
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
+/* Screenshots of Windows, at their own size at most; side by side when they follow
+   each other in the same paragraph. */
+.prose p:has(> img + img) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+.prose img {
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line);
+}
 .prose .table {
   max-width: 60rem;
   overflow-x: auto;

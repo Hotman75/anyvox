@@ -25,6 +25,10 @@ lance `Get-FileHash Anyvox_*_x64-setup.exe`. Le résultat doit être le même qu
    payant. Si le fichier vient bien d'un des deux liens ci-dessus et, si tu l'as contrôlé, que le
    SHA-256 correspond, clique sur **Informations complémentaires**, puis sur **Exécuter quand
    même**. Sinon, ne le lance pas.
+
+   ![L'alerte « Windows a protégé votre ordinateur », avec le lien Informations complémentaires](images/smartscreen-1.fr.png)
+   ![La même alerte après le clic : le nom du fichier, Anyvox_0.2.1_x64-setup.exe, et le bouton Exécuter quand même](images/smartscreen-2.fr.png)
+
 3. À la fin, Anyvox propose d'installer **VB-CABLE**, qui porte ta voix traduite dans tes appels.
    Accepte la demande de Windows, puis le redémarrage proposé. Tu peux refuser si tu veux seulement
    écouter une traduction.
