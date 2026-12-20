@@ -13,58 +13,34 @@
   height: 100%;
 }
 
-/* Without this block, the layers line up as in the drawing. Each layer drifts
-   sideways, rises and flattens on three clocks of its own: the movements never
-   stop together, and the lines never jump. */
+/* Without this block, the layers line up as in the drawing. The movement is
+   slow, a pixel or two a second: in 3D, the browser moves each layer by
+   fractions of a pixel instead of jumping from one pixel to the next. */
 @media (prefers-reduced-motion: no-preference) {
   .wave img {
-    --rise: 0.6%;
-    --flatten: 0.94;
-    scale: 1.04 1;
-    animation:
-      drift 23s ease-in-out var(--wave-delay, 0s) infinite alternate,
-      rise 7s ease-in-out var(--wave-delay, 0s) infinite alternate,
-      flatten 11s ease-in-out var(--wave-delay, 0s) infinite alternate;
+    animation: breathe 9s ease-in-out var(--wave-delay, 0s) infinite alternate;
+    will-change: transform;
+    backface-visibility: hidden;
   }
   .wave img:nth-child(2) {
-    --rise: 1.4%;
-    --flatten: 0.88;
-    animation-duration: 29s, 9s, 13s;
+    animation-duration: 12s;
   }
   .wave img:nth-child(3) {
-    --rise: 2.4%;
-    --flatten: 0.8;
-    animation-duration: 37s, 11s, 17s;
+    animation-duration: 15s;
   }
   .mode:nth-of-type(2) .wave {
-    --wave-delay: -5s;
+    --wave-delay: -4s;
   }
   .mode:nth-of-type(3) .wave {
-    --wave-delay: -9s;
+    --wave-delay: -7s;
   }
 }
-@keyframes drift {
+/* Wider than the box, so that the slide never uncovers an edge. */
+@keyframes breathe {
   from {
-    translate: -1.5% 0;
+    transform: translate3d(-1.5%, 0, 0) scale3d(1.04, 1, 1);
   }
   to {
-    translate: 1.5% 0;
-  }
-}
-@keyframes rise {
-  from {
-    transform: translateY(calc(-1 * var(--rise)));
-  }
-  to {
-    transform: translateY(var(--rise));
-  }
-}
-/* Wider than the box, so that the drift never uncovers an edge. */
-@keyframes flatten {
-  from {
-    scale: 1.04 1;
-  }
-  to {
-    scale: 1.04 var(--flatten);
+    transform: translate3d(1.5%, 0, 0) scale3d(1.04, 0.72, 1);
   }
 }

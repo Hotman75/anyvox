@@ -4,6 +4,7 @@ import appEn from "../assets/app-call.en.png";
 import appFr from "../assets/app-call.fr.png";
 import type { Lang } from "../i18n/routes";
 import { texts } from "../i18n/texts";
+import Demo from "./Demo.astro";
 import Wave from "./Wave.astro";
 
 interface Props {
@@ -20,6 +21,7 @@ const app = { en: appEn, fr: appFr }[lang];
     <div>
       <h2>{home.sceneTitle}</h2>
       <p>{home.sceneText}</p>
+      <Demo lang={lang} />
     </div>
     <Image
       class="app"

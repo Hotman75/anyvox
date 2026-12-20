@@ -1,0 +1,24 @@
+/* Two recordings side by side: the speaker's voice, then its translation. */
+.demo {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 25rem;
+  margin-top: 2.2rem;
+}
+.demo figcaption {
+  font-weight: 600;
+}
+.demo .clip {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--text-on-deep);
+}
+.demo audio {
+  width: 100%;
+  color-scheme: dark;
+}
+.demo .note {
+  margin-top: 0;
+  color: var(--text-on-deep);
+  font-size: 0.95rem;
+}

@@ -24,6 +24,10 @@ on GitHub (capital or small letters make no difference).
 2. Windows may show "Windows protected your PC", because Anyvox is not signed with a paid
    certificate. If the file does come from one of the two links above and, if you checked it, the
    SHA-256 matches, click **More info**, then **Run anyway**. Otherwise, do not run it.
+
+   ![The "Windows protected your PC" warning, with the More info link (screenshot in French)](images/smartscreen-1.fr.png)
+   ![The same warning after the click: the file name, Anyvox_0.2.1_x64-setup.exe, and the Run anyway button (screenshot in French)](images/smartscreen-2.fr.png)
+
 3. At the end, Anyvox offers to install **VB-CABLE**, which carries your translated voice into your
    calls. Accept Windows' permission request, then restart your computer when asked. You can refuse
    if you only want to listen to a translation.

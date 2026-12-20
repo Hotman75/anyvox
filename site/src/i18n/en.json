@@ -26,6 +26,10 @@
     "sceneTitle": "One button, and language stops being a barrier.",
     "sceneText": "Choose the two languages, press, speak. Anyvox is designed for Discord, Teams, Zoom and your games.",
     "sceneImage": "The Anyvox window during a call from French to English, with both directions translated",
+    "demoTitle": "Listen to a translation",
+    "demoMine": "My voice, in French",
+    "demoTheirs": "What they hear, in English",
+    "demoNote": "Synthetic voices, translated by Anyvox. In a call, the translation arrives a few seconds after you speak.",
     "modesTitle": "Three ways to use Anyvox",
     "modes": [
       { "name": "Call", "text": "Everyone speaks their own language and hears the other person in it." },

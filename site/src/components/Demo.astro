@@ -1,0 +1,29 @@
+---
+import type { Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+import "../styles/demo.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+// Nothing is downloaded before the visitor presses play.
+const clips = [
+  { label: home.demoMine, src: "/demo/my-voice.fr.mp3", lang: "fr" },
+  { label: home.demoTheirs, src: "/demo/they-hear.en.mp3", lang: "en" },
+];
+---
+
+<figure class="demo">
+  <figcaption>{home.demoTitle}</figcaption>
+  {
+    clips.map((clip) => (
+      <label class="clip">
+        <span>{clip.label}</span>
+        <audio controls preload="none" src={clip.src} lang={clip.lang} />
+      </label>
+    ))
+  }
+  <p class="note">{home.demoNote}</p>
+</figure>
