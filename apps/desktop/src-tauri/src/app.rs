@@ -20,6 +20,7 @@ use crate::commands::{
     window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
+use crate::exiting::Exiting;
 use crate::language_catalog::{CatalogOrigin, LANGUAGE_CATALOG_CHANNEL, LanguageCatalogService};
 use crate::logging;
 use crate::main_fit::MainFit;
@@ -36,6 +37,7 @@ use crate::tray;
 use crate::ui_sink::TauriSink;
 use crate::updates;
 use crate::voices::Voices;
+use crate::webview_recovery::RecoveryAttempts;
 use crate::wiring::{self, Wiring};
 use crate::{floating, window, window_places};
 
@@ -83,6 +85,8 @@ pub fn run() {
         .manage(MainFit::default())
         .manage(StartRefusals::default())
         .manage(OnboardingSession::default())
+        .manage(RecoveryAttempts::default())
+        .manage(Exiting::default())
         .manage(Arc::new(cable_setup::installed()))
         .invoke_handler(tauri::generate_handler![
             engine::ipc::get_snapshot,
@@ -201,9 +205,22 @@ pub fn run() {
         RunEvent::ExitRequested {
             code: None, api, ..
         } => api.prevent_exit(),
-        RunEvent::Exit => shut_down(app),
+        // "Quit" or a restart: the windows now close for good, and are not
+        // brought back if their web view fails meanwhile.
+        RunEvent::ExitRequested { code: Some(_), .. } => mark_exiting(app),
+        RunEvent::Exit => {
+            mark_exiting(app);
+            shut_down(app);
+        }
         _ => {}
     });
+}
+
+/// The application is exiting (see [`Exiting`]).
+fn mark_exiting(app: &AppHandle) {
+    if let Some(exiting) = app.try_state::<Exiting>() {
+        exiting.mark();
+    }
 }
 
 /// Serves the language catalog at once (cache or shipped file), then

@@ -59,6 +59,9 @@ tauri-plugin-updater = { version = "=2.14.1", default-features = false, features
 ] }
 # Runtime of the Gemini client's sessions, separate from Tauri's.
 tokio = { version = "=1.54.2", features = ["rt-multi-thread"] }
+# Watches the windows' web view for a failed process (`ProcessFailed`), to
+# reload or rebuild it. Already in the build through Tauri, at this version.
+webview2-com = "=0.39.1"
 # Native dialog when start-up fails. Same version as the audio crate's: no
 # second copy in the build.
 # Also the local time that names a recording, the applications' icons, and the

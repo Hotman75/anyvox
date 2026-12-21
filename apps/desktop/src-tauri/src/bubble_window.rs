@@ -15,9 +15,10 @@ use tauri::{
 };
 
 use crate::placement::{self, Rect};
+use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
 use crate::window::MAIN;
-use crate::{bubble_fit, screens, window_places};
+use crate::{bubble_fit, screens, webview_process, webview_recovery, window_places};
 
 /// Label of the bubble window.
 pub const BUBBLE: &str = "bubble";
@@ -45,7 +46,17 @@ impl BubblePosition {
 
 /// Shows the bubble, creating it if needed. Returns whether it is there.
 pub fn open(app: &AppHandle) -> bool {
+    open_as(app, Reveal::Shown)
+}
+
+/// Shows the bubble, creating it if needed, as `reveal` says. Only
+/// [`Reveal::Shown`] and [`Reveal::Focused`] bring an existing one forward.
+/// Returns whether it is there.
+pub fn open_as(app: &AppHandle, reveal: Reveal) -> bool {
     if let Some(window) = app.get_webview_window(BUBBLE) {
+        if !matches!(reveal, Reveal::Shown | Reveal::Focused) {
+            return true;
+        }
         let _ = window.show();
         let _ = window.set_focus();
         return true;
@@ -78,22 +89,34 @@ pub fn open(app: &AppHandle) -> bool {
         }
     };
     log::info!("bubble opened");
+    // Its web view's browser process is Anyvox's own sound: declared again,
+    // as it may be the only window, rebuilt after a failed web view.
+    webview_process::declare_own(&window);
+    // Reloaded, or rebuilt, if its web view fails.
+    webview_recovery::watch(&window);
     bubble_fit::reset(app);
     place(app, &window);
-    let _ = window.show();
+    reveal::show(&window, reveal);
     let positions = app.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(position) => remember(&positions, *position),
         WindowEvent::Focused(false) => window_places::save(&positions),
         // A destroyed window can no longer unsubscribe by itself.
         WindowEvent::Destroyed => {
-            let _ = shell.levels().unsubscribe(BUBBLE);
+            release_page(&shell);
             bubble_fit::reset(&positions);
             log::info!("bubble closed");
         }
         _ => {}
     });
     true
+}
+
+/// Releases what the bubble's page owned, when it can no longer do it
+/// itself (the window is destroyed, or its web view failed): its level
+/// meters.
+pub fn release_page(shell: &Shell) {
+    let _ = shell.levels().unsubscribe(BUBBLE);
 }
 
 /// Closes the bubble, if shown, remembering where it was.

@@ -11,10 +11,13 @@
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::commands::mode;
+use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
 use crate::toggle_shortcut::ToggleShortcut;
 use crate::voices::Voices;
-use crate::{main_close, main_fit, main_placement, webview_process, window_places};
+use crate::{
+    main_close, main_fit, main_placement, webview_process, webview_recovery, window_places,
+};
 
 /// Label of the main window.
 pub const MAIN: &str = "main";
@@ -27,7 +30,16 @@ pub const MAIN_MIN_HEIGHT: f64 = 480.0;
 
 /// Shows the main window, creating it if it was destroyed.
 pub fn open(app: &AppHandle) {
+    open_as(app, Reveal::Focused);
+}
+
+/// Shows the main window as `reveal` says, creating it if it was
+/// destroyed. Only [`Reveal::Focused`] brings an existing one forward.
+pub fn open_as(app: &AppHandle, reveal: Reveal) {
     if let Some(window) = app.get_webview_window(MAIN) {
+        if reveal != Reveal::Focused {
+            return;
+        }
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -57,6 +69,8 @@ pub fn open(app: &AppHandle) {
             log::info!("window opened");
             // Its web view's browser process is Anyvox's own sound.
             webview_process::declare_own(&window);
+            // Reloaded, or rebuilt, if its web view fails.
+            webview_recovery::watch(&window);
             main_placement::restore(app, &window);
             // Listening before it shows: no event of the shown window is missed.
             let events = app.clone();
@@ -81,22 +95,29 @@ pub fn open(app: &AppHandle) {
                 // nor stop its "try my voice".
                 WindowEvent::Destroyed => {
                     window_places::save(&events);
-                    let _ = shell.levels().unsubscribe(MAIN);
-                    resume_shortcut(&events);
-                    if let Some(voices) = events.try_state::<Voices>() {
-                        voices.stop_preview();
-                    }
-                    if mode::window_closed(&shell, MAIN).is_err() {
-                        log::warn!("window destroyed: mode not reset");
-                    }
+                    release_page(&events, &shell);
                     log::info!("window destroyed");
                 }
                 _ => {}
             });
-            let _ = window.show();
-            let _ = window.set_focus();
+            reveal::show(&window, reveal);
         }
         Err(error) => log::error!("window creation failed: {error}"),
+    }
+}
+
+/// Releases what the window's page owned, when it can no longer do it
+/// itself (the window is destroyed, or its web view failed): its level
+/// meters, the capture of a new shortcut, the preview of a voice and its
+/// "try my voice".
+pub fn release_page(app: &AppHandle, shell: &Shell) {
+    let _ = shell.levels().unsubscribe(MAIN);
+    resume_shortcut(app);
+    if let Some(voices) = app.try_state::<Voices>() {
+        voices.stop_preview();
+    }
+    if mode::window_closed(shell, MAIN).is_err() {
+        log::warn!("window page released: mode not reset");
     }
 }
 
