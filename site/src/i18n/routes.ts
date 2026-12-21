@@ -11,6 +11,13 @@ const PAGES = {
   privacy: { en: "privacy", fr: "confidentialite", doc: "privacy" },
   signing: { en: "code-signing", fr: "politique-de-signature", doc: "code-signing" },
   key: { en: "gemini-key", fr: "cle-gemini", doc: "gemini-key" },
+  calls: { en: "translate-calls", fr: "traduire-un-appel", doc: "translate-calls" },
+  videos: { en: "translate-videos", fr: "traduire-une-video", doc: "translate-videos" },
+  games: {
+    en: "translate-game-voice-chat",
+    fr: "traduire-le-chat-vocal-des-jeux",
+    doc: "translate-game-voice-chat",
+  },
 } as const;
 
 export type PageId = keyof typeof PAGES;

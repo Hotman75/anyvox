@@ -1,0 +1,32 @@
+---
+import { isPageId, path, type Lang, type PageId } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { home } = texts(lang);
+
+/** A wrong page name must fail the build, not hide the link. */
+function target(page: string): PageId {
+  if (!isPageId(page)) throw new Error(`Unknown page in the use cases: ${page}`);
+  return page;
+}
+const cases = home.useCases.map((item) => ({ ...item, target: target(item.page) }));
+---
+
+<section class="uses wrap">
+  <h2>{home.useCasesTitle}</h2>
+  <ul role="list">
+    {
+      cases.map((item) => (
+        <li>
+          <h3>{item.name}</h3>
+          <p>{item.text}</p>
+          <a href={path(item.target, lang)}>{item.link}</a>
+        </li>
+      ))
+    }
+  </ul>
+</section>

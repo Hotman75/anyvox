@@ -1,0 +1,14 @@
+---
+import type { Lang } from "../i18n/routes";
+import { scriptJson, softwareApplication } from "../lib/structured-data";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+if (!Astro.site) throw new Error("The structured data needs `site` in astro.config.mjs");
+// A data block is never run: the content security policy does not apply to it.
+const json = scriptJson(softwareApplication(lang, Astro.site));
+---
+
+<script type="application/ld+json" is:inline set:html={json} />

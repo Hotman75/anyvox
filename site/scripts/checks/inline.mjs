@@ -3,7 +3,8 @@ import { pages } from "./html.mjs";
 const RULES = [
   [/<style\b/i, "inline <style>"],
   [/<[^>]+\sstyle="/i, "style attribute"],
-  [/<script\b(?![^>]*\ssrc=)/i, "inline <script>"],
+  // A JSON-LD data block is never run, so the policy does not apply to it.
+  [/<script\b(?![^>]*\s(?:src=|type="application\/ld\+json"))/i, "inline <script>"],
   [/<[^>]+\son[a-z]+="/i, "event attribute"],
 ];
 

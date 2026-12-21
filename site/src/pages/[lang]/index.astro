@@ -4,6 +4,8 @@ import Hero from "../../components/Hero.astro";
 import Modes from "../../components/Modes.astro";
 import Scene from "../../components/Scene.astro";
 import Steps from "../../components/Steps.astro";
+import StructuredData from "../../components/StructuredData.astro";
+import UseCases from "../../components/UseCases.astro";
 import { LANGS, type Lang } from "../../i18n/routes";
 import { texts } from "../../i18n/texts";
 import Base from "../../layouts/Base.astro";
@@ -20,9 +22,11 @@ const { home } = texts(lang);
 ---
 
 <Base lang={lang} page="home" title={home.title} description={home.description}>
+  <StructuredData slot="head" lang={lang} />
   <Hero lang={lang} />
   <Scene lang={lang} />
   <Modes lang={lang} />
+  <UseCases lang={lang} />
   <Steps lang={lang} />
   <Ending lang={lang} />
 </Base>

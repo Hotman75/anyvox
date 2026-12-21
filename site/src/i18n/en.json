@@ -10,6 +10,9 @@
     "knownIssues": "Help and known issues",
     "privacy": "Privacy",
     "signing": "Code signing policy",
+    "calls": "Translate a call",
+    "videos": "Translate a video",
+    "games": "Translate game voice chat",
     "source": "Source code"
   },
   "download": {
@@ -36,6 +39,27 @@
       { "name": "Call", "text": "Everyone speaks their own language and hears the other person in it." },
       { "name": "Listen", "text": "A video or a live stream in another language, translated in your headphones." },
       { "name": "Speak", "text": "Say your sentence: it comes out translated on your speakers or in a file." }
+    ],
+    "useCasesTitle": "What you can translate",
+    "useCases": [
+      {
+        "name": "Calls with someone who does not speak your language",
+        "text": "On Discord, Teams, Zoom or Meet: you speak yours, they hear theirs, no bot needed.",
+        "link": "Translate a call",
+        "page": "calls"
+      },
+      {
+        "name": "Videos and streams, as a voice",
+        "text": "A YouTube video or a Twitch stream with no subtitles: a translated voice speaks over the original, turned down.",
+        "link": "Translate a video",
+        "page": "videos"
+      },
+      {
+        "name": "Games with foreign teammates",
+        "text": "In the game's voice chat or on Discord while you play: talk with them, each in your own language.",
+        "link": "Translate game voice chat",
+        "page": "games"
+      }
     ],
     "stepsTitle": "Ready in three steps",
     "steps": [
@@ -86,6 +110,18 @@
     "key": {
       "title": "Your Gemini key",
       "description": "Create the Google key Anyvox needs, free or paid, step by step."
+    },
+    "calls": {
+      "title": "Real-time voice translator for Discord calls",
+      "description": "Talk to someone in another language on Discord, Teams, Zoom or Meet. Two-way speech to speech translation on Windows, no bot needed."
+    },
+    "videos": {
+      "title": "Translate YouTube and Twitch audio live, as a voice",
+      "description": "Real-time dubbing of YouTube videos and Twitch streams on Windows: a translated voice over the original, even without subtitles."
+    },
+    "games": {
+      "title": "Real-time voice chat translator for PC games",
+      "description": "Talk to foreign teammates in the game's voice chat or on Discord. Anyvox translates both ways, live, on Windows. No bot needed."
     }
   }
 }

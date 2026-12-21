@@ -10,6 +10,9 @@
     "knownIssues": "Aide et problèmes connus",
     "privacy": "Confidentialité",
     "signing": "Politique de signature du code",
+    "calls": "Traduire un appel",
+    "videos": "Traduire une vidéo",
+    "games": "Traduire le chat vocal des jeux",
     "source": "Code source"
   },
   "download": {
@@ -36,6 +39,27 @@
       { "name": "Appel", "text": "Chacun parle sa langue et entend l’autre dans la sienne." },
       { "name": "Écouter", "text": "Une vidéo ou un live en langue étrangère, traduit dans ton casque." },
       { "name": "Parler", "text": "Dis ta phrase, elle sort traduite sur tes haut-parleurs ou dans un fichier." }
+    ],
+    "useCasesTitle": "Ce que tu peux traduire",
+    "useCases": [
+      {
+        "name": "Tes appels avec quelqu’un qui ne parle pas ta langue",
+        "text": "Sur Discord, Teams, Zoom ou Meet : tu parles ta langue, l’autre entend la sienne, sans bot.",
+        "link": "Traduire un appel",
+        "page": "calls"
+      },
+      {
+        "name": "Les vidéos et les streams, en voix",
+        "text": "Une vidéo YouTube ou un stream Twitch sans sous-titres : une voix traduite parle par-dessus l’original baissé.",
+        "link": "Traduire une vidéo",
+        "page": "videos"
+      },
+      {
+        "name": "Tes parties avec des joueurs étrangers",
+        "text": "Dans le chat vocal du jeu ou sur Discord en jouant : parle avec eux, chacun dans sa langue.",
+        "link": "Traduire le chat vocal des jeux",
+        "page": "games"
+      }
     ],
     "stepsTitle": "Prêt en trois étapes",
     "steps": [
@@ -86,6 +110,18 @@
     "key": {
       "title": "Ta clé Gemini",
       "description": "Crée la clé Google dont Anyvox a besoin, gratuite ou payante, étape par étape."
+    },
+    "calls": {
+      "title": "Traducteur vocal temps réel pour Discord, Teams, Zoom",
+      "description": "Parle avec quelqu’un qui ne parle pas ta langue sur Discord, Teams, Zoom ou Meet. Traduction vocale dans les deux sens, sans bot."
+    },
+    "videos": {
+      "title": "Traduire une vidéo YouTube ou un stream Twitch en voix",
+      "description": "Doublage en temps réel des vidéos YouTube et des streams Twitch sous Windows : une voix traduite par-dessus l’original, même sans sous-titres."
+    },
+    "games": {
+      "title": "Traducteur vocal pour jeux PC et joueurs étrangers",
+      "description": "Parle avec des joueurs étrangers en vocal, dans le chat du jeu ou sur Discord. Anyvox traduit dans les deux sens, en direct, sous Windows."
     }
   }
 }
