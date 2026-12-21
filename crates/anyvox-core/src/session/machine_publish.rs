@@ -12,10 +12,16 @@ impl Machine {
     pub(super) fn publish(&mut self, now: Timestamp, out: &mut Vec<Action>) {
         if !self.waits_for_session() {
             self.waiting_since = None;
+            self.hold.opening_settled();
         }
         self.settle_slot(now, out);
 
+        let paused = self.hold.is_paused();
         let route = match self.phase {
+            // Nothing goes to the service while paused, not even held.
+            _ if paused => SendRoute::Discard,
+            // Resumed while opening: the end of the aside is not held.
+            _ if self.hold.quiet_opening() => SendRoute::Discard,
             _ if self.waits_for_session() => SendRoute::Hold,
             Phase::Live(live) if live.sending => SendRoute::Send(live.main.session),
             _ => SendRoute::Discard,
@@ -23,6 +29,9 @@ impl Machine {
         self.set_route(route, out);
 
         let play = match self.phase {
+            // Paused, no new translation is played; what is already
+            // queued finishes.
+            _ if paused => PlayRoute::default(),
             Phase::Live(live) => match live.drain {
                 Some(drain) => PlayRoute {
                     current: Some(drain.session),
@@ -46,7 +55,12 @@ impl Machine {
         }
 
         let output = match self.phase {
-            Phase::Off | Phase::Blocked => OutputRoute::Original,
+            Phase::Off => OutputRoute::Original,
+            // Paused, the queued translation finishes, then silence: the
+            // original voice never goes out, even blocked.
+            Phase::Live(_) if paused => OutputRoute::Translation,
+            _ if paused => OutputRoute::Silence,
+            Phase::Blocked => OutputRoute::Original,
             _ if self.orphan_heard().is_some() => OutputRoute::Translation,
             Phase::Dormant => OutputRoute::Silence,
             Phase::AwaitingRoom | Phase::Connecting { .. } | Phase::Backoff { .. } => {
@@ -79,7 +93,10 @@ impl Machine {
     fn settle_slot(&mut self, now: Timestamp, out: &mut Vec<Action>) {
         let holding = self.sessions_in_use() > 1;
         let wanting = match self.phase {
-            Phase::Live(live) => live.wish.is_some_and(|wish| now >= wish.not_before),
+            // Paused, a session due for renewal is closed, not replaced.
+            Phase::Live(live) => {
+                !self.hold.is_paused() && live.wish.is_some_and(|wish| now >= wish.not_before)
+            }
             Phase::AwaitingRoom => true,
             _ => false,
         };

@@ -3,7 +3,8 @@
 //! ended, an application paused) is switched off as the user would, with
 //! [`ErrorCode::IdleStopped`] to say why. A recording in memory is kept, as
 //! on any stop. The "try my voice" mode, which the switch does not drive,
-//! is left alone.
+//! is left alone, and so is a pause, chosen by the user: its quiet does not
+//! count, the wait starting over once resumed.
 
 use crate::engine::engine::Engine;
 use crate::error::ErrorCode;
@@ -13,7 +14,7 @@ impl Engine {
     /// Switches translation off once no active direction has heard speech
     /// nor the headphones played a translation for long enough.
     pub(super) fn check_idle_stop(&mut self, now: Timestamp) {
-        if !self.toggle.is_on() || self.hears_something() {
+        if !self.toggle.is_on() || self.is_paused() || self.hears_something() {
             self.quiet_since = None;
             return;
         }

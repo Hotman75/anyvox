@@ -90,7 +90,16 @@ impl Machine {
             };
             live.wish = Some(Wish::merge(None, reason, now));
         }
+        // Paused, nothing to carry over to a replacement: main closes instead
+        // (once the phrase the pause cut is over), and the next speech after
+        // the resume opens a new session.
+        let paused = self.hold.is_paused();
+        if paused && !busy && live.wish.is_some() && !self.hold.cut_phrase_pending(&policy, now) {
+            self.close(live.main.session, now, out);
+            return Phase::Dormant;
+        }
         if !busy
+            && !paused
             && self.closing.is_empty()
             && self.slot == Slot::Held
             && let Some(wish) = live.wish
@@ -276,6 +285,8 @@ impl Machine {
             };
         }
         match reason {
+            // Paused, a lost session is no failure: it rests until resumed.
+            _ if self.hold.is_paused() => Phase::Dormant,
             reason if reason.is_network() => {
                 Self::report(reason, out);
                 self.enter_backoff(now)

@@ -44,7 +44,15 @@ export const setToggleShortcut = (shortcut: string | null) =>
   invoke<void>("set_toggle_shortcut", { shortcut });
 /** Why the saved shortcut does not work; `null` when it does. */
 export const toggleShortcutProblem = () => invoke<ErrorCode | null>("toggle_shortcut_problem");
-/** Releases the shortcut while a new one is being pressed, or takes it back. */
+/** Changes the global shortcut that pauses or resumes translation; `null`: none. */
+export const setPauseShortcut = (shortcut: string | null) =>
+  invoke<void>("set_pause_shortcut", { shortcut });
+/** Why the saved pause shortcut does not work; `null` when it does. */
+export const pauseShortcutProblem = () => invoke<ErrorCode | null>("pause_shortcut_problem");
+/**
+ * Releases both global shortcuts while a new one is being pressed, or takes
+ * them back.
+ */
 export const suspendToggleShortcut = (suspended: boolean) =>
   invoke<void>("suspend_toggle_shortcut", { suspended });
 export const setSpeakerMode = (enabled: boolean) => invoke<void>("set_speaker_mode", { enabled });

@@ -110,6 +110,7 @@ export function BubbleWindow() {
       snapshot.recording.state === "ready",
     untranslatedView(snapshot)?.ways[0] ?? null,
     bubbleNotice(snapshot, mode, error),
+    snapshot.translationEnabled && snapshot.translationPaused,
   );
   const direction = DIRECTIONS[snapshot.mode];
   const Content = compact ? CompactBubble : FullBubble;

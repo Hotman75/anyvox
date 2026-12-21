@@ -44,7 +44,10 @@ impl UiSink for TauriSink {
         if let EventDto::SpendingAlert { period } = event {
             spending_notice::show(&self.app, *period);
         }
-        if let EventDto::TranslationEnabledChanged(_) | EventDto::SettingsChanged(_) = event {
+        if let EventDto::TranslationEnabledChanged(_)
+        | EventDto::TranslationPausedChanged(_)
+        | EventDto::SettingsChanged(_) = event
+        {
             tray_menu::refresh(&self.app);
         }
         outside_toggle::observe(&self.app, event);

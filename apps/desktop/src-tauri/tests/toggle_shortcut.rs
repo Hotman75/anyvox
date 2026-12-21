@@ -1,12 +1,15 @@
-//! Global shortcut: what is registered follows the settings, a refused
-//! combination leaves the previous one, and a start asked outside the
-//! windows goes through the engine, or comes back as a refusal.
+//! Global shortcuts: what is registered follows the settings, a refused
+//! combination leaves the previous one, the pause shortcut never takes the
+//! keys of the other, and a start asked outside the windows goes through
+//! the engine, or comes back as a refusal.
 
 mod support;
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use anyvox_core::api::command::EngineCommand;
+use anyvox_core::config::shortcut::Shortcut;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::metrics::cost::UsdMicros;
 use anyvox_core::ports::calendar::LocalDate;
@@ -15,7 +18,7 @@ use anyvox_desktop::commands::{api_key, engine, settings, shortcut};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::error::ShellError;
 use anyvox_desktop::start_refusals::{Refusal, StartRefusals};
-use anyvox_desktop::toggle_shortcut::{KeyRegistrar, ToggleShortcut, keys};
+use anyvox_desktop::toggle_shortcut::{KeyRegistrar, PauseShortcut, ToggleShortcut, keys};
 use anyvox_testkit::memory_usage::MemoryUsageStore;
 use support::{KEY, Key, Rig, wait_for};
 use tauri_plugin_global_shortcut::Shortcut as Keys;
@@ -83,6 +86,11 @@ fn saved(rig: &Rig) -> Option<String> {
 
 fn saves(rig: &Rig, expected: Option<&str>) -> bool {
     wait_for(WAIT, || saved(rig).as_deref() == expected)
+}
+
+fn saved_pause(rig: &Rig) -> Option<String> {
+    let settings = rig.shell.engine().snapshot().settings;
+    settings.pause_shortcut.map(|s| s.as_str().to_owned())
 }
 
 /// The service started on the default shortcut.
@@ -192,6 +200,74 @@ fn nothing_stays_registered_for_a_stopped_engine() {
     rig.stop_engine();
     let set = shortcut::set_toggle_shortcut(&rig.shell, &service, Some(OTHER));
     assert_eq!(set, Err(ShellError::EngineStopped));
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+}
+
+/// The pause service started next to the other one; no shortcut by default.
+fn started_pause(rig: &Rig, windows: &FakeKeys) -> PauseShortcut {
+    let service = PauseShortcut::new(Box::new(windows.clone()));
+    service.start(&rig.shell);
+    service
+}
+
+#[test]
+fn the_pause_shortcut_is_its_own_and_never_the_other_one() {
+    let rig = Rig::start(Key::Stored);
+    let windows = FakeKeys::default();
+    let toggle = started(&rig, &windows);
+    let pause = started_pause(&rig, &windows);
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+    assert_eq!(shortcut::pause_shortcut_problem(&pause), None);
+
+    // The keys of the other shortcut are refused, both ways.
+    let set = shortcut::set_pause_shortcut(&rig.shell, &pause, Some(DEFAULT));
+    assert_eq!(set, Err(ShellError::ShortcutDuplicate));
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+
+    shortcut::set_pause_shortcut(&rig.shell, &pause, Some(OTHER)).unwrap();
+    assert!(wait_for(WAIT, || saved_pause(&rig).as_deref() == Some(OTHER)));
+    assert_eq!(saved(&rig).as_deref(), Some(DEFAULT));
+    assert_eq!(
+        windows.registered(),
+        [combination(DEFAULT), combination(OTHER)]
+    );
+    let set = shortcut::set_toggle_shortcut(&rig.shell, &toggle, Some(OTHER));
+    assert_eq!(set, Err(ShellError::ShortcutDuplicate));
+
+    // Released and taken back with the other one.
+    shortcut::suspend_toggle_shortcut(&pause, true, || true);
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+    shortcut::suspend_toggle_shortcut(&pause, false, || true);
+    assert_eq!(
+        windows.registered(),
+        [combination(DEFAULT), combination(OTHER)]
+    );
+
+    shortcut::set_pause_shortcut(&rig.shell, &pause, None).unwrap();
+    assert!(wait_for(WAIT, || saved_pause(&rig).is_none()));
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+}
+
+#[test]
+fn saved_twice_at_start_the_keys_stay_with_the_switch() {
+    let rig = Rig::start(Key::Stored);
+    // Both saved with the same keys (an older or edited settings file).
+    rig.shell
+        .send(EngineCommand::SetPauseShortcut(Shortcut::new(DEFAULT)))
+        .unwrap();
+    assert!(wait_for(WAIT, || saved_pause(&rig).as_deref() == Some(DEFAULT)));
+    let windows = FakeKeys::default();
+    let pause = started_pause(&rig, &windows);
+    let toggle = started(&rig, &windows);
+    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+    assert_eq!(shortcut::toggle_shortcut_problem(&toggle), None);
+    assert_eq!(
+        shortcut::pause_shortcut_problem(&pause),
+        Some(ShellError::ShortcutDuplicate)
+    );
+    // Never taken by the pause, even after a suspension.
+    shortcut::suspend_toggle_shortcut(&pause, true, || true);
+    shortcut::suspend_toggle_shortcut(&pause, false, || true);
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
 }
 

@@ -11,6 +11,7 @@ use crate::session::action::{Action, PlayRoute, SendRoute};
 use crate::session::closing::Closing;
 use crate::session::debounce::ConfigDebounce;
 use crate::session::event::MachineEvent;
+use crate::session::hold::Hold;
 use crate::session::id::{SessionId, SessionIds};
 use crate::session::policy::Policy;
 use crate::session::renewal::{Drain, Replacement, Wish};
@@ -63,6 +64,9 @@ pub struct Machine {
     continuous_capped: Option<Timestamp>,
     /// When the current (or last) speech began.
     speech_since: Option<Timestamp>,
+    /// The user's pause, independent of on and off (see
+    /// `machine_hold.rs`).
+    hold: Hold,
 }
 
 /// Use of the renewal slot shared by both directions.
@@ -154,6 +158,7 @@ impl Machine {
             orphan: None,
             continuous_capped: None,
             speech_since: None,
+            hold: Hold::default(),
         }
     }
 
@@ -277,7 +282,7 @@ impl Machine {
     /// execute in order.
     pub fn handle(&mut self, event: MachineEvent, now: Timestamp) -> Vec<Action> {
         let mut out = Vec::new();
-        let mut event = event;
+        let mut event = self.hold_event(event, now, &mut out);
         match event {
             MachineEvent::SpeechStarted => {
                 if !self.speech.is_active() {
@@ -366,6 +371,9 @@ mod publish;
 
 #[path = "machine_orphan.rs"]
 mod orphan;
+
+#[path = "machine_hold.rs"]
+mod hold;
 
 #[cfg(test)]
 #[path = "machine_tests.rs"]

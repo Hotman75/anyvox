@@ -47,6 +47,8 @@ export function bubbleStatusText(
   switch (view.kind) {
     case "live":
       return { text: t("call.live") };
+    case "paused":
+      return { text: t("call.paused"), detail: t("call.pausedDetail") };
     case "connecting":
       return { text: t("call.reconnecting") };
     case "weak":

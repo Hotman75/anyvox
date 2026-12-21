@@ -6,12 +6,14 @@
 /// window.
 ///
 /// Some are granted to no window yet, until the interface uses them:
-/// `toggle_translation`, `set_currency`, `set_pill_visible`,
-/// `set_hear_own_translation`.
+/// `toggle_translation`, `toggle_translation_paused`, `set_currency`,
+/// `set_pill_visible`, `set_hear_own_translation`.
 pub const COMMANDS: &[&str] = &[
     "get_snapshot",
     "set_translation_enabled",
     "toggle_translation",
+    "set_translation_paused",
+    "toggle_translation_paused",
     "take_start_refusal",
     "set_call_scope",
     "set_mode",
@@ -35,6 +37,8 @@ pub const COMMANDS: &[&str] = &[
     "set_toggle_shortcut",
     "toggle_shortcut_problem",
     "suspend_toggle_shortcut",
+    "set_pause_shortcut",
+    "pause_shortcut_problem",
     "set_currency",
     "set_ui_language",
     "set_pill_visible",

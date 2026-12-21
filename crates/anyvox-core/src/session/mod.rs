@@ -8,6 +8,7 @@ mod debounce;
 mod drain_feed;
 pub mod event;
 pub mod gate;
+pub mod hold;
 pub mod id;
 pub mod machine;
 mod open_session;

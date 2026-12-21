@@ -1,5 +1,5 @@
 //! Texts of the tray icon and its menu for a given state: the interface
-//! language and the translation switch.
+//! language, the translation switch and the pause.
 
 use crate::labels;
 
@@ -10,6 +10,8 @@ pub struct TrayState {
     pub language: Option<String>,
     /// Whether translation is on.
     pub translating: bool,
+    /// Whether translation is paused.
+    pub paused: bool,
 }
 
 /// Texts shown.
@@ -21,6 +23,8 @@ pub struct TrayTexts {
     pub open: String,
     /// Starts or stops translation.
     pub toggle: String,
+    /// Pauses or resumes translation.
+    pub pause: String,
     /// Opens the settings.
     pub settings: String,
     /// Exits.
@@ -39,6 +43,11 @@ impl TrayTexts {
             } else {
                 labels.start
             },
+            pause: if state.paused {
+                labels.resume
+            } else {
+                labels.pause
+            },
             settings: labels.settings,
             quit: labels.quit,
         }
@@ -50,9 +59,14 @@ mod tests {
     use super::*;
 
     fn texts(language: &str, translating: bool) -> TrayTexts {
+        paused_texts(language, translating, false)
+    }
+
+    fn paused_texts(language: &str, translating: bool, paused: bool) -> TrayTexts {
         TrayTexts::of(&TrayState {
             language: Some(language.to_owned()),
             translating,
+            paused,
         })
     }
 
@@ -61,6 +75,7 @@ mod tests {
         let (english, french) = (texts("en", false), texts("fr", false));
         assert_ne!(english.open, french.open);
         assert_ne!(english.toggle, french.toggle);
+        assert_ne!(english.pause, french.pause);
         assert_ne!(english.settings, french.settings);
         assert_ne!(english.quit, french.quit);
     }
@@ -71,5 +86,16 @@ mod tests {
         assert_ne!(off.toggle, on.toggle);
         let toggle = on.toggle.clone();
         assert_eq!(TrayTexts { toggle, ..off }, on);
+    }
+
+    #[test]
+    fn only_the_pause_text_follows_the_pause() {
+        let (running, paused) = (
+            paused_texts("en", true, false),
+            paused_texts("en", true, true),
+        );
+        assert_ne!(running.pause, paused.pause);
+        let pause = paused.pause.clone();
+        assert_eq!(TrayTexts { pause, ..running }, paused);
     }
 }

@@ -14,8 +14,11 @@ use crate::session::renewal::Drain;
 impl Machine {
     /// The orphan drain, while its translation is played: on, between
     /// main sessions (dormant, waiting for room, connecting, backing off).
-    /// Off or blocked, it is neither played nor fed.
+    /// Off, blocked or paused, it is neither played nor fed.
     pub(super) fn orphan_heard(&self) -> Option<Drain> {
+        if self.hold.is_paused() {
+            return None;
+        }
         match self.phase {
             Phase::Off | Phase::Blocked | Phase::Live(_) => None,
             _ => self.orphan,
@@ -47,7 +50,7 @@ impl Machine {
     }
 
     /// After a transition: a live phase without a drain takes the orphan
-    /// back; off or blocked, it is closed; otherwise it is closed
+    /// back; off, blocked or paused, it is closed; otherwise it is closed
     /// once done.
     pub(super) fn settle_orphan(&mut self, now: Timestamp, out: &mut Vec<Action>) {
         let Some(drain) = self.orphan else {
@@ -55,6 +58,13 @@ impl Machine {
         };
         let policy = self.policy;
         match &mut self.phase {
+            _ if self.hold.is_paused() => {
+                self.orphan = None;
+                if drain.feeding {
+                    out.push(Action::EndAudioStream(drain.session));
+                }
+                self.close(drain.session, now, out);
+            }
             Phase::Live(live) if live.drain.is_none() => {
                 live.drain = Some(drain);
                 self.orphan = None;

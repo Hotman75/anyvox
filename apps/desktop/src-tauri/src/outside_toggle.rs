@@ -1,7 +1,7 @@
-//! Switches translation from outside the windows: global shortcut and tray
+//! Switches translation from outside the windows: global shortcuts and tray
 //! icon. Goes straight to the engine, with the same switch as the window's
 //! own button, and shows the main window when the start needs it or is
-//! refused.
+//! refused. Pauses and resumes it the same way.
 
 use std::time::Instant;
 
@@ -34,6 +34,21 @@ pub fn toggle(app: &AppHandle) {
     }
     if engine::toggle_translation(&shell).is_err() {
         log::warn!("translation not switched: the engine has stopped");
+    }
+}
+
+/// Pauses translation, or resumes it. Does nothing while translation is off:
+/// there is nothing to pause. Never waits: called from a window procedure.
+pub fn toggle_pause(app: &AppHandle) {
+    let Some(shell) = app.try_state::<Shell>() else {
+        return;
+    };
+    if !shell.engine().snapshot().translation_enabled {
+        log::debug!("pause asked while translation is off: ignored");
+        return;
+    }
+    if engine::toggle_translation_paused(&shell).is_err() {
+        log::warn!("translation not paused: the engine has stopped");
     }
 }
 

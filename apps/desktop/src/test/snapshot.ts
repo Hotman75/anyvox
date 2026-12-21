@@ -37,6 +37,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
     sentence: { phase: "idle", outcome: "none", tooLong: false, maxSentenceSecs: 0 },
     recording: { state: "empty", durationMs: 0, saving: false },
     translationEnabled: false,
+    translationPaused: false,
     translationElapsedMs: 0,
     outbound: direction(),
     inbound: direction(),
@@ -75,6 +76,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       bubbleStyle: "full",
       startMode: "call",
       toggleShortcut: "Ctrl+Alt+T",
+      pauseShortcut: null,
     },
     devices: {
       capture: [],

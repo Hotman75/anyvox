@@ -32,6 +32,8 @@ pub enum ShellError {
     ShortcutInvalid,
     /// Another application holds this key combination.
     ShortcutTaken,
+    /// The application's other global shortcut has this key combination.
+    ShortcutDuplicate,
     /// Windows refused the key combination for another reason.
     ShortcutUnavailable,
     /// The application's update was not started.
@@ -64,6 +66,7 @@ impl ShellError {
             Self::FolderUnavailable => "folder_unavailable",
             Self::ShortcutInvalid => "shortcut_invalid",
             Self::ShortcutTaken => "shortcut_taken",
+            Self::ShortcutDuplicate => "shortcut_duplicate",
             Self::ShortcutUnavailable => "shortcut_unavailable",
             Self::Update(error) => error.code(),
             Self::Cable(error) => error.code(),
@@ -116,6 +119,7 @@ mod tests {
             ShellError::FolderUnavailable,
             ShellError::ShortcutInvalid,
             ShellError::ShortcutTaken,
+            ShellError::ShortcutDuplicate,
             ShellError::ShortcutUnavailable,
             ShellError::RecordingWrite(RecordingErrorCode::Exists),
             ShellError::RecordingWrite(RecordingErrorCode::IoDenied),

@@ -9,6 +9,7 @@ pub mod direction;
 mod direction_block;
 mod direction_cadence;
 mod direction_echo;
+mod direction_pause;
 mod direction_streams;
 #[allow(clippy::module_inception)] // file name set by the plan's tree
 pub mod engine;
@@ -20,6 +21,7 @@ mod key_startup;
 mod keys;
 mod live_lock;
 pub mod outbound_state;
+mod pause;
 mod playback_summary;
 mod publish;
 mod publish_envelope;

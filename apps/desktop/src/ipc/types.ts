@@ -187,6 +187,8 @@ export interface Settings {
   startMode: StartMode;
   /** Global shortcut that switches translation; `null` when disabled. */
   toggleShortcut: string | null;
+  /** Global shortcut that pauses or resumes translation; `null` when disabled. */
+  pauseShortcut: string | null;
 }
 
 export interface Device {
@@ -339,6 +341,8 @@ export interface Snapshot {
   sentence: Sentence;
   recording: Recording;
   translationEnabled: boolean;
+  /** Translation is on but paused: nothing sent, sessions kept while they last. */
+  translationPaused: boolean;
   translationElapsedMs: number;
   outbound: DirectionSnapshot;
   inbound: DirectionSnapshot;
@@ -355,6 +359,7 @@ export interface Snapshot {
 
 export type EngineEvent =
   | { type: "translationEnabledChanged"; data: boolean }
+  | { type: "translationPausedChanged"; data: boolean }
   | { type: "translationElapsed"; data: number }
   | { type: "settingsChanged"; data: Settings }
   | { type: "stateChanged"; data: { direction: Direction; state: SessionState } }

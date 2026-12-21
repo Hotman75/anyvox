@@ -136,6 +136,22 @@ impl Supervisor {
         self.run(MachineEvent::Disable);
     }
 
+    /// Pauses translation (an aside): nothing is sent, no new translation
+    /// is played, the sessions stay open until the idle closure.
+    pub fn pause(&mut self) {
+        self.run(MachineEvent::Pause);
+    }
+
+    /// Resumes translation after [`Supervisor::pause`].
+    pub fn resume(&mut self) {
+        self.run(MachineEvent::Resume);
+    }
+
+    /// Whether translation is paused.
+    pub fn is_paused(&self) -> bool {
+        self.machine.is_paused()
+    }
+
     /// Speech detection reported the start of speech.
     pub fn speech_started(&mut self) {
         self.run(MachineEvent::SpeechStarted);

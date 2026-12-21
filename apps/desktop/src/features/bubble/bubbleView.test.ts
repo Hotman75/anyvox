@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ModeView } from "../../lib/modeView";
 import { bubbleTone, bubbleView } from "./bubbleView";
 
 describe("bubbleView", () => {
@@ -48,5 +49,20 @@ describe("bubbleView", () => {
       "erreur",
     );
     expect(bubbleTone({ kind: "blocked", reason: "languages" })).toBe("");
+  });
+
+  it("tells a pause, unless no sound is heard or sent", () => {
+    const live: ModeView = { kind: "live", connection: "slow", retry: null, notes: [] };
+    const way = { direction: "inbound", language: "fr" } as const;
+    expect(bubbleView(live, false, way, null, true)).toEqual({ kind: "paused" });
+    expect(bubbleTone({ kind: "paused" })).toBe("");
+    const device = { kind: "error", code: "device_lost" } as const;
+    expect(bubbleView(live, false, null, device, true)).toEqual({
+      kind: "notice",
+      notice: device,
+      severe: true,
+    });
+    // Only while on.
+    expect(bubbleView({ kind: "off", notes: [] }, false, null, null, true)).toEqual({ kind: "off" });
   });
 });

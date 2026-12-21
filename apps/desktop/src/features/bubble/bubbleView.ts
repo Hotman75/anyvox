@@ -21,6 +21,8 @@ export type BubbleView =
   | { kind: "blocked"; reason: "impossible"; cause: ImpossibleCause }
   /** Translating: red dot and timer. */
   | { kind: "live" }
+  /** Translation on but paused: nothing sent until it resumes. */
+  | { kind: "paused" }
   /** Translation on, waiting for a session. */
   | { kind: "connecting" }
   /** Translation on but going badly, for `cause`. */
@@ -35,12 +37,14 @@ export type BubbleView =
  * would ask to delete it, which the main window does.
  * `untranslated`: speech that comes back untranslated, if any.
  * `notice`: what else to signal, if anything.
+ * `paused`: translation is paused; only a severe notice tells more.
  */
 export function bubbleView(
   view: ModeView,
   recordingReady = false,
   untranslated: UntranslatedWay | null = null,
   notice: BubbleNotice | null = null,
+  paused = false,
 ): BubbleView {
   const severe = notice !== null && isSevere(notice);
   switch (view.kind) {
@@ -56,6 +60,7 @@ export function bubbleView(
     case "impossible":
       return { kind: "blocked", reason: "impossible", cause: view.cause };
     case "live":
+      if (paused) return notice && severe ? { kind: "notice", notice, severe } : { kind: "paused" };
       if (notice && (severe || (isUrgent(notice) && view.connection !== "connecting"))) {
         return { kind: "notice", notice, severe };
       }

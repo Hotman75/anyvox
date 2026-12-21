@@ -233,6 +233,7 @@ export function ModeWindow({ snapshot }: { snapshot: Snapshot }) {
               attention={cableMissing || (lastError !== null && isDeviceError(lastError))}
               disabled={snapshot.recording.saving || tabs.syncing}
               on={snapshot.translationEnabled}
+              paused={snapshot.translationEnabled && snapshot.translationPaused}
               onToggle={toggle}
               onAction={act}
               busyIn={busyIn}

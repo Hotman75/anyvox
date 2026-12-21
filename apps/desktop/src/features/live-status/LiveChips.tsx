@@ -5,11 +5,26 @@ import "./live-status.css";
 
 interface LiveChipsProps {
   connection: LiveConnection;
+  /** Translation is paused: one "Paused" chip, the connection aside. */
+  paused?: boolean;
 }
 
-/** Red "Translating" chip, plus a warning chip naming what goes badly. */
-export function LiveChips({ connection }: LiveChipsProps) {
+/**
+ * Red "Translating" chip, plus a warning chip naming what goes badly; a
+ * "Paused" chip alone while paused.
+ */
+export function LiveChips({ connection, paused = false }: LiveChipsProps) {
   const { t } = useTranslation();
+  if (paused) {
+    return (
+      <div className="chips">
+        <span className="pausechip" role="status">
+          <Icon name="pause" />
+          {t("call.paused")}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="chips">
       <span className="livechip" role="status">

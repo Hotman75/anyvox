@@ -1,6 +1,6 @@
 //! Notification-area icon. Left click or "Open" shows the main window (in
-//! place of the floating bubble); the menu also starts or stops translation
-//! and opens the settings (its texts: [`crate::tray_menu`]). "Quit" exits
+//! place of the floating bubble); the menu also starts or stops translation,
+//! pauses or resumes it, and opens the settings (its texts: [`crate::tray_menu`]). "Quit" exits
 //! the application (the only way to stop the engine), after asking when a
 //! recording waits unsaved.
 
@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, Result};
 use crate::settings_page;
 use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
-use crate::tray_menu::{self, OPEN, QUIT, SETTINGS, TOGGLE, TRAY, TrayMenu};
+use crate::tray_menu::{self, OPEN, PAUSE, QUIT, SETTINGS, TOGGLE, TRAY, TrayMenu};
 use crate::tray_texts::TrayTexts;
 use crate::{floating, outside_toggle, quit};
 
@@ -26,6 +26,7 @@ pub fn build(app: &AppHandle) -> Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             OPEN => floating::to_main(app),
             TOGGLE => outside_toggle::toggle(app),
+            PAUSE => outside_toggle::toggle_pause(app),
             SETTINGS => open_settings(app),
             QUIT => {
                 log::info!("quit requested from the tray");

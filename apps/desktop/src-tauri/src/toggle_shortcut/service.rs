@@ -3,13 +3,14 @@
 use std::fmt;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use anyvox_core::api::command::EngineCommand;
+use anyvox_core::config::settings::Settings;
 use tauri_plugin_global_shortcut::Shortcut as Keys;
 
 use crate::dto::input;
 use crate::error::ShellError;
 use crate::shell::Shell;
 use crate::toggle_shortcut::keys;
+use crate::toggle_shortcut::role::ShortcutRole;
 
 /// Takes key combinations for this application, or gives them back.
 pub trait KeyRegistrar: fmt::Debug + Send + Sync {
@@ -31,33 +32,53 @@ struct State {
     problem: Option<ShellError>,
 }
 
-/// The shortcut of the settings, registered.
+/// The shortcut of the settings, registered. One per [`ShortcutRole`]: the
+/// one that switches translation (this type, managed by Tauri) and the one
+/// that pauses it ([`PauseShortcut`](crate::toggle_shortcut::PauseShortcut)).
 ///
 /// The registrar waits for the main thread while the state is locked: once
 /// the application runs, call this from other threads only.
 #[derive(Debug)]
 pub struct ToggleShortcut {
+    role: ShortcutRole,
     registrar: Box<dyn KeyRegistrar>,
     state: Mutex<State>,
 }
 
 impl ToggleShortcut {
-    /// Nothing registered yet.
+    /// The shortcut that switches translation; nothing registered yet.
     pub fn new(registrar: Box<dyn KeyRegistrar>) -> Self {
+        Self::with_role(ShortcutRole::Toggle, registrar)
+    }
+
+    /// The shortcut of `role`; nothing registered yet.
+    pub fn with_role(role: ShortcutRole, registrar: Box<dyn KeyRegistrar>) -> Self {
         Self {
+            role,
             registrar,
             state: Mutex::default(),
         }
     }
 
+    /// What this shortcut does.
+    pub fn role(&self) -> ShortcutRole {
+        self.role
+    }
+
     /// Registers the shortcut of the settings at start-up. A refusal does
     /// not stop the application: it is kept as the [`problem`](Self::problem).
     pub fn start(&self, shell: &Shell) {
-        let Some(saved) = shell.engine().snapshot().settings.toggle_shortcut else {
+        let settings = shell.engine().snapshot().settings;
+        let Some(saved) = self.role.saved(&settings) else {
             return;
         };
         let mut state = self.lock();
         match keys::parse(saved.as_str()) {
+            // Both saved with the same keys: switching translation keeps
+            // them, the pause is left unregistered, even after a suspension.
+            Ok(keys) if self.role == ShortcutRole::Pause && self.used_by_other(&settings, keys) => {
+                state.problem = Some(ShellError::ShortcutDuplicate);
+            }
             Ok(keys) => {
                 state.wanted = Some(keys);
                 self.register_wanted(&mut state);
@@ -65,7 +86,11 @@ impl ToggleShortcut {
             Err(error) => state.problem = Some(error),
         }
         if let Some(problem) = state.problem {
-            log::warn!("global shortcut not active: {}", problem.code());
+            log::warn!(
+                "global {} shortcut not active: {}",
+                self.role.name(),
+                problem.code()
+            );
         }
     }
 
@@ -79,6 +104,11 @@ impl ToggleShortcut {
             .as_ref()
             .map(|text| keys::parse(text.as_str()))
             .transpose()?;
+        if let Some(keys) = wanted
+            && self.used_by_other(&shell.engine().snapshot().settings, keys)
+        {
+            return Err(ShellError::ShortcutDuplicate);
+        }
 
         let mut state = self.lock();
         let previous = state.registered;
@@ -86,7 +116,7 @@ impl ToggleShortcut {
         if let Some(keys) = added {
             self.registrar.register(keys)?;
         }
-        if let Err(error) = shell.send(EngineCommand::SetToggleShortcut(saved)) {
+        if let Err(error) = shell.send(self.role.command(saved)) {
             if let Some(keys) = added {
                 self.registrar.unregister(keys);
             }
@@ -122,6 +152,16 @@ impl ToggleShortcut {
     /// nothing if it already is.
     pub fn resume(&self) {
         self.register_wanted(&mut self.lock());
+    }
+
+    /// Whether the other shortcut of `settings` is `keys`: Windows gives a
+    /// combination to one action only.
+    fn used_by_other(&self, settings: &Settings, keys: Keys) -> bool {
+        self.role
+            .other()
+            .saved(settings)
+            .and_then(|other| keys::parse(other.as_str()).ok())
+            == Some(keys)
     }
 
     fn register_wanted(&self, state: &mut State) {

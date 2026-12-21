@@ -54,6 +54,27 @@
   width: 14px;
   height: 14px;
 }
+/* Paused (LiveChips): neutral, the red of a live translation gone. */
+.pausechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px 0 9px;
+  border-radius: 14px;
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--layer-h);
+  border: 1px solid var(--stroke-hi);
+}
+.pausechip .i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
 .time {
   margin-top: 24px;
   font:

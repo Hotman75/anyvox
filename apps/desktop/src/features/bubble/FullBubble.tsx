@@ -27,7 +27,11 @@ export function FullBubble({
         appCapture={snapshot.devices.appCaptureSupported}
         translating={snapshot.translationEnabled}
       />
-      <BubbleActions on={snapshot.translationEnabled} opensMain={opensMain} />
+      <BubbleActions
+        on={snapshot.translationEnabled}
+        paused={snapshot.translationPaused}
+        opensMain={opensMain}
+      />
     </>
   );
 }

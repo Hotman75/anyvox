@@ -11,6 +11,13 @@ use crate::session::backoff::Backoff;
 /// next speech.
 pub const CONTINUOUS_SILENCE_MAX: Duration = Duration::from_secs(5 * 60);
 
+/// A session that has been sent nothing for this long is closed locally,
+/// before the service closes it on its own after 120 s without audio:
+/// nothing is ever sent just to keep it open (silence is billed like
+/// speech). This covers the user's pause too: paused longer, the sessions
+/// close without an error and the next speech opens a new one.
+pub const INACTIVITY_CLOSE: Duration = Duration::from_secs(90);
+
 /// Every threshold of the session state machine and its supervisor.
 ///
 /// Defaults follow the validated plan (revised on 11/12/2026 after the
@@ -56,7 +63,8 @@ pub struct Policy {
     /// with sound: detections without translation (music, noise), however
     /// long, do not bring it back.
     pub continuous_silence_max: Duration,
-    /// An idle session (nothing sent) is closed after this long.
+    /// An idle session (nothing sent) is closed after this long (see
+    /// [`INACTIVITY_CLOSE`]).
     pub idle_close: Duration,
     /// Translation is switched off once nothing has been heard for this
     /// long, in any active direction (forgotten on after a call).
@@ -159,7 +167,7 @@ impl Default for Policy {
             tail_max: Duration::from_secs(20),
             continuous_idle: Duration::from_secs(30),
             continuous_silence_max: CONTINUOUS_SILENCE_MAX,
-            idle_close: Duration::from_secs(90),
+            idle_close: INACTIVITY_CLOSE,
             idle_stop: Duration::from_secs(10 * 60),
             connect_timeout: Duration::from_secs(10),
             connect_silence: Duration::from_secs(3),
@@ -256,6 +264,7 @@ mod tests {
     fn idle_closure_stays_under_the_documented_inactivity_limit() {
         let policy = Policy::default();
         assert!(policy.idle_close < Duration::from_secs(120));
+        assert_eq!(policy.idle_close, INACTIVITY_CLOSE);
     }
 
     #[test]

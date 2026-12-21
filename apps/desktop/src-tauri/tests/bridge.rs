@@ -91,6 +91,42 @@ fn translation_runs_through_the_fake_gemini() {
     assert!(engine::get_snapshot(&rig.shell).translation_enabled);
 }
 
+/// Pausing: ignored while translation is off; once on, the window sees the
+/// pause and the resume, in the events and the snapshot, and stopping ends
+/// the pause.
+#[test]
+fn the_pause_reaches_the_window() {
+    let rig = Rig::start(Key::Stored);
+    engine::toggle_translation_paused(&rig.shell).expect("sent");
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::TranslationEnabledChanged(true)
+    })));
+    assert!(!has_event(&rig, |e| matches!(
+        e,
+        EventDto::TranslationPausedChanged(_)
+    )));
+
+    engine::set_translation_paused(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::TranslationPausedChanged(true)
+    })));
+    assert!(engine::get_snapshot(&rig.shell).translation_paused);
+
+    engine::toggle_translation_paused(&rig.shell).expect("sent");
+    assert!(wait_for(WAIT, || has_event(&rig, |e| {
+        *e == EventDto::TranslationPausedChanged(false)
+    })));
+    assert!(!engine::get_snapshot(&rig.shell).translation_paused);
+
+    engine::set_translation_paused(&rig.shell, true).expect("sent");
+    engine::set_translation_enabled(&rig.shell, false).expect("sent");
+    assert!(wait_for(WAIT, || {
+        let snapshot = engine::get_snapshot(&rig.shell);
+        !snapshot.translation_enabled && !snapshot.translation_paused
+    }));
+}
+
 /// Settings and device commands reach the engine; malformed values are
 /// refused with `invalid_argument`.
 #[test]

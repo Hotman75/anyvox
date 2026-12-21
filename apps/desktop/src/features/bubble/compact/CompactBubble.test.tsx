@@ -156,4 +156,20 @@ describe("CompactBubble", () => {
     act(() => useEngine.setState({ lastError: "idle_stopped" }));
     expect(state().title).toContain("Press to resume translating");
   });
+
+  it("pauses and resumes while translating, and tells the pause", async () => {
+    show();
+    expect(screen.queryByRole("button", { name: "Pause translation" })).toBeNull();
+    show(live);
+    await userEvent.click(screen.getByRole("button", { name: "Pause translation" }));
+    expect(calls("set_translation_paused")).toEqual([{ paused: true }]);
+    show((s) => {
+      live(s);
+      s.translationPaused = true;
+    });
+    expect(screen.getByRole("status").textContent).toContain("Paused");
+    await userEvent.click(screen.getByRole("button", { name: "Resume translation" }));
+    expect(calls("set_translation_paused")).toEqual([{ paused: true }, { paused: false }]);
+    expect(screen.getByRole("button", { name: "Stop translating" })).toBeTruthy();
+  });
 });

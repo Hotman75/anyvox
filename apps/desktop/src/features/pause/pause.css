@@ -1,0 +1,30 @@
+/* Pause / resume button of the main window (PauseButton.tsx), beside the
+   round switch. */
+.pause-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--stroke-hi);
+  background: var(--layer);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+.pause-btn:hover {
+  background: var(--layer-h);
+}
+.pause-btn:focus-visible {
+  border-radius: 50%;
+}
+.pause-btn .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+.pause-btn.paused {
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
+}

@@ -117,6 +117,8 @@ pub struct OutboundDirection {
     pub(super) stood_in_until: Option<Timestamp>,
     /// Whether translation is on for this direction.
     pub(super) active: bool,
+    /// Whether the user paused translation (see `direction_pause.rs`).
+    pub(super) paused: bool,
     pub(super) state: OutboundState,
     pub(super) out: AudioBlock,
     pub(super) stretched: [f32; MAX_OUTPUT_SAMPLES],
@@ -182,6 +184,7 @@ impl OutboundDirection {
             gap_since: None,
             stood_in_until: None,
             active: false,
+            paused: false,
             state: OutboundState::for_direction(direction, policy.connection),
             out: AudioBlock::silence(),
             stretched: [0.0; MAX_OUTPUT_SAMPLES],
@@ -381,10 +384,13 @@ impl OutboundDirection {
             supervisor.restore_block(cause);
         }
         supervisor.set_gating(self.outbound.uplink().gating());
+        if self.paused {
+            supervisor.pause();
+        }
         self.relayed_speaking = self.outbound.uplink().is_speaking();
         if self.relayed_speaking {
             supervisor.speech_started();
-            if self.active {
+            if self.active && !self.paused {
                 self.latency.speech_started(now);
             }
         }
@@ -411,7 +417,8 @@ impl OutboundDirection {
         self.state.reset_untranslated();
         if !active {
             self.outbound.purge_translation();
-        } else if self.supervisor.is_some() && self.outbound.uplink().is_speaking() {
+        } else if self.supervisor.is_some() && !self.paused && self.outbound.uplink().is_speaking()
+        {
             self.latency.speech_started(now);
         }
         if let Some(supervisor) = self.supervisor.as_mut() {

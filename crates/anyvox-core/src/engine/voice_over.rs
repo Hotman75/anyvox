@@ -15,9 +15,11 @@ use crate::error::ErrorCode;
 use crate::ports::clock::Timestamp;
 
 impl Engine {
-    /// Whether an application is translated with voice-over now.
+    /// Whether an application is translated with voice-over now (not
+    /// while translation is paused: the application is heard at its own
+    /// level).
     pub(super) fn is_listening(&self) -> bool {
-        self.assembly().voice_over() && self.inbound.is_active()
+        self.assembly().voice_over() && self.inbound.is_active() && !self.is_paused()
     }
 
     /// Lowers, holds or raises the listened application after the inbound

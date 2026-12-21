@@ -7,6 +7,7 @@ import { CallErrorCard } from "../call-error/CallErrorCard";
 import type { CauseAction } from "../call-error/causes";
 import { LiveChips } from "../live-status/LiveChips";
 import { LiveTimer } from "../live-status/LiveTimer";
+import { PauseButton } from "../pause/PauseButton";
 import { PowerButton } from "../power/PowerButton";
 import "./start.css";
 
@@ -27,6 +28,8 @@ interface StartBlockProps {
   disabled?: boolean;
   /** Translation on while the mode cannot run (e.g. unsupported): offers to stop. */
   on?: boolean;
+  /** Translation is paused (live only): nothing is sent until it resumes. */
+  paused?: boolean;
   onToggle: () => void;
   /** Fixes what holds translation back (e.g. opens the key settings). */
   onAction: (action: CauseAction) => void;
@@ -39,7 +42,8 @@ interface StartBlockProps {
  * button, centred, with what pressing it does and whether it can under it.
  * When translation is impossible (no key…), the button stays in place,
  * greyed, with the reason in red under it. While translating: the connection
- * above the button; the timer, how to stop and the delay under it. The
+ * above the button, a pause button beside it; the timer, how to stop and the
+ * delay under it. Paused: "Paused" above, and what it means under it. The
  * settings of the mode stay above it, in view; the notes go under it, so they
  * never move it.
  */
@@ -52,6 +56,7 @@ export function StartBlock({
   attention = false,
   disabled = false,
   on = false,
+  paused = false,
   onToggle,
   onAction,
   busyIn = null,
@@ -91,7 +96,9 @@ export function StartBlock({
     // `announce`: connection news is read out; the delay, which changes
     // often, is not.
     let line: { text: string; warn: boolean; announce: boolean } | null = null;
-    if (view.retry) line = { text: t(`call.retry.${view.retry}`), warn: true, announce: true };
+    // Paused: the connection does not matter until it resumes.
+    if (paused) line = { text: t("call.pausedDetail"), warn: false, announce: false };
+    else if (view.retry) line = { text: t(`call.retry.${view.retry}`), warn: true, announce: true };
     else if (isWeak(view.connection))
       line = { text: t(`call.weak.${view.connection}.detail`), warn: true, announce: true };
     else if (view.connection === "connecting")
@@ -105,8 +112,11 @@ export function StartBlock({
     return (
       <div className="start-block live">
         <div className="start-main">
-          <LiveChips connection={view.connection} />
-          <PowerButton compact on onToggle={onToggle} />
+          <LiveChips connection={view.connection} paused={paused} />
+          <div className="start-buttons">
+            <PowerButton compact on onToggle={onToggle} />
+            <PauseButton paused={paused} className="pause-btn" />
+          </div>
           <div className="start-tx">
             <LiveTimer elapsedMs={elapsedMs} />
             <div className="start-s">{t("call.pressToStop")}</div>

@@ -17,6 +17,21 @@
 .start-main .go {
   margin: 12px 0 8px;
 }
+/* The round switch stays centred; the pause button sits on its right. */
+.start-buttons {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: 18px;
+  width: 100%;
+}
+.start-buttons .go {
+  grid-column: 2;
+}
+.start-buttons .pause-btn {
+  grid-column: 3;
+  justify-self: start;
+}
 .start-tx {
   min-width: 0;
 }

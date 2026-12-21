@@ -33,6 +33,14 @@ pub enum EngineCommand {
     SetTranslationEnabled(bool),
     /// Flips the global translation switch.
     ToggleTranslation,
+    /// Pauses or resumes translation while it is on (an aside during a
+    /// call): paused, nothing is sent nor played, the sessions staying open
+    /// for a quick resume. Ignored while translation is off; switching it
+    /// off ends the pause.
+    SetTranslationPaused(bool),
+    /// Flips the pause of translation (see
+    /// [`EngineCommand::SetTranslationPaused`]).
+    ToggleTranslationPaused,
     /// Chooses which way a call is translated. During a call only the
     /// chain concerned starts or stops; the other one goes on untouched.
     SetCallScope(CallScope),
@@ -72,6 +80,9 @@ pub enum EngineCommand {
     SetStartMode(StartMode),
     /// Sets the global shortcut switching translation; `None` for none.
     SetToggleShortcut(Option<Shortcut>),
+    /// Sets the global shortcut pausing and resuming translation; `None`
+    /// for none.
+    SetPauseShortcut(Option<Shortcut>),
     /// Sets the display currency; `None` follows the Windows region.
     SetCurrency(Option<CurrencyCode>),
     /// Sets the interface language; `None` follows the Windows display language.

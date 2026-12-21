@@ -6,7 +6,8 @@ import { CompactStatus } from "./CompactStatus";
 import "./bubble-compact.css";
 
 /**
- * The smallest bubble: state, mode, languages, start or stop, way back.
+ * The smallest bubble: state, mode, languages, pause while translating,
+ * start or stop, way back.
  * Words are in the hovers. It moves by its state and the room around its
  * buttons.
  */
@@ -28,7 +29,11 @@ export function CompactBubble({
         scope={snapshot.settings.callScope}
         appCapture={snapshot.devices.appCaptureSupported}
       />
-      <BubbleActions on={snapshot.translationEnabled} opensMain={opensMain} />
+      <BubbleActions
+        on={snapshot.translationEnabled}
+        paused={snapshot.translationPaused}
+        opensMain={opensMain}
+      />
     </>
   );
 }

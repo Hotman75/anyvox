@@ -29,6 +29,9 @@ use crate::session::state::SessionState;
 pub enum EngineEvent {
     /// The global translation switch changed.
     TranslationEnabledChanged(bool),
+    /// The pause of translation changed (see
+    /// [`EngineCommand::SetTranslationPaused`](crate::api::command::EngineCommand::SetTranslationPaused)).
+    TranslationPausedChanged(bool),
     /// Time since translation was switched on, emitted about once per second
     /// while it is on (the pill's timer).
     TranslationElapsed(Duration),

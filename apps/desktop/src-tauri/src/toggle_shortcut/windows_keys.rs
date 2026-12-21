@@ -15,12 +15,27 @@ const ALREADY_REGISTERED: &str = "HotKey already registered";
 
 /// [`KeyRegistrar`] on Windows' global hotkeys. Every call waits for the
 /// main thread.
-pub struct WindowsKeys(AppHandle);
+pub struct WindowsKeys {
+    app: AppHandle,
+    /// What a press does.
+    pressed: fn(&AppHandle),
+}
 
 impl WindowsKeys {
-    /// Registers for `app`.
+    /// Registers for `app` the shortcut that switches translation.
     pub fn new(app: AppHandle) -> Self {
-        Self(app)
+        Self {
+            app,
+            pressed: outside_toggle::toggle,
+        }
+    }
+
+    /// Registers for `app` the shortcut that pauses or resumes translation.
+    pub fn for_pause(app: AppHandle) -> Self {
+        Self {
+            app,
+            pressed: outside_toggle::toggle_pause,
+        }
     }
 }
 
@@ -32,20 +47,21 @@ impl fmt::Debug for WindowsKeys {
 
 impl KeyRegistrar for WindowsKeys {
     fn register(&self, keys: Keys) -> Result<(), ShellError> {
-        self.0
+        let pressed = self.pressed;
+        self.app
             .global_shortcut()
-            .on_shortcut(keys, |app, _, event| {
+            .on_shortcut(keys, move |app, _, event| {
                 // Pressed comes once however long the keys are held
                 // (registered without repetition); Released follows.
                 if event.state() == ShortcutState::Pressed {
-                    outside_toggle::toggle(app);
+                    pressed(app);
                 }
             })
             .map_err(|error| refusal(&error))
     }
 
     fn unregister(&self, keys: Keys) {
-        if self.0.global_shortcut().unregister(keys).is_err() {
+        if self.app.global_shortcut().unregister(keys).is_err() {
             log::warn!("global shortcut not released");
         }
     }

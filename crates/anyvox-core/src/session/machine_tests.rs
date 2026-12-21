@@ -119,3 +119,9 @@ mod quota;
 
 #[path = "machine_continuous_tests.rs"]
 mod continuous;
+
+#[path = "machine_hold_tests.rs"]
+mod hold;
+
+#[path = "machine_hold_service_tests.rs"]
+mod hold_service;

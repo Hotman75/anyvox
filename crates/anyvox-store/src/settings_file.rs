@@ -72,6 +72,7 @@ mod tests {
     use anyvox_core::config::currency::CurrencyCode;
     use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+    use anyvox_core::config::shortcut::Shortcut;
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
     use anyvox_core::config::start_mode::StartMode;
     use anyvox_core::config::theme::Theme;
@@ -109,6 +110,7 @@ mod tests {
             check_updates: false,
             start_mode: StartMode::Listen,
             toggle_shortcut: None,
+            pause_shortcut: Shortcut::new("Ctrl+Alt+P"),
             call_scope: CallScope::Other,
             microphone: Some(DeviceId::new("{0.0.1.00000000}.{mic}")),
             headphones: Some(DeviceId::new("{0.0.0.00000000}.{hp}")),

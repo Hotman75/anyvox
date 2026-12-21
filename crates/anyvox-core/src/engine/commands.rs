@@ -20,6 +20,10 @@ impl Engine {
         match command {
             EngineCommand::SetTranslationEnabled(on) => self.set_translation(on),
             EngineCommand::ToggleTranslation => self.set_translation(!self.toggle.is_on()),
+            EngineCommand::SetTranslationPaused(paused) => self.set_paused(paused),
+            EngineCommand::ToggleTranslationPaused => {
+                self.set_paused(!self.snapshot.translation_paused);
+            }
             EngineCommand::SetCallScope(scope) => self.set_call_scope(scope),
             EngineCommand::SetLanguages(pair) => {
                 if self.edit_settings(|s| s.languages = Some(pair)) {
@@ -79,6 +83,9 @@ impl Engine {
             }
             EngineCommand::SetToggleShortcut(shortcut) => {
                 self.edit_settings(|s| s.toggle_shortcut = shortcut);
+            }
+            EngineCommand::SetPauseShortcut(shortcut) => {
+                self.edit_settings(|s| s.pause_shortcut = shortcut);
             }
             EngineCommand::SetCurrency(currency) => {
                 self.edit_settings(|s| s.currency = currency);
@@ -201,6 +208,12 @@ impl Engine {
         self.events
             .push_back(EngineEvent::TranslationEnabledChanged(on));
         self.apply_activity();
+        if !on {
+            // A stop ends the pause: switched on again, translation runs.
+            // Lifted once the directions are off, so that the resume opens
+            // nothing on the way out.
+            self.set_paused(false);
+        }
     }
 
     /// Switches mode, stopping the current one first: translation is

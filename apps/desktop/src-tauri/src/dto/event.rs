@@ -19,6 +19,8 @@ use crate::dto::usage::{SavedUsageDto, SpendingPeriodDto, UsageDto};
 pub enum EventDto {
     /// The global switch changed.
     TranslationEnabledChanged(bool),
+    /// Translation was paused (`true`) or resumed (`false`).
+    TranslationPausedChanged(bool),
     /// Milliseconds since translation was switched on.
     TranslationElapsed(u64),
     /// Settings changed (boxed: by far the largest event).
@@ -98,6 +100,9 @@ impl EventDto {
     pub fn from_engine(event: &EngineEvent) -> Option<Self> {
         Some(match event {
             EngineEvent::TranslationEnabledChanged(on) => Self::TranslationEnabledChanged(*on),
+            EngineEvent::TranslationPausedChanged(paused) => {
+                Self::TranslationPausedChanged(*paused)
+            }
             EngineEvent::TranslationElapsed(elapsed) => Self::TranslationElapsed(millis(*elapsed)),
             EngineEvent::SettingsChanged(settings) => {
                 Self::SettingsChanged(Box::new(settings.into()))

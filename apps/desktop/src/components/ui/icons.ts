@@ -9,6 +9,7 @@ export const ICONS = {
   chev: '<path d="M6 9l6 6 6-6"/>',
   power: '<path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/>',
   play: '<path d="M8.5 6v12l9.5-6z"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" stroke="none"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   min: '<path d="M5 12h14"/>',

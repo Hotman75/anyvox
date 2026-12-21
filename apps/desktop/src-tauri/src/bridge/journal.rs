@@ -9,6 +9,9 @@ use crate::dto::state::SessionStateDto;
 pub fn record(event: &EngineEvent) {
     match event {
         EngineEvent::TranslationEnabledChanged(on) => log::info!("translation enabled: {on}"),
+        EngineEvent::TranslationPausedChanged(paused) => {
+            log::info!("translation paused: {paused}");
+        }
         EngineEvent::StateChanged { direction, state } => {
             let state = SessionStateDto::from(*state);
             log::info!(

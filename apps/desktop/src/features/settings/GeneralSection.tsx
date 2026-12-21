@@ -125,7 +125,12 @@ export function GeneralSection({
             ]}
           />
         </Row>
-        <ShortcutRow shortcut={settings.toggleShortcut} />
+        <ShortcutRow shortcut={settings.toggleShortcut} other={settings.pauseShortcut} />
+        <ShortcutRow
+          shortcut={settings.pauseShortcut}
+          role="pause"
+          other={settings.toggleShortcut}
+        />
         <UpdateRows enabled={settings.checkUpdates} block={updateBlock} run={run} />
         <Row
           id="g-replay"

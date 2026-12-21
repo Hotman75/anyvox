@@ -21,6 +21,8 @@ function drawing(view: BubbleView, idleStopped: boolean): [ReactNode, string] {
       return [<CompactWave live />, "actif"];
     case "connecting":
       return [<i className="spin" aria-hidden="true" />, "actif"];
+    case "paused":
+      return [<Icon name="pause" />, "pret"];
     case "weak":
     case "untranslated":
       return [<Icon name="warn" />, "attention"];

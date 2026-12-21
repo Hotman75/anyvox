@@ -3,16 +3,26 @@ import { Icon } from "../../components/ui/Icon";
 import { Note } from "../../components/ui/Note";
 import { shortcutLabel } from "../../lib/shortcutKeys";
 import { Row } from "./Row";
+import { SHORTCUT_ROLES, type ShortcutRole } from "./shortcutRoles";
 import { useShortcutCapture } from "./useShortcutCapture";
 import "./shortcut-row.css";
 
+interface ShortcutRowProps {
+  shortcut: string | null;
+  /** What the shortcut does: start or stop (default), or pause and resume. */
+  role?: ShortcutRole;
+  /** The other global shortcut, whose keys this one cannot take. */
+  other?: string | null;
+}
+
 /**
- * Global shortcut that starts or stops the translation: pressed on the
- * keyboard, or removed. What goes wrong is said under the line.
+ * A global shortcut (start or stop the translation, or pause it): pressed on
+ * the keyboard, or removed. What goes wrong is said under the line.
  */
-export function ShortcutRow({ shortcut }: { shortcut: string | null }) {
+export function ShortcutRow({ shortcut, role = "toggle", other = null }: ShortcutRowProps) {
   const { t } = useTranslation();
-  const capture = useShortcutCapture();
+  const capture = useShortcutCapture(role, other);
+  const { id, title, usedByOther } = SHORTCUT_ROLES[role];
   const label =
     shortcut &&
     shortcutLabel(shortcut, {
@@ -26,12 +36,12 @@ export function ShortcutRow({ shortcut }: { shortcut: string | null }) {
   return (
     <>
       <Row
-        id="g-shortcut"
-        title={t("settings.general.shortcut")}
+        id={id}
+        title={t(title)}
         hint={t(
           capture.capturing ? "settings.general.shortcutCancel" : "settings.general.shortcutHint",
         )}
-        hintId="g-shortcut-hint"
+        hintId={`${id}-hint`}
       >
         <span className="raccourci">
           {label && !capture.capturing && (
@@ -47,10 +57,10 @@ export function ShortcutRow({ shortcut }: { shortcut: string | null }) {
           )}
           <button
             type="button"
-            id="g-shortcut-keys"
+            id={`${id}-keys`}
             className={capture.capturing ? "touches saisie" : "touches"}
-            aria-labelledby="g-shortcut g-shortcut-keys"
-            aria-describedby="g-shortcut-hint"
+            aria-labelledby={`${id} ${id}-keys`}
+            aria-describedby={`${id}-hint`}
             onClick={capture.start}
             onBlur={capture.cancel}
             onKeyDown={capture.onKeyDown}
@@ -65,7 +75,13 @@ export function ShortcutRow({ shortcut }: { shortcut: string | null }) {
       </Row>
       {capture.refusal && (
         <Note tone="warn" role="alert" className="note-raccourci">
-          <p>{t(`settings.general.shortcutRefused.${capture.refusal}`)}</p>
+          <p>
+            {t(
+              capture.refusal === "usedByOther"
+                ? usedByOther
+                : `settings.general.shortcutRefused.${capture.refusal}`,
+            )}
+          </p>
         </Note>
       )}
       {capture.error && (

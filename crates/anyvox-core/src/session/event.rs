@@ -15,6 +15,15 @@ pub enum MachineEvent {
     Enable,
     /// The user switched translation off for this direction.
     Disable,
+    /// The user paused translation (an aside during the call): nothing is
+    /// sent and no new translation is played, the sessions staying open
+    /// until the idle closure. Independent of [`MachineEvent::Enable`] and
+    /// [`MachineEvent::Disable`]: the pause lasts until
+    /// [`MachineEvent::Resume`].
+    Pause,
+    /// The user resumed translation after [`MachineEvent::Pause`]: the next
+    /// speech is sent at once on the session kept open, or opens one.
+    Resume,
     /// Speech detection: speech began. Pre-roll audio follows.
     SpeechStarted,
     /// Speech detection: speech ended.

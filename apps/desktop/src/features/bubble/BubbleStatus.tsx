@@ -49,6 +49,19 @@ export function BubbleStatus({ snapshot, view, idleStopped }: BubbleStatusProps)
     );
   }
 
+  if (view.kind === "paused") {
+    // The detail is read out, and shown on hover.
+    return (
+      <span className="etat-b" data-tauri-drag-region {...hover}>
+        <span className="pret en-pause" role="status" data-tauri-drag-region>
+          <Icon name="pause" />
+          {text}
+          {detail && <span className="sr-only-text">{detail}</span>}
+        </span>
+      </span>
+    );
+  }
+
   if (view.kind === "connecting") {
     return (
       <span className="etat-b" data-tauri-drag-region {...hover}>

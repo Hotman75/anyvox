@@ -110,7 +110,7 @@ impl Machine {
         self.progress(live, now, out)
     }
 
-    fn close_all(&mut self, live: &Live, now: Timestamp, out: &mut Vec<Action>) {
+    pub(super) fn close_all(&mut self, live: &Live, now: Timestamp, out: &mut Vec<Action>) {
         self.close(live.main.session, now, out);
         if let Some(replacement) = live.replacement {
             self.close(replacement.session, now, out);

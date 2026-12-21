@@ -122,6 +122,8 @@ pub(crate) struct SettingsV1 {
     start_mode: String,
     /// Global shortcut; absent: the default one, `null`: none.
     toggle_shortcut: Option<String>,
+    /// Global shortcut pausing translation; absent or `null`: none.
+    pause_shortcut: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -208,6 +210,10 @@ impl From<&Settings> for SettingsV1 {
                 .toggle_shortcut
                 .as_ref()
                 .map(|keys| keys.as_str().to_owned()),
+            pause_shortcut: s
+                .pause_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
         }
     }
 }
@@ -278,6 +284,8 @@ impl SettingsV1 {
             toggle_shortcut: self
                 .toggle_shortcut
                 .map(|keys| Shortcut::new(keys).unwrap_or_default()),
+            // No default here: invalid text is none.
+            pause_shortcut: self.pause_shortcut.and_then(Shortcut::new),
         }
     }
 }
@@ -403,6 +411,18 @@ mod tests {
         assert_eq!(
             shortcut(r#"{ "toggle_shortcut": "Ctrl+F9" }"#),
             Shortcut::new("Ctrl+F9")
+        );
+    }
+
+    #[test]
+    fn the_pause_shortcut_is_none_unless_chosen() {
+        let shortcut = |json| read(json).pause_shortcut;
+        assert_eq!(shortcut("{}"), None);
+        assert_eq!(shortcut(r#"{ "pause_shortcut": null }"#), None);
+        assert_eq!(shortcut(r#"{ "pause_shortcut": " " }"#), None);
+        assert_eq!(
+            shortcut(r#"{ "pause_shortcut": "Ctrl+Alt+P" }"#),
+            Shortcut::new("Ctrl+Alt+P")
         );
     }
 

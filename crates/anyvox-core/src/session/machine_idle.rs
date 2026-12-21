@@ -23,7 +23,10 @@ impl Machine {
         self.failures = 0;
         match event {
             MachineEvent::Enable if self.block.is_some() => Phase::Blocked,
-            MachineEvent::Enable if self.speech.is_active() || self.sends_continuously() => {
+            MachineEvent::Enable
+                if !self.hold.is_paused()
+                    && (self.speech.is_active() || self.sends_continuously()) =>
+            {
                 self.connect(now, out)
             }
             MachineEvent::Enable => Phase::Dormant,
@@ -91,21 +94,29 @@ impl Machine {
                 self.quota_retrying = false;
                 // Held audio goes out before the stream can be ended: the
                 // stream stays open until it is all sent (`flush_until`).
-                self.set_route(SendRoute::Send(session), out);
+                // Paused, it waits for the next speech after the pause; so
+                // does it if resumed while opening (nothing was held), unless
+                // sending continuously.
+                let paused = self.hold.is_paused();
+                let flush = !paused && !self.hold.quiet_opening();
+                let sending = flush || (!paused && self.sends_continuously());
+                if sending {
+                    self.set_route(SendRoute::Send(session), out);
+                }
                 let live = Live {
                     main: Main {
                         session,
                         ready_at: now,
                         deadline: now + self.policy.assumed_lifetime,
                     },
-                    sending: true,
+                    sending,
                     idle_since: now,
                     last_sent: now,
                     wish: None,
                     replacement: None,
                     drain: None,
                     renew_failures: 0,
-                    flush_until: Some(now + self.policy.flush_max),
+                    flush_until: flush.then(|| now + self.policy.flush_max),
                     tail: Tail::default(),
                     stream_since: now,
                 };
@@ -143,10 +154,15 @@ impl Machine {
         }
     }
 
-    /// Opening a main session failed.
+    /// Opening a main session failed. Paused, the direction rests without
+    /// an error nor a failure counted: the next speech after the resume
+    /// tries again.
     fn open_failed(&mut self, reason: CloseReason, now: Timestamp, out: &mut Vec<Action>) -> Phase {
         if let Some(cause) = reason.block_cause() {
             return self.blocked_by(cause, out);
+        }
+        if self.hold.is_paused() {
+            return Phase::Dormant;
         }
         Self::report(reason, out);
         self.enter_backoff(now)
@@ -197,9 +213,11 @@ impl Machine {
     }
 
     /// Whether speech still needs a session (in progress or within its
-    /// tail, or within the continuous idle time).
+    /// tail, or within the continuous idle time); never while paused.
     pub(super) fn wants_session(&self, now: Timestamp) -> bool {
-        self.speech.within_tail(now, self.policy.speech_tail) || self.continuous_wanted(now)
+        !self.hold.is_paused()
+            && (self.speech.within_tail(now, self.policy.speech_tail)
+                || self.continuous_wanted(now))
     }
 
     /// Whether audio is sent continuously (the "listen" mode).
@@ -250,12 +268,13 @@ impl Machine {
     /// for a long time without translated sound (see
     /// [`Policy::continuous_silence_max`]), and somebody spoke (or
     /// translation was switched on) less than [`Policy::continuous_idle`]
-    /// ago.
+    /// ago. Never while paused.
     ///
     /// [`Policy::continuous_idle`]: crate::session::policy::Policy::continuous_idle
     /// [`Policy::continuous_silence_max`]: crate::session::policy::Policy::continuous_silence_max
     pub(super) fn continuous_wanted(&self, now: Timestamp) -> bool {
         self.sends_continuously()
+            && !self.hold.is_paused()
             && self.enabled_at.is_some()
             && self
                 .quiet_for(now)

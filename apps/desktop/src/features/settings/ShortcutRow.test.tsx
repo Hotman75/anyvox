@@ -108,4 +108,35 @@ describe("ShortcutRow", () => {
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain("Ctrl + Alt + T does not work right now.");
   });
+
+  it("says why a pause shortcut saved on the other one's keys stays inactive", async () => {
+    invokeMock.mockImplementation((command) =>
+      Promise.resolve(command === "pause_shortcut_problem" ? "shortcut_duplicate" : undefined),
+    );
+    render(<ShortcutRow shortcut="Ctrl+Alt+T" role="pause" other="Ctrl+Alt+T" />);
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Ctrl + Alt + T does not work right now.");
+    expect(status.textContent).toContain("Anyvox's other shortcut already uses these keys.");
+  });
+
+  it("saves the pause shortcut apart, never on the keys of the other one", async () => {
+    invokeMock.mockImplementation((command) =>
+      Promise.resolve(command === "pause_shortcut_problem" ? null : undefined),
+    );
+    render(<ShortcutRow shortcut={null} role="pause" other="Ctrl+Shift+Y" />);
+    const pauseCap = () => screen.getByRole("button", { name: /^Pause \/ resume shortcut/ });
+    expect(pauseCap().textContent).toBe("None");
+    await userEvent.click(pauseCap());
+    fireEvent.keyDown(pauseCap(), ctrlShiftY);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "This shortcut already starts or stops the translation. Choose another one.",
+    );
+    fireEvent.keyDown(pauseCap(), { key: "P", code: "KeyP", ctrlKey: true, altKey: true });
+    await waitFor(() =>
+      expect(calls("set_pause_shortcut")).toEqual([{ shortcut: "Ctrl+Alt+P" }]),
+    );
+    expect(calls("set_toggle_shortcut")).toEqual([]);
+    expect(calls("pause_shortcut_problem").length).toBeGreaterThan(0);
+    expect(calls("toggle_shortcut_problem")).toEqual([]);
+  });
 });

@@ -162,6 +162,15 @@
   width: 12px;
   height: 12px;
 }
+/* Pause first: it takes the push to the right, the stop button follows it. */
+.bulle.compacte .pp {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
+.bulle.compacte .pp + .pb {
+  margin-left: 0;
+}
 .bulle.compacte .retour {
   width: 24px;
   height: 24px;

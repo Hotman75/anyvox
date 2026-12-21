@@ -30,8 +30,8 @@ use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
 use crate::startup_dialog;
-use crate::toggle_shortcut::ToggleShortcut;
 use crate::toggle_shortcut::windows_keys::WindowsKeys;
+use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
 use crate::translation_model::TranslationModelService;
 use crate::tray;
 use crate::ui_sink::TauriSink;
@@ -72,8 +72,8 @@ pub fn run() {
         // Spending notifications, shown from Rust only (see
         // `spending_notice`): no webview is granted the plugin itself.
         .plugin(tauri_plugin_notification::init())
-        // Shortcut that switches translation, registered from Rust only (see
-        // `toggle_shortcut`): no webview is granted the plugin itself.
+        // Shortcuts that switch and pause translation, registered from Rust
+        // only (see `toggle_shortcut`): no webview is granted the plugin.
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Updates of the application, from Rust only (see `updates`): no
         // webview is granted the plugin itself.
@@ -92,6 +92,8 @@ pub fn run() {
             engine::ipc::get_snapshot,
             engine::ipc::set_translation_enabled,
             engine::ipc::toggle_translation,
+            engine::ipc::set_translation_paused,
+            engine::ipc::toggle_translation_paused,
             engine::ipc::take_start_refusal,
             engine::ipc::set_call_scope,
             mode::ipc::set_mode,
@@ -115,6 +117,8 @@ pub fn run() {
             shortcut::ipc::set_toggle_shortcut,
             shortcut::ipc::toggle_shortcut_problem,
             shortcut::ipc::suspend_toggle_shortcut,
+            shortcut::ipc::set_pause_shortcut,
+            shortcut::ipc::pause_shortcut_problem,
             settings::ipc::set_currency,
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
@@ -180,9 +184,12 @@ pub fn run() {
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
             tray::build(app.handle())?;
             let keys = ToggleShortcut::new(Box::new(WindowsKeys::new(app.handle().clone())));
-            // Before the windows: the only call from the main thread.
+            let pause = PauseShortcut::new(Box::new(WindowsKeys::for_pause(app.handle().clone())));
+            // Before the windows: the only calls from the main thread.
             keys.start(&shell);
+            pause.start(&shell);
             app.manage(keys);
+            app.manage(pause);
             window_places::load(app.handle(), &data_dir);
             window::open(app.handle());
             Ok(())

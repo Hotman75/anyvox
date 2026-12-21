@@ -5,6 +5,12 @@ export const getSnapshot = () => invoke<Snapshot>("get_snapshot");
 export const setTranslationEnabled = (enabled: boolean) =>
   invoke<void>("set_translation_enabled", { enabled });
 export const toggleTranslation = () => invoke<void>("toggle_translation");
+/**
+ * Pauses translation for an aside (`true`) or resumes it: the sessions stay
+ * open, nothing is sent meanwhile. Ignored while translation is off.
+ */
+export const setTranslationPaused = (paused: boolean) =>
+  invoke<void>("set_translation_paused", { paused });
 /** Why a start asked by the shortcut or the tray icon was refused; given once. */
 export const takeStartRefusal = () => invoke<ErrorCode | null>("take_start_refusal");
 /** Voices a call translates; during a call only the chain concerned starts or stops. */

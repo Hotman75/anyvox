@@ -155,4 +155,28 @@ describe("StartBlock", () => {
     await userEvent.click(power());
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
+
+  it("offers a pause while translating, and says when it is paused", () => {
+    const live: ModeView = { kind: "live", connection: "slow", retry: null, notes: [] };
+    show(live);
+    expect(screen.getByRole("button", { name: "Pause translation" })).toBeTruthy();
+    expect(screen.queryByText("Paused")).toBeNull();
+  });
+
+  it("tells the pause in place of the connection", () => {
+    const live: ModeView = { kind: "live", connection: "slow", retry: null, notes: [] };
+    show(live, { paused: true });
+    expect(screen.getByRole("button", { name: "Resume translation" })).toBeTruthy();
+    const status = screen.getAllByRole("status").map((s) => s.textContent);
+    expect(status).toContain("Paused");
+    expect(screen.queryByText("Running late")).toBeNull();
+    expect(screen.getByText("Nothing is sent or translated until you resume")).toBeTruthy();
+    // Stopping stays where it was.
+    expect(screen.getByRole("button", { name: "Stop translating" })).toBeTruthy();
+  });
+
+  it("offers no pause while off", () => {
+    show({ kind: "off", notes: [] });
+    expect(screen.queryByRole("button", { name: "Pause translation" })).toBeNull();
+  });
 });

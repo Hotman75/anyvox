@@ -80,6 +80,8 @@ pub struct SnapshotDto {
     pub recording: RecordingDto,
     /// Global translation switch.
     pub translation_enabled: bool,
+    /// Whether translation is paused: on, its sessions kept, nothing sent.
+    pub translation_paused: bool,
     /// Time since translation was switched on, in milliseconds.
     pub translation_elapsed_ms: u64,
     /// Outbound direction.
@@ -112,6 +114,7 @@ impl From<EngineSnapshot> for SnapshotDto {
             sentence: snapshot.sentence.into(),
             recording: snapshot.recording.into(),
             translation_enabled: snapshot.translation_enabled,
+            translation_paused: snapshot.translation_paused,
             translation_elapsed_ms: millis(snapshot.translation_elapsed),
             outbound: (&snapshot.outbound).into(),
             inbound: (&snapshot.inbound).into(),

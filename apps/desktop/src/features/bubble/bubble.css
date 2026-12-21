@@ -130,6 +130,16 @@ html.view-bubble body {
   flex: none;
   background: var(--ok);
 }
+/* Paused: the pause sign in place of the dot. */
+.bulle .pret.en-pause {
+  color: var(--text);
+}
+.bulle .pret.en-pause .i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  stroke-width: 2.6;
+}
 /* Stopped by itself: longer than "Ready", on two lines. */
 .bulle .pret.arret .pt {
   background: var(--warn);
@@ -238,7 +248,34 @@ html.view-bubble body {
   width: 13px;
   height: 13px;
 }
+/* Pause / resume (PauseButton.tsx), before the stop button. */
+.bulle .pp {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--stroke-hi);
+  background: var(--layer);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+.bulle .pp:hover {
+  background: var(--layer-h);
+}
+.bulle .pp .i {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+.bulle .pp.paused {
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
+}
 .bulle .pb:focus-visible,
+.bulle .pp:focus-visible,
 .bulle .retour:focus-visible {
   border-radius: 50%;
 }

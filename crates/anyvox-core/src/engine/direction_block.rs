@@ -171,7 +171,7 @@ impl OutboundDirection {
         };
         self.relayed_speaking = speaking;
         if speaking {
-            if self.active {
+            if self.active && !self.paused {
                 self.latency.speech_started(at);
             }
             supervisor.speech_started();

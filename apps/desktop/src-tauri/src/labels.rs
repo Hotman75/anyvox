@@ -26,6 +26,10 @@ pub struct TrayLabels {
     pub start: String,
     /// Same item while translation is on.
     pub stop: String,
+    /// Item that pauses translation.
+    pub pause: String,
+    /// Same item while translation is paused.
+    pub resume: String,
     /// "Settings" menu item.
     pub settings: String,
     /// "Quit" menu item.
@@ -57,6 +61,8 @@ pub fn tray_labels(ui_language: Option<&str>) -> TrayLabels {
         open: text(locale, "tray", "open"),
         start: text(locale, "tray", "start"),
         stop: text(locale, "tray", "stop"),
+        pause: text(locale, "tray", "pause"),
+        resume: text(locale, "tray", "resume"),
         settings: text(locale, "tray", "settings"),
         quit: text(locale, "tray", "quit"),
         quit_pending: text(locale, "tray", "quitPending"),
@@ -223,6 +229,7 @@ mod tests {
             crate::error::ShellError::EngineStopped,
             crate::error::ShellError::ShortcutInvalid,
             crate::error::ShellError::ShortcutTaken,
+            crate::error::ShellError::ShortcutDuplicate,
             crate::error::ShellError::ShortcutUnavailable,
         ];
         let codes = anyvox_core::error::ErrorCode::ALL

@@ -195,6 +195,9 @@ pub struct SettingsDto {
     pub start_mode: StartModeDto,
     /// Global shortcut that switches translation; `null` when disabled.
     pub toggle_shortcut: Option<String>,
+    /// Global shortcut that pauses or resumes translation; `null` when
+    /// disabled.
+    pub pause_shortcut: Option<String>,
 }
 
 /// What the interface shows of a folder: its own name; for a drive root
@@ -277,6 +280,10 @@ impl From<&Settings> for SettingsDto {
             start_mode: settings.start_mode.into(),
             toggle_shortcut: settings
                 .toggle_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
+            pause_shortcut: settings
+                .pause_shortcut
                 .as_ref()
                 .map(|keys| keys.as_str().to_owned()),
         }
@@ -387,6 +394,7 @@ mod tests {
         assert_eq!(json["checkUpdates"], json!(true));
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
+        assert_eq!(json["pauseShortcut"], json!(null));
         assert_eq!(json["voiceOutbound"], json!({ "kind": "reproduced" }));
     }
 

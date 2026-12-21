@@ -138,6 +138,9 @@ pub struct EngineSnapshot {
     pub recording: RecordingSnapshot,
     /// Global translation switch.
     pub translation_enabled: bool,
+    /// Whether translation, while on, is paused by the user (never while
+    /// off).
+    pub translation_paused: bool,
     /// Time since translation was last switched on (zero when off); drives
     /// the pill's timer.
     pub translation_elapsed: Duration,

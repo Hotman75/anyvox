@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use crate::commands::mode;
 use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
-use crate::toggle_shortcut::ToggleShortcut;
+use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
 use crate::voices::Voices;
 use crate::{
     main_close, main_fit, main_placement, webview_process, webview_recovery, window_places,
@@ -121,13 +121,16 @@ pub fn release_page(app: &AppHandle, shell: &Shell) {
     }
 }
 
-/// Takes the shortcut back if the window closed or lost the focus while a
+/// Takes the shortcuts back if the window closed or lost the focus while a
 /// new one was being pressed. From another thread: registering waits for
 /// this one.
 fn resume_shortcut(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Some(keys) = app.try_state::<ToggleShortcut>() {
+            keys.resume();
+        }
+        if let Some(keys) = app.try_state::<PauseShortcut>() {
             keys.resume();
         }
     });
