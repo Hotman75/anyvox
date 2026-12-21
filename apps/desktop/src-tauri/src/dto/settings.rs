@@ -394,7 +394,7 @@ mod tests {
         assert_eq!(json["checkUpdates"], json!(true));
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
-        assert_eq!(json["pauseShortcut"], json!(null));
+        assert_eq!(json["pauseShortcut"], json!("Ctrl+Alt+P"));
         assert_eq!(json["voiceOutbound"], json!({ "kind": "reproduced" }));
     }
 

@@ -105,9 +105,7 @@ pub struct Settings {
     pub start_mode: StartMode,
     /// Global shortcut switching translation; `None` for none.
     pub toggle_shortcut: Option<Shortcut>,
-    /// Global shortcut pausing and resuming translation; `None` for none
-    /// (the default: every combination risks a conflict with another
-    /// application, the user picks one).
+    /// Global shortcut pausing and resuming translation; `None` for none.
     pub pause_shortcut: Option<Shortcut>,
 }
 
@@ -154,7 +152,7 @@ impl Default for Settings {
             bubble_style: BubbleStyle::Full,
             start_mode: StartMode::default(),
             toggle_shortcut: Some(Shortcut::default()),
-            pause_shortcut: None,
+            pause_shortcut: Some(Shortcut::default_pause()),
         }
     }
 }

@@ -122,7 +122,8 @@ pub(crate) struct SettingsV1 {
     start_mode: String,
     /// Global shortcut; absent: the default one, `null`: none.
     toggle_shortcut: Option<String>,
-    /// Global shortcut pausing translation; absent or `null`: none.
+    /// Global shortcut pausing translation; absent: the default one,
+    /// `null`: none.
     pause_shortcut: Option<String>,
 }
 
@@ -284,8 +285,10 @@ impl SettingsV1 {
             toggle_shortcut: self
                 .toggle_shortcut
                 .map(|keys| Shortcut::new(keys).unwrap_or_default()),
-            // No default here: invalid text is none.
-            pause_shortcut: self.pause_shortcut.and_then(Shortcut::new),
+            // Same rule: invalid text is the default; only `null` means none.
+            pause_shortcut: self
+                .pause_shortcut
+                .map(|keys| Shortcut::new(keys).unwrap_or_else(Shortcut::default_pause)),
         }
     }
 }
@@ -415,14 +418,17 @@ mod tests {
     }
 
     #[test]
-    fn the_pause_shortcut_is_none_unless_chosen() {
+    fn an_absent_pause_shortcut_is_the_default_and_null_is_none() {
         let shortcut = |json| read(json).pause_shortcut;
-        assert_eq!(shortcut("{}"), None);
+        assert_eq!(shortcut("{}"), Some(Shortcut::default_pause()));
         assert_eq!(shortcut(r#"{ "pause_shortcut": null }"#), None);
-        assert_eq!(shortcut(r#"{ "pause_shortcut": " " }"#), None);
         assert_eq!(
-            shortcut(r#"{ "pause_shortcut": "Ctrl+Alt+P" }"#),
-            Shortcut::new("Ctrl+Alt+P")
+            shortcut(r#"{ "pause_shortcut": " " }"#),
+            Some(Shortcut::default_pause())
+        );
+        assert_eq!(
+            shortcut(r#"{ "pause_shortcut": "Ctrl+F8" }"#),
+            Shortcut::new("Ctrl+F8")
         );
     }
 

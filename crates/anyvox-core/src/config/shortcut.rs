@@ -9,6 +9,9 @@ pub const MAX_SHORTCUT_CHARS: usize = 64;
 /// Shortcut that switches translation on or off unless the user chose another.
 const DEFAULT_TOGGLE: &str = "Ctrl+Alt+T";
 
+/// Shortcut that pauses or resumes translation unless the user chose another.
+const DEFAULT_PAUSE: &str = "Ctrl+Alt+P";
+
 /// A keyboard shortcut: non-empty text of at most [`MAX_SHORTCUT_CHARS`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut(String);
@@ -24,6 +27,11 @@ impl Shortcut {
     /// The shortcut as text.
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// The default pause / resume shortcut ([`Default`] is the toggle one).
+    pub fn default_pause() -> Self {
+        Self(DEFAULT_PAUSE.to_owned())
     }
 }
 

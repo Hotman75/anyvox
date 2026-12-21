@@ -26,6 +26,7 @@ use tauri_plugin_global_shortcut::Shortcut as Keys;
 const WAIT: Duration = Duration::from_secs(5);
 const DEFAULT: &str = "Ctrl+Alt+T";
 const OTHER: &str = "Ctrl+Shift+F9";
+const PAUSE: &str = "Ctrl+Alt+P";
 
 /// Windows' side: what is registered here, and what others hold.
 #[derive(Clone, Debug, Default)]
@@ -203,7 +204,7 @@ fn nothing_stays_registered_for_a_stopped_engine() {
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
 }
 
-/// The pause service started next to the other one; no shortcut by default.
+/// The pause service started next to the other one, on its default keys.
 fn started_pause(rig: &Rig, windows: &FakeKeys) -> PauseShortcut {
     let service = PauseShortcut::new(Box::new(windows.clone()));
     service.start(&rig.shell);
@@ -216,13 +217,20 @@ fn the_pause_shortcut_is_its_own_and_never_the_other_one() {
     let windows = FakeKeys::default();
     let toggle = started(&rig, &windows);
     let pause = started_pause(&rig, &windows);
-    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+    assert_eq!(saved_pause(&rig).as_deref(), Some(PAUSE));
+    assert_eq!(
+        windows.registered(),
+        [combination(DEFAULT), combination(PAUSE)]
+    );
     assert_eq!(shortcut::pause_shortcut_problem(&pause), None);
 
     // The keys of the other shortcut are refused, both ways.
     let set = shortcut::set_pause_shortcut(&rig.shell, &pause, Some(DEFAULT));
     assert_eq!(set, Err(ShellError::ShortcutDuplicate));
-    assert_eq!(windows.registered(), [combination(DEFAULT)]);
+    assert_eq!(
+        windows.registered(),
+        [combination(DEFAULT), combination(PAUSE)]
+    );
 
     shortcut::set_pause_shortcut(&rig.shell, &pause, Some(OTHER)).unwrap();
     assert!(wait_for(WAIT, || saved_pause(&rig).as_deref() == Some(OTHER)));
