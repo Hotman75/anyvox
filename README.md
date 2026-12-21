@@ -26,6 +26,8 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 - Translation is switched on and off from the window, the floating bubble, the tray icon, or a
   global shortcut (`Ctrl+Alt+T` by default). When your own voice is translated in a call, your
   real voice passes through while translation is off.
+- Pause and resume at once from the same places, or with `Ctrl+Alt+P` by default: the sessions
+  are kept for 90 seconds, so translation comes back without waiting.
 - Interface in English and French, light and dark.
 
 ## Requirements
