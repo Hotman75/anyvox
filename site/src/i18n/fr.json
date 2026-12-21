@@ -9,6 +9,7 @@
     "help": "Aide",
     "knownIssues": "Aide et problèmes connus",
     "privacy": "Confidentialité",
+    "signing": "Politique de signature du code",
     "source": "Code source"
   },
   "download": {
@@ -77,6 +78,10 @@
     "privacy": {
       "title": "Confidentialité",
       "description": "Ce qu’Anyvox envoie, à qui, et ce qui reste sur ton ordinateur."
+    },
+    "signing": {
+      "title": "Politique de signature du code",
+      "description": "Comment Anyvox est construit et signé, qui approuve chaque version, et ce que l’installateur change sur ton ordinateur."
     },
     "key": {
       "title": "Ta clé Gemini",

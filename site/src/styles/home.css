@@ -193,6 +193,9 @@
   justify-content: center;
   margin-top: 1.25rem;
 }
+.ending .after + .after {
+  margin-top: 0.75rem;
+}
 .ending .after {
   margin-top: 2rem;
   color: var(--text-soft);

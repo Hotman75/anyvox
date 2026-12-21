@@ -13,6 +13,8 @@ your Gemini key.
 [Download Anyvox](https://anyvox.app/download). The same file is on GitHub, in the
 [releases](https://github.com/Hotman75/anyvox/releases), under **Assets**.
 
+The signing policy is on the [code signing policy](code-signing.md) page.
+
 Optional, recommended: check the file. In PowerShell, in the folder of the download, run
 `Get-FileHash Anyvox_*_x64-setup.exe`. The result must match the `SHA256SUMS.txt` of the same version
 on GitHub (capital or small letters make no difference).

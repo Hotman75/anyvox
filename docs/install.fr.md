@@ -13,6 +13,8 @@ ou plus) pour créer ta clé Gemini.
 [Télécharge Anyvox](https://anyvox.app/download). Le même fichier est sur GitHub, dans la
 [page des versions](https://github.com/Hotman75/anyvox/releases), sous **Assets**.
 
+La politique de signature est sur la page [politique de signature du code](code-signing.fr.md).
+
 Facultatif, mais conseillé : contrôle le fichier. Dans PowerShell, dans le dossier du téléchargement,
 lance `Get-FileHash Anyvox_*_x64-setup.exe`. Le résultat doit être le même que dans le fichier
 `SHA256SUMS.txt` de la même version sur GitHub (majuscules ou minuscules, peu importe).

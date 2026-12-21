@@ -9,6 +9,7 @@ const PAGES = {
   install: { en: "install", fr: "installation", doc: "install" },
   help: { en: "help", fr: "aide", doc: "help" },
   privacy: { en: "privacy", fr: "confidentialite", doc: "privacy" },
+  signing: { en: "code-signing", fr: "politique-de-signature", doc: "code-signing" },
   key: { en: "gemini-key", fr: "cle-gemini", doc: "gemini-key" },
 } as const;
 
