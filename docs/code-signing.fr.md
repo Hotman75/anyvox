@@ -4,16 +4,10 @@
 
 Mise à jour le 21 décembre 2026.
 
-**Free code signing provided by SignPath.io, certificate by SignPath Foundation**
-(signature de code gratuite fournie par SignPath.io, certificat de la SignPath Foundation). Voir
-[signpath.io](https://signpath.io) et [signpath.org](https://signpath.org).
-
-**État.** Anyvox candidate au programme de la SignPath Foundation pour les projets open source. Tant
-que le projet n'est pas accepté et que la première version signée n'est pas publiée, **les
-installateurs disponibles aujourd'hui ne sont pas signés** : c'est pourquoi Windows peut afficher un
-avertissement, comme l'explique le [guide d'installation](install.fr.md). Cette page décrit la
-politique qui s'applique aux versions signées. Dès qu'une version est signée, sa page de version le
-dit.
+**État.** **Les installateurs ne sont pas signés pour l'instant** : c'est pourquoi Windows peut
+afficher un avertissement, comme l'explique le [guide d'installation](install.fr.md). Cette page
+décrit la politique qui s'appliquera quand Anyvox sera signé. Dès qu'une version est signée, sa page
+de version le dit.
 
 ## D'où viennent les binaires
 

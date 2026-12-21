@@ -59,8 +59,7 @@
       }
     ],
     "endTitle": "Your turn to speak.",
-    "endText": "The guide takes you from installation to your first call.",
-    "signingNote": "(SignPath Foundation, application in progress)"
+    "endText": "The guide takes you from installation to your first call."
   },
   "table": "Table",
   "pending": {

@@ -4,14 +4,9 @@
 
 Updated on 21 December 2026.
 
-**Free code signing provided by SignPath.io, certificate by SignPath Foundation.**
-See [signpath.io](https://signpath.io) and [signpath.org](https://signpath.org).
-
-**Status.** Anyvox is applying to the SignPath Foundation programme for open source projects. Until
-the project is accepted and the first signed version is published, **the installers available today
-are not signed**: this is why Windows may show a warning, as explained in the
-[installation guide](install.md). This page describes the policy that applies to the signed versions.
-Once a version is signed, its release says so.
+**Status.** **The installers are not signed for now**: this is why Windows may show a warning, as
+explained in the [installation guide](install.md). This page describes the policy that will apply
+once Anyvox is signed. When a version is signed, its release says so.
 
 ## Where the binaries come from
 
