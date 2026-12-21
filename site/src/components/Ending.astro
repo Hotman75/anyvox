@@ -19,6 +19,6 @@ const { home, nav } = texts(lang);
     <DownloadButton lang={lang} />
     <ReleaseNote lang={lang} />
     <p class="after">{home.endText}</p>
-    <p class="after"><a href={path("signing", lang)}>{nav.signing}</a></p>
+    <p class="after"><a href={path("signing", lang)}>{nav.signing}</a> {home.signingNote}</p>
   </div>
 </section>
