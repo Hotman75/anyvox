@@ -54,6 +54,7 @@ use anyvox_testkit::wav::{read_wav, write_wav};
 
 use crate::analysis;
 use crate::args::{RunArgs, Target};
+use crate::backlog_probe::{BacklogProbe, BacklogSample};
 use crate::cable_recorder::CableRecorder;
 use crate::catalog::{RunCatalog, RunVirtualMic};
 use crate::cmd::CommandError;
@@ -64,7 +65,7 @@ use crate::replay_gate::ReplayGate;
 use crate::report::Report;
 use crate::run_service::RunService;
 use crate::sentences::Pairing;
-use crate::timeline::{Timeline, samples_to_seconds};
+use crate::timeline::{Timeline, samples_to_seconds, signed_seconds};
 
 /// Longest wait for the engine to report translation on.
 const SWITCH_ON_TIMEOUT: Duration = Duration::from_secs(5);
@@ -229,6 +230,7 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
     let mut report = Report::default();
     wait_for_translation(&events, &mut report)?;
     gate.open();
+    let probe = BacklogProbe::start(handle.clone());
     let started = Instant::now();
     record_until(&events, &mut report, started + input_duration + args.tail)?;
     // Past the least tail, wait for the engine to finish (not a fixed time:
@@ -250,6 +252,8 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
         ));
     }
     let outbound = handle.snapshot().outbound;
+    let probe_start = probe.start;
+    let backlog = probe.finish();
     // Shuts the engine down (sessions closed) before collecting the output.
     drop(worker);
     let heard = heard.finish()?;
@@ -271,6 +275,8 @@ pub fn run(args: &RunArgs) -> Result<(), CommandError> {
             report: &report,
             outbound: &outbound,
             connections: &connections,
+            backlog: &backlog,
+            probe_start,
         };
         measured.metrics(args).write(path)?;
     }
@@ -292,6 +298,10 @@ struct Measured<'a> {
     report: &'a Report,
     outbound: &'a DirectionSnapshot,
     connections: &'a [ConnectionRecord],
+    /// Playback backlog sampled during the run.
+    backlog: &'a [BacklogSample],
+    /// Instant the backlog samples are counted from.
+    probe_start: Instant,
 }
 
 impl Measured<'_> {
@@ -327,7 +337,20 @@ impl Measured<'_> {
             underrun_samples: self.heard.underrun,
             capture_glitched_samples: self.heard.capture_glitched,
             pairing,
+            backlog_trace: self.backlog_trace(),
         }
+    }
+
+    /// The backlog samples, in seconds from the file's first sample (from
+    /// the probe's start if the replay never began).
+    fn backlog_trace(&self) -> Vec<(f64, Duration)> {
+        let shift = self
+            .origin
+            .map_or(0.0, |origin| signed_seconds(origin, self.probe_start));
+        self.backlog
+            .iter()
+            .map(|sample| (sample.at + shift, sample.backlog))
+            .collect()
     }
 }
 

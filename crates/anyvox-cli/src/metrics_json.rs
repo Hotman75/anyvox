@@ -51,6 +51,9 @@ pub struct RunMetrics {
     pub capture_glitched_samples: Option<u64>,
     /// Sentences of the input and what was heard for each.
     pub pairing: Pairing,
+    /// Playback backlog sampled during the run: seconds from the file's
+    /// first sample, backlog then.
+    pub backlog_trace: Vec<(f64, Duration)>,
 }
 
 impl RunMetrics {
@@ -116,6 +119,16 @@ impl RunMetrics {
             &mut out,
             "stray_heard_segments",
             &self.pairing.stray.to_string(),
+        );
+        let trace: Vec<String> = self
+            .backlog_trace
+            .iter()
+            .map(|(at, backlog)| format!("[{}, {}]", number(*at), backlog.as_millis()))
+            .collect();
+        field(
+            &mut out,
+            "backlog_trace_s_ms",
+            &format!("[{}]", trace.join(", ")),
         );
         let sentences: Vec<String> = self.pairing.sentences.iter().map(sentence).collect();
         let _ = write!(
@@ -225,6 +238,10 @@ mod tests {
                 ],
                 stray: 0,
             },
+            backlog_trace: vec![
+                (0.5, Duration::from_millis(0)),
+                (0.6, Duration::from_millis(1250)),
+            ],
         }
     }
 
@@ -246,6 +263,7 @@ mod tests {
             "\"completeness\": 1.050",
             "\"heard_start_ms\": null",
             "\"completeness\": 0.000",
+            "\"backlog_trace_s_ms\": [[0.500, 0], [0.600, 1250]]",
         ] {
             assert!(json.contains(expected), "{expected} missing from {json}");
         }

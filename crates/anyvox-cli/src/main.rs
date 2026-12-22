@@ -16,6 +16,7 @@ mod analysis;
 mod app_lookup;
 mod app_tee;
 mod args;
+mod backlog_probe;
 mod cable_recorder;
 mod catalog;
 mod cmd;
