@@ -34,6 +34,12 @@
 !macroend
 
 !include /CHARSET=UTF8 "${__FILEDIR__}\vb-cable.nsh"
+!include /CHARSET=UTF8 "${__FILEDIR__}\update.nsh"
+
+; Before the final page: the first hook where functions can use what Tauri declares.
+!macro NSIS_HOOK_PREFINISHPAGE
+  !insertmacro ANYVOX_UPDATE_FUNCTIONS
+!macroend
 
 !macro NSIS_HOOK_POSTINSTALL
   !insertmacro ANYVOX_INSTALL_CABLE

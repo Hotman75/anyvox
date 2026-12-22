@@ -2,7 +2,8 @@
 ;
 ; Only when the package of VB-Audio is in this installer and the cable is
 ; missing: never in a silent installation, nor over an installed Anyvox (an update,
-; even by hand; Tauri's reinstall page fills $ExistingUninstallString), and
+; even by hand: update.nsh sets $AnyvoxUpdating for an older version, Tauri's
+; reinstall page fills $ExistingUninstallString for the others), and
 ; never over an installed cable (it is the user's).
 ; The installed Anyvox does the work (src/cable_setup/cli.rs): it checks the package, then
 ; only VB-Audio's program asks for administrator rights. Refused or failed,
@@ -33,6 +34,7 @@
   ${IfNot} ${Silent}
   ${AndIf} $UpdateMode <> 1
   ${AndIf} $PassiveMode <> 1
+  ${AndIf} $AnyvoxUpdating <> 1
   ${AndIf} $ExistingUninstallString == ""
   ${AndIf} ${FileExists} "$INSTDIR\vb-cable\*.zip"
     Push $0
