@@ -41,8 +41,9 @@ voix traduite.
   navigateur baissent pendant la traduction. Garde un seul onglet qui joue du son.
 - **Plusieurs voix en même temps :** quand des personnes parlent les unes sur les autres, dans un
   débat ou un stream à plusieurs, la traduction a du mal. Des phrases peuvent se mélanger ou manquer.
-- **Voix :** dans ton casque, chacun garde son timbre. Quand les personnes parlent à tour de rôle, la
-  traduction garde parfois un moment le timbre de la précédente.
+- **Voix :** dans ton casque, chacun garde son timbre par défaut. Quand les personnes parlent à tour
+  de rôle, la traduction garde parfois un moment le timbre de la précédente. Si elle sonne faux,
+  choisis une voix dans Réglages > Voix, sous **Ce que tu entends**.
 
 ## Questions fréquentes
 

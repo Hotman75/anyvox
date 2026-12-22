@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Note } from "../../components/ui/Note";
 import { Segmented } from "../../components/ui/Segmented";
-import type { Voice } from "../../ipc/types";
+import type { Direction, Voice } from "../../ipc/types";
 import { isNotListed } from "../../lib/voices";
 import { Row } from "../settings/Row";
 import type { FavoriteVoices } from "./useFavoriteVoices";
@@ -13,6 +13,8 @@ import { VoicePicker } from "./VoicePicker";
 type Kind = Voice["kind"];
 
 interface VoiceGroupProps {
+  /** Whose translation the voice says: the user's, or what they hear. */
+  direction: Direction;
   voice: Voice;
   /** Language the voice will speak; `null` before it is chosen. */
   language: string | null;
@@ -24,11 +26,12 @@ interface VoiceGroupProps {
 }
 
 /**
- * The user's translated voice: their own, or one from the list. Asking for a
- * voice from the list saves nothing until one is picked. A saved voice the
- * list no longer has is told.
+ * The voice of one direction's translation: the speaker's own, or one from
+ * the list. Asking for a voice from the list saves nothing until one is
+ * picked. A saved voice the list no longer has is told.
  */
 export function VoiceGroup({
+  direction,
   voice,
   language,
   hasKey,
@@ -43,23 +46,30 @@ export function VoiceGroup({
   const kind: Kind = picking ? "prebuilt" : voice.kind;
   const chosen = voice.kind === "prebuilt" ? voice.name : null;
   const notListed = chosen !== null && isNotListed(list.voices, chosen);
+  const { stopOthers, phaseOf, toggle } = preview;
+  const onStopOthers = useCallback(
+    (kept: string | null) => stopOthers(direction, kept),
+    [stopOthers, direction],
+  );
+  const phaseOfVoice = useCallback((name: string) => phaseOf(direction, name), [phaseOf, direction]);
+  const onPreview = useCallback((name: string) => toggle(direction, name), [toggle, direction]);
 
   const chooseKind = (next: Kind) => {
     setPicking(next === "prebuilt");
     if (next !== "reproduced") return;
     // At once: the listen buttons are about to go.
-    preview.stopOthers(null);
+    onStopOthers(null);
     if (voice.kind !== "reproduced") onChange({ kind: "reproduced" });
   };
 
   return (
     <>
-      <h2>{t("voices.outbound.heading")}</h2>
+      <h2>{t(`voices.${direction}.heading`)}</h2>
       <div className="group">
         <Row
           id={`${id}-kind`}
-          title={t("voices.outbound.title")}
-          hint={t("voices.outbound.hint")}
+          title={t(`voices.${direction}.title`)}
+          hint={t(`voices.${direction}.hint`)}
           hintId={`${id}-hint`}
         >
           <Segmented
@@ -70,7 +80,7 @@ export function VoiceGroup({
             value={kind}
             onChange={chooseKind}
             options={[
-              { value: "reproduced", label: t("voices.outbound.own"), icon: "mic" },
+              { value: "reproduced", label: t(`voices.${direction}.own`), icon: "mic" },
               { value: "prebuilt", label: t("voices.fromList"), icon: "speaker" },
             ]}
           />
@@ -85,9 +95,9 @@ export function VoiceGroup({
               favorites={favorites}
               disabled={!hasKey || list.error !== null}
               previewDisabled={!hasKey || notListed}
-              phaseOf={preview.phaseOf}
-              onPreview={preview.toggle}
-              onStopOthers={preview.stopOthers}
+              phaseOf={phaseOfVoice}
+              onPreview={onPreview}
+              onStopOthers={onStopOthers}
               onChoose={(name) => onChange({ kind: "prebuilt", name })}
             />
           </Row>

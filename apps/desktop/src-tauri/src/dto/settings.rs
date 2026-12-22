@@ -126,6 +126,8 @@ pub struct SettingsDto {
     pub languages: Option<LanguagePairDto>,
     /// Voice the other side hears.
     pub voice_outbound: VoiceDto,
+    /// Voice the user hears.
+    pub voice_inbound: VoiceDto,
     /// Voices a call translates.
     pub call_scope: CallScopeDto,
     /// Microphone; `null` follows the system default.
@@ -223,6 +225,7 @@ impl From<&Settings> for SettingsDto {
         Self {
             languages: settings.languages.as_ref().map(Into::into),
             voice_outbound: (&settings.voice_outbound).into(),
+            voice_inbound: (&settings.voice_inbound).into(),
             call_scope: settings.call_scope.into(),
             microphone: settings
                 .microphone
@@ -396,6 +399,7 @@ mod tests {
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
         assert_eq!(json["pauseShortcut"], json!("Ctrl+Alt+P"));
         assert_eq!(json["voiceOutbound"], json!({ "kind": "reproduced" }));
+        assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
     }
 
     #[test]

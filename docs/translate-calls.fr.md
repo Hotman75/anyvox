@@ -50,8 +50,9 @@ et ton vrai micro reste le micro de l'appel.
   de répondre.
 - **Un à la fois :** quand plusieurs personnes parlent en même temps, la traduction a du mal et des
   phrases peuvent manquer.
-- **Voix :** par défaut, l'autre entend ton propre timbre. Quand les personnes parlent à tour de
-  rôle, la traduction garde parfois un moment le timbre de la précédente.
+- **Voix :** par défaut, l'autre entend ton propre timbre, et toi le sien. Quand les personnes
+  parlent à tour de rôle, la traduction garde parfois un moment le timbre de la précédente. Chaque
+  voix se change dans Réglages > Voix.
 - **Sans casque,** la traduction que tu entends peut repartir dans ton micro. Active **Appel sans
   casque : couper le micro pendant la traduction** dans Réglages > Audio.
 - **Préviens les personnes de l'appel.** Leur voix est envoyée à Google pour être traduite, et il

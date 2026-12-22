@@ -28,7 +28,6 @@ use crate::config::direction::Direction;
 use crate::config::original_volume::original_depth;
 use crate::config::pricing::PriceList;
 use crate::config::settings::Settings;
-use crate::config::voices::VoiceChoice;
 use crate::engine::device_watch::{
     DeviceWatch, resolve_cable, resolve_headphones, resolve_microphone, scan, scan_apps,
     used_device,
@@ -318,13 +317,10 @@ impl Engine {
         let Some(pair) = self.snapshot.settings.languages.as_ref() else {
             return;
         };
-        // The others keep their own voice; only the user's is a choice.
+        let settings = &self.snapshot.settings;
         let (target_language, voice) = match direction {
-            Direction::Outbound => (
-                pair.theirs.clone(),
-                self.snapshot.settings.voice_outbound.clone(),
-            ),
-            Direction::Inbound => (pair.mine.clone(), VoiceChoice::Reproduced),
+            Direction::Outbound => (pair.theirs.clone(), settings.voice_outbound.clone()),
+            Direction::Inbound => (pair.mine.clone(), settings.voice_inbound.clone()),
         };
         let config = SessionConfig {
             target_language,

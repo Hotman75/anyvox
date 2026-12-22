@@ -22,7 +22,7 @@
 - **Several people talking at once:** the translation struggles, and may mix or miss sentences.
 - **Voice of the translation:** when people speak in turn, it may keep the previous person's timbre
   for a while, for example a woman's voice for a man. Stopping and starting again opens a fresh
-  session.
+  session; you can also choose a voice in Settings > Voice, under **What you hear**.
 - **Delay:** the translation arrives a few seconds after the speech.
 - **Quick restart:** starting again right after a stop can take about 2 seconds.
 - **Listening to a browser:** the sound of all its tabs is lowered while the translation plays.

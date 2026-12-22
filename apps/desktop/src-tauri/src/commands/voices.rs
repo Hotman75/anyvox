@@ -1,7 +1,8 @@
 //! Prebuilt voices: the list, the choice of the one the other side
-//! hears and the preview.
+//! hears and of the one the user hears, and the preview.
 
 use anyvox_core::api::command::EngineCommand;
+use anyvox_core::config::direction::Direction;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
 
 use crate::dto::input;
@@ -29,12 +30,32 @@ pub fn set_voice(
     request: RequestDto,
     voice: VoiceDto,
 ) -> Result<(), ShellError> {
+    set_voice_of(shell, voices, request, Direction::Outbound, voice)
+}
+
+/// As [`set_voice`] for `direction`'s voice: outbound the one the other
+/// side hears, inbound the one the user hears. Each direction has its own
+/// order of requests.
+pub fn set_voice_of(
+    shell: &Shell,
+    voices: &Voices,
+    request: RequestDto,
+    direction: Direction,
+    voice: VoiceDto,
+) -> Result<(), ShellError> {
     let voice = input::voice(voice)?;
     if let VoiceChoice::Prebuilt(name) = &voice {
         voices.list().require(shell, name)?;
     }
-    let send = || shell.send(EngineCommand::SetVoice(voice));
-    voices.choices().run(request, send).unwrap_or(Ok(()))
+    let command = match direction {
+        Direction::Outbound => EngineCommand::SetVoice(voice),
+        Direction::Inbound => EngineCommand::SetInboundVoice(voice),
+    };
+    let send = || shell.send(command);
+    voices
+        .choices_of(direction)
+        .run(request, send)
+        .unwrap_or(Ok(()))
 }
 
 /// Plays `voice` to the headphones during `ticket`'s turn; `on_start` is
@@ -47,23 +68,43 @@ pub fn play_voice_preview(
     voice: String,
     on_start: &dyn Fn(),
 ) -> Result<(), ShellError> {
+    play_voice_preview_of(shell, voices, ticket, Direction::Outbound, voice, on_start)
+}
+
+/// As [`play_voice_preview`], in the language `direction` translates into.
+pub fn play_voice_preview_of(
+    shell: &Shell,
+    voices: &Voices,
+    ticket: Ticket,
+    direction: Direction,
+    voice: String,
+    on_start: &dyn Fn(),
+) -> Result<(), ShellError> {
     let voice = VoiceName::new(voice).ok_or(ShellError::InvalidArgument)?;
-    voices.play_preview(shell, ticket, &voice, on_start)
+    voices.play_preview_of(shell, ticket, direction, &voice, on_start)
 }
 
 /// Tauri wrappers. Those that wait for the service run on a blocking thread,
 /// in any order: `request` tells which one the user asked for last.
 pub mod ipc {
+    use anyvox_core::config::direction::Direction;
     use anyvox_core::error::ErrorCode;
     use tauri::State;
     use tauri::ipc::Channel;
 
     use crate::dto::request::RequestDto;
     use crate::dto::settings::VoiceDto;
+    use crate::dto::state::DirectionDto;
     use crate::dto::voice_info::VoiceInfoDto;
     use crate::error::ShellError;
     use crate::shell::Shell;
     use crate::voices::Voices;
+
+    /// Direction a voice command is about; absent: the voice the other side
+    /// hears.
+    fn direction_or_outbound(direction: Option<DirectionDto>) -> Direction {
+        direction.map_or(Direction::Outbound, Into::into)
+    }
 
     async fn blocking<T: Send + 'static>(
         work: impl FnOnce() -> Result<T, ShellError> + Send + 'static,
@@ -89,9 +130,11 @@ pub mod ipc {
         voices: State<'_, Voices>,
         request: RequestDto,
         voice: VoiceDto,
+        direction: Option<DirectionDto>,
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
-        blocking(move || super::set_voice(&shell, &voices, request, voice)).await
+        let direction = direction_or_outbound(direction);
+        blocking(move || super::set_voice_of(&shell, &voices, request, direction, voice)).await
     }
 
     #[tauri::command]
@@ -101,13 +144,15 @@ pub mod ipc {
         request: RequestDto,
         voice: String,
         on_start: Channel<()>,
+        direction: Option<DirectionDto>,
     ) -> Result<(), ShellError> {
         let (shell, voices) = (shell.inner().clone(), voices.inner().clone());
+        let direction = direction_or_outbound(direction);
         let ticket = voices.begin_preview(request);
         blocking(move || {
             // A page that is gone needs no news.
             let on_start = || drop(on_start.send(()));
-            super::play_voice_preview(&shell, &voices, ticket, voice, &on_start)
+            super::play_voice_preview_of(&shell, &voices, ticket, direction, voice, &on_start)
         })
         .await
     }

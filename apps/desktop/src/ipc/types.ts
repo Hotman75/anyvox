@@ -132,6 +132,8 @@ export interface Settings {
   languages: LanguagePair | null;
   /** Voice the other side hears. */
   voiceOutbound: Voice;
+  /** Voice the user hears. */
+  voiceInbound: Voice;
   /** Voices a call translates. */
   callScope: CallScope;
   microphone: string | null;

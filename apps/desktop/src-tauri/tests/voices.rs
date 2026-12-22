@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use anyvox_core::config::direction::Direction;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::voice_info::VoiceInfo;
 use anyvox_core::config::voices::{VoiceChoice, VoiceName};
@@ -282,6 +283,32 @@ fn the_voice_chosen_last_stays_whatever_the_arrival() {
 }
 
 #[test]
+fn the_voice_heard_has_its_own_order_and_leaves_the_users_own() {
+    let rig = Rig::start(Key::Stored);
+    let fakes = Fakes::new();
+    let choose = |number, direction, name: &str| {
+        let voice = VoiceDto::Prebuilt {
+            name: name.to_owned(),
+        };
+        commands::set_voice_of(&rig.shell, &fakes.voices, request(number), direction, voice)
+    };
+    let unknown = choose(1, Direction::Inbound, "made-up");
+    assert_eq!(unknown, Err(code(ErrorCode::VoiceUnknown)));
+    choose(3, Direction::Outbound, OTHER).unwrap();
+    // Asked before the outbound one, but each direction has its own order.
+    choose(2, Direction::Inbound, KNOWN).unwrap();
+    let voice = |name| VoiceChoice::Prebuilt(VoiceName::new(name).unwrap());
+    let settings = || rig.shell.engine().snapshot().settings;
+    assert!(wait_for(WAIT, || settings().voice_inbound == voice(KNOWN)));
+    assert_eq!(settings().voice_outbound, voice(OTHER));
+    // An older request of the inbound direction changes nothing.
+    choose(1, Direction::Inbound, OTHER).unwrap();
+    settings::set_speaker_mode(&rig.shell, true).unwrap();
+    assert!(wait_for(WAIT, || settings().speaker_mode));
+    assert_eq!(settings().voice_inbound, voice(KNOWN));
+}
+
+#[test]
 fn the_reproduced_voice_needs_no_list() {
     let rig = Rig::start(Key::Missing);
     let fakes = Fakes::new();
@@ -309,6 +336,12 @@ fn a_preview_plays_whole_in_the_headphones_and_is_kept() {
     };
     assert_eq!(fakes.speaker.said(), [said("en")]);
     assert!(fakes.output.written(0) >= 48_000);
+    // What the user hears is in their own language.
+    let ticket = fakes.voices.begin_preview(fakes.next());
+    let (inbound, known) = (Direction::Inbound, KNOWN.to_owned());
+    commands::play_voice_preview_of(&rig.shell, &fakes.voices, ticket, inbound, known, &|| ())
+        .unwrap();
+    assert_eq!(fakes.speaker.said(), [said("en"), said("fr")]);
     let headphones = DeviceId::new(HEADPHONES);
     assert!(fakes.output.devices().iter().all(|id| *id == headphones));
 }

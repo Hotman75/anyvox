@@ -39,8 +39,9 @@ Settings > Audio: effects and music stay audible. **Translation volume** sets th
   are turned down while the translation plays. Keep only one tab playing sound.
 - **Several voices at once:** when people talk over each other, in a debate or a group stream, the
   translation struggles. Sentences may be mixed or missed.
-- **Voice:** in your headphones, each person keeps their own timbre. When speakers take turns, the
-  translation may keep the previous person's timbre for a while.
+- **Voice:** in your headphones, each person keeps their own timbre by default. When speakers take
+  turns, the translation may keep the previous person's timbre for a while. If it sounds wrong,
+  choose a voice in Settings > Voice, under **What you hear**.
 
 ## FAQ
 

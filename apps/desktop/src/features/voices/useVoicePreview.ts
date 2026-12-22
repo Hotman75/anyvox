@@ -1,28 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorCode } from "../../ipc/errors";
-import type { ErrorCode } from "../../ipc/types";
+import type { Direction, ErrorCode } from "../../ipc/types";
 import { playVoicePreview, stopVoicePreview } from "../../ipc/voices";
 
 /** Sentence asked of the service, then heard. */
 export type PreviewPhase = "preparing" | "playing";
 
 interface Preview {
+  /** Whose voice is listened to: each says its own language. */
+  direction: Direction;
   voice: string;
   phase: PreviewPhase;
 }
 
 export interface VoicePreview {
-  /** Where the preview of a voice stands; `null` when not under way. */
-  phaseOf: (voice: string) => PreviewPhase | null;
-  /** Plays a voice, or stops it when it is the one under way. */
-  toggle: (voice: string) => void;
-  /** Stops the preview under way, unless it is of the voice `kept`. */
-  stopOthers: (kept: string | null) => void;
+  /** Where the preview of a direction's voice stands; `null` when not under way. */
+  phaseOf: (direction: Direction, voice: string) => PreviewPhase | null;
+  /** Plays a direction's voice, or stops it when it is the one under way. */
+  toggle: (direction: Direction, voice: string) => void;
+  /**
+   * Stops the preview under way for `direction`, unless it is of the voice
+   * `kept`.
+   */
+  stopOthers: (direction: Direction, kept: string | null) => void;
   error: ErrorCode | null;
   clearError: () => void;
 }
 
-/** The voice being listened to, one at a time; stops with the section. */
+/**
+ * The voice being listened to, one at a time for both directions; stops
+ * with the section.
+ */
 export function useVoicePreview(): VoicePreview {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -45,28 +53,31 @@ export function useVoicePreview(): VoicePreview {
   }, [show]);
 
   const stopOthers = useCallback(
-    (kept: string | null) => {
+    (direction: Direction, kept: string | null) => {
       const { current } = latest;
-      if (current !== null && current.voice !== kept) stop();
+      if (current?.direction === direction && current.voice !== kept) stop();
     },
     [stop],
   );
 
-  const phaseOf = (voice: string) =>
-    preview?.voice === voice ? preview.phase : null;
+  const phaseOf = useCallback(
+    (direction: Direction, voice: string) =>
+      preview?.direction === direction && preview.voice === voice ? preview.phase : null,
+    [preview],
+  );
 
-  const toggle = (voice: string) => {
+  const toggle = useCallback((direction: Direction, voice: string) => {
     setError(null);
     const { current } = latest;
-    if (current?.voice === voice) {
+    if (current?.direction === direction && current.voice === voice) {
       stop();
       return;
     }
     turn.current += 1;
     const mine = turn.current;
-    show({ voice, phase: "preparing" });
+    show({ direction, voice, phase: "preparing" });
     const started = () => {
-      if (turn.current === mine) show({ voice, phase: "playing" });
+      if (turn.current === mine) show({ direction, voice, phase: "playing" });
     };
     const over = (code: ErrorCode | null) => {
       if (turn.current !== mine) return;
@@ -75,11 +86,11 @@ export function useVoicePreview(): VoicePreview {
       show(null);
       setError(code);
     };
-    playVoicePreview(voice, started).then(
+    playVoicePreview(voice, started, direction).then(
       () => over(null),
       (e: unknown) => over(errorCode(e)),
     );
-  };
+  }, [show, stop]);
 
   useEffect(() => stop, [stop]);
 

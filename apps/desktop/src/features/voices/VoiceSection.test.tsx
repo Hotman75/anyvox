@@ -64,7 +64,7 @@ describe("VoiceSection", () => {
     expect(calls("set_voice")).toEqual([]);
     await userEvent.click(menu().getByRole("button", { name: /^Bob/ }));
     expect(calls("set_voice")).toEqual([
-      { request, voice: { kind: "prebuilt", name: "test-bob" } },
+      { request, voice: { kind: "prebuilt", name: "test-bob" }, direction: "outbound" },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -73,8 +73,67 @@ describe("VoiceSection", () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("radio", { name: "Your voice" }));
     expect(calls("set_voice")).toEqual([
-      { request, voice: { kind: "reproduced" } },
+      { request, voice: { kind: "reproduced" }, direction: "outbound" },
     ]);
+  });
+
+  describe("what the user hears", () => {
+    const heard = () => screen.getByRole("radiogroup", { name: "The other person's translated voice" });
+
+    it("keeps their voice by default, and offers a voice of the list in the user's language", async () => {
+      list = () =>
+        Promise.resolve([
+          voice("paris", { languageCode: "fr-FR" }),
+          voice("boston", { languageCode: "en-US" }),
+        ]);
+      await show(section(snapshot()));
+      expect(within(heard()).getByRole("radio", { name: "Their voice", checked: true })).toBeTruthy();
+      await userEvent.click(within(heard()).getByRole("radio", { name: "Pick a voice" }));
+      expect(calls("set_voice")).toEqual([]);
+      // The list opens at once; the user listens in French.
+      expect(menu().getAllByRole("row").map((line) => line.textContent)).toEqual([
+        expect.stringContaining("paris"),
+      ]);
+      await userEvent.click(menu().getByRole("button", { name: /^paris/ }));
+      expect(calls("set_voice")).toEqual([
+        { request, voice: { kind: "prebuilt", name: "paris" }, direction: "inbound" },
+      ]);
+    });
+
+    it("plays its preview in the user's language, apart from the user's own voice", async () => {
+      await show(
+        section(
+          chosen((s) => (s.settings.voiceInbound = { kind: "prebuilt", name: "test-bob" })),
+        ),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Listen to Bob" }));
+      expect(calls("play_voice_preview")).toEqual([
+        { request, voice: "test-bob", onStart: expect.anything(), direction: "inbound" },
+      ]);
+      // Going back to the user's own voice leaves this preview alone.
+      await userEvent.click(screen.getByRole("radio", { name: "Your voice" }));
+      expect(calls("stop_voice_preview")).toEqual([]);
+      await userEvent.click(within(heard()).getByRole("radio", { name: "Their voice" }));
+      expect(calls("stop_voice_preview")).toHaveLength(1);
+      expect(calls("set_voice")).toEqual([
+        { request, voice: { kind: "reproduced" }, direction: "outbound" },
+        { request, voice: { kind: "reproduced" }, direction: "inbound" },
+      ]);
+    });
+
+    it("shares the favorites with the user's own voice", async () => {
+      await show(
+        section(
+          snapshot((s) => {
+            s.settings.favoriteVoices = ["test-bob"];
+            s.settings.voiceInbound = { kind: "prebuilt", name: "test-zoe" };
+          }),
+        ),
+      );
+      await openList();
+      const favorites = within(menu().getByRole("rowgroup", { name: "Favorites" }));
+      expect(favorites.getByRole("button", { name: /^Bob/ })).toBeTruthy();
+    });
   });
 
   it("searches the list, filters it by gender and describes each voice", async () => {
@@ -369,7 +428,7 @@ describe("VoiceSection", () => {
     await show(section(chosen()));
     await userEvent.click(screen.getByRole("button", { name: "Listen to Zoé" }));
     expect(calls("play_voice_preview")).toEqual([
-      { request, voice: "test-zoe", onStart: expect.anything() },
+      { request, voice: "test-zoe", onStart: expect.anything(), direction: "outbound" },
     ]);
     await openList();
     await userEvent.click(menu().getByRole("button", { name: "Listen to Bob" }));

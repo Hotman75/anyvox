@@ -23,7 +23,8 @@
   manquer.
 - **Voix de la traduction :** quand les personnes parlent à tour de rôle, elle garde parfois un moment
   le timbre de la précédente (une voix de femme pour un homme, par exemple). Arrêter puis redémarrer
-  ouvre une nouvelle session.
+  ouvre une nouvelle session ; tu peux aussi choisir une voix dans Réglages > Voix, sous **Ce que tu
+  entends**.
 - **Délai :** la traduction arrive quelques secondes après la parole.
 - **Redémarrage rapide :** redémarrer juste après un arrêt peut prendre environ 2 secondes.
 - **Écoute d'un navigateur :** le son de tous ses onglets baisse pendant la traduction.

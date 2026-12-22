@@ -27,6 +27,9 @@ pub struct Settings {
     pub languages: Option<LanguagePair>,
     /// Voice of the user's translation, the one the others hear.
     pub voice_outbound: VoiceChoice,
+    /// Voice of the others' translation, the one the user hears: by
+    /// default their own voice reproduced, else one of the service's.
+    pub voice_inbound: VoiceChoice,
     /// Directions translated in the call mode.
     pub call_scope: CallScope,
     /// Microphone; `None` follows the system default.
@@ -56,8 +59,8 @@ pub struct Settings {
     /// The user's favourite languages, in their order, without repeats and
     /// at most [`MAX_FAVORITE_LANGUAGES`](crate::config::favorite_languages::MAX_FAVORITE_LANGUAGES).
     pub favorite_languages: Vec<LanguageCode>,
-    /// The user's favourite voices, in their order, without repeats and at
-    /// most
+    /// The user's favourite voices, shared by both directions, in their
+    /// order, without repeats and at most
     /// [`MAX_FAVORITE_VOICES`](crate::config::favorite_voices::MAX_FAVORITE_VOICES).
     pub favorite_voices: Vec<VoiceName>,
     /// Whether the floating pill is shown while translating.
@@ -120,6 +123,7 @@ impl Default for Settings {
             version: Self::CURRENT_VERSION,
             languages: None,
             voice_outbound: VoiceChoice::default(),
+            voice_inbound: VoiceChoice::default(),
             call_scope: CallScope::default(),
             microphone: None,
             headphones: None,

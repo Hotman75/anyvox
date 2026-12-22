@@ -35,6 +35,11 @@ impl Engine {
                     self.configure_session();
                 }
             }
+            EngineCommand::SetInboundVoice(voice) => {
+                if self.edit_settings(|s| s.voice_inbound = voice) {
+                    self.configure_session();
+                }
+            }
             EngineCommand::SelectMicrophone(id) => {
                 if self.edit_settings(|s| s.microphone = id) {
                     self.refresh_devices();

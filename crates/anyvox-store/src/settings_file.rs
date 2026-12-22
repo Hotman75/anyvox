@@ -104,6 +104,7 @@ mod tests {
                 theirs: lang("pt-BR"),
             }),
             voice_outbound: VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap()),
+            voice_inbound: VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap()),
             daily_cap: Some(UsdMicros(500_000)),
             stop_at_cap: false,
             notify_spending: false,
@@ -166,7 +167,8 @@ mod tests {
     }
 
     /// Files written while the people heard could be told apart, and the
-    /// voice heard could be chosen.
+    /// voice heard could be chosen the first time: all of them are
+    /// forgotten, the voice heard starts again from the one reproduced.
     #[test]
     fn the_former_voices_heard_are_forgotten() {
         let dir = scratch("former-voices-heard");
@@ -184,6 +186,7 @@ mod tests {
         assert_eq!(read.theme, Theme::Dark, "the rest is kept");
         let kore = VoiceChoice::Prebuilt(VoiceName::new("Kore").unwrap());
         assert_eq!(read.voice_outbound, kore);
+        assert_eq!(read.voice_inbound, VoiceChoice::Reproduced);
         store.save(&read).unwrap();
         let written = std::fs::read_to_string(dir.settings_path()).unwrap();
         for former in [

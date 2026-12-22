@@ -206,7 +206,7 @@
       "general": "Languages, start-up, shortcut, updates",
       "tryVoice": "Hear yourself translated",
       "audio": "Microphone, headphones, calls",
-      "voice": "The voice the other person hears",
+      "voice": "Your translated voice, and the one you hear",
       "key": "Your connection to Google",
       "usage": "Time translated and cost"
     },
@@ -781,12 +781,18 @@
     "startOverTitle": "Delete this recording?"
   },
   "voices": {
-    "intro": "The voice that translates you for the other person. In your headphones, everyone keeps their own tone. The price is the same for every voice.",
+    "intro": "The voices that say the translation: yours for the other person, and the one you hear in your headphones. The price is the same for every voice.",
     "outbound": {
       "heading": "What the other person hears",
       "title": "Your translated voice",
       "hint": "“Your voice” keeps your tone in the other language",
       "own": "Your voice"
+    },
+    "inbound": {
+      "heading": "What you hear",
+      "title": "The other person's translated voice",
+      "hint": "“Their voice” keeps their tone; pick one if it sounds wrong",
+      "own": "Their voice"
     },
     "fromList": "Pick a voice",
     "chosen": "Chosen voice",

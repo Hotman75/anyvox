@@ -54,6 +54,12 @@ pub(crate) struct SettingsV1 {
     /// Voice the other side hears; absent in files written when it was
     /// named `voice`.
     voice_outbound: Option<VoiceV1>,
+    /// Voice the user hears; absent (the voice reproduced) in files written
+    /// while it could not be chosen. Neither the former single `voice` nor
+    /// the former `voice_inbound` (files written before it could no longer
+    /// be chosen, never read: the voice heard starts again from the one
+    /// reproduced) applies to it.
+    voice_heard: Option<VoiceV1>,
     /// Former single voice, read only.
     #[serde(skip_serializing)]
     voice: Option<VoiceV1>,
@@ -155,6 +161,7 @@ impl From<&Settings> for SettingsV1 {
                 theirs: pair.theirs.as_str().to_owned(),
             }),
             voice_outbound: Some(VoiceV1::from(&s.voice_outbound)),
+            voice_heard: Some(VoiceV1::from(&s.voice_inbound)),
             voice: None,
             call_scope: Some(call_scope_name(s.call_scope).to_owned()),
             outbound_enabled: None,
@@ -233,6 +240,7 @@ impl SettingsV1 {
                 })
             }),
             voice_outbound: read_voice(self.voice_outbound.as_ref(), self.voice.as_ref()),
+            voice_inbound: read_voice(self.voice_heard.as_ref(), None),
             call_scope: read_call_scope(
                 self.call_scope.as_deref(),
                 self.outbound_enabled,
@@ -400,6 +408,29 @@ mod tests {
         let written = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
         assert!(written.get("voice").is_none());
         assert!(written.get("voice_outbound").is_some());
+        // The voice heard stays the one reproduced.
+        assert_eq!(settings.voice_inbound, VoiceChoice::Reproduced);
+    }
+
+    #[test]
+    fn the_voice_heard_is_read_when_present_and_reproduced_otherwise() {
+        let puck = VoiceChoice::Prebuilt(VoiceName::new("Puck").unwrap());
+        assert_eq!(read("{}").voice_inbound, VoiceChoice::Reproduced);
+        let chosen = read(r#"{ "voice_heard": { "kind": "prebuilt", "name": "Puck" } }"#);
+        assert_eq!(chosen.voice_inbound, puck);
+        assert_eq!(chosen.voice_outbound, VoiceChoice::Reproduced);
+        let blank = read(r#"{ "voice_heard": { "kind": "prebuilt", "name": " " } }"#);
+        assert_eq!(blank.voice_inbound, VoiceChoice::Reproduced);
+        let written = serde_json::to_value(SettingsV1::from(&chosen)).unwrap();
+        assert_eq!(
+            written["voice_heard"],
+            serde_json::json!({ "kind": "prebuilt", "name": "Puck" })
+        );
+        assert!(written.get("voice_inbound").is_none());
+        // The former field, from before the choice was taken away, is not
+        // read: the voice heard starts again from the one reproduced.
+        let former = read(r#"{ "voice_inbound": { "kind": "prebuilt", "name": "Puck" } }"#);
+        assert_eq!(former.voice_inbound, VoiceChoice::Reproduced);
     }
 
     #[test]
@@ -458,6 +489,7 @@ mod tests {
             .into_settings();
         assert_eq!(settings.languages, None);
         assert_eq!(settings.voice_outbound, VoiceChoice::Reproduced);
+        assert_eq!(settings.voice_inbound, VoiceChoice::Reproduced);
         assert_eq!(settings.microphone, None);
         assert_eq!(settings.currency, None);
         assert_eq!(

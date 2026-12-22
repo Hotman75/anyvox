@@ -6,6 +6,8 @@
 //!   `outbound_enabled` and `inbound_enabled`;
 //! - `original_volume_percent` replaced `listen_volume_percent`;
 //! - `voice_outbound` replaced `voice`, which both directions shared.
+//! - `voice_heard` replaced `voice_inbound`, which is no longer read: a
+//!   voice heard chosen before the choice was taken away is forgotten.
 
 use anyvox_core::config::call_scope::CallScope;
 use anyvox_core::config::original_volume::{DEFAULT_ORIGINAL_VOLUME, floored};

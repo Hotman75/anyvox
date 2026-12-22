@@ -48,8 +48,9 @@ and your real microphone stays the microphone of the call.
   answering.
 - **One at a time:** when several people talk at once, the translation struggles and may miss
   sentences.
-- **Voice:** by default, the other person hears your own voice timbre. When people speak in turn,
-  the translation may keep the previous person's timbre for a while.
+- **Voice:** by default, the other person hears your own voice timbre, and you hear theirs. When
+  people speak in turn, the translation may keep the previous person's timbre for a while. Each
+  voice can be changed in Settings > Voice.
 - **Without headphones,** the translation you hear can go back into your microphone. Turn on
   **Call without headphones: mute the microphone while the translation plays** in Settings > Audio.
 - **Tell the people in the call.** Their voice is sent to Google to be translated, and they must

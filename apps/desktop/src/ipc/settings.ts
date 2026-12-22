@@ -1,11 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import { nextRequest } from "./requests";
-import type { BubbleStyle, CloseAction, ErrorCode, LanguagePair, StartMode, Theme, Voice } from "./types";
+import type {
+  BubbleStyle,
+  CloseAction,
+  Direction,
+  ErrorCode,
+  LanguagePair,
+  StartMode,
+  Theme,
+  Voice,
+} from "./types";
 
 export const setLanguages = (languages: LanguagePair) => invoke<void>("set_languages", { languages });
-/** Changes the voice the other side hears. The latest call wins. */
-export const setVoice = (voice: Voice) =>
-  invoke<void>("set_voice", { request: nextRequest(), voice });
+/**
+ * Changes the voice of a direction: `outbound` (by default) is what the
+ * other side hears, `inbound` what the user hears. The latest call of each
+ * direction wins.
+ */
+export const setVoice = (voice: Voice, direction: Direction = "outbound") =>
+  invoke<void>("set_voice", { request: nextRequest(), voice, direction });
 /** Monthly spending threshold; `null`: none. */
 export const setMonthlyCap = (capUsdMicros: number | null) =>
   invoke<void>("set_monthly_cap", { capUsdMicros });

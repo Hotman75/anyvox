@@ -48,6 +48,8 @@ pub enum EngineCommand {
     SetLanguages(LanguagePair),
     /// Changes the voice of the user's translation, the one the others hear.
     SetVoice(VoiceChoice),
+    /// Changes the voice of the others' translation, the one the user hears.
+    SetInboundVoice(VoiceChoice),
     /// Selects the microphone; `None` follows the system default.
     SelectMicrophone(Option<DeviceId>),
     /// Selects the headphones; `None` follows the system default.

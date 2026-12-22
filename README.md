@@ -23,6 +23,8 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
 
 - A language for each side, among those Gemini Live Translate supports.
 - The other person hears your own voice timbre by default, or one of the prebuilt voices.
+- In your headphones, each person keeps their own timbre by default, or you choose one of the
+  prebuilt voices.
 - Translation is switched on and off from the window, the floating bubble, the tray icon, or a
   global shortcut (`Ctrl+Alt+T` by default). When your own voice is translated in a call, your
   real voice passes through while translation is off.

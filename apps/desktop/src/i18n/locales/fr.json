@@ -206,7 +206,7 @@
       "general": "Langues, démarrage, raccourci, mises à jour",
       "tryVoice": "T'entendre traduit",
       "audio": "Micro, casque, appels",
-      "voice": "La voix que l'autre entend",
+      "voice": "Ta voix traduite, et celle que tu entends",
       "key": "Ta connexion à Google",
       "usage": "Temps traduit et coût"
     },
@@ -781,12 +781,18 @@
     "startOverTitle": "Supprimer cet enregistrement ?"
   },
   "voices": {
-    "intro": "La voix qui te traduit pour l'autre. Dans ton casque, chacun garde son propre timbre. Le prix ne change pas selon la voix.",
+    "intro": "Les voix qui disent la traduction : la tienne pour l'autre, et celle que tu entends dans ton casque. Le prix ne change pas selon la voix.",
     "outbound": {
       "heading": "Ce que l'autre entend",
       "title": "Ta voix traduite",
       "hint": "« Ta voix » garde ton timbre dans l'autre langue",
       "own": "Ta voix"
+    },
+    "inbound": {
+      "heading": "Ce que tu entends",
+      "title": "Voix de l'autre traduite",
+      "hint": "« Sa voix » garde son timbre ; choisis-en une si elle sonne faux",
+      "own": "Sa voix"
     },
     "fromList": "Voix au choix",
     "chosen": "Voix choisie",

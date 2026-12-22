@@ -44,6 +44,7 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
     settings: {
       languages: { mine: "fr", theirs: "en" },
       voiceOutbound: { kind: "reproduced" },
+      voiceInbound: { kind: "reproduced" },
       callScope: "both",
       microphone: null,
       headphones: null,
