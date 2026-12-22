@@ -58,7 +58,8 @@ translated voice before your first call.
   **CABLE Output** as the microphone, and keep your real microphone as the Windows default one.
 
 The cable carries sound only while Anyvox translates your voice: choose your real microphone again
-for calls without Anyvox, or when only the other person is translated.
+for calls without Anyvox, or when only the other person is translated. Every app step by step:
+[Which microphone to choose](choose-microphone.md).
 
 The translation arrives a few seconds after the speech: this is normal.
 

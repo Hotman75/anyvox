@@ -1,0 +1,58 @@
+/* Which microphone goes where. */
+.mic {
+  padding-top: clamp(5rem, 10vw, 9rem);
+}
+.mic h2 {
+  max-width: 16em;
+  font-size: clamp(2.4rem, 1.4rem + 3vw, 4rem);
+}
+.mic-lead {
+  max-width: 38em;
+  margin-top: 1.25rem;
+  color: var(--text-soft);
+  font-size: 1.25rem;
+}
+.mic dl {
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.mic dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 0.35rem clamp(1.5rem, 4vw, 3.5rem);
+  align-items: baseline;
+  padding-block: 1.4rem;
+  border-top: 1px solid var(--line);
+}
+.mic dt {
+  font-weight: 600;
+}
+.mic dd {
+  margin: 0;
+  color: var(--text-soft);
+}
+.mic .mic-choice {
+  color: var(--text);
+  font: 700 1.7rem/1.15 var(--display);
+  letter-spacing: -0.025em;
+}
+/* The one to change. */
+.mic dl > div:nth-child(2) .mic-choice {
+  color: var(--sky);
+}
+.mic > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  color: var(--sky);
+  font-weight: 600;
+}
+.mic > a:hover {
+  color: var(--sky-light);
+}
+@media (max-width: 48rem) {
+  .mic dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

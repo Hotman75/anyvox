@@ -60,7 +60,8 @@ ensuite entendre ta voix traduite, avant ton premier appel.
   défaut de Windows.
 
 Le câble ne transporte du son que pendant qu'Anyvox traduit ta voix : remets ton vrai micro pour les
-appels sans Anyvox, ou quand seul l'autre est traduit.
+appels sans Anyvox, ou quand seul l'autre est traduit. Étapes pour chaque
+application : [Quel micro choisir](choose-microphone.fr.md).
 
 La traduction arrive quelques secondes après la parole : c'est normal.
 

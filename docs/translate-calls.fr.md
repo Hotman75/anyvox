@@ -28,6 +28,7 @@ Teams, Zoom, et Meet dans ton navigateur. C'est un projet jeune : des défauts s
 2. Rejoins ton appel comme d'habitude.
 3. Dans les **réglages audio de ton application d'appel**, prends **CABLE Output** comme micro. Garde
    ton vrai micro comme micro par défaut de Windows.
+   Étapes pour chaque application : [Quel micro choisir](choose-microphone.fr.md).
 4. Dans Anyvox, choisis le mode **Appel**, puis **Ma langue** et **Autre langue**.
 5. Sous **Qui est traduit ?**, choisis **Les deux** : ta voix pour l'autre, et la sienne pour toi.
 6. Appuie sur le bouton rond (**Démarrer la traduction**), choisis ton application d'appel dans la liste (**Quelle application

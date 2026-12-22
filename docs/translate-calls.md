@@ -26,6 +26,7 @@ Zoom, and Meet in your browser. It is a young project: expect rough edges.
 2. Join your call as usual.
 3. In the **audio settings of your call app**, choose **CABLE Output** as the microphone. Keep your
    real microphone as the Windows default one.
+   Every app step by step: [Which microphone to choose](choose-microphone.md).
 4. In Anyvox, choose the **Call** mode, then **My language** and **Other language**.
 5. Under **Who is translated?**, choose **Both**: your voice for the other person, and theirs for
    you.

@@ -4,6 +4,8 @@
 
 ## Troubleshooting
 
+Others do not hear your translated voice? Start with [Which microphone to choose](choose-microphone.md).
+
 | Problem | What to check |
 |---|---|
 | The other person hears nothing | While Anyvox translates your voice, the microphone of your call app must be **CABLE Output**. If only the other person is translated, or Anyvox is stopped, it must be your real microphone. If Anyvox says the cable is not installed, restart your computer after installing VB-CABLE. |

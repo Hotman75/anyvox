@@ -10,6 +10,7 @@ const PAGES = {
   help: { en: "help", fr: "aide", doc: "help" },
   privacy: { en: "privacy", fr: "confidentialite", doc: "privacy" },
   signing: { en: "code-signing", fr: "politique-de-signature", doc: "code-signing" },
+  microphone: { en: "choose-microphone", fr: "choisir-le-micro", doc: "choose-microphone" },
   key: { en: "gemini-key", fr: "cle-gemini", doc: "gemini-key" },
   calls: { en: "translate-calls", fr: "traduire-un-appel", doc: "translate-calls" },
   videos: { en: "translate-videos", fr: "traduire-une-video", doc: "translate-videos" },

@@ -1,6 +1,7 @@
 ---
 import Ending from "../../components/Ending.astro";
 import Hero from "../../components/Hero.astro";
+import MicGuide from "../../components/MicGuide.astro";
 import Modes from "../../components/Modes.astro";
 import Scene from "../../components/Scene.astro";
 import Steps from "../../components/Steps.astro";
@@ -10,6 +11,7 @@ import { LANGS, type Lang } from "../../i18n/routes";
 import { texts } from "../../i18n/texts";
 import Base from "../../layouts/Base.astro";
 import "../../styles/home.css";
+import "../../styles/mic.css";
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang }, props: { lang } }));
@@ -28,5 +30,6 @@ const { home } = texts(lang);
   <Modes lang={lang} />
   <UseCases lang={lang} />
   <Steps lang={lang} />
+  <MicGuide lang={lang} />
   <Ending lang={lang} />
 </Base>

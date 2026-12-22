@@ -51,7 +51,8 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
    certificate: the guide explains how to check the file and what to do.
 3. Accept the installation of VB-CABLE at the end, then restart your computer when asked.
 4. In the audio settings of your **call app**, choose **CABLE Output** as the microphone while Anyvox
-   translates your voice.
+   translates your voice: [steps for each app](docs/choose-microphone.md)
+   ([en français](docs/choose-microphone.fr.md)).
 
 **Full guide: [Install and try Anyvox](docs/install.md)** ([en français](docs/install.fr.md)).
 

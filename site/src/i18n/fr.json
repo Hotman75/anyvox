@@ -10,6 +10,7 @@
     "knownIssues": "Aide et problèmes connus",
     "privacy": "Confidentialité",
     "signing": "Politique de signature du code",
+    "microphone": "Choisir le micro",
     "calls": "Traduire un appel",
     "videos": "Traduire une vidéo",
     "games": "Traduire le chat vocal des jeux",
@@ -36,9 +37,18 @@
     "demoNote": "Voix de synthèse, traduites par Anyvox. En appel, la traduction arrive quelques secondes après ta phrase.",
     "modesTitle": "Trois façons d’utiliser Anyvox",
     "modes": [
-      { "name": "Appel", "text": "Chacun parle sa langue et entend l’autre dans la sienne." },
-      { "name": "Écouter", "text": "Une vidéo ou un live en langue étrangère, traduit dans ton casque." },
-      { "name": "Parler", "text": "Dis ta phrase, elle sort traduite sur tes haut-parleurs ou dans un fichier." }
+      {
+        "name": "Appel",
+        "text": "Chacun parle sa langue et entend l’autre dans la sienne."
+      },
+      {
+        "name": "Écouter",
+        "text": "Une vidéo ou un live en langue étrangère, traduit dans ton casque."
+      },
+      {
+        "name": "Parler",
+        "text": "Dis ta phrase, elle sort traduite sur tes haut-parleurs ou dans un fichier."
+      }
     ],
     "useCasesTitle": "Ce que tu peux traduire",
     "useCases": [
@@ -77,11 +87,33 @@
       },
       {
         "name": "Lance ton appel",
-        "text": "Choisis les langues, prends « CABLE Output » comme micro dans ton application d’appel, appuie sur le bouton et parle.",
-        "link": "",
-        "page": ""
+        "text": "Rejoins ton appel, choisis « CABLE Output » comme micro dans ton application d’appel, puis appuie sur le bouton dans Anyvox et parle.",
+        "link": "Quel micro choisir",
+        "page": "microphone"
       }
     ],
+    "mic": {
+      "title": "Quel micro choisir, et où ?",
+      "lead": "Pour que les autres entendent ta voix traduite, change un seul réglage dans ton application d’appel : son micro.",
+      "places": [
+        {
+          "where": "Dans Anyvox",
+          "choice": "Ton vrai micro",
+          "why": "Celui dans lequel tu parles."
+        },
+        {
+          "where": "Dans Discord, Teams, Zoom, Meet ou ton jeu",
+          "choice": "CABLE Output",
+          "why": "Ta voix traduite en sort. Après l’appel, remets ton vrai micro."
+        },
+        {
+          "where": "Dans Windows",
+          "choice": "Ton vrai micro",
+          "why": "Il reste le micro par défaut : rien à changer."
+        }
+      ],
+      "link": "Voir les étapes pour chaque application"
+    },
     "endTitle": "À toi de parler.",
     "endText": "Le guide t’accompagne, de l’installation au premier appel."
   },
@@ -106,6 +138,10 @@
     "signing": {
       "title": "Politique de signature du code",
       "description": "Comment Anyvox est construit et signé, qui approuve chaque version, et ce que l’installateur change sur ton ordinateur."
+    },
+    "microphone": {
+      "title": "Choisir le micro dans Discord, Teams, Zoom",
+      "description": "Choisis CABLE Output comme micro dans Discord, Teams, Zoom, Meet ou ton jeu, pour que les autres entendent ta voix traduite. Étape par étape."
     },
     "key": {
       "title": "Ta clé Gemini",

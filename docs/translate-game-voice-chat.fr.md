@@ -25,6 +25,7 @@ C'est un projet jeune : des défauts sont à prévoir.
 2. Lance le jeu, et rejoins le salon vocal : dans le jeu, ou sur Discord.
 3. Dans les réglages vocaux du jeu, ou de Discord, prends **CABLE Output** comme micro. Garde ton
    vrai micro comme micro par défaut de Windows.
+   Étapes pour chaque application : [Quel micro choisir](choose-microphone.fr.md).
 4. Dans Anyvox, choisis le mode **Appel**, puis **Ma langue** et **Autre langue**.
 5. Sous **Qui est traduit ?**, choisis **Les deux**.
 6. Appuie sur le bouton rond (**Démarrer la traduction**), puis choisis dans la liste (**Quelle application traduire ?**)

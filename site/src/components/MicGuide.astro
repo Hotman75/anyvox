@@ -1,0 +1,27 @@
+---
+import { path, type Lang } from "../i18n/routes";
+import { texts } from "../i18n/texts";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const { mic } = texts(lang).home;
+---
+
+<section class="mic wrap" id="mic">
+  <h2>{mic.title}</h2>
+  <p class="mic-lead">{mic.lead}</p>
+  <dl>
+    {
+      mic.places.map((place) => (
+        <div>
+          <dt>{place.where}</dt>
+          <dd class="mic-choice">{place.choice}</dd>
+          <dd>{place.why}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <a href={path("microphone", lang)}>{mic.link}</a>
+</section>

@@ -4,6 +4,8 @@
 
 ## Dépannage
 
+Les autres n'entendent pas ta voix traduite ? Commence par [Quel micro choisir](choose-microphone.fr.md).
+
 | Problème | Quoi vérifier |
 |---|---|
 | L'autre n'entend rien | Pendant qu'Anyvox traduit ta voix, le micro de ton application d'appel doit être **CABLE Output**. Si seul l'autre est traduit, ou si Anyvox est arrêté, ce doit être ton vrai micro. Si Anyvox dit que le câble n'est pas installé, redémarre ton ordinateur après avoir installé VB-CABLE. |
