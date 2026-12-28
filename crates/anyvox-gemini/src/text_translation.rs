@@ -8,12 +8,13 @@ use anyvox_core::ports::secrets::SecretStore;
 use anyvox_core::ports::text_translation::{
     TextRefusal, TextTranslation, TranslatedText, TypedText,
 };
+use anyvox_core::session::close_reason::CloseReason;
 use ureq::Agent;
 
 use crate::config::ClientConfig;
 use crate::endpoint::Endpoint;
 use crate::http::{self, error_kind};
-use crate::protocol::close::{CloseReason, classify_http};
+use crate::protocol::close::classify_http;
 use crate::protocol::text_generation::{Answer, read_answer, retry_after, translation_request};
 use crate::transport::{KEY_HEADER, key_header};
 
