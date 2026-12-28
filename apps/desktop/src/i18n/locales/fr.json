@@ -51,7 +51,10 @@
     },
     "voice": "Voix",
     "voiceAndText": "Voix + texte",
-    "textOnly": "Texte"
+    "textOnly": "Texte",
+    "float": "Flottant",
+    "floatSubtitles": "Sous-titres en flottant",
+    "floatTyped": "Saisie en flottant"
   },
   "typed": {
     "label": "Traduire un mot ou une phrase",
@@ -62,7 +65,11 @@
     "copyFailed": "Copie impossible",
     "windowLabel": "Traduction tapée Anyvox",
     "close": "Fermer la saisie",
-    "closeHint": "Fermer (Échap)"
+    "closeHint": "Fermer (Échap)",
+    "consent": "Ce que je tape part chez Google pour être traduit. En appel, je préviens les autres que leur voix est traduite, et je ne traduis que s'ils sont d'accord.",
+    "accept": "J'accepte",
+    "window": "Saisie dans sa propre fenêtre",
+    "windowHint": "Une petite fenêtre pour taper un mot pendant l'appel, à placer où tu veux sur l'écran"
   },
   "subtitles": {
     "label": "Sous-titres Anyvox",

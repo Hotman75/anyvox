@@ -12,6 +12,7 @@ import { translates } from "../../lib/callScope";
 import { CableSteps } from "../cable/CableSteps";
 import { SubtitleRows } from "../subtitles/SubtitleRows";
 import { ReceivedAsRow } from "../text-panel/ReceivedAsRow";
+import { TypedWindowRow } from "../typed-text/TypedWindowRow";
 import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "../devices/deviceOptions";
 import { CableGuide } from "./CableGuide";
 import { CallAppNotes } from "./CallAppNotes";
@@ -104,6 +105,7 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
       <div className="group">
         <ReceivedAsRow settings={settings} run={run} />
         <SubtitleRows settings={settings} run={run} />
+        <TypedWindowRow run={run} />
       </div>
 
       <h2>{t("audio.callMode")}</h2>

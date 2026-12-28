@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
+import { useEngine } from "../../state/engine";
+import { snapshot } from "../../test/snapshot";
 import { calls, invokeMock } from "../../test/tauri";
 import { TypedTranslator } from "./translator";
 import { TypedText } from "./TypedText";
@@ -42,6 +44,29 @@ describe("TypedText", () => {
     await userEvent.type(screen.getByRole("textbox"), "mot{Enter}");
     expect(await screen.findByText(i18n.t("errors.text_refused"))).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("asks for the consent on the spot, then translates what was typed", async () => {
+    let accepted = false;
+    const consent = (consentAccepted: boolean) =>
+      useEngine.setState({ snapshot: snapshot((s) => void (s.settings.consentAccepted = consentAccepted)) });
+    consent(false);
+    invokeMock.mockImplementation((command) => {
+      if (command === "set_consent_accepted") {
+        accepted = true;
+        consent(true);
+      }
+      if (command !== "translate_typed_text") return Promise.resolve(undefined);
+      return accepted
+        ? Promise.resolve({ status: "translated", text: "word" })
+        : Promise.reject("consent_missing");
+    });
+    render(<TypedText languages={FR_EN} activeKey="free" translator={new TypedTranslator()} />);
+    await userEvent.type(screen.getByRole("textbox"), "mot{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "I agree" }));
+    expect(await screen.findByText("word")).toBeTruthy();
+    expect(calls("set_consent_accepted")).toEqual([{ accepted: true }]);
+    expect(screen.queryByRole("button", { name: "I agree" })).toBeNull();
   });
 
   it("waits for the languages", () => {

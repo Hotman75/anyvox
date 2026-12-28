@@ -117,6 +117,7 @@ export function GeneralSection({
           <Segmented<BubbleStyle>
             role="radiogroup"
             labelledBy="g-bubble"
+            className="deux"
             value={settings.bubbleStyle}
             onChange={(v) => run(setBubbleStyle(v))}
             options={[

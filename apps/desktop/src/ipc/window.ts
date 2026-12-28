@@ -63,7 +63,7 @@ export const closeTypedWindow = () => invoke<void>("close_typed_window");
 export const typedWindowOpen = () => invoke<boolean>("typed_window_open");
 
 // Event name set in apps/desktop/src-tauri/src/typed_window.rs; sent to the
-// bubble only.
+// bubble and to the main window.
 const TYPED_OPEN_EVENT = "typed:open";
 
 /** The floating typed translation opened or closed. */

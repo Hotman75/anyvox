@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core events, pausing and resuming translation, its own title bar (move, minimise, close, settings, floating mode), its size fitted to what it shows (the text panel beside included), the on-screen text of the translation (its lines so far, its panel, the translation of what the user types there, whether the others are received as voice, text or both), the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, closing the message about a reset usage, the update offered (its status, installing it or putting it off), the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page), and its settings page (favourite languages and voices, what closing the window does, the look of the floating bubble, starting mode, global shortcuts (switch, pause, typed translation), the voice and its previews, spending thresholds, whether updates are looked for, audio, API keys, leaving \"try my voice\"). Only the application's commands it invokes.",
+  "description": "Main window: core events, pausing and resuming translation, its own title bar (move, minimise, close, settings, floating mode), its size fitted to what it shows (the text panel beside included), the on-screen text of the translation (its lines so far, its panel, the translation of what the user types there, its floating window opened or closed, whether the others are received as voice, text or both), the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, closing the message about a reset usage, the update offered (its status, installing it or putting it off), the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page), and its settings page (favourite languages and voices, what closing the window does, the look of the floating bubble, starting mode, global shortcuts (switch, pause, typed translation), the voice and its previews, spending thresholds, whether updates are looked for, audio, API keys, leaving \"try my voice\"). Only the application's commands it invokes.",
   "windows": [
     "main"
   ],
@@ -86,6 +86,8 @@
     "allow-set-speak-echo-guard",
     "allow-clear-api-key",
     "allow-select-api-key",
-    "allow-take-settings-section"
+    "allow-take-settings-section",
+    "allow-toggle-typed-window",
+    "allow-typed-window-open"
   ]
 }

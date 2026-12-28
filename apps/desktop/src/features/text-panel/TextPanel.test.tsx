@@ -48,6 +48,16 @@ describe("TextPanel", () => {
     expect(calls("set_received_as")).toEqual([{ received: "voiceAndText" }]);
   });
 
+  it("puts the subtitles and the typed translation in their own windows", async () => {
+    show("voiceAndText", []);
+    const subtitles = screen.getByRole("button", { name: "Floating subtitles" });
+    expect(subtitles.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(subtitles);
+    expect(calls("set_subtitles_shown")).toEqual([{ shown: true }]);
+    await userEvent.click(screen.getByRole("button", { name: "Floating typed translation" }));
+    expect(calls("toggle_typed_window")).toHaveLength(1);
+  });
+
   it("holds the window buttons", () => {
     show("voiceAndText", []);
     expect(screen.getByRole("button", { name: i18n.t("titleBar.close") })).toBeTruthy();

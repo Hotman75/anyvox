@@ -4,10 +4,13 @@ import { Note } from "../../components/ui/Note";
 import { errorCode } from "../../ipc/errors";
 import type { Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
+import { toggleTypedWindow } from "../../ipc/window";
 import { useText } from "../../state/text";
 import { WindowButtons } from "../title-bar/WindowButtons";
 import { TypedText } from "../typed-text/TypedText";
-import { chooseReceivedAs } from "./receive";
+import { useTypedOpen } from "../typed-text/useTypedOpen";
+import { FloatButton } from "./FloatButton";
+import { bandActive, chooseReceivedAs, toggleSubtitles } from "./receive";
 import { TextLineItem } from "./TextLineItem";
 import { useStickToEnd } from "./useStickToEnd";
 import "./text-panel.css";
@@ -22,6 +25,7 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
   const lines = useText((s) => s.lines);
   const connect = useText((s) => s.connect);
   const setError = useEngine((s) => s.setError);
+  const typedOpen = useTypedOpen();
   const list = useRef<HTMLOListElement>(null);
   const { settings } = snapshot;
   const voiceOnly = settings.receivedAs === "voice";
@@ -37,6 +41,11 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
           {t("text.title")}
         </h2>
         <span className="tb-sp" data-tauri-drag-region />
+        <FloatButton
+          label={t("text.floatSubtitles")}
+          floating={bandActive(settings)}
+          toggle={() => toggleSubtitles(settings)}
+        />
         <WindowButtons />
       </header>
       {voiceOnly && (
@@ -71,7 +80,17 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
           <TextLineItem key={line.id} line={line} latest={i === shown.length - 1} />
         ))}
       </ol>
-      <TypedText languages={settings.languages} activeKey={settings.activeKey} />
+      <TypedText
+        languages={settings.languages}
+        activeKey={settings.activeKey}
+        action={
+          <FloatButton
+            label={t("text.floatTyped")}
+            floating={typedOpen}
+            toggle={toggleTypedWindow}
+          />
+        }
+      />
     </aside>
   );
 }

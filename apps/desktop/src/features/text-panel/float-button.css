@@ -1,0 +1,27 @@
+/* "Floating" buttons of the text panel: subtitles, typed translation. */
+.volet-texte .detacher {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 9999px;
+  background: var(--layer);
+  color: var(--text2);
+  font-size: 12.5px;
+}
+.volet-texte .detacher .i {
+  width: 14px;
+  height: 14px;
+}
+.volet-texte .detacher:hover {
+  color: var(--text);
+  background: var(--layer-h);
+}
+.volet-texte .detacher[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}

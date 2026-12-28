@@ -1,7 +1,7 @@
 //! Floating typed translation: a small frameless window where the user types
 //! a word or a sentence and reads its translation. It is independent of the
 //! main window, of the bubble and of any voice translation: opened and closed
-//! by its global shortcut or by the bubble's button.
+//! by its global shortcut, the bubble's button, the text panel or the settings.
 //!
 //! Pinned, it stays above the other windows, as the bubble does. It opens
 //! where the user last put it, even at the next launch (see
@@ -21,12 +21,12 @@ use crate::placement::{self, Rect};
 use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
 use crate::window::MAIN;
-use crate::{screens, topmost, webview_process, webview_recovery, window, window_places};
+use crate::{screens, topmost, webview_process, webview_recovery, window_places};
 
 /// Label of the typed translation window.
 pub const TYPED: &str = "typed";
 
-/// Tells the bubble whether the window is open (a boolean).
+/// Tells the bubble and the main window whether the window is open (a boolean).
 pub const TYPED_OPEN_CHANNEL: &str = "typed:open";
 
 /// Size, in logical pixels: the card and the margin left for its shadow.
@@ -123,11 +123,10 @@ pub fn toggle(app: &AppHandle) {
     });
 }
 
-/// Until the consent notice is accepted, opening shows the main window,
-/// where it is, instead.
+/// Opens the window whatever is still to set up: its page asks for a missing
+/// consent, and says what else is missing.
 fn act(app: &AppHandle, press: Press) {
     match press {
-        Press::Open if !consent_accepted(app) => window::open(app),
         Press::Open => open_as(app, Reveal::Focused),
         Press::Focus => {
             if let Some(window) = app.get_webview_window(TYPED) {
@@ -141,11 +140,6 @@ fn act(app: &AppHandle, press: Press) {
 
 fn is_minimized(window: &WebviewWindow) -> bool {
     window.is_minimized().unwrap_or(false)
-}
-
-fn consent_accepted(app: &AppHandle) -> bool {
-    app.try_state::<Shell>()
-        .is_some_and(|shell| shell.engine().snapshot().settings.consent_accepted)
 }
 
 /// Closes the window from its own page, once its command has answered.
@@ -250,8 +244,10 @@ pub fn close(app: &AppHandle) {
 }
 
 fn tell(app: &AppHandle, open: bool) {
-    if app.emit_to(BUBBLE, TYPED_OPEN_CHANNEL, open).is_err() {
-        log::debug!("typed translation state not delivered");
+    for window in [BUBBLE, MAIN] {
+        if app.emit_to(window, TYPED_OPEN_CHANNEL, open).is_err() {
+            log::debug!("typed translation state not delivered");
+        }
     }
 }
 

@@ -51,7 +51,10 @@
     },
     "voice": "Voice",
     "voiceAndText": "Voice + text",
-    "textOnly": "Text"
+    "textOnly": "Text",
+    "float": "Floating",
+    "floatSubtitles": "Floating subtitles",
+    "floatTyped": "Floating typed translation"
   },
   "typed": {
     "label": "Translate a word or a sentence",
@@ -62,7 +65,11 @@
     "copyFailed": "Could not copy",
     "windowLabel": "Anyvox typed translation",
     "close": "Close the typed translation",
-    "closeHint": "Close (Esc)"
+    "closeHint": "Close (Esc)",
+    "consent": "What I type goes to Google to be translated. In a call, I tell the others that their voice is translated, and I only translate if they agree.",
+    "accept": "I agree",
+    "window": "Typed translation in its own window",
+    "windowHint": "A small window to type a word during a call, wherever you want on the screen"
   },
   "subtitles": {
     "label": "Anyvox subtitles",

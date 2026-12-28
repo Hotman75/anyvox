@@ -278,7 +278,7 @@ fn the_subtitles_only_read_the_text_move_pin_and_close() {
 }
 
 #[test]
-fn the_typed_translation_only_translates_moves_pins_and_closes() {
+fn the_typed_translation_only_translates_asks_consent_moves_pins_and_closes() {
     assert_eq!(
         all_permissions("typed.json"),
         [
@@ -289,6 +289,7 @@ fn the_typed_translation_only_translates_moves_pins_and_closes() {
             "allow-translate-typed-text",
             "allow-set-typed-pinned",
             "allow-close-typed-window",
+            "allow-set-consent-accepted",
         ]
     );
 }

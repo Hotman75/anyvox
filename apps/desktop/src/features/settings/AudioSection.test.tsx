@@ -117,6 +117,7 @@ describe("AudioSection", () => {
     render(<AudioSection snapshot={snapshot()} />);
     expect(screen.getAllByRole("switch").map((e) => e.getAttribute("aria-labelledby"))).toEqual([
       "a-band",
+      "a-typed",
       "a-hp",
       "a-speak-echo",
     ]);
