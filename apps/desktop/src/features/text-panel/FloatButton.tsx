@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { useEngine } from "../../state/engine";
@@ -13,7 +12,6 @@ interface FloatButtonProps {
 
 /** Puts a part of the text panel in its own floating window, or closes it. */
 export function FloatButton({ label, floating, toggle }: FloatButtonProps) {
-  const { t } = useTranslation();
   const setError = useEngine((s) => s.setError);
   return (
     <button
@@ -25,7 +23,6 @@ export function FloatButton({ label, floating, toggle }: FloatButtonProps) {
       onClick={() => toggle().catch((e: unknown) => setError(errorCode(e)))}
     >
       <Icon name="float" />
-      {t("text.float")}
     </button>
   );
 }

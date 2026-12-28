@@ -52,7 +52,6 @@
     "voice": "Voice",
     "voiceAndText": "Voice + text",
     "textOnly": "Text",
-    "float": "Floating",
     "floatSubtitles": "Floating subtitles",
     "floatTyped": "Floating typed translation"
   },
