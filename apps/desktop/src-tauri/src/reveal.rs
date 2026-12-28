@@ -4,7 +4,9 @@
 #![allow(unsafe_code)]
 
 use tauri::WebviewWindow;
-use windows::Win32::UI::WindowsAndMessaging::{SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, ShowWindow,
+};
 
 /// How a window is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +30,7 @@ impl Reveal {
         Self::from_state(
             window.is_visible().unwrap_or(true),
             window.is_minimized().unwrap_or(false),
-            window.is_focused().unwrap_or(false),
+            is_in_front(window),
         )
     }
 
@@ -45,6 +47,16 @@ impl Reveal {
             Self::Unfocused
         }
     }
+}
+
+/// Whether the user is working in `window`. Asked of Windows: the keyboard
+/// focus itself belongs to the web view inside it.
+pub fn is_in_front(window: &WebviewWindow) -> bool {
+    // SAFETY: only reads which window is in front.
+    let front = unsafe { GetForegroundWindow() };
+    window
+        .hwnd()
+        .is_ok_and(|handle| !front.is_invalid() && handle == front)
 }
 
 /// Shows the new, still hidden `window` as `reveal` says.

@@ -16,8 +16,10 @@ pub fn set_toggle_shortcut(
     keys.set(shell, shortcut)
 }
 
-/// Why the saved shortcut does not work; `None` when it does.
-pub fn toggle_shortcut_problem(keys: &ToggleShortcut) -> Option<ShellError> {
+/// Why the saved shortcut does not work; `None` when it does. One left aside
+/// for its keys is first taken again, if they are free now.
+pub fn toggle_shortcut_problem(shell: &Shell, keys: &ToggleShortcut) -> Option<ShellError> {
+    keys.retry_duplicate(shell);
     keys.problem()
 }
 
@@ -33,7 +35,8 @@ pub fn set_pause_shortcut(
 }
 
 /// Why the saved pause shortcut does not work; `None` when it does.
-pub fn pause_shortcut_problem(keys: &PauseShortcut) -> Option<ShellError> {
+pub fn pause_shortcut_problem(shell: &Shell, keys: &PauseShortcut) -> Option<ShellError> {
+    keys.retry_duplicate(shell);
     keys.problem()
 }
 
@@ -50,7 +53,8 @@ pub fn set_typed_shortcut(
 
 /// Why the saved typed translation shortcut does not work; `None` when it
 /// does.
-pub fn typed_shortcut_problem(keys: &TypedShortcut) -> Option<ShellError> {
+pub fn typed_shortcut_problem(shell: &Shell, keys: &TypedShortcut) -> Option<ShellError> {
+    keys.retry_duplicate(shell);
     keys.problem()
 }
 
@@ -94,9 +98,10 @@ pub mod ipc {
 
     #[tauri::command]
     pub async fn toggle_shortcut_problem(
+        shell: State<'_, Shell>,
         keys: State<'_, ToggleShortcut>,
     ) -> Result<Option<ShellError>, ShellError> {
-        Ok(super::toggle_shortcut_problem(&keys))
+        Ok(super::toggle_shortcut_problem(&shell, &keys))
     }
 
     #[tauri::command]
@@ -110,9 +115,10 @@ pub mod ipc {
 
     #[tauri::command]
     pub async fn pause_shortcut_problem(
+        shell: State<'_, Shell>,
         keys: State<'_, PauseShortcut>,
     ) -> Result<Option<ShellError>, ShellError> {
-        Ok(super::pause_shortcut_problem(&keys))
+        Ok(super::pause_shortcut_problem(&shell, &keys))
     }
 
     #[tauri::command]
@@ -126,9 +132,10 @@ pub mod ipc {
 
     #[tauri::command]
     pub async fn typed_shortcut_problem(
+        shell: State<'_, Shell>,
         keys: State<'_, TypedShortcut>,
     ) -> Result<Option<ShellError>, ShellError> {
-        Ok(super::typed_shortcut_problem(&keys))
+        Ok(super::typed_shortcut_problem(&shell, &keys))
     }
 
     /// Releases every shortcut, whichever is being pressed anew: any

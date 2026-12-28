@@ -21,7 +21,7 @@ use crate::placement::{self, Rect};
 use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
 use crate::window::MAIN;
-use crate::{screens, topmost, webview_process, webview_recovery, window_places};
+use crate::{screens, topmost, webview_process, webview_recovery, window, window_places};
 
 /// Label of the typed translation window.
 pub const TYPED: &str = "typed";
@@ -79,7 +79,7 @@ impl TypedPosition {
     }
 }
 
-/// What the shortcut does with the window.
+/// What the shortcut, or the bubble's button, does with the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Press {
     Open,
@@ -88,7 +88,7 @@ enum Press {
 }
 
 impl Press {
-    /// From whether the window is there and, if so, has the focus.
+    /// From whether the window is there and, if so, already at hand.
     fn on(focused: Option<bool>) -> Self {
         match focused {
             None => Self::Open,
@@ -106,27 +106,46 @@ pub fn shortcut_pressed(app: &AppHandle) {
         let window = app.get_webview_window(TYPED);
         let focused = window
             .as_ref()
-            .map(|window| window.is_focused().unwrap_or(false));
-        match (Press::on(focused), window) {
-            (Press::Focus, Some(window)) => {
-                let _ = window.unminimize();
-                reveal::show(&window, Reveal::Focused);
-            }
-            (Press::Close, _) => close(app),
-            _ => open_as(app, Reveal::Focused),
-        }
+            .map(|window| reveal::is_in_front(window) && !is_minimized(window));
+        act(app, Press::on(focused));
     });
 }
 
 /// Opens the window, or closes it: the bubble's button.
 pub fn toggle(app: &AppHandle) {
     on_main_thread_later(app, |app| {
-        if is_open(app) {
-            close(app);
-        } else {
-            open_as(app, Reveal::Focused);
-        }
+        // The click itself took the focus: only a window out of sight is
+        // brought back instead of closed.
+        let in_sight = app
+            .get_webview_window(TYPED)
+            .map(|window| !is_minimized(&window));
+        act(app, Press::on(in_sight));
     });
+}
+
+/// Until the consent notice is accepted, opening shows the main window,
+/// where it is, instead.
+fn act(app: &AppHandle, press: Press) {
+    match press {
+        Press::Open if !consent_accepted(app) => window::open(app),
+        Press::Open => open_as(app, Reveal::Focused),
+        Press::Focus => {
+            if let Some(window) = app.get_webview_window(TYPED) {
+                let _ = window.unminimize();
+                reveal::show(&window, Reveal::Focused);
+            }
+        }
+        Press::Close => close(app),
+    }
+}
+
+fn is_minimized(window: &WebviewWindow) -> bool {
+    window.is_minimized().unwrap_or(false)
+}
+
+fn consent_accepted(app: &AppHandle) -> bool {
+    app.try_state::<Shell>()
+        .is_some_and(|shell| shell.engine().snapshot().settings.consent_accepted)
 }
 
 /// Closes the window from its own page, once its command has answered.

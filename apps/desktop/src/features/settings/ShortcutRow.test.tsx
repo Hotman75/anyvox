@@ -119,6 +119,21 @@ describe("ShortcutRow", () => {
     expect(status.textContent).toContain("Another Anyvox shortcut already uses these keys.");
   });
 
+  it("works again once the other shortcut left its keys", async () => {
+    let problem: string | null = "shortcut_duplicate";
+    invokeMock.mockImplementation((command) =>
+      Promise.resolve(command === "pause_shortcut_problem" ? problem : undefined),
+    );
+    const row = (toggle: string) => (
+      <ShortcutRow shortcut="Ctrl+Alt+T" role="pause" others={{ toggle }} />
+    );
+    const view = render(row("Ctrl+Alt+T"));
+    await screen.findByRole("status");
+    problem = null;
+    view.rerender(row("Ctrl+Shift+Y"));
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
   it("saves the pause shortcut apart, never on the keys of the other one", async () => {
     invokeMock.mockImplementation((command) =>
       Promise.resolve(command === "pause_shortcut_problem" ? null : undefined),

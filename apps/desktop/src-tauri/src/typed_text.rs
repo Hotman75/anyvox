@@ -29,8 +29,9 @@ impl TypedTexts {
         Self(translation)
     }
 
-    /// Translation of `text`. Blocking. Nothing is asked of the service once
-    /// the month's cap is spent and stops spending; what it counted joins
+    /// Translation of `text`. Blocking. Nothing is asked of the service until
+    /// the user accepted the consent notice, nor once the month's cap is
+    /// spent and stops spending; what it counted joins
     /// the usage accounts, for a refused text too.
     pub fn translate(&self, shell: &Shell, text: &str) -> Result<TypedTranslationDto, ShellError> {
         let text = text.trim();
@@ -38,6 +39,11 @@ impl TypedTexts {
             return Err(ShellError::InvalidArgument);
         }
         let snapshot = shell.engine().snapshot();
+        // Voice translation cannot start before the first-run notice is
+        // accepted; a shortcut can bring a text here before it.
+        if !snapshot.settings.consent_accepted {
+            return Err(ShellError::ConsentMissing);
+        }
         let Some(languages) = snapshot.settings.languages.clone() else {
             return Err(ShellError::InvalidArgument);
         };

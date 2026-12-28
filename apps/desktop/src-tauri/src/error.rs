@@ -36,6 +36,8 @@ pub enum ShellError {
     ShortcutDuplicate,
     /// Windows refused the key combination for another reason.
     ShortcutUnavailable,
+    /// The user has not accepted the consent notice yet.
+    ConsentMissing,
     /// The application's update was not started.
     Update(UpdateError),
     /// The virtual cable was not installed.
@@ -68,6 +70,7 @@ impl ShellError {
             Self::ShortcutTaken => "shortcut_taken",
             Self::ShortcutDuplicate => "shortcut_duplicate",
             Self::ShortcutUnavailable => "shortcut_unavailable",
+            Self::ConsentMissing => "consent_missing",
             Self::Update(error) => error.code(),
             Self::Cable(error) => error.code(),
         }

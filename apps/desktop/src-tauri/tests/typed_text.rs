@@ -79,6 +79,21 @@ fn translates_into_the_other_language_and_counts_the_tokens() {
 }
 
 #[test]
+fn nothing_is_sent_before_the_consent_notice_is_accepted() {
+    let rig = Rig::start(Key::Stored);
+    let (fake, texts) = texts();
+    settings::set_consent_accepted(&rig.shell, false).unwrap();
+    assert!(wait_for(WAIT, || {
+        !rig.shell.engine().snapshot().settings.consent_accepted
+    }));
+    assert_eq!(
+        texts.translate(&rig.shell, "un"),
+        Err(ShellError::ConsentMissing)
+    );
+    assert!(fake.0.lock().unwrap().is_empty());
+}
+
+#[test]
 fn a_refusal_says_why_and_how_long_to_wait() {
     let rig = Rig::start(Key::Stored);
     let (_, texts) = texts();

@@ -672,6 +672,7 @@
     "shortcut_duplicate": "Un autre raccourci d'Anyvox utilise déjà ces touches. Choisis-en un autre.",
     "shortcut_unavailable": "Windows a refusé ce raccourci. Choisis-en un autre.",
     "internal": "Un problème est survenu dans Anyvox.",
+    "consent_missing": "Termine d'abord l'installation dans la fenêtre d'Anyvox.",
     "invalid_argument": "Cette valeur n'est pas valide.",
     "engine_stopped": "Anyvox est en train de se fermer.",
     "browser_unavailable": "Impossible d'ouvrir le navigateur.",

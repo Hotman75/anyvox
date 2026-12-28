@@ -16,8 +16,8 @@ never pass through the author of Anyvox, and the app sends no statistics.
   you listen to, depending on the mode. Google sends back the translated voice.
 - **The languages and the voice you choose** and, when you listen to a voice, a sample sentence
   supplied with Anyvox.
-- **The words you type** in the text panel to have them translated. They are sent as you type, at each
-  short pause, without pressing Enter.
+- **The words you type** in the text panel or in the floating window to have them
+  translated. They are sent as you type, at each short pause, without pressing Enter.
 - **Your Gemini key**, which tells Google who is asking.
 
 Google also sees your IP address, as for any connection.

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { KeySlot, LanguagePair } from "../../ipc/types";
+import type { ErrorCode, KeySlot, LanguagePair } from "../../ipc/types";
 import { languageBadge } from "../../lib/languages";
 import { CopyButton } from "./CopyButton";
 import type { TypedTranslator } from "./translator";
@@ -16,6 +16,8 @@ interface TypedTextProps {
   translator?: TypedTranslator;
   /** Ready to type at once, and each time its window comes back. */
   autoFocus?: boolean;
+  /** Error to say when the translation itself has none. */
+  notice?: ErrorCode | null;
 }
 
 /**
@@ -27,6 +29,7 @@ export function TypedText({
   activeKey,
   translator = typedTranslator,
   autoFocus = false,
+  notice = null,
 }: TypedTextProps) {
   const { t } = useTranslation();
   const { text, translation, pending, error, asked } = useSyncExternalStore(
@@ -90,7 +93,8 @@ export function TypedText({
         </div>
       </div>
       <p className="saisie-erreur" role="status">
-        {error && t(`errors.${error}`)}
+        {(error ?? notice) &&
+          t(`errors.${error ?? notice}`, { defaultValue: t("errors.unknown") })}
       </p>
     </section>
   );

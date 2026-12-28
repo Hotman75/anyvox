@@ -16,8 +16,8 @@ passent jamais par l'auteur d'Anyvox, et l'app n'envoie aucune statistique.
   l'application que tu écoutes, selon le mode. Google renvoie la voix traduite.
 - **Les langues et la voix choisies** et, quand tu écoutes une voix, une phrase d'exemple fournie avec
   Anyvox.
-- **Les mots que tu tapes** dans le volet de texte pour les traduire. Ils partent pendant que tu écris,
-  à chaque courte pause, sans appuyer sur Entrée.
+- **Les mots que tu tapes** dans le volet de texte ou dans la fenêtre flottante pour les traduire. Ils
+  partent pendant que tu écris, à chaque courte pause, sans appuyer sur Entrée.
 - **Ta clé Gemini**, qui dit à Google qui demande.
 
 Google voit aussi ton adresse IP, comme pour toute connexion.

@@ -134,7 +134,8 @@ pub enum Key {
 }
 
 impl Rig {
-    /// Microphone and cable present, languages fr ⇄ en chosen.
+    /// Microphone and cable present, languages fr ⇄ en chosen,
+    /// consent notice accepted.
     pub fn start(key: Key) -> Self {
         Self::start_with_usage(key, MemoryUsageStore::new())
     }
@@ -191,6 +192,7 @@ impl Rig {
                 theirs: LanguageCode::new("en").expect("code"),
             }),
             call_scope: CallScope::Both,
+            consent_accepted: true,
             ..Settings::default()
         };
         let deps = EngineDeps {

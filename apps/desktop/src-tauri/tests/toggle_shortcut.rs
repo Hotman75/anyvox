@@ -110,7 +110,10 @@ fn the_saved_shortcut_is_registered_at_start_and_replaced() {
     let windows = FakeKeys::default();
     let service = started(&rig, &windows);
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
-    assert_eq!(shortcut::toggle_shortcut_problem(&service), None);
+    assert_eq!(
+        shortcut::toggle_shortcut_problem(&rig.shell, &service),
+        None
+    );
 
     shortcut::set_toggle_shortcut(&rig.shell, &service, Some(OTHER)).unwrap();
     assert_eq!(windows.registered(), [combination(OTHER)]);
@@ -151,14 +154,17 @@ fn a_shortcut_taken_at_start_is_told_and_can_be_tried_again() {
     let service = started(&rig, &windows);
     assert!(windows.registered().is_empty());
     assert_eq!(
-        shortcut::toggle_shortcut_problem(&service),
+        shortcut::toggle_shortcut_problem(&rig.shell, &service),
         Some(ShellError::ShortcutTaken)
     );
 
     windows.release_elsewhere();
     shortcut::set_toggle_shortcut(&rig.shell, &service, Some(DEFAULT)).unwrap();
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
-    assert_eq!(shortcut::toggle_shortcut_problem(&service), None);
+    assert_eq!(
+        shortcut::toggle_shortcut_problem(&rig.shell, &service),
+        None
+    );
 }
 
 #[test]
@@ -225,7 +231,7 @@ fn the_pause_shortcut_is_its_own_and_never_the_other_one() {
         windows.registered(),
         [combination(DEFAULT), combination(PAUSE)]
     );
-    assert_eq!(shortcut::pause_shortcut_problem(&pause), None);
+    assert_eq!(shortcut::pause_shortcut_problem(&rig.shell, &pause), None);
 
     // The keys of the other shortcut are refused, both ways.
     let set = shortcut::set_pause_shortcut(&rig.shell, &pause, Some(DEFAULT));
@@ -285,7 +291,7 @@ fn the_typed_shortcut_never_shares_the_keys_of_the_others() {
 
     shortcut::set_typed_shortcut(&rig.shell, &typed, None).unwrap();
     assert!(!windows.registered().contains(&combination(TYPED)));
-    assert_eq!(shortcut::typed_shortcut_problem(&typed), None);
+    assert_eq!(shortcut::typed_shortcut_problem(&rig.shell, &typed), None);
 }
 
 #[test]
@@ -296,12 +302,20 @@ fn saved_twice_at_start_the_typed_shortcut_gives_way() {
         .send(EngineCommand::SetToggleShortcut(Shortcut::new(TYPED)))
         .unwrap();
     assert!(wait_for(WAIT, || saved(&rig).as_deref() == Some(TYPED)));
-    let _toggle = started(&rig, &windows);
+    let toggle = started(&rig, &windows);
     let typed = started_typed(&rig, &windows);
     assert_eq!(windows.registered(), [combination(TYPED)]);
     assert_eq!(
-        shortcut::typed_shortcut_problem(&typed),
+        shortcut::typed_shortcut_problem(&rig.shell, &typed),
         Some(ShellError::ShortcutDuplicate)
+    );
+    // Its keys are free again: no need to restart the application.
+    shortcut::set_toggle_shortcut(&rig.shell, &toggle, Some(OTHER)).unwrap();
+    assert!(saves(&rig, Some(OTHER)));
+    assert_eq!(shortcut::typed_shortcut_problem(&rig.shell, &typed), None);
+    assert_eq!(
+        windows.registered(),
+        [combination(OTHER), combination(TYPED)]
     );
 }
 
@@ -317,9 +331,9 @@ fn saved_twice_at_start_the_keys_stay_with_the_switch() {
     let pause = started_pause(&rig, &windows);
     let toggle = started(&rig, &windows);
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
-    assert_eq!(shortcut::toggle_shortcut_problem(&toggle), None);
+    assert_eq!(shortcut::toggle_shortcut_problem(&rig.shell, &toggle), None);
     assert_eq!(
-        shortcut::pause_shortcut_problem(&pause),
+        shortcut::pause_shortcut_problem(&rig.shell, &pause),
         Some(ShellError::ShortcutDuplicate)
     );
     // Never taken by the pause, even after a suspension.

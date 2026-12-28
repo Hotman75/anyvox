@@ -1,8 +1,9 @@
-import { type KeyboardEvent, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { setTypedPinned } from "../../ipc/text";
+import type { ErrorCode } from "../../ipc/types";
 import { closeTypedWindow } from "../../ipc/window";
 import { useEngine } from "../../state/engine";
 import { TypedText } from "./TypedText";
@@ -18,7 +19,8 @@ const PAGE_CLASS = "view-typed";
 export function TypedWindow() {
   const { t } = useTranslation();
   const settings = useEngine((s) => s.snapshot?.settings);
-  const setError = useEngine((s) => s.setError);
+  /** Why the last button did nothing. */
+  const [refused, setRefused] = useState<ErrorCode | null>(null);
   const pinned = settings?.typedPinned ?? true;
 
   useEffect(() => {
@@ -26,19 +28,33 @@ export function TypedWindow() {
     return () => document.documentElement.classList.remove(PAGE_CLASS);
   }, []);
 
-  const run = (change: Promise<void>) => void change.catch((e) => setError(errorCode(e)));
-  const onKeyDown = (e: KeyboardEvent) => {
-    // Escape also cancels the composition of a Japanese or Chinese word.
-    if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
-    e.preventDefault();
-    run(closeTypedWindow());
+  const run = (change: Promise<void>) => {
+    setRefused(null);
+    change.catch((e) => setRefused(errorCode(e)));
   };
 
+  // On the whole page: nothing has the focus while the field is disabled.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Escape also cancels the composition of a Japanese or Chinese word.
+      if (e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      closeTypedWindow().catch((error) => setRefused(errorCode(error)));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
-    <div className="flottante-page" onKeyDown={onKeyDown}>
+    <div className="flottante-page">
       <main className="flottante" aria-label={t("typed.windowLabel")} data-tauri-drag-region>
         {settings && (
-          <TypedText languages={settings.languages} activeKey={settings.activeKey} autoFocus />
+          <TypedText
+            languages={settings.languages}
+            activeKey={settings.activeKey}
+            autoFocus
+            notice={refused}
+          />
         )}
         <div className="flottante-actions">
           <button

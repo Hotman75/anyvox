@@ -5,7 +5,7 @@ import i18n from "../../i18n";
 import type { Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
 import { snapshot } from "../../test/snapshot";
-import { calls } from "../../test/tauri";
+import { calls, invokeMock } from "../../test/tauri";
 import { TypedWindow } from "./TypedWindow";
 
 function open(edit?: (s: Snapshot) => void) {
@@ -44,6 +44,24 @@ describe("TypedWindow", () => {
     expect(calls("close_typed_window")).toHaveLength(0);
     fireEvent.keyDown(field(), { key: "Escape" });
     await waitFor(() => expect(calls("close_typed_window")).toHaveLength(1));
+  });
+
+  it("closes on Escape before the languages are chosen too", async () => {
+    open((s) => {
+      s.settings.languages = null;
+    });
+    expect(field()).toHaveProperty("disabled", true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(calls("close_typed_window")).toHaveLength(1));
+  });
+
+  it("says why a button did nothing", async () => {
+    invokeMock.mockImplementation((command) =>
+      command === "set_typed_pinned" ? Promise.reject("engine_stopped") : Promise.resolve(),
+    );
+    open();
+    await userEvent.click(screen.getByRole("button", { name: "Always on top" }));
+    expect(await screen.findByText("Anyvox is shutting down.")).toBeTruthy();
   });
 
   it("is pinned or released, and closed, with its buttons", async () => {

@@ -139,6 +139,19 @@ impl ToggleShortcut {
         Ok(())
     }
 
+    /// Registers the saved shortcut if it was left aside only because
+    /// another one had the same keys, and no longer has.
+    pub fn retry_duplicate(&self, shell: &Shell) {
+        {
+            let mut state = self.lock();
+            if state.problem != Some(ShellError::ShortcutDuplicate) {
+                return;
+            }
+            state.problem = None;
+        }
+        self.start(shell);
+    }
+
     /// Why the saved shortcut does not work, if it does not.
     pub fn problem(&self) -> Option<ShellError> {
         self.lock().problem

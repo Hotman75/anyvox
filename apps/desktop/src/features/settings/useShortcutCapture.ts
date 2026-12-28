@@ -56,6 +56,15 @@ export function useShortcutCapture(role: ShortcutRole = "toggle", others: OtherS
     return stop;
   }, [enqueue, readProblem, stop]);
 
+  // Another shortcut changed: the keys this one waited for may be free.
+  const othersKeys = Object.values(others).join();
+  const seenOthers = useRef(othersKeys);
+  useEffect(() => {
+    if (seenOthers.current === othersKeys) return;
+    seenOthers.current = othersKeys;
+    readProblem();
+  }, [othersKeys, readProblem]);
+
   const start = () => {
     if (active.current) return;
     active.current = true;
