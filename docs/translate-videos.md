@@ -7,8 +7,8 @@ video, then Anyvox: the original sound is turned down, and a translated voice sp
 headphones, a few seconds behind. It is real-time dubbing for YouTube without subtitles, and it works
 the same way to translate Twitch stream audio in real time, or any live.
 
-This is the **Listen** mode of Anyvox: a way to translate YouTube video audio live, in a voice rather
-than in subtitles. It translates the sound of one application on your computer, whatever it plays.
+This is the **Listen** mode of Anyvox: a way to translate YouTube video audio live, as a voice, with
+subtitles if you want. It translates the sound of one application on your computer, whatever it plays.
 It is a young project: expect rough edges.
 
 ## What you need
@@ -57,7 +57,10 @@ an app on Windows can be translated: YouTube, Twitch, a podcast, a course, a con
 
 ### Is the translation written on screen?
 
-No. This version translates into a voice only. On-screen subtitles are an idea for later.
+If you want it to be. In Settings > Audio, **What I receive** offers **Voice**, **Voice + text** or
+**Text**. The translated sentences show in the text panel of the window (**Show text**, at the top)
+or in a **Subtitle band** you place over the video. With **Text**, the translated voice is silent and
+the original keeps its volume; the price stays the same.
 
 ### How much does it cost?
 

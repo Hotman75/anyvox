@@ -48,6 +48,8 @@ create another one.
 
 - When last read, the free tier accepted 20,000 input tokens per minute for this model, with no
   daily limit listed. One direction of continuous speech uses about 1,500 per minute.
+- Typed texts use another model, with its own limit: 15 requests per minute when measured on
+  2026-12-28. Anyvox spaces them out when you type a lot.
 - Limits apply to the **project**, not to the key: a second key in the same project adds nothing.
 - Google may change them. Yours are shown on
   [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit).

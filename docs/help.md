@@ -16,11 +16,16 @@ Others do not hear your translated voice? Start with [Which microphone to choose
 | "Your key was refused" | Copy the whole key again, then replace it in Settings > Gemini key. |
 | "Google wants to verify your key's project first", "Google has stopped your key's project" | The key is good, its project is not ready: see the [key guide](gemini-key.md#when-google-refuses-a-good-key). |
 | "Your usage limit is reached" | Wait a minute. If it happens often, see the limits in the [key guide](gemini-key.md#limits-of-the-free-tier). |
+| The other person's sentences do not show as text | In Settings > Audio, **What I receive** must be **Voice + text** or **Text**, and the other person must be translated: **Both** or **The other** in a call. |
+| You no longer hear the translated voice | **What I receive** may be on **Text**: turn the voice back on with the speaker button of the text panel, or in Settings > Audio. |
+| The typed translation is slow to come | With a free key, Google accepts few requests per minute, so Anyvox spaces them out. Press Enter to translate at once. |
 | The shortcut does nothing | Another application may use it: choose another one in Settings > General. |
 
 ## Known issues
 
 - **First word of a session:** a word can be cut or sound choppy at the very start.
+- **Start of a sentence:** Gemini sometimes sends a short piece of a sentence, then a silence of about
+  a second, before the rest. Anyvox plays it as it comes rather than delaying every translation.
 - **Several people talking at once:** the translation struggles, and may mix or miss sentences.
 - **Voice of the translation:** when people speak in turn, it may keep the previous person's timbre
   for a while, for example a woman's voice for a man. Stopping and starting again opens a fresh

@@ -51,6 +51,8 @@ fuite, supprime-la dans Google AI Studio et crées-en une autre.
 - À la dernière lecture, le palier gratuit acceptait 20 000 jetons d'entrée par minute pour ce
   modèle, sans limite par jour indiquée. Un sens de parole continue en utilise environ 1 500 par
   minute.
+- Les textes tapés passent par un autre modèle, qui a sa propre limite : 15 demandes par minute,
+  mesurées le 28 décembre 2026. Anyvox les espace quand tu tapes beaucoup.
 - Les limites s'appliquent au **projet**, pas à la clé : une deuxième clé dans le même projet
   n'ajoute rien.
 - Google peut les changer. Les tiennes sont affichées sur

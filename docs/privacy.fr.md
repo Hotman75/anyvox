@@ -2,18 +2,19 @@
 
 *[In English](privacy.md)*
 
-Mise à jour le 20 décembre 2026. Anyvox et ce site sont édités par Hotman :
+Mise à jour le 28 décembre 2026. Anyvox et ce site sont édités par Hotman :
 [contact@hotman.fr](mailto:contact@hotman.fr).
 
-**En bref :** les voix qu'Anyvox traduit vont de ton ordinateur à Google, avec ta propre clé. Elles ne
-passent jamais par l'auteur d'Anyvox, et l'app n'envoie aucune statistique.
+**En bref :** les voix et les textes tapés qu'Anyvox traduit vont de ton ordinateur à Google, avec ta
+propre clé. Ils ne passent jamais par l'auteur d'Anyvox, et l'app n'envoie aucune statistique.
 
 ## L'app
 
 ### Ce qui est envoyé à Google
 
 - **La voix de toutes les personnes traduites** : la tienne, celle de l'autre, ou le son de
-  l'application que tu écoutes, selon le mode. Google renvoie la voix traduite.
+  l'application que tu écoutes, selon le mode. Google renvoie la voix traduite, ainsi que le
+  texte de ce qui a été dit et de sa traduction.
 - **Les langues et la voix choisies** et, quand tu écoutes une voix, une phrase d'exemple fournie avec
   Anyvox.
 - **Les mots que tu tapes** dans le volet de texte ou dans la fenêtre flottante pour les traduire. Ils
@@ -40,6 +41,7 @@ d'accord. La loi l'exige dans de nombreux pays.
 
 - **Le son** n'est pas écrit sur le disque, sauf si tu le demandes : en mode Parler, avec la sortie
   Fichier, la voix traduite est gardée (60 minutes au plus) pour que tu l'enregistres ou la supprimes.
+- **Le texte**, tapé ou affiché à l'écran, reste en mémoire : Anyvox ne l'écrit jamais sur le disque.
 - **Ta clé** est rangée dans le coffre d'identifiants de Windows, jamais dans un fichier, et ne sert
   qu'à parler à Google.
 - **Les réglages, les totaux d'usage et les journaux** restent dans `%LOCALAPPDATA%\Anyvox`. Les

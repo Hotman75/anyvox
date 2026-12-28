@@ -34,7 +34,11 @@ C'est un projet jeune : des défauts sont à prévoir.
 7. Parle. La traduction arrive en quelques secondes.
 
 Sans quitter le jeu, `Ctrl+Alt+T` démarre et arrête la traduction, et `Ctrl+Alt+P` la met en pause
-et la reprend. Tu peux changer ces raccourcis dans Réglages > Général.
+et la reprend. `Ctrl+Alt+K` ouvre une petite fenêtre pour taper un mot et lire sa traduction. Tu peux
+changer ces raccourcis dans Réglages > Général.
+
+Pour lire tes coéquipiers par-dessus le jeu, active **Bandeau de sous-titres** dans Réglages > Audio
+et place-le sur l'écran. Si le jeu le cache en plein écran, essaie son mode fenêtré sans bordure.
 
 Quand tu peux, passe par Discord pour le vocal : Anyvox entend toute l'application qu'il traduit, et
 le son de Discord ne contient que des voix. Dans le jeu lui-même, la musique et les effets passent

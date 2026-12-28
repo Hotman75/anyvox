@@ -4,12 +4,12 @@
 
 Un développeur japonais vient de publier une conférence d'une heure sur YouTube, sans sous-titres.
 Tu lances la vidéo, puis Anyvox : le son d'origine baisse, et une voix traduite parle par-dessus dans
-ton casque, à quelques secondes près. C'est un doublage en temps réel, sans sous-titres, et il marche
-de la même façon pour traduire un stream Twitch ou n'importe quel live.
+ton casque, à quelques secondes près. C'est un doublage en temps réel, et il marche de la même façon pour
+traduire un stream Twitch ou n'importe quel live.
 
-C'est le mode **Écouter** d'Anyvox : de quoi traduire une vidéo YouTube en français en voix, plutôt
-qu'en sous-titres. Il traduit le son d'une application de ton ordinateur, quoi qu'elle joue. C'est un
-projet jeune : des défauts sont à prévoir.
+C'est le mode **Écouter** d'Anyvox : de quoi traduire une vidéo YouTube en français en voix, avec
+des sous-titres si tu veux. Il traduit le son d'une application de ton ordinateur, quoi qu'elle joue.
+C'est un projet jeune : des défauts sont à prévoir.
 
 ## Ce qu'il te faut
 
@@ -60,7 +60,10 @@ conférence.
 
 ### La traduction s'affiche-t-elle à l'écran ?
 
-Non. Cette version traduit en voix seulement. Des sous-titres à l'écran sont une idée pour plus tard.
+Si tu le veux. Dans Réglages > Audio, **Ce que je reçois** propose **Voix**, **Voix + texte** ou
+**Texte**. Les phrases traduites s'affichent dans le volet de la fenêtre (**Afficher le texte**, en
+haut) ou dans un **Bandeau de sous-titres** à placer sur la vidéo. Avec **Texte**, la voix traduite
+se tait et l'original reste à son volume ; le prix ne change pas.
 
 ### Combien ça coûte ?
 

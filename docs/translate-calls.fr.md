@@ -45,6 +45,15 @@ tout le navigateur : garde un seul onglet qui joue du son, celui de l'appel.
 Si tu veux seulement comprendre l'autre, choisis **L'autre** au lieu de **Les deux** : pas de câble,
 et ton vrai micro reste le micro de l'appel.
 
+## Lire la traduction, ou taper un mot
+
+- **La lire :** **Afficher le texte**, en haut de la fenêtre, ouvre un volet avec les phrases
+  traduites, celles de l'autre et les tiennes. Le bouton haut-parleur du volet coupe et remet la voix
+  traduite. **Sous-titres en flottant** les affiche dans un bandeau à placer où tu veux sur l'écran.
+- **Taper un mot :** quand un mot te manque, écris-le sous **Traduire un mot ou une phrase**, dans le
+  volet, et lis-le dans l'autre langue. `Ctrl+Alt+K` ouvre le même champ dans une petite fenêtre
+  flottante, et `Échap` la ferme. Ce que tu tapes part chez Google pendant que tu écris.
+
 ## Limites
 
 - **Délai :** la traduction arrive quelques secondes après la parole. Laisse une courte pause avant

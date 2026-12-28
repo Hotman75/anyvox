@@ -2,18 +2,19 @@
 
 *[En français](privacy.fr.md)*
 
-Updated on 20 December 2026. Anyvox and this site are published by Hotman:
+Updated on 28 December 2026. Anyvox and this site are published by Hotman:
 [contact@hotman.fr](mailto:contact@hotman.fr).
 
-**In short:** the voices Anyvox translates go from your computer to Google, with your own key. They
-never pass through the author of Anyvox, and the app sends no statistics.
+**In short:** the voices and the typed texts Anyvox translates go from your computer to Google, with your
+own key. They never pass through the author of Anyvox, and the app sends no statistics.
 
 ## The app
 
 ### What is sent to Google
 
 - **The voice of everyone it translates**: yours, the other person's, or the sound of the application
-  you listen to, depending on the mode. Google sends back the translated voice.
+  you listen to, depending on the mode. Google sends back the translated voice, and the text of what was
+  said and of its translation.
 - **The languages and the voice you choose** and, when you listen to a voice, a sample sentence
   supplied with Anyvox.
 - **The words you type** in the text panel or in the floating window to have them
@@ -38,6 +39,7 @@ the law requires it.
 
 - **Audio** is not written to disk, with one exception you ask for: in Speak, with the file output,
   the translated voice is kept (60 minutes at most) for you to save or delete.
+- **Text**, typed or shown on screen, is only kept in memory: Anyvox never writes it to disk.
 - **Your key** is stored in the Windows Credential Manager, never in a file, and is only used to talk
   to Google.
 - **Settings, usage totals and logs** stay in `%LOCALAPPDATA%\Anyvox`. Logs never contain audio,

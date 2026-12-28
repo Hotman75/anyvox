@@ -30,6 +30,11 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
   real voice passes through while translation is off.
 - Pause and resume at once from the same places, or with `Ctrl+Alt+P` by default: the sessions
   are kept for 90 seconds, so translation comes back without waiting.
+- In Call and Listen, the translation can also be read: as a voice, as a voice and text, or as text
+  only. The sentences show in a panel of the window, or in a subtitle band you place anywhere on
+  the screen.
+- Forgot a word? Type it, or a whole sentence, and read its translation in the other language,
+  during a call or not: in the text panel, or in a small floating window (`Ctrl+Alt+K` by default).
 - Interface in English and French, light and dark.
 
 ## Requirements
@@ -99,6 +104,10 @@ $21.00 per million output audio tokens, 25 tokens per second of audio). Prices c
 In a call, the silence between sentences is mostly not sent, so a real conversation should cost
 less. Listen sends the sound of the application continuously, pauses included.
 
+Reading the translation instead of hearing it does not lower the cost: Gemini produces the voice
+either way. Typed texts are translated by a text model, billed separately: $0.30 per million input
+tokens and $2.50 per million output tokens, as read on 2026-12-28.
+
 The app shows the time translated and, with a paid key, the estimated cost. It can warn you at a
 daily or monthly amount, and stop translating at the monthly one. These are estimates: Google's
 bill is what counts.
@@ -107,6 +116,8 @@ bill is what counts.
 
 - **Tell the people you talk to.** Anyvox sends the voice of everyone it translates to Google. Make
   sure they know and agree; in many places the law requires it.
+- **What you type to be translated also goes to Google**, as you type, without pressing Enter.
+- Anyvox does not save the typed texts, nor the sentences shown on screen.
 - By default, the translated voice imitates the timbre of the speaker. Use it responsibly.
 - Audio is not written to disk unless you ask for a file in Speak. Your key stays in the Windows
   Credential Manager; settings, usage totals and logs stay on your computer.
@@ -132,8 +143,8 @@ talk at once, and may keep the previous speaker's timbre for a while. Full list:
 
 Done: both directions, Listen and Speak modes, voices, usage and spending alerts, English and
 French interface, installer (with VB-CABLE), updates,
-first public version. Next: more tests in
-real calls. Later ideas: on-screen subtitles, a virtual audio device of its own, voice
+first public version, on-screen subtitles, typed translation. Next: more tests in
+real calls. Later ideas: a virtual audio device of its own, voice
 effects.
 
 ## Built with
