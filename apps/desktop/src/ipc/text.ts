@@ -23,6 +23,9 @@ export const setSubtitlesOwnWords = (shown: boolean) =>
 /** Every line of the current translation, oldest first. */
 export const textLines = () => invoke<TextLine[]>("text_lines");
 
+/** Keeps the floating typed translation above the other windows, or not. */
+export const setTypedPinned = (pinned: boolean) => invoke<void>("set_typed_pinned", { pinned });
+
 /** Translates what the user typed into the other person's language. */
 export const translateTypedText = (text: string) =>
   invoke<TypedTranslation>("translate_typed_text", { text });

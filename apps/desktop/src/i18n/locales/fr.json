@@ -59,7 +59,10 @@
     "noLanguages": "Choisis d'abord les deux langues",
     "copy": "Copier la traduction",
     "copied": "Copié",
-    "copyFailed": "Copie impossible"
+    "copyFailed": "Copie impossible",
+    "windowLabel": "Traduction tapée Anyvox",
+    "close": "Fermer la saisie",
+    "closeHint": "Fermer (Échap)"
   },
   "subtitles": {
     "label": "Sous-titres Anyvox",
@@ -275,6 +278,7 @@
       "bubbleCompact": "Compacte",
       "shortcut": "Raccourci démarrer / arrêter",
       "pauseShortcut": "Raccourci pause / reprise",
+      "typedShortcut": "Raccourci de la traduction tapée",
       "shortcutHint": "Fonctionne même quand Anyvox est en arrière-plan",
       "shortcutPress": "Appuie sur les touches",
       "shortcutCancel": "Échap pour annuler",
@@ -283,6 +287,7 @@
       "shortcutKept": "{{shortcut}} reste actif.",
       "shortcutInactive": "{{shortcut}} ne fonctionne pas pour le moment.",
       "shortcutRefused": {
+        "usedByTyped": "Ce raccourci ouvre déjà la traduction tapée. Choisis-en un autre.",
         "usedByPause": "Ce raccourci sert déjà à mettre la traduction en pause. Choisis-en un autre.",
         "usedByToggle": "Ce raccourci sert déjà à démarrer ou arrêter la traduction. Choisis-en un autre.",
         "altGr": "AltGr ne convient pas : Windows le confond avec Ctrl + Alt, et il sert à taper des caractères.",
@@ -538,6 +543,7 @@
     }
   },
   "bubble": {
+    "typed": "Traduire un mot ou une phrase",
     "label": "Bulle flottante Anyvox",
     "idleStopped": "Arrêtée : 10 min sans parole",
     "idleStoppedDetail": "Appuie pour reprendre la traduction",
@@ -663,7 +669,7 @@
     "usage_invalid": "Le fichier d'usage était illisible : il a été mis de côté et le compte repart de zéro.",
     "shortcut_invalid": "Ce raccourci ne convient pas : il faut Ctrl, Alt ou Windows avec une autre touche, ou une touche de fonction.",
     "shortcut_taken": "Ce raccourci est déjà pris par une autre application.",
-    "shortcut_duplicate": "L'autre raccourci d'Anyvox utilise déjà ces touches. Choisis-en un autre.",
+    "shortcut_duplicate": "Un autre raccourci d'Anyvox utilise déjà ces touches. Choisis-en un autre.",
     "shortcut_unavailable": "Windows a refusé ce raccourci. Choisis-en un autre.",
     "internal": "Un problème est survenu dans Anyvox.",
     "invalid_argument": "Cette valeur n'est pas valide.",

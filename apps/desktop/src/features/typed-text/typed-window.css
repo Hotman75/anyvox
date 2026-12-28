@@ -1,0 +1,100 @@
+/* Floating typed translation. The window is see-through: only the card and
+   its shadow are drawn. Its size is set in typed_window.rs. */
+html.view-typed,
+html.view-typed body {
+  background: transparent;
+}
+.flottante-page {
+  height: 100%;
+  /* Room for the shadow. */
+  padding: 10px;
+}
+.flottante {
+  position: relative;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  color: var(--text);
+  /* No desktop blur behind a web view: nearly opaque instead. */
+  background: var(--bubble-bg);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--hl);
+  cursor: grab;
+}
+.light .flottante {
+  border-color: var(--stroke-hi);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 var(--hl);
+}
+/* The window keeps its height: a long text or translation scrolls. */
+.flottante .saisie {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  padding: 0 14px 14px;
+  /* The space around the card moves the window. */
+  pointer-events: none;
+}
+.flottante .saisie > label {
+  flex: none;
+  margin: 0;
+  padding-right: 76px;
+  line-height: 40px;
+}
+.flottante .saisie-carte {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: auto;
+  pointer-events: auto;
+}
+.flottante .saisie-ligne {
+  flex: none;
+}
+.flottante .saisie-ligne.traduite {
+  flex: 1;
+  min-height: 0;
+}
+.flottante .saisie textarea {
+  max-height: 42px;
+}
+.flottante .saisie output {
+  max-height: 100%;
+}
+.flottante .saisie-erreur {
+  flex: none;
+  pointer-events: auto;
+}
+.flottante-actions {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+.flottante-actions button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text3);
+}
+.flottante-actions button .i {
+  width: 16px;
+  height: 16px;
+}
+.flottante-actions button:hover {
+  color: var(--text);
+  background: var(--layer);
+}
+.flottante-actions button[aria-pressed="true"] {
+  color: var(--accent);
+}

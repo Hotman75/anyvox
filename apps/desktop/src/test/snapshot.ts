@@ -83,6 +83,8 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       startMode: "call",
       toggleShortcut: "Ctrl+Alt+T",
       pauseShortcut: null,
+      typedShortcut: null,
+      typedPinned: true,
     },
     devices: {
       capture: [],

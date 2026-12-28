@@ -1,9 +1,10 @@
-//! Global shortcuts that switch translation and pause it: change, state, and
-//! release while the user presses a new one.
+//! Global shortcuts that switch translation, pause it, and open the floating
+//! typed translation: change, state, and release while the user presses a new
+//! one.
 
 use crate::error::ShellError;
 use crate::shell::Shell;
-use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
+use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut, TypedShortcut};
 
 /// Changes the global shortcut that switches translation; `None`: no
 /// shortcut. When it is refused the previous one stays.
@@ -36,6 +37,23 @@ pub fn pause_shortcut_problem(keys: &PauseShortcut) -> Option<ShellError> {
     keys.problem()
 }
 
+/// Changes the global shortcut that opens or closes the floating typed
+/// translation; `None`: no shortcut. Refused like the others; the previous
+/// one stays.
+pub fn set_typed_shortcut(
+    shell: &Shell,
+    keys: &TypedShortcut,
+    shortcut: Option<&str>,
+) -> Result<(), ShellError> {
+    keys.set(shell, shortcut)
+}
+
+/// Why the saved typed translation shortcut does not work; `None` when it
+/// does.
+pub fn typed_shortcut_problem(keys: &TypedShortcut) -> Option<ShellError> {
+    keys.problem()
+}
+
 /// Releases the shortcut while a new one is being pressed, or takes it back.
 /// `window_open` tells whether the window capturing it still exists: one
 /// closed just before the release has already taken the shortcut back, in
@@ -62,7 +80,7 @@ pub mod ipc {
 
     use crate::error::ShellError;
     use crate::shell::Shell;
-    use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
+    use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut, TypedShortcut};
     use crate::window::MAIN;
 
     #[tauri::command]
@@ -97,18 +115,36 @@ pub mod ipc {
         Ok(super::pause_shortcut_problem(&keys))
     }
 
-    /// Releases both shortcuts, whichever is being pressed anew: either
+    #[tauri::command]
+    pub async fn set_typed_shortcut(
+        shell: State<'_, Shell>,
+        keys: State<'_, TypedShortcut>,
+        shortcut: Option<String>,
+    ) -> Result<(), ShellError> {
+        super::set_typed_shortcut(&shell, &keys, shortcut.as_deref())
+    }
+
+    #[tauri::command]
+    pub async fn typed_shortcut_problem(
+        keys: State<'_, TypedShortcut>,
+    ) -> Result<Option<ShellError>, ShellError> {
+        Ok(super::typed_shortcut_problem(&keys))
+    }
+
+    /// Releases every shortcut, whichever is being pressed anew: any
     /// one pressed then would act instead of being read.
     #[tauri::command]
     pub async fn suspend_toggle_shortcut(
         app: AppHandle,
         keys: State<'_, ToggleShortcut>,
         pause: State<'_, PauseShortcut>,
+        typed: State<'_, TypedShortcut>,
         suspended: bool,
     ) -> Result<(), ShellError> {
         let window_open = || app.get_webview_window(MAIN).is_some();
         super::suspend_toggle_shortcut(&keys, suspended, window_open);
         super::suspend_toggle_shortcut(&pause, suspended, window_open);
+        super::suspend_toggle_shortcut(&typed, suspended, window_open);
         Ok(())
     }
 }

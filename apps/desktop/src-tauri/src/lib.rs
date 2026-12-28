@@ -53,6 +53,7 @@ pub mod tray_menu;
 pub mod tray_texts;
 pub mod try_voice_owner;
 pub mod typed_text;
+pub mod typed_window;
 pub mod ui_sink;
 pub mod updates;
 pub mod voices;

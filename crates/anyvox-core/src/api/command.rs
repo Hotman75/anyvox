@@ -87,6 +87,11 @@ pub enum EngineCommand {
     /// Sets the global shortcut pausing and resuming translation; `None`
     /// for none.
     SetPauseShortcut(Option<Shortcut>),
+    /// Sets the global shortcut opening and closing the floating typed
+    /// translation; `None` for none.
+    SetTypedShortcut(Option<Shortcut>),
+    /// Keeps the floating typed translation above the other windows, or not.
+    SetTypedPinned(bool),
     /// Sets the display currency; `None` follows the Windows region.
     SetCurrency(Option<CurrencyCode>),
     /// Sets the interface language; `None` follows the Windows display language.

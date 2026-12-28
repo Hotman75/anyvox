@@ -84,7 +84,12 @@ fn all_permissions(file: &str) -> Vec<String> {
         .collect()
 }
 
-const FILES: [&str; 3] = ["default.json", "bubble.json", "subtitles.json"];
+const FILES: [&str; 4] = [
+    "default.json",
+    "bubble.json",
+    "subtitles.json",
+    "typed.json",
+];
 
 /// Asserts that each of `commands` is granted in `owner` and nowhere else.
 fn granted_only_in(owner: &str, commands: &[&str]) {
@@ -156,6 +161,8 @@ fn only_the_main_window_sets_voices_spending_start_and_shortcut() {
             "allow-set-toggle-shortcut",
             "allow-toggle-shortcut-problem",
             "allow-suspend-toggle-shortcut",
+            "allow-set-typed-shortcut",
+            "allow-typed-shortcut-problem",
         ],
     );
 }
@@ -266,6 +273,22 @@ fn the_subtitles_only_read_the_text_move_pin_and_close() {
             "allow-text-lines",
             "allow-set-subtitles-pinned",
             "allow-set-subtitles-shown",
+        ]
+    );
+}
+
+#[test]
+fn the_typed_translation_only_translates_moves_pins_and_closes() {
+    assert_eq!(
+        all_permissions("typed.json"),
+        [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "core:window:allow-start-dragging",
+            "allow-get-snapshot",
+            "allow-translate-typed-text",
+            "allow-set-typed-pinned",
+            "allow-close-typed-window",
         ]
     );
 }

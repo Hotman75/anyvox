@@ -53,6 +53,23 @@ export const fitMain = (height: number) =>
  */
 export const widenMain = (beside: number) => invoke<void>("widen_main", { beside });
 
+/** Opens the floating typed translation, or closes it. */
+export const toggleTypedWindow = () => invoke<void>("toggle_typed_window");
+
+/** Closes the floating typed translation, from its own page. */
+export const closeTypedWindow = () => invoke<void>("close_typed_window");
+
+/** Whether the floating typed translation is open. */
+export const typedWindowOpen = () => invoke<boolean>("typed_window_open");
+
+// Event name set in apps/desktop/src-tauri/src/typed_window.rs; sent to the
+// bubble only.
+const TYPED_OPEN_EVENT = "typed:open";
+
+/** The floating typed translation opened or closed. */
+export const onTypedWindowOpen = (handler: (open: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>(TYPED_OPEN_EVENT, (e) => handler(e.payload));
+
 /** Room around the bubble on its screen, in CSS pixels. */
 export interface BubbleRoom {
   above: number;

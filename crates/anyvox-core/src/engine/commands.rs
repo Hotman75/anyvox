@@ -93,6 +93,12 @@ impl Engine {
             EngineCommand::SetPauseShortcut(shortcut) => {
                 self.edit_settings(|s| s.pause_shortcut = shortcut);
             }
+            EngineCommand::SetTypedShortcut(shortcut) => {
+                self.edit_settings(|s| s.typed_shortcut = shortcut);
+            }
+            EngineCommand::SetTypedPinned(pinned) => {
+                self.edit_settings(|s| s.typed_pinned = pinned);
+            }
             EngineCommand::SetCurrency(currency) => {
                 self.edit_settings(|s| s.currency = currency);
             }

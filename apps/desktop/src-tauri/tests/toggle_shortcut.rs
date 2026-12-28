@@ -18,7 +18,9 @@ use anyvox_desktop::commands::{api_key, engine, settings, shortcut};
 use anyvox_desktop::dto::api_keys::KeySlotDto;
 use anyvox_desktop::error::ShellError;
 use anyvox_desktop::start_refusals::{Refusal, StartRefusals};
-use anyvox_desktop::toggle_shortcut::{KeyRegistrar, PauseShortcut, ToggleShortcut, keys};
+use anyvox_desktop::toggle_shortcut::{
+    KeyRegistrar, PauseShortcut, ToggleShortcut, TypedShortcut, keys,
+};
 use anyvox_testkit::memory_usage::MemoryUsageStore;
 use support::{KEY, Key, Rig, wait_for};
 use tauri_plugin_global_shortcut::Shortcut as Keys;
@@ -27,6 +29,7 @@ const WAIT: Duration = Duration::from_secs(5);
 const DEFAULT: &str = "Ctrl+Alt+T";
 const OTHER: &str = "Ctrl+Shift+F9";
 const PAUSE: &str = "Ctrl+Alt+P";
+const TYPED: &str = "Ctrl+Alt+K";
 
 /// Windows' side: what is registered here, and what others hold.
 #[derive(Clone, Debug, Default)]
@@ -254,6 +257,52 @@ fn the_pause_shortcut_is_its_own_and_never_the_other_one() {
     shortcut::set_pause_shortcut(&rig.shell, &pause, None).unwrap();
     assert!(wait_for(WAIT, || saved_pause(&rig).is_none()));
     assert_eq!(windows.registered(), [combination(DEFAULT)]);
+}
+
+fn started_typed(rig: &Rig, windows: &FakeKeys) -> TypedShortcut {
+    let service = TypedShortcut::new(Box::new(windows.clone()));
+    service.start(&rig.shell);
+    service
+}
+
+#[test]
+fn the_typed_shortcut_never_shares_the_keys_of_the_others() {
+    let rig = Rig::start(Key::Stored);
+    let windows = FakeKeys::default();
+    let toggle = started(&rig, &windows);
+    let pause = started_pause(&rig, &windows);
+    let typed = started_typed(&rig, &windows);
+    assert!(windows.registered().contains(&combination(TYPED)));
+
+    for taken in [DEFAULT, PAUSE] {
+        let set = shortcut::set_typed_shortcut(&rig.shell, &typed, Some(taken));
+        assert_eq!(set, Err(ShellError::ShortcutDuplicate), "{taken}");
+    }
+    let set = shortcut::set_toggle_shortcut(&rig.shell, &toggle, Some(TYPED));
+    assert_eq!(set, Err(ShellError::ShortcutDuplicate));
+    let set = shortcut::set_pause_shortcut(&rig.shell, &pause, Some(TYPED));
+    assert_eq!(set, Err(ShellError::ShortcutDuplicate));
+
+    shortcut::set_typed_shortcut(&rig.shell, &typed, None).unwrap();
+    assert!(!windows.registered().contains(&combination(TYPED)));
+    assert_eq!(shortcut::typed_shortcut_problem(&typed), None);
+}
+
+#[test]
+fn saved_twice_at_start_the_typed_shortcut_gives_way() {
+    let rig = Rig::start(Key::Stored);
+    let windows = FakeKeys::default();
+    rig.shell
+        .send(EngineCommand::SetToggleShortcut(Shortcut::new(TYPED)))
+        .unwrap();
+    assert!(wait_for(WAIT, || saved(&rig).as_deref() == Some(TYPED)));
+    let _toggle = started(&rig, &windows);
+    let typed = started_typed(&rig, &windows);
+    assert_eq!(windows.registered(), [combination(TYPED)]);
+    assert_eq!(
+        shortcut::typed_shortcut_problem(&typed),
+        Some(ShellError::ShortcutDuplicate)
+    );
 }
 
 #[test]

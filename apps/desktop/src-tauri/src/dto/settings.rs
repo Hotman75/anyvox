@@ -211,6 +211,11 @@ pub struct SettingsDto {
     /// Global shortcut that pauses or resumes translation; `null` when
     /// disabled.
     pub pause_shortcut: Option<String>,
+    /// Global shortcut that opens or closes the floating typed translation;
+    /// `null` when disabled.
+    pub typed_shortcut: Option<String>,
+    /// Whether the floating typed translation stays above the other windows.
+    pub typed_pinned: bool,
 }
 
 /// What the interface shows of a folder: its own name; for a drive root
@@ -305,6 +310,11 @@ impl From<&Settings> for SettingsDto {
                 .pause_shortcut
                 .as_ref()
                 .map(|keys| keys.as_str().to_owned()),
+            typed_shortcut: settings
+                .typed_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
+            typed_pinned: settings.typed_pinned,
         }
     }
 }
@@ -414,6 +424,8 @@ mod tests {
         assert_eq!(json["startMode"], json!("call"));
         assert_eq!(json["toggleShortcut"], json!("Ctrl+Alt+T"));
         assert_eq!(json["pauseShortcut"], json!("Ctrl+Alt+P"));
+        assert_eq!(json["typedShortcut"], json!("Ctrl+Alt+K"));
+        assert_eq!(json["typedPinned"], json!(true));
         assert_eq!(json["voiceOutbound"], json!({ "kind": "reproduced" }));
         assert_eq!(json["voiceInbound"], json!({ "kind": "reproduced" }));
     }

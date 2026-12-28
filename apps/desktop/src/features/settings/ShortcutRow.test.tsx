@@ -113,17 +113,17 @@ describe("ShortcutRow", () => {
     invokeMock.mockImplementation((command) =>
       Promise.resolve(command === "pause_shortcut_problem" ? "shortcut_duplicate" : undefined),
     );
-    render(<ShortcutRow shortcut="Ctrl+Alt+T" role="pause" other="Ctrl+Alt+T" />);
+    render(<ShortcutRow shortcut="Ctrl+Alt+T" role="pause" others={{ toggle: "Ctrl+Alt+T" }} />);
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain("Ctrl + Alt + T does not work right now.");
-    expect(status.textContent).toContain("Anyvox's other shortcut already uses these keys.");
+    expect(status.textContent).toContain("Another Anyvox shortcut already uses these keys.");
   });
 
   it("saves the pause shortcut apart, never on the keys of the other one", async () => {
     invokeMock.mockImplementation((command) =>
       Promise.resolve(command === "pause_shortcut_problem" ? null : undefined),
     );
-    render(<ShortcutRow shortcut={null} role="pause" other="Ctrl+Shift+Y" />);
+    render(<ShortcutRow shortcut={null} role="pause" others={{ toggle: "Ctrl+Shift+Y" }} />);
     const pauseCap = () => screen.getByRole("button", { name: /^Pause \/ resume shortcut/ });
     expect(pauseCap().textContent).toBe("None");
     await userEvent.click(pauseCap());
@@ -138,5 +138,29 @@ describe("ShortcutRow", () => {
     expect(calls("set_toggle_shortcut")).toEqual([]);
     expect(calls("pause_shortcut_problem").length).toBeGreaterThan(0);
     expect(calls("toggle_shortcut_problem")).toEqual([]);
+  });
+
+  it("says which of the other shortcuts has the keys", async () => {
+    const others = { pause: "Ctrl+Alt+P", typed: "Ctrl+Shift+Y" };
+    render(<ShortcutRow shortcut={null} others={others} />);
+    await userEvent.click(keyCap());
+    fireEvent.keyDown(keyCap(), ctrlShiftY);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "This shortcut already opens the typed translation. Choose another one.",
+    );
+    fireEvent.keyDown(keyCap(), { key: "P", code: "KeyP", ctrlKey: true, altKey: true });
+    expect(screen.getByRole("alert").textContent).toContain("already pauses the translation");
+    expect(calls("set_toggle_shortcut")).toEqual([]);
+  });
+
+  it("saves the typed translation shortcut with its own command", async () => {
+    render(<ShortcutRow shortcut="Ctrl+Alt+K" role="typed" />);
+    const cap = () => screen.getByRole("button", { name: /^Typed translation shortcut/ });
+    await userEvent.click(cap());
+    fireEvent.keyDown(cap(), ctrlShiftY);
+    await waitFor(() =>
+      expect(calls("set_typed_shortcut")).toEqual([{ shortcut: "Ctrl+Shift+Y" }]),
+    );
+    expect(calls("set_toggle_shortcut")).toEqual([]);
   });
 });

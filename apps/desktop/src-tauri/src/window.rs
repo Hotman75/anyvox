@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use crate::commands::mode;
 use crate::reveal::{self, Reveal};
 use crate::shell::Shell;
-use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
+use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut, TypedShortcut};
 use crate::voices::Voices;
 use crate::{
     main_close, main_fit, main_placement, text_visibility, webview_process, webview_recovery,
@@ -137,6 +137,9 @@ fn resume_shortcut(app: &AppHandle) {
             keys.resume();
         }
         if let Some(keys) = app.try_state::<PauseShortcut>() {
+            keys.resume();
+        }
+        if let Some(keys) = app.try_state::<TypedShortcut>() {
             keys.resume();
         }
     });

@@ -34,9 +34,10 @@ use crate::startup_dialog;
 use crate::subtitles_window::{self, SubtitlesPosition};
 use crate::text_visibility::TextVisibility;
 use crate::toggle_shortcut::windows_keys::WindowsKeys;
-use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
+use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut, TypedShortcut};
 use crate::translation_model::TranslationModelService;
 use crate::tray;
+use crate::typed_window::TypedPosition;
 use crate::ui_sink::TauriSink;
 use crate::updates;
 use crate::voices::Voices;
@@ -85,6 +86,7 @@ pub fn run() {
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
         .manage(SubtitlesPosition::default())
+        .manage(TypedPosition::default())
         .manage(MainPlacement::default())
         .manage(MainFit::default())
         .manage(StartRefusals::default())
@@ -124,6 +126,8 @@ pub fn run() {
             shortcut::ipc::suspend_toggle_shortcut,
             shortcut::ipc::set_pause_shortcut,
             shortcut::ipc::pause_shortcut_problem,
+            shortcut::ipc::set_typed_shortcut,
+            shortcut::ipc::typed_shortcut_problem,
             settings::ipc::set_currency,
             settings::ipc::set_ui_language,
             settings::ipc::set_pill_visible,
@@ -135,6 +139,10 @@ pub fn run() {
             text::ipc::set_text_panel_open,
             text::ipc::text_lines,
             typed_text::ipc::translate_typed_text,
+            typed_text::ipc::set_typed_pinned,
+            typed_text::ipc::toggle_typed_window,
+            typed_text::ipc::close_typed_window,
+            typed_text::ipc::typed_window_open,
             text::ipc::set_subtitles_shown,
             text::ipc::set_subtitles_pinned,
             text::ipc::set_subtitles_own_words,
@@ -202,11 +210,14 @@ pub fn run() {
             tray::build(app.handle())?;
             let keys = ToggleShortcut::new(Box::new(WindowsKeys::new(app.handle().clone())));
             let pause = PauseShortcut::new(Box::new(WindowsKeys::for_pause(app.handle().clone())));
+            let typed = TypedShortcut::new(Box::new(WindowsKeys::for_typed(app.handle().clone())));
             // Before the windows: the only calls from the main thread.
             keys.start(&shell);
             pause.start(&shell);
+            typed.start(&shell);
             app.manage(keys);
             app.manage(pause);
+            app.manage(typed);
             window_places::load(app.handle(), &data_dir);
             window::open(app.handle());
             subtitles_window::sync(app.handle());

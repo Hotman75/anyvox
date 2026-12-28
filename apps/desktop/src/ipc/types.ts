@@ -219,6 +219,10 @@ export interface Settings {
   toggleShortcut: string | null;
   /** Global shortcut that pauses or resumes translation; `null` when disabled. */
   pauseShortcut: string | null;
+  /** Global shortcut opening the typed translation; `null`: none. */
+  typedShortcut: string | null;
+  /** The floating typed translation stays above the other windows. */
+  typedPinned: boolean;
 }
 
 export interface Device {

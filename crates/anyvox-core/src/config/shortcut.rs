@@ -12,6 +12,10 @@ const DEFAULT_TOGGLE: &str = "Ctrl+Alt+T";
 /// Shortcut that pauses or resumes translation unless the user chose another.
 const DEFAULT_PAUSE: &str = "Ctrl+Alt+P";
 
+/// Shortcut that opens or closes the floating typed translation unless the
+/// user chose another. Not "E": Ctrl+Alt is AltGr, and AltGr+E types "€".
+const DEFAULT_TYPED: &str = "Ctrl+Alt+K";
+
 /// A keyboard shortcut: non-empty text of at most [`MAX_SHORTCUT_CHARS`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Shortcut(String);
@@ -32,6 +36,11 @@ impl Shortcut {
     /// The default pause / resume shortcut ([`Default`] is the toggle one).
     pub fn default_pause() -> Self {
         Self(DEFAULT_PAUSE.to_owned())
+    }
+
+    /// The default shortcut of the floating typed translation.
+    pub fn default_typed() -> Self {
+        Self(DEFAULT_TYPED.to_owned())
     }
 }
 

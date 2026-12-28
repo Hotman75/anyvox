@@ -118,6 +118,11 @@ pub struct Settings {
     pub toggle_shortcut: Option<Shortcut>,
     /// Global shortcut pausing and resuming translation; `None` for none.
     pub pause_shortcut: Option<Shortcut>,
+    /// Global shortcut opening and closing the floating typed translation;
+    /// `None` for none.
+    pub typed_shortcut: Option<Shortcut>,
+    /// Whether the floating typed translation stays above the other windows.
+    pub typed_pinned: bool,
 }
 
 impl Settings {
@@ -168,6 +173,8 @@ impl Default for Settings {
             start_mode: StartMode::default(),
             toggle_shortcut: Some(Shortcut::default()),
             pause_shortcut: Some(Shortcut::default_pause()),
+            typed_shortcut: Some(Shortcut::default_typed()),
+            typed_pinned: true,
         }
     }
 }

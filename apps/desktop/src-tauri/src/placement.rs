@@ -118,6 +118,23 @@ pub fn bottom_centered(size: (u32, u32), area: Rect, gap: i32) -> Rect {
     )
 }
 
+/// A window of `size` under `anchor`, centred on it and covering `overlap` of
+/// it; above it when there is no room below but there is above. Kept inside
+/// `area`.
+pub fn against(size: (u32, u32), anchor: Rect, area: Rect, overlap: i32) -> Rect {
+    let (above, below) = room_around(anchor, area);
+    let needed = i64::from(size.1) - i64::from(overlap);
+    let fits = |room: u32| i64::from(room) >= needed;
+    let top = if fits(below) || !fits(above) {
+        anchor.bottom() - i64::from(overlap)
+    } else {
+        i64::from(anchor.y) - needed
+    };
+    let x = middle(anchor.x, anchor.width, size.0);
+    let y = i32::try_from(top).unwrap_or(area.y);
+    kept_inside(Rect::new(x, y, size.0, size.1), area)
+}
+
 /// Start of a segment of `len` centred in `[start, start + room)`.
 fn middle(start: i32, room: u32, len: u32) -> i32 {
     let centred = i64::from(start) + (i64::from(room) - i64::from(len)) / 2;
@@ -266,6 +283,27 @@ mod tests {
         assert_eq!(
             bottom_centered((760, 112), area, 24),
             Rect::new(-880, 664, 760, 112)
+        );
+    }
+
+    #[test]
+    fn a_window_goes_against_the_bubble() {
+        let bubble = Rect::new(700, 10, 420, 64);
+        assert_eq!(
+            against((540, 196), bubble, SCREEN, 12),
+            Rect::new(640, 62, 540, 196)
+        );
+        // No room below: above it.
+        let low = Rect::new(700, 900, 420, 64);
+        assert_eq!(
+            against((540, 196), low, SCREEN, 12),
+            Rect::new(640, 716, 540, 196)
+        );
+        // In a corner: moved inside the screen.
+        let corner = Rect::new(1700, 10, 220, 64);
+        assert_eq!(
+            against((540, 196), corner, SCREEN, 12),
+            Rect::new(1380, 62, 540, 196)
         );
     }
 

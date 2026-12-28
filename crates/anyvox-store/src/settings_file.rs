@@ -114,6 +114,8 @@ mod tests {
             start_mode: StartMode::Listen,
             toggle_shortcut: None,
             pause_shortcut: Shortcut::new("Ctrl+Alt+P"),
+            typed_shortcut: Shortcut::new("Ctrl+F7"),
+            typed_pinned: false,
             call_scope: CallScope::Other,
             microphone: Some(DeviceId::new("{0.0.1.00000000}.{mic}")),
             headphones: Some(DeviceId::new("{0.0.0.00000000}.{hp}")),

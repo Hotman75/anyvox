@@ -1,4 +1,4 @@
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type { KeySlot, LanguagePair } from "../../ipc/types";
 import { languageBadge } from "../../lib/languages";
@@ -14,22 +14,38 @@ interface TypedTextProps {
   languages: LanguagePair | null;
   activeKey: KeySlot;
   translator?: TypedTranslator;
+  /** Ready to type at once, and each time its window comes back. */
+  autoFocus?: boolean;
 }
 
 /**
  * A word or a sentence typed by the user, translated into the other person's
  * language while they type. Works without any voice translation running.
  */
-export function TypedText({ languages, activeKey, translator = typedTranslator }: TypedTextProps) {
+export function TypedText({
+  languages,
+  activeKey,
+  translator = typedTranslator,
+  autoFocus = false,
+}: TypedTextProps) {
   const { t } = useTranslation();
   const { text, translation, pending, error, asked } = useSyncExternalStore(
     translator.subscribe,
     translator.current,
   );
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
   const pair = languages ? `${languages.mine}>${languages.theirs}` : "";
   useEffect(() => translator.setLanguages(pair), [translator, pair]);
   useEffect(() => translator.setKey(activeKey), [translator, activeKey]);
+  const ready = languages !== null;
+  useEffect(() => {
+    if (!autoFocus || !ready) return;
+    const focus = () => field.current?.focus();
+    focus();
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [autoFocus, ready]);
 
   return (
     <section className="saisie">
@@ -38,6 +54,7 @@ export function TypedText({ languages, activeKey, translator = typedTranslator }
         <div className="saisie-ligne">
           {languages && <span className="code">{languageBadge(languages.mine)}</span>}
           <textarea
+            ref={field}
             id={id}
             rows={1}
             dir="auto"

@@ -25,6 +25,8 @@ pub struct WindowPlaces {
     pub bubble: Option<CornerPlace>,
     /// The subtitle band.
     pub subtitles: Option<CornerPlace>,
+    /// The floating typed translation.
+    pub typed: Option<CornerPlace>,
 }
 
 /// Place and size of the main window, in physical pixels.
@@ -121,6 +123,7 @@ mod tests {
             }),
             bubble: Some(CornerPlace { x: 700, y: -2 }),
             subtitles: Some(CornerPlace { x: 300, y: 900 }),
+            typed: Some(CornerPlace { x: 500, y: 400 }),
         };
         JsonWindowPlaces::new(&dir).save(places).unwrap();
         assert_eq!(JsonWindowPlaces::new(&dir).load(), places);
@@ -139,6 +142,7 @@ mod tests {
         let read = JsonWindowPlaces::new(&dir).load();
         assert_eq!(read.bubble, Some(CornerPlace { x: 1, y: 2 }));
         assert_eq!(read.subtitles, None);
+        assert_eq!(read.typed, None);
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 
@@ -159,6 +163,7 @@ mod tests {
             main: None,
             bubble: Some(CornerPlace { x: 1, y: 2 }),
             subtitles: None,
+            typed: None,
         };
         store.save(places).unwrap();
         assert_eq!(store.load(), places);

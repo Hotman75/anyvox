@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "typed",
+  "description": "Floating typed translation: core events, moving itself, reading the settings, translating what the user types, pinning and closing itself. Nothing else.",
+  "windows": ["typed"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "allow-get-snapshot",
+    "allow-translate-typed-text",
+    "allow-set-typed-pinned",
+    "allow-close-typed-window"
+  ]
+}

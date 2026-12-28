@@ -8,6 +8,7 @@ use tauri_plugin_global_shortcut::{Error, GlobalShortcutExt, Shortcut as Keys, S
 use crate::error::ShellError;
 use crate::outside_toggle;
 use crate::toggle_shortcut::KeyRegistrar;
+use crate::typed_window;
 
 /// How the plugin starts the message of a combination another application
 /// (or Windows) holds. It gives no code to tell it from other failures.
@@ -35,6 +36,15 @@ impl WindowsKeys {
         Self {
             app,
             pressed: outside_toggle::toggle_pause,
+        }
+    }
+
+    /// Registers for `app` the shortcut that opens or closes the floating
+    /// typed translation.
+    pub fn for_typed(app: AppHandle) -> Self {
+        Self {
+            app,
+            pressed: typed_window::shortcut_pressed,
         }
     }
 }

@@ -13,13 +13,13 @@ use crate::dto::levels::LevelsDto;
 use crate::dto::text_line::TextLineDto;
 use crate::subtitles_window::{self, SUBTITLES};
 use crate::window::MAIN;
-use crate::{outside_toggle, spending_notice, tray_menu};
+use crate::{outside_toggle, spending_notice, tray_menu, typed_window};
 
 /// [`UiSink`] emitting engine events to every webview of the application,
 /// and level frames and sound trace batches to the subscribed windows only. Without a window,
 /// emitting does nothing. A spending threshold reached also shows a Windows
 /// notification, the tray menu follows the translation switch and the
-/// interface language, the subtitles follow their settings, and a start asked outside the windows then refused
+/// interface language, the subtitles and the typed translation follow their settings, and a start asked outside the windows then refused
 /// shows the main window.
 pub struct TauriSink {
     app: AppHandle,
@@ -55,6 +55,7 @@ impl UiSink for TauriSink {
         }
         if let EventDto::SettingsChanged(_) = event {
             subtitles_window::sync(&self.app);
+            typed_window::sync(&self.app);
         }
         outside_toggle::observe(&self.app, event);
     }

@@ -1,10 +1,12 @@
 //! Whether a window rebuilt after its web view failed is opened again: the
 //! main window and the bubble take turns (see [`crate::floating`]), so
 //! neither comes back while the other is there (both failed during a
-//! switch, or the user switched meanwhile). The subtitles depend on neither.
+//! switch, or the user switched meanwhile). The subtitles
+//! and the typed translation depend on neither.
 
 use crate::bubble_window::BUBBLE;
 use crate::subtitles_window::SUBTITLES;
+use crate::typed_window::TYPED;
 use crate::window::MAIN;
 
 /// Whether the window labelled `label` is opened again, `is_open` telling
@@ -13,6 +15,7 @@ pub fn may_reopen(label: &str, is_open: impl Fn(&str) -> bool) -> bool {
     match label {
         MAIN | BUBBLE => !is_open(MAIN) && !is_open(BUBBLE),
         SUBTITLES => !is_open(SUBTITLES),
+        TYPED => !is_open(TYPED),
         _ => false,
     }
 }
@@ -45,6 +48,14 @@ mod tests {
         assert!(back(SUBTITLES, &[BUBBLE]));
         assert!(back(MAIN, &[SUBTITLES]));
         assert!(back(BUBBLE, &[SUBTITLES]));
+    }
+
+    #[test]
+    fn the_typed_translation_depends_on_no_other_window() {
+        assert!(back(TYPED, &[]));
+        assert!(back(TYPED, &[MAIN, SUBTITLES]));
+        assert!(back(BUBBLE, &[TYPED]));
+        assert!(!back(TYPED, &[TYPED]));
     }
 
     #[test]

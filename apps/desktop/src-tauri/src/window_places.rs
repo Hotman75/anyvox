@@ -1,5 +1,5 @@
-//! The places of the main window, the bubble and the subtitles, kept from one launch to
-//! the next: read before the first window opens, written when a window
+//! The places of the main window, the bubble, the subtitles and the typed
+//! translation, kept from one launch to the next: read before the first window opens, written when a window
 //! closes or loses the focus (so a shutdown of Windows loses nothing) and
 //! when Anyvox stops. Written only when a place changed.
 
@@ -13,6 +13,7 @@ use crate::bubble_window::BubblePosition;
 use crate::main_placement::{MainPlacement, Place};
 use crate::placement::Rect;
 use crate::subtitles_window::SubtitlesPosition;
+use crate::typed_window::TypedPosition;
 
 /// The file, and what it holds.
 struct SavedPlaces {
@@ -37,6 +38,9 @@ pub fn load(app: &AppHandle, dir: &DataDir) {
         (places.subtitles, app.try_state::<SubtitlesPosition>())
     {
         memory.set(PhysicalPosition::new(subtitles.x, subtitles.y));
+    }
+    if let (Some(typed), Some(memory)) = (places.typed, app.try_state::<TypedPosition>()) {
+        memory.set(PhysicalPosition::new(typed.x, typed.y));
     }
     app.manage(SavedPlaces {
         file,
@@ -75,6 +79,10 @@ pub fn save(app: &AppHandle) {
             .map(corner),
         subtitles: app
             .try_state::<SubtitlesPosition>()
+            .and_then(|memory| memory.get())
+            .map(corner),
+        typed: app
+            .try_state::<TypedPosition>()
             .and_then(|memory| memory.get())
             .map(corner),
     };

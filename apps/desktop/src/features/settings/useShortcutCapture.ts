@@ -3,19 +3,19 @@ import { errorCode } from "../../ipc/errors";
 import { suspendToggleShortcut } from "../../ipc/settings";
 import type { ErrorCode } from "../../ipc/types";
 import { type KeyRefusal, readKeyPress } from "../../lib/shortcutKeys";
-import { SHORTCUT_ROLES, type ShortcutRole, sameShortcut } from "./shortcutRoles";
+import { type OtherShortcuts, SHORTCUT_ROLES, type ShortcutRole, takenBy } from "./shortcutRoles";
 
-/** Why pressed keys will not do: a key reading, or the other shortcut's keys. */
-export type CaptureRefusal = KeyRefusal | "usedByOther";
+/** Why pressed keys will not do: a key reading, or the shortcut that has them. */
+export type CaptureRefusal = { reason: KeyRefusal } | { usedBy: ShortcutRole };
 
 /**
  * Capture of a global shortcut (`role`). The shortcuts are released while
  * the user presses keys, since Windows would keep them from the window, and
  * taken back as soon as the capture ends, whatever the way. Also taken back
  * first thing: a page that crashed or reloaded during a capture left them
- * released. `other`: the other shortcut, whose keys are refused here.
+ * released. `others`: the other shortcuts, whose keys are refused here.
  */
-export function useShortcutCapture(role: ShortcutRole = "toggle", other: string | null = null) {
+export function useShortcutCapture(role: ShortcutRole = "toggle", others: OtherShortcuts = {}) {
   const { save, problem: readSavedProblem } = SHORTCUT_ROLES[role];
   const [capturing, setCapturing] = useState(false);
   const [refusal, setRefusal] = useState<CaptureRefusal | null>(null);
@@ -85,10 +85,11 @@ export function useShortcutCapture(role: ShortcutRole = "toggle", other: string 
       return;
     }
     const reading = readKeyPress(e.nativeEvent);
-    if (reading.kind === "shortcut" && other !== null && sameShortcut(reading.text, other)) {
-      setRefusal("usedByOther");
-    } else if (reading.kind === "shortcut") change(reading.text);
-    else setRefusal(reading.kind === "refused" ? reading.reason : null);
+    if (reading.kind === "shortcut") {
+      const usedBy = takenBy(reading.text, others);
+      if (usedBy) setRefusal({ usedBy });
+      else change(reading.text);
+    } else setRefusal(reading.kind === "refused" ? { reason: reading.reason } : null);
   };
 
   return {

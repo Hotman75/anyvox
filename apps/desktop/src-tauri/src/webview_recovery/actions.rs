@@ -18,6 +18,7 @@ use crate::reveal::Reveal;
 use crate::shell::Shell;
 use crate::subtitles_window::{self, SUBTITLES};
 use crate::text_visibility;
+use crate::typed_window::{self, TYPED};
 use crate::window::{self, MAIN};
 
 /// How long a destroyed window may take to be gone before it is rebuilt.
@@ -113,6 +114,7 @@ fn recreate(app: &AppHandle, label: &str) {
         }
         BUBBLE => bubble_window::close(app),
         SUBTITLES => subtitles_window::close(app),
+        TYPED => typed_window::close(app),
         _ => return,
     }
     if !wait_gone(app, label) {
@@ -145,6 +147,7 @@ fn reopen(app: &AppHandle, label: &str, reveal: Reveal) {
         BUBBLE if !bubble_window::open_as(app, reveal) => window::open_as(app, reveal),
         // Unless turned off meanwhile.
         SUBTITLES => subtitles_window::open_as(app, reveal),
+        TYPED => typed_window::open_as(app, reveal),
         _ => {}
     }
     log::info!("web view rebuilt in {label}");

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "bubble",
-  "description": "Floating bubble: core events, moving and fitting itself (raised while its language panel opens above it, for lack of room below), starting or stopping translation, pausing or resuming it, switching mode, call scope and languages (favorites included), level frames, the language catalog (flags) and going back to the main window. Nothing else.",
+  "description": "Floating bubble: core events, moving and fitting itself (raised while its language panel opens above it, for lack of room below), starting or stopping translation, pausing or resuming it, switching mode, call scope and languages (favorites included), level frames, the language catalog (flags), opening or closing the floating typed translation (without reading it) and going back to the main window. Nothing else.",
   "windows": ["bubble"],
   "permissions": [
     "core:event:allow-listen",
@@ -18,6 +18,8 @@
     "allow-show-main-window",
     "allow-fit-bubble",
     "allow-bubble-room",
-    "allow-language-catalog"
+    "allow-language-catalog",
+    "allow-toggle-typed-window",
+    "allow-typed-window-open"
   ]
 }

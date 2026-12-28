@@ -62,8 +62,13 @@ export const setPauseShortcut = (shortcut: string | null) =>
   invoke<void>("set_pause_shortcut", { shortcut });
 /** Why the saved pause shortcut does not work; `null` when it does. */
 export const pauseShortcutProblem = () => invoke<ErrorCode | null>("pause_shortcut_problem");
+/** Shortcut opening the typed translation; `null`: none. */
+export const setTypedShortcut = (shortcut: string | null) =>
+  invoke<void>("set_typed_shortcut", { shortcut });
+/** Why the saved typed translation shortcut does not work; `null` when it does. */
+export const typedShortcutProblem = () => invoke<ErrorCode | null>("typed_shortcut_problem");
 /**
- * Releases both global shortcuts while a new one is being pressed, or takes
+ * Releases every global shortcut while a new one is being pressed, or takes
  * them back.
  */
 export const suspendToggleShortcut = (suspended: boolean) =>

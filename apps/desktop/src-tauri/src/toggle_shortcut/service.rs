@@ -33,8 +33,10 @@ struct State {
 }
 
 /// The shortcut of the settings, registered. One per [`ShortcutRole`]: the
-/// one that switches translation (this type, managed by Tauri) and the one
-/// that pauses it ([`PauseShortcut`](crate::toggle_shortcut::PauseShortcut)).
+/// one that switches translation (this type, managed by Tauri), the one that
+/// pauses it ([`PauseShortcut`](crate::toggle_shortcut::PauseShortcut)) and
+/// the one of the floating typed translation
+/// ([`TypedShortcut`](crate::toggle_shortcut::TypedShortcut)).
 ///
 /// The registrar waits for the main thread while the state is locked: once
 /// the application runs, call this from other threads only.
@@ -74,9 +76,9 @@ impl ToggleShortcut {
         };
         let mut state = self.lock();
         match keys::parse(saved.as_str()) {
-            // Both saved with the same keys: switching translation keeps
-            // them, the pause is left unregistered, even after a suspension.
-            Ok(keys) if self.role == ShortcutRole::Pause && self.used_by_other(&settings, keys) => {
+            // Several saved with the same keys: the first role keeps them,
+            // the others are left unregistered, even after a suspension.
+            Ok(keys) if used_by(self.role.before(), &settings, keys) => {
                 state.problem = Some(ShellError::ShortcutDuplicate);
             }
             Ok(keys) => {
@@ -105,7 +107,11 @@ impl ToggleShortcut {
             .map(|text| keys::parse(text.as_str()))
             .transpose()?;
         if let Some(keys) = wanted
-            && self.used_by_other(&shell.engine().snapshot().settings, keys)
+            && used_by(
+                self.role.others(),
+                &shell.engine().snapshot().settings,
+                keys,
+            )
         {
             return Err(ShellError::ShortcutDuplicate);
         }
@@ -154,16 +160,6 @@ impl ToggleShortcut {
         self.register_wanted(&mut self.lock());
     }
 
-    /// Whether the other shortcut of `settings` is `keys`: Windows gives a
-    /// combination to one action only.
-    fn used_by_other(&self, settings: &Settings, keys: Keys) -> bool {
-        self.role
-            .other()
-            .saved(settings)
-            .and_then(|other| keys::parse(other.as_str()).ok())
-            == Some(keys)
-    }
-
     fn register_wanted(&self, state: &mut State) {
         let Some(keys) = state.wanted else { return };
         if state.registered.is_some() {
@@ -181,4 +177,14 @@ impl ToggleShortcut {
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Whether one of `roles` has `keys` in `settings`: Windows gives a
+/// combination to one action only.
+fn used_by(mut roles: impl Iterator<Item = ShortcutRole>, settings: &Settings, keys: Keys) -> bool {
+    roles.any(|role| {
+        role.saved(settings)
+            .and_then(|saved| keys::parse(saved.as_str()).ok())
+            == Some(keys)
+    })
 }

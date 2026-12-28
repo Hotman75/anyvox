@@ -3,26 +3,26 @@ import { Icon } from "../../components/ui/Icon";
 import { Note } from "../../components/ui/Note";
 import { shortcutLabel } from "../../lib/shortcutKeys";
 import { Row } from "./Row";
-import { SHORTCUT_ROLES, type ShortcutRole } from "./shortcutRoles";
+import { type OtherShortcuts, SHORTCUT_ROLES, type ShortcutRole } from "./shortcutRoles";
 import { useShortcutCapture } from "./useShortcutCapture";
 import "./shortcut-row.css";
 
 interface ShortcutRowProps {
   shortcut: string | null;
-  /** What the shortcut does: start or stop (default), or pause and resume. */
+  /** What the shortcut does: start or stop (default), pause, or typed translation. */
   role?: ShortcutRole;
-  /** The other global shortcut, whose keys this one cannot take. */
-  other?: string | null;
+  /** The other global shortcuts, whose keys this one cannot take. */
+  others?: OtherShortcuts;
 }
 
 /**
- * A global shortcut (start or stop the translation, or pause it): pressed on
+ * A global shortcut (see `role`): pressed on
  * the keyboard, or removed. What goes wrong is said under the line.
  */
-export function ShortcutRow({ shortcut, role = "toggle", other = null }: ShortcutRowProps) {
+export function ShortcutRow({ shortcut, role = "toggle", others }: ShortcutRowProps) {
   const { t } = useTranslation();
-  const capture = useShortcutCapture(role, other);
-  const { id, title, usedByOther } = SHORTCUT_ROLES[role];
+  const capture = useShortcutCapture(role, others);
+  const { id, title } = SHORTCUT_ROLES[role];
   const label =
     shortcut &&
     shortcutLabel(shortcut, {
@@ -77,9 +77,9 @@ export function ShortcutRow({ shortcut, role = "toggle", other = null }: Shortcu
         <Note tone="warn" role="alert" className="note-raccourci">
           <p>
             {t(
-              capture.refusal === "usedByOther"
-                ? usedByOther
-                : `settings.general.shortcutRefused.${capture.refusal}`,
+              "usedBy" in capture.refusal
+                ? SHORTCUT_ROLES[capture.refusal.usedBy].used
+                : `settings.general.shortcutRefused.${capture.refusal.reason}`,
             )}
           </p>
         </Note>

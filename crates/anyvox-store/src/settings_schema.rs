@@ -141,6 +141,11 @@ pub(crate) struct SettingsV1 {
     /// Global shortcut pausing translation; absent: the default one,
     /// `null`: none.
     pause_shortcut: Option<String>,
+    /// Global shortcut of the floating typed translation; absent: the
+    /// default one, `null`: none.
+    typed_shortcut: Option<String>,
+    /// Absent in files written before it existed (then `true`).
+    typed_pinned: bool,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -237,6 +242,11 @@ impl From<&Settings> for SettingsV1 {
                 .pause_shortcut
                 .as_ref()
                 .map(|keys| keys.as_str().to_owned()),
+            typed_shortcut: s
+                .typed_shortcut
+                .as_ref()
+                .map(|keys| keys.as_str().to_owned()),
+            typed_pinned: s.typed_pinned,
         }
     }
 }
@@ -319,6 +329,10 @@ impl SettingsV1 {
             pause_shortcut: self
                 .pause_shortcut
                 .map(|keys| Shortcut::new(keys).unwrap_or_else(Shortcut::default_pause)),
+            typed_shortcut: self
+                .typed_shortcut
+                .map(|keys| Shortcut::new(keys).unwrap_or_else(Shortcut::default_typed)),
+            typed_pinned: self.typed_pinned,
         }
     }
 }
@@ -485,6 +499,19 @@ mod tests {
             shortcut(r#"{ "toggle_shortcut": "Ctrl+F9" }"#),
             Shortcut::new("Ctrl+F9")
         );
+    }
+
+    #[test]
+    fn an_absent_typed_shortcut_is_the_default_and_null_is_none() {
+        let shortcut = |json| read(json).typed_shortcut;
+        assert_eq!(shortcut("{}"), Some(Shortcut::default_typed()));
+        assert_eq!(shortcut(r#"{ "typed_shortcut": null }"#), None);
+        assert_eq!(
+            shortcut(r#"{ "typed_shortcut": " " }"#),
+            Some(Shortcut::default_typed())
+        );
+        assert!(read("{}").typed_pinned, "pinned in older files");
+        assert!(!read(r#"{ "typed_pinned": false }"#).typed_pinned);
     }
 
     #[test]
