@@ -8,11 +8,17 @@ use anyvox_core::api::event::EngineEvent;
 use crate::bridge::UiSink;
 use crate::bridge::journal;
 use crate::bridge::levels::{LevelSubscriptions, LevelThrottle};
+use crate::bridge::text_log::TextLog;
 use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 
 /// Forwards every event until the engine stops (the channel closes).
-pub fn pump(events: &Receiver<EngineEvent>, sink: &dyn UiSink, levels: &LevelSubscriptions) {
+pub fn pump(
+    events: &Receiver<EngineEvent>,
+    sink: &dyn UiSink,
+    levels: &LevelSubscriptions,
+    text: &TextLog,
+) {
     let mut throttle = LevelThrottle::default();
     for event in events {
         match event {
@@ -28,7 +34,20 @@ pub fn pump(events: &Receiver<EngineEvent>, sink: &dyn UiSink, levels: &LevelSub
                     sink.envelope(&DirectionEnvelopeDto::new(direction, batch));
                 }
             }
+            // Private words: they never reach the journal.
+            EngineEvent::Text {
+                direction,
+                fragment,
+            } => {
+                if let Some(line) = text.push(direction, &fragment) {
+                    sink.text(&line);
+                }
+            }
             other => {
+                // Before the windows hear of it: they read the lines anew.
+                if matches!(other, EngineEvent::TranslationEnabledChanged(true)) {
+                    text.clear();
+                }
                 journal::record(&other);
                 if let Some(dto) = EventDto::from_engine(&other) {
                     sink.event(&dto);

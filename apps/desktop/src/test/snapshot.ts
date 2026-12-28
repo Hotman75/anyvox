@@ -75,6 +75,8 @@ export function snapshot(change: (s: Snapshot) => void = () => {}): Snapshot {
       recordingFolder: null,
       closeAction: "tray",
       bubbleStyle: "full",
+      receivedAs: "voice",
+      textPanelOpen: false,
       startMode: "call",
       toggleShortcut: "Ctrl+Alt+T",
       pauseShortcut: null,

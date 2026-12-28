@@ -45,6 +45,7 @@ use crate::session::open_session::OpenSession;
 use crate::session::playback::{Playback, is_audible};
 use crate::session::policy::Policy;
 use crate::session::state::{BlockCause, SessionState};
+use crate::text::gate::TextGate;
 
 mod execute;
 
@@ -71,6 +72,7 @@ pub struct Supervisor {
     sessions: Vec<OpenSession>,
     slot: SlotUse,
     playback: Playback,
+    text: TextGate,
     outputs: VecDeque<SupervisorOutput>,
     state: SessionState,
     /// Translated blocks dropped by adapters, sessions gone included.
@@ -106,6 +108,7 @@ impl Supervisor {
             sessions: Vec::new(),
             slot: SlotUse::None,
             playback: Playback::new(pending_max, policy.audible_floor),
+            text: TextGate::default(),
             outputs: VecDeque::new(),
             state: SessionState::Off,
             dropped_received: 0,
@@ -364,6 +367,11 @@ impl Supervisor {
                 if audible {
                     self.stream_ends.heard(id, self.clock.now());
                     self.run(MachineEvent::AudibleOutput(id));
+                }
+            }
+            SessionEvent::Text(fragment) => {
+                if let Some(fragment) = self.text.accept(id, fragment) {
+                    self.outputs.push_back(SupervisorOutput::Text(fragment));
                 }
             }
             SessionEvent::GoAway { time_left } => self.run(MachineEvent::GoAway(id, time_left)),

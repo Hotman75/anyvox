@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::dto::api_keys::KeySlotDto;
 use crate::dto::bubble_style::BubbleStyleDto;
 use crate::dto::call_scope::CallScopeDto;
+use crate::dto::received_as::ReceivedAsDto;
 use crate::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
 use crate::dto::start_mode::StartModeDto;
 
@@ -193,6 +194,10 @@ pub struct SettingsDto {
     pub close_action: CloseActionDto,
     /// How much the floating bubble shows.
     pub bubble_style: BubbleStyleDto,
+    /// How the user receives the others: voice, text or both.
+    pub received_as: ReceivedAsDto,
+    /// Whether the main window shows its text panel.
+    pub text_panel_open: bool,
     /// Mode the application starts in.
     pub start_mode: StartModeDto,
     /// Global shortcut that switches translation; `null` when disabled.
@@ -280,6 +285,8 @@ impl From<&Settings> for SettingsDto {
                 .map(folder_display_name),
             close_action: settings.close_action.into(),
             bubble_style: settings.bubble_style.into(),
+            received_as: settings.received_as.into(),
+            text_panel_open: settings.text_panel_open,
             start_mode: settings.start_mode.into(),
             toggle_shortcut: settings
                 .toggle_shortcut

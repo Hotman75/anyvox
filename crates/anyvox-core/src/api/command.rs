@@ -11,6 +11,7 @@ use crate::config::currency::CurrencyCode;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::mode::Mode;
+use crate::config::received_as::ReceivedAs;
 use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::start_mode::StartMode;
@@ -99,6 +100,15 @@ pub enum EngineCommand {
     SetCloseAction(CloseAction),
     /// Chooses how much the floating bubble shows.
     SetBubbleStyle(BubbleStyle),
+    /// Chooses how the user receives the other person's translation: voice,
+    /// text or both. Applied at once.
+    SetReceivedAs(ReceivedAs),
+    /// Opens or closes the text panel.
+    SetTextPanelOpen(bool),
+    /// Tells whether a window can show the text now. Not saved, and off at
+    /// start: with text alone, the voice is heard while nothing shows the
+    /// text, so the translation is never lost.
+    SetTextVisible(bool),
     /// Switches speaker mode on or off.
     SetSpeakerMode(bool),
     /// Sets the volume of the translation played to the user.

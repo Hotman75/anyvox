@@ -10,6 +10,7 @@ import { setSpeakEchoGuard, setSpeakOutput, setSpeakPlayback } from "../../ipc/s
 import type { Snapshot } from "../../ipc/types";
 import { translates } from "../../lib/callScope";
 import { CableSteps } from "../cable/CableSteps";
+import { ReceivedAsRow } from "../text-panel/ReceivedAsRow";
 import { deviceOptions, inUseNames, WINDOWS_DEFAULT } from "../devices/deviceOptions";
 import { CableGuide } from "./CableGuide";
 import { CallAppNotes } from "./CallAppNotes";
@@ -97,6 +98,11 @@ export function AudioSection({ snapshot }: { snapshot: Snapshot }) {
       ) : (
         guide && <CableGuide from="select" />
       )}
+
+      <h2>{t("text.section")}</h2>
+      <div className="group">
+        <ReceivedAsRow settings={settings} run={run} />
+      </div>
 
       <h2>{t("audio.callMode")}</h2>
       <div className="group">

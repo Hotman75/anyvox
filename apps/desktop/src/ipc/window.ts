@@ -47,6 +47,12 @@ export const showMainWindow = () => invoke<void>("show_main_window");
 export const fitMain = (height: number) =>
   invoke<void>("fit_main", { height: Math.ceil(height) });
 
+/**
+ * Makes room for `beside` CSS pixels at the right of the main window, on top
+ * of its own width; 0 takes that room back.
+ */
+export const widenMain = (beside: number) => invoke<void>("widen_main", { beside });
+
 /** Room around the bubble on its screen, in CSS pixels. */
 export interface BubbleRoom {
   above: number;

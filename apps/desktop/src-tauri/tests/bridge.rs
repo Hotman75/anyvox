@@ -24,6 +24,7 @@ use anyvox_desktop::dto::speak::{SpeakOutputDto, SpeakPlaybackDto};
 use anyvox_desktop::dto::state::DirectionDto;
 use anyvox_desktop::error::ShellError;
 use anyvox_desktop::recording::save;
+use anyvox_fake_gemini::Scenario;
 use anyvox_recording::RecordingStamp;
 use support::{KEY, Key, Rig, wait_for};
 
@@ -89,6 +90,34 @@ fn translation_runs_through_the_fake_gemini() {
     );
     assert!(rig.connections() >= 1);
     assert!(engine::get_snapshot(&rig.shell).translation_enabled);
+}
+
+/// The user's words and their translation reach the text panel as one line
+/// that grows, kept for a window opened later, and forgotten when
+/// translation starts again.
+#[test]
+fn the_text_reaches_the_panel() {
+    let rig = Rig::start_with_scenario(Scenario::transcribed());
+    let speech = rig.speak();
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(
+        wait_for(WAIT * 2, || rig.sink.texts().iter().any(|line| {
+            line.direction == DirectionDto::Outbound
+                && line.translated.contains("translated2")
+                && line.spoken.contains("spoken2")
+        })),
+        "no line with both texts"
+    );
+    let first = rig.sink.texts()[0].id;
+    assert_eq!(rig.text.lines()[0].id, first);
+
+    drop(speech);
+    engine::set_translation_enabled(&rig.shell, false).expect("sent");
+    assert!(wait_for(WAIT, || !engine::get_snapshot(&rig.shell)
+        .translation_enabled));
+    assert!(!rig.text.lines().is_empty(), "still readable once stopped");
+    engine::set_translation_enabled(&rig.shell, true).expect("sent");
+    assert!(wait_for(WAIT, || rig.text.lines().is_empty()));
 }
 
 /// Pausing: ignored while translation is off; once on, the window sees the

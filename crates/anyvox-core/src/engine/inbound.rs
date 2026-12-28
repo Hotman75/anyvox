@@ -44,10 +44,15 @@ impl Engine {
     }
 
     /// Applies the playback settings: speaker mode (the microphone closes
-    /// while the inbound translation plays) and the translation volume.
+    /// while the inbound translation plays), the translation volume, and
+    /// the voice left out for text alone, as long as the text can be read.
     pub(super) fn apply_playback_settings(&mut self) {
         self.apply_mic_closing();
         self.inbound
             .set_volume(self.snapshot.settings.translation_volume);
+        let settings = &self.snapshot.settings;
+        let read =
+            !settings.received_as.is_spoken() && settings.text_panel_open && self.text_visible;
+        self.inbound.set_voice_silenced(read);
     }
 }

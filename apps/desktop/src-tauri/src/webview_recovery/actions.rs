@@ -16,6 +16,7 @@ use crate::exiting::Exiting;
 use crate::main_placement;
 use crate::reveal::Reveal;
 use crate::shell::Shell;
+use crate::text_visibility;
 use crate::window::{self, MAIN};
 
 /// How long a destroyed window may take to be gone before it is rebuilt.
@@ -49,6 +50,9 @@ pub fn on_failure(app: &AppHandle, label: &str, failure: Failure) {
         }
         Decision::GivenUp => {
             log::error!("web view recovery given up in {label}");
+            if label == MAIN {
+                text_visibility::page_lost(app);
+            }
             return;
         }
     }

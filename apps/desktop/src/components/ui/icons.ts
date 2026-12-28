@@ -34,6 +34,8 @@ export const ICONS = {
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7"/>',
   star: '<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
+  /** Text panel, on the right of the window. */
+  panel: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   /** Floating mode: an arrow folding down into the pill-shaped bubble. */
   float: '<path d="M3.5 4l6 6"/><path d="M9.5 5.5V10H5"/><rect x="8" y="13.5" width="12.5" height="6.5" rx="3.25"/>',
   /** Asleep: stopped by itself after a long silence. */

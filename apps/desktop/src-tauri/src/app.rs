@@ -11,12 +11,13 @@ use anyvox_store::{DataDir, LanguageCatalogCache, ModelCache, former_separation}
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 
 use crate::bridge;
+use crate::bridge::text_log::TextLog;
 use crate::bubble_fit::BubbleLift;
 use crate::bubble_window::BubblePosition;
 use crate::cable_setup;
 use crate::commands::{
     api_key, app_icon, cable, devices, engine, external, languages, listen, mode, onboarding,
-    recording, settings, shortcut, speak, spending, updates as updates_cmd, usage, voices,
+    recording, settings, shortcut, speak, spending, text, updates as updates_cmd, usage, voices,
     window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
@@ -30,6 +31,7 @@ use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
 use crate::startup_dialog;
+use crate::text_visibility::TextVisibility;
 use crate::toggle_shortcut::windows_keys::WindowsKeys;
 use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
 use crate::translation_model::TranslationModelService;
@@ -86,6 +88,7 @@ pub fn run() {
         .manage(StartRefusals::default())
         .manage(OnboardingSession::default())
         .manage(RecoveryAttempts::default())
+        .manage(TextVisibility::default())
         .manage(Exiting::default())
         .manage(Arc::new(cable_setup::installed()))
         .invoke_handler(tauri::generate_handler![
@@ -126,6 +129,9 @@ pub fn run() {
             settings::ipc::set_favorite_voices,
             settings::ipc::set_close_action,
             settings::ipc::set_bubble_style,
+            text::ipc::set_received_as,
+            text::ipc::set_text_panel_open,
+            text::ipc::text_lines,
             settings::ipc::set_speaker_mode,
             settings::ipc::set_translation_volume,
             settings::ipc::set_hear_own_translation,
@@ -155,6 +161,7 @@ pub fn run() {
             window_cmd::ipc::show_main_window,
             window_cmd::ipc::fit_bubble,
             window_cmd::ipc::fit_main,
+            window_cmd::ipc::widen_main,
             window_cmd::ipc::bubble_room,
             external::ipc::open_api_key_page,
             external::ipc::open_cable_page,
@@ -180,7 +187,9 @@ pub fn run() {
             updates::start(app.handle(), &shell, shut_down)?;
             app.manage(voices);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
-            wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone())?);
+            let text = Arc::new(TextLog::default());
+            app.manage(text.clone());
+            wiring.attach_bridge(bridge::spawn(events, sink, shell.levels().clone(), text)?);
             app.manage(EngineSlot(Mutex::new(Some(wiring))));
             tray::build(app.handle())?;
             let keys = ToggleShortcut::new(Box::new(WindowsKeys::new(app.handle().clone())));

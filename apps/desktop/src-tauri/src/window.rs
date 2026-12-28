@@ -16,7 +16,8 @@ use crate::shell::Shell;
 use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
 use crate::voices::Voices;
 use crate::{
-    main_close, main_fit, main_placement, webview_process, webview_recovery, window_places,
+    main_close, main_fit, main_placement, text_visibility, webview_process, webview_recovery,
+    window_places,
 };
 
 /// Label of the main window.
@@ -24,7 +25,7 @@ pub const MAIN: &str = "main";
 
 /// Size of the main window, in logical pixels: what a call shows with
 /// nothing to report. It grows with its content (see [`crate::main_fit`]).
-const MAIN_WIDTH: f64 = 360.0;
+pub const MAIN_WIDTH: f64 = 360.0;
 const MAIN_HEIGHT: f64 = 520.0;
 pub const MAIN_MIN_HEIGHT: f64 = 480.0;
 
@@ -43,6 +44,7 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        text_visibility::refresh(app);
         return;
     }
     // Not managed yet if a second launch arrives during start-up.
@@ -80,6 +82,8 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
                         main_placement::remember(&main);
                     }
                     main_fit::resume(&events);
+                    // Minimising and restoring resize it.
+                    text_visibility::refresh(&events);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
                     if let Some(main) = events.get_webview_window(MAIN) {
@@ -96,11 +100,13 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
                 WindowEvent::Destroyed => {
                     window_places::save(&events);
                     release_page(&events, &shell);
+                    text_visibility::page_lost(&events);
                     log::info!("window destroyed");
                 }
                 _ => {}
             });
             reveal::show(&window, reveal);
+            text_visibility::page_opened(app);
         }
         Err(error) => log::error!("window creation failed: {error}"),
     }

@@ -122,6 +122,19 @@ export type SpeakPlayback = "continuous" | "bySentence";
 /** What closing the main window does: keep running in the tray, or quit. */
 export type CloseAction = "tray" | "quit";
 
+/** How the user receives the others: translated voice, text, or both. */
+export type ReceivedAs = "voice" | "voiceAndText" | "text";
+
+/** One line of the conversation as text; the same `id` comes again as it grows. */
+export interface TextLine {
+  id: number;
+  /** Inbound: the other person; outbound: the user. */
+  direction: Direction;
+  translated: string;
+  /** The user's own words (outbound only, else empty). */
+  spoken: string;
+}
+
 /** How much the floating bubble shows: every control, or the smallest one. */
 export type BubbleStyle = "full" | "compact";
 
@@ -185,6 +198,10 @@ export interface Settings {
   closeAction: CloseAction;
   /** How much the floating bubble shows. */
   bubbleStyle: BubbleStyle;
+  /** How the user receives the others. */
+  receivedAs: ReceivedAs;
+  /** The text panel shows beside the main window's modes. */
+  textPanelOpen: boolean;
   /** Mode the application starts in. */
   startMode: StartMode;
   /** Global shortcut that switches translation; `null` when disabled. */

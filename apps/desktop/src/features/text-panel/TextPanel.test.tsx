@@ -1,0 +1,55 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import i18n from "../../i18n";
+import type { ReceivedAs, TextLine } from "../../ipc/types";
+import { useText } from "../../state/text";
+import { snapshot } from "../../test/snapshot";
+import { calls } from "../../test/tauri";
+import { TextPanel } from "./TextPanel";
+
+const LINES: TextLine[] = [
+  { id: 1, direction: "inbound", translated: "How are you?", spoken: "" },
+  { id: 2, direction: "outbound", translated: "Fine, thanks.", spoken: "Bien, merci." },
+];
+
+function show(receivedAs: ReceivedAs, lines: TextLine[]) {
+  const s = snapshot();
+  render(
+    <TextPanel snapshot={{ ...s, settings: { ...s.settings, receivedAs, textPanelOpen: true } }} />,
+  );
+  act(() => useText.setState({ lines }));
+}
+
+describe("TextPanel", () => {
+  beforeEach(() => void i18n.changeLanguage("en"));
+  afterEach(() => useText.setState({ lines: [] }));
+
+  it("shows both sides, with the user's own words", () => {
+    show("voiceAndText", LINES);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((i) => i.textContent)).toEqual(["How are you?", "Fine, thanks.Bien, merci."]);
+    expect(screen.getByRole("img", { name: "The other person" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Me" })).toBeTruthy();
+    expect(items[1]?.className).toContain("derniere");
+  });
+
+  it("explains itself while empty", () => {
+    show("voiceAndText", []);
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.getByText(/Nothing is saved/)).toBeTruthy();
+  });
+
+  it("with the voice alone, leaves the others out and offers them", async () => {
+    show("voice", LINES);
+    expect(screen.queryByText("How are you?")).toBeNull();
+    expect(screen.getByText("Fine, thanks.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Show them too" }));
+    expect(calls("set_received_as")).toEqual([{ received: "voiceAndText" }]);
+  });
+
+  it("holds the window buttons", () => {
+    show("voiceAndText", []);
+    expect(screen.getByRole("button", { name: i18n.t("titleBar.close") })).toBeTruthy();
+  });
+});

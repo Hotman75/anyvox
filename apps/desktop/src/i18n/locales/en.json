@@ -31,6 +31,28 @@
     "cancel": "Cancel",
     "close": "Close"
   },
+  "text": {
+    "title": "Text",
+    "show": "Show text",
+    "hide": "Hide text",
+    "lines": "Conversation as text",
+    "me": "Me",
+    "them": "The other person",
+    "empty": "Start translating: the translated sentences show here. Nothing is saved.",
+    "waiting": "The translated sentences show here as soon as someone speaks.",
+    "voiceOnly": "You chose voice only: the other person's sentences are not shown.",
+    "showOthers": "Show them too",
+    "section": "Voice and subtitles",
+    "received": "What I receive",
+    "receivedHint": {
+      "voice": "You hear the translation",
+      "voiceAndText": "You hear it, and read it on the right of the window",
+      "text": "You only read it, at the same price. The original voice keeps its volume"
+    },
+    "voice": "Voice",
+    "voiceAndText": "Voice + text",
+    "textOnly": "Text"
+  },
   "titleBar": {
     "back": "Back",
     "settings": "Settings",

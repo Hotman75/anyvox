@@ -160,7 +160,7 @@ impl WholeSentence {
     /// Current state, as codes. A recording not finished yet is still
     /// listening, whatever was already translated.
     pub fn snapshot(&self) -> TryVoiceSnapshot {
-        let recording = self.on_request() && self.finished.is_none();
+        let recording = self.is_on_request() && self.finished.is_none();
         let phase = match self.phase {
             TryVoicePhase::Translating if recording => TryVoicePhase::Listening,
             phase => phase,
@@ -174,7 +174,8 @@ impl WholeSentence {
         }
     }
 
-    fn on_request(&self) -> bool {
+    /// Whether the recording ends when asked ("try my voice"), not at a pause.
+    pub fn is_on_request(&self) -> bool {
         self.config.end == SentenceEnd::OnRequest
     }
 
@@ -182,7 +183,7 @@ impl WholeSentence {
     /// once complete. Without any speech the sink is over at once. Does
     /// nothing the second time, nor when a pause ends the sentence.
     pub fn finish(&mut self, now: Timestamp) {
-        if !self.on_request() || self.is_finished() {
+        if !self.is_on_request() || self.is_finished() {
             return;
         }
         self.finished = Some(now);
@@ -257,7 +258,7 @@ impl WholeSentence {
     pub fn next_block(&mut self, now: Timestamp, out: &mut AudioBlock) {
         if self.phase == TryVoicePhase::Translating {
             self.follow(now);
-        } else if self.phase == TryVoicePhase::Listening && self.on_request() {
+        } else if self.phase == TryVoicePhase::Listening && self.is_on_request() {
             let opened = *self.opened.get_or_insert(now);
             if now.saturating_duration_since(opened) >= self.config.max_sentence {
                 self.finish(now);
@@ -292,7 +293,7 @@ impl WholeSentence {
         let at_limit = self
             .speech_start
             .is_some_and(|at| now.saturating_duration_since(at) >= self.config.max_sentence);
-        if self.on_request() && at_limit && !self.is_finished() {
+        if self.is_on_request() && at_limit && !self.is_finished() {
             // The translation still due is waited for; only speech going on,
             // or in a short pause, is cut.
             self.too_long = self.speaking
@@ -301,9 +302,9 @@ impl WholeSentence {
                     .is_some_and(|at| now.saturating_duration_since(at) < self.config.quiet);
             self.finished = Some(now);
         }
-        let too_long_speech = !self.on_request() && self.speaking && at_limit;
+        let too_long_speech = !self.is_on_request() && self.speaking && at_limit;
         if self.full || too_long_speech {
-            if self.on_request() {
+            if self.is_on_request() {
                 self.finished.get_or_insert(now);
             }
             // Nothing heard yet: nothing is cut, the sentence is dropped.
@@ -312,7 +313,7 @@ impl WholeSentence {
             self.start_playing();
             return;
         }
-        if self.speaking || (self.on_request() && !self.is_finished()) {
+        if self.speaking || (self.is_on_request() && !self.is_finished()) {
             return;
         }
         let since = |at: Option<Timestamp>| at.map(|at| now.saturating_duration_since(at));
@@ -335,7 +336,7 @@ impl WholeSentence {
     /// they spoke may be the late translation of what came before a pause,
     /// which must not play without the rest.
     fn awaits_last_words(&self, now: Timestamp) -> bool {
-        self.on_request()
+        self.is_on_request()
             && self.last_sound < self.speech_end
             && self
                 .speech_end
@@ -378,7 +379,7 @@ impl WholeSentence {
     /// Drops the sentence and waits for the next one; on request there is
     /// none, the sink is over.
     fn listen(&mut self) {
-        if self.on_request() {
+        if self.is_on_request() {
             self.outcome = match self.phase {
                 TryVoicePhase::Playing => TryVoiceOutcome::Played,
                 _ => TryVoiceOutcome::NoTranslation,

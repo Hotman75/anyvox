@@ -11,6 +11,7 @@ use anyvox_core::config::favorite_languages::normalize_favorites;
 use anyvox_core::config::favorite_voices::normalize_favorite_voices;
 use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+use anyvox_core::config::received_as::ReceivedAs;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::shortcut::Shortcut;
 use anyvox_core::config::start_mode::StartMode;
@@ -123,6 +124,10 @@ pub(crate) struct SettingsV1 {
     /// `"full"` or `"compact"`; absent in files written before it existed
     /// (then `"full"`).
     bubble_style: String,
+    /// `"voice"`, `"voice_and_text"` or `"text"`; absent in files written
+    /// before it existed (then `"voice"`).
+    received_as: String,
+    text_panel_open: bool,
     /// `"call"`, `"listen"` or `"speak"`; absent in files written before it
     /// existed (then `"call"`).
     start_mode: String,
@@ -213,6 +218,8 @@ impl From<&Settings> for SettingsV1 {
                 .collect(),
             close_action: close_action_name(s.close_action).to_owned(),
             bubble_style: bubble_style_name(s.bubble_style).to_owned(),
+            received_as: received_as_name(s.received_as).to_owned(),
+            text_panel_open: s.text_panel_open,
             start_mode: start_mode_name(s.start_mode).to_owned(),
             toggle_shortcut: s
                 .toggle_shortcut
@@ -288,6 +295,8 @@ impl SettingsV1 {
             ),
             close_action: parse_close_action(&self.close_action).unwrap_or(defaults.close_action),
             bubble_style: parse_bubble_style(&self.bubble_style).unwrap_or(defaults.bubble_style),
+            received_as: parse_received_as(&self.received_as).unwrap_or(defaults.received_as),
+            text_panel_open: self.text_panel_open,
             start_mode: parse_start_mode(&self.start_mode).unwrap_or(defaults.start_mode),
             // Invalid text is the default; only `null` means none.
             toggle_shortcut: self
@@ -344,6 +353,23 @@ fn parse_bubble_style(name: &str) -> Option<BubbleStyle> {
     match name {
         "full" => Some(BubbleStyle::Full),
         "compact" => Some(BubbleStyle::Compact),
+        _ => None,
+    }
+}
+
+fn received_as_name(received: ReceivedAs) -> &'static str {
+    match received {
+        ReceivedAs::Voice => "voice",
+        ReceivedAs::VoiceAndText => "voice_and_text",
+        ReceivedAs::Text => "text",
+    }
+}
+
+fn parse_received_as(name: &str) -> Option<ReceivedAs> {
+    match name {
+        "voice" => Some(ReceivedAs::Voice),
+        "voice_and_text" => Some(ReceivedAs::VoiceAndText),
+        "text" => Some(ReceivedAs::Text),
         _ => None,
     }
 }
@@ -700,6 +726,8 @@ mod tests {
             ],
             close_action: CloseAction::Quit,
             bubble_style: BubbleStyle::Compact,
+            received_as: ReceivedAs::VoiceAndText,
+            text_panel_open: true,
             ..Settings::default()
         };
         let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
@@ -709,6 +737,7 @@ mod tests {
         );
         assert_eq!(json["close_action"], "quit");
         assert_eq!(json["bubble_style"], "compact");
+        assert_eq!(json["received_as"], "voice_and_text");
         let back = serde_json::from_value::<SettingsV1>(json)
             .unwrap()
             .into_settings();
@@ -721,6 +750,8 @@ mod tests {
         assert!(old.favorite_voices.is_empty());
         assert_eq!(old.close_action, CloseAction::Tray);
         assert_eq!(old.bubble_style, BubbleStyle::Full);
+        assert_eq!(old.received_as, ReceivedAs::Voice);
+        assert!(!old.text_panel_open);
         assert_eq!(old.theme, Theme::Dark, "the rest is kept");
     }
 
@@ -731,7 +762,8 @@ mod tests {
             "favorite_languages": ["fr", "pt BR", "en", "FR", "<b>"],
             "favorite_voices": ["zoe", " ", "bob", "zoe"],
             "close_action": "minimise",
-            "bubble_style": "tiny"
+            "bubble_style": "tiny",
+            "received_as": "smell"
         }"#;
         let settings = serde_json::from_str::<SettingsV1>(json)
             .unwrap()
@@ -752,6 +784,7 @@ mod tests {
         );
         assert_eq!(settings.close_action, CloseAction::Tray);
         assert_eq!(settings.bubble_style, BubbleStyle::Full);
+        assert_eq!(settings.received_as, ReceivedAs::Voice);
     }
 
     #[test]

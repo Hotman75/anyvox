@@ -7,6 +7,7 @@ use crate::config::currency::CurrencyCode;
 use crate::config::key_slot::KeySlot;
 use crate::config::languages::{LanguageCode, LanguagePair};
 use crate::config::original_volume::DEFAULT_ORIGINAL_VOLUME;
+use crate::config::received_as::ReceivedAs;
 use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::start_mode::StartMode;
@@ -104,6 +105,10 @@ pub struct Settings {
     pub close_action: CloseAction,
     /// How much the floating bubble shows.
     pub bubble_style: BubbleStyle,
+    /// How the user receives the other person's translation.
+    pub received_as: ReceivedAs,
+    /// Whether the text panel is open beside the main window.
+    pub text_panel_open: bool,
     /// Mode the application starts in.
     pub start_mode: StartMode,
     /// Global shortcut switching translation; `None` for none.
@@ -154,6 +159,8 @@ impl Default for Settings {
             recording_folder: None,
             close_action: CloseAction::Tray,
             bubble_style: BubbleStyle::Full,
+            received_as: ReceivedAs::Voice,
+            text_panel_open: false,
             start_mode: StartMode::default(),
             toggle_shortcut: Some(Shortcut::default()),
             pause_shortcut: Some(Shortcut::default_pause()),

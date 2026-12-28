@@ -54,14 +54,16 @@ impl UntranslatedWatch {
         }
     }
 
-    /// The service sent translated audio.
-    pub fn received(&mut self, pcm: &[i16]) {
-        if pcm.iter().any(|s| s.unsigned_abs() >= VOICE_PEAK) {
+    /// The service sent translated audio; returns whether it holds a voice.
+    pub fn received(&mut self, pcm: &[i16]) -> bool {
+        let voice = pcm.iter().any(|s| s.unsigned_abs() >= VOICE_PEAK);
+        if voice {
             self.reset();
         } else if !pcm.is_empty() {
             self.answered = self.answered.saturating_add(self.pending);
             self.pending = Duration::ZERO;
         }
+        voice
     }
 
     /// Starts over (stopped, or other languages).

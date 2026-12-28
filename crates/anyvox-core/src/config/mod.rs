@@ -16,6 +16,7 @@ pub mod languages;
 pub mod mode;
 pub mod original_volume;
 pub mod pricing;
+pub mod received_as;
 pub mod settings;
 pub mod shortcut;
 pub mod speak;

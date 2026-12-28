@@ -21,6 +21,7 @@ pub mod settings;
 pub mod shortcut;
 pub mod speak;
 pub mod spending;
+pub mod text;
 pub mod updates;
 pub mod usage;
 pub mod voices;

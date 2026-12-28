@@ -1,7 +1,9 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MainWindow } from "./MainWindow";
+import i18n from "./i18n";
 import { useEngine } from "./state/engine";
+import { useSettingsPage } from "./state/settingsPage";
 import { snapshot } from "./test/snapshot";
 import { calls, invokeMock } from "./test/tauri";
 
@@ -33,5 +35,25 @@ describe("MainWindow", () => {
     useEngine.setState({ snapshot: snapshot(), lastError: null });
     render(<MainWindow />);
     await waitFor(() => expect(calls("suspend_toggle_shortcut")).toEqual([{ suspended: false }]));
+  });
+
+  it("makes room for the text panel, then shows it; the settings hide it, not its room", async () => {
+    const s = snapshot();
+    const open = { ...s, settings: { ...s.settings, textPanelOpen: true } };
+    useEngine.setState({ snapshot: open, lastError: null });
+    render(<MainWindow />);
+    await waitFor(() => expect(screen.getByRole("complementary")).toBeTruthy());
+    expect(calls("widen_main").at(-1)).toEqual({ beside: 360 });
+    // One set of window buttons, not two.
+    expect(screen.getAllByRole("button", { name: i18n.t("titleBar.close") })).toHaveLength(1);
+
+    act(() => useSettingsPage.getState().open("general"));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(calls("widen_main").at(-1)).toEqual({ beside: 360 });
+    act(() => useSettingsPage.getState().close());
+
+    act(() => useEngine.setState({ snapshot: s }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await waitFor(() => expect(calls("widen_main").at(-1)).toEqual({ beside: 0 }));
   });
 });

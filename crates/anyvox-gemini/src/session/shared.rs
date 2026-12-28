@@ -2,8 +2,8 @@
 //! wake-up callback and close request.
 //!
 //! The queue is bounded: beyond a set number of pending audio blocks, newer
-//! blocks are dropped and counted; a newer usage total replaces a pending
-//! one. `Ready`, `GoAway` and `Closed` are never dropped, and arrive at most
+//! blocks are dropped and counted; the same goes for pending pieces of text,
+//! uncounted; a newer usage total replaces a pending one. `Ready`, `GoAway` and `Closed` are never dropped, and arrive at most
 //! once, a handful of times and once, so the queue stays bounded.
 
 use std::collections::VecDeque;
@@ -33,11 +33,15 @@ pub(crate) enum Phase {
 /// this many.
 const DROP_LOG_EVERY: u64 = 256;
 
-/// Pending events and how many of them are audio blocks.
+/// Most pieces of text waiting to be read (about one a second arrives).
+const TEXT_CAPACITY: usize = 64;
+
+/// Pending events and how many of them are audio blocks or pieces of text.
 #[derive(Debug, Default)]
 struct Queue {
     events: VecDeque<SessionEvent>,
     audio: usize,
+    text: usize,
 }
 
 /// Shared session state.
@@ -123,8 +127,10 @@ impl Shared {
     pub(crate) fn pop(&self) -> Option<SessionEvent> {
         let mut queue = lock(&self.events);
         let event = queue.events.pop_front();
-        if matches!(event, Some(SessionEvent::Audio(_))) {
-            queue.audio -= 1;
+        match event {
+            Some(SessionEvent::Audio(_)) => queue.audio -= 1,
+            Some(SessionEvent::Text(_)) => queue.text -= 1,
+            _ => {}
         }
         event
     }
@@ -164,6 +170,12 @@ impl Shared {
             }
             SessionEvent::Audio(_) => {
                 queue.audio += 1;
+                queue.events.push_back(event);
+                true
+            }
+            SessionEvent::Text(_) if queue.text >= TEXT_CAPACITY => false,
+            SessionEvent::Text(_) => {
+                queue.text += 1;
                 queue.events.push_back(event);
                 true
             }
@@ -264,6 +276,24 @@ mod tests {
         shared.emit(SessionEvent::Audio(vec![2]));
         assert_eq!(shared.pop(), Some(SessionEvent::Audio(vec![2])));
         assert_eq!(shared.dropped_audio(), 0);
+    }
+
+    #[test]
+    fn text_is_bounded_and_room_frees_up() {
+        use anyvox_core::text::fragment::{TextFragment, TextKind};
+        let shared = Shared::new(1);
+        shared.set_ready();
+        let text = || SessionEvent::Text(TextFragment::new(TextKind::Translated, "a"));
+        for _ in 0..TEXT_CAPACITY + 3 {
+            shared.emit(text());
+        }
+        assert_eq!(shared.pop(), Some(SessionEvent::Ready));
+        for _ in 0..TEXT_CAPACITY {
+            assert_eq!(shared.pop(), Some(text()));
+        }
+        assert_eq!(shared.pop(), None);
+        shared.emit(text());
+        assert_eq!(shared.pop(), Some(text()));
     }
 
     #[test]

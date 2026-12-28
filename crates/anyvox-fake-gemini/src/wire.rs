@@ -40,6 +40,16 @@ pub(crate) fn usage(input_tokens: u64, output_tokens: u64) -> String {
     .to_string()
 }
 
+/// A piece of the words spoken (observed shape).
+pub(crate) fn input_transcription(text: &str) -> String {
+    json!({ "serverContent": { "inputTranscription": { "text": text } } }).to_string()
+}
+
+/// A piece of their translation (observed shape).
+pub(crate) fn output_transcription(text: &str) -> String {
+    json!({ "serverContent": { "outputTranscription": { "text": text } } }).to_string()
+}
+
 /// `goAway` with its `timeLeft` text.
 pub(crate) fn go_away(time_left: &str) -> String {
     json!({ "goAway": { "timeLeft": time_left } }).to_string()

@@ -1,12 +1,13 @@
 //! Server messages, reduced to what the session needs.
 //!
-//! One message may carry several things (audio parts, usage), so parsing
-//! yields a list. Transcriptions, resumption updates and unknown fields are
+//! One message may carry several things (audio parts, transcriptions, usage),
+//! so parsing yields a list. Resumption updates and unknown fields are
 //! ignored; their content is never kept.
 
 use std::time::Duration;
 
 use anyvox_core::metrics::usage::TokenUsage;
+use anyvox_core::text::fragment::{TextFragment, TextKind};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::Value;
@@ -21,6 +22,9 @@ pub(crate) enum ServerMessage {
     SetupComplete,
     /// PCM16 samples at 24 kHz from `serverContent.modelTurn.parts[].inlineData`.
     Audio(Vec<i16>),
+    /// `serverContent.inputTranscription.text` (words spoken) or
+    /// `serverContent.outputTranscription.text` (their translation).
+    Text(TextFragment),
     /// `goAway.timeLeft`, or zero if it cannot be read.
     GoAway(Duration),
     /// `usageMetadata` of this message (a delta, see `usage.rs`).
@@ -32,6 +36,7 @@ impl std::fmt::Debug for ServerMessage {
         match self {
             Self::SetupComplete => f.write_str("SetupComplete"),
             Self::Audio(samples) => write!(f, "Audio({} samples)", samples.len()),
+            Self::Text(fragment) => f.debug_tuple("Text").field(fragment).finish(),
             Self::GoAway(left) => f.debug_tuple("GoAway").field(left).finish(),
             Self::Usage(usage) => f.debug_tuple("Usage").field(usage).finish(),
         }
@@ -60,6 +65,21 @@ pub(crate) fn parse(payload: &[u8]) -> Result<Vec<ServerMessage>, Malformed> {
             if let Some(samples) = audio_part(part)? {
                 out.push(ServerMessage::Audio(samples));
             }
+        }
+    }
+    for (field, kind) in [
+        ("inputTranscription", TextKind::Spoken),
+        ("outputTranscription", TextKind::Translated),
+    ] {
+        // Silences come as transcriptions without text.
+        if let Some(text) = object
+            .get("serverContent")
+            .and_then(|content| content.get(field))
+            .and_then(|transcription| transcription.get("text"))
+            .and_then(Value::as_str)
+            .filter(|text| !text.is_empty())
+        {
+            out.push(ServerMessage::Text(TextFragment::new(kind, text)));
         }
     }
     if let Some(usage) = object.get("usageMetadata") {
@@ -175,11 +195,30 @@ mod tests {
         for payload in [
             &br#"{"serverContent":{}}"#[..],
             br#"{"sessionResumptionUpdate":{"newHandle":"h","resumable":true}}"#,
-            br#"{"serverContent":{"outputTranscription":{"text":"t","languageCode":"fr"}}}"#,
+            br#"{"serverContent":{"outputTranscription":{}}}"#,
+            br#"{"serverContent":{"inputTranscription":{"text":"","languageCode":"fr"}}}"#,
             br#"{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"data":"AQA=","mimeType":"audio/pcm;rate=16000"}}]}}}"#,
         ] {
             assert_eq!(parse(payload).unwrap(), vec![]);
         }
+    }
+
+    #[test]
+    fn reads_both_transcriptions() {
+        let payload = br#"{"serverContent":{"inputTranscription":{"text":" good day"},"outputTranscription":{"text":" bonjour","languageCode":"fr"}}}"#;
+        assert_eq!(
+            parse(payload).unwrap(),
+            vec![
+                ServerMessage::Text(TextFragment::new(TextKind::Spoken, " good day")),
+                ServerMessage::Text(TextFragment::new(TextKind::Translated, " bonjour")),
+            ]
+        );
+    }
+
+    #[test]
+    fn debug_never_shows_the_text() {
+        let message = ServerMessage::Text(TextFragment::new(TextKind::Spoken, "secret"));
+        assert!(!format!("{message:?}").contains("secret"));
     }
 
     #[test]

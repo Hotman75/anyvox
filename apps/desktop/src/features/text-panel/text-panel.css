@@ -1,0 +1,94 @@
+/* Main window: the modes and, when it is open, the text panel beside them;
+   both share a window the user makes larger. */
+.duo {
+  height: 100%;
+  display: flex;
+  min-height: 0;
+}
+.duo > .win,
+.volet-texte {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.volet-texte {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--layer-in);
+  border-left: 1px solid var(--stroke);
+}
+.volet-texte .tb {
+  padding-left: 20px;
+}
+.volet-texte .tb h2 {
+  margin: 0;
+  font: 600 14px/1 var(--f-disp);
+  color: var(--text);
+}
+.volet-texte > .note {
+  flex: none;
+  margin: 6px 20px 8px;
+}
+.volet-texte .vide {
+  margin: 12px 20px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text2);
+}
+.phrases {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 10px 20px 20px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.phrases[hidden] {
+  display: none;
+}
+.phrase {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--text3);
+}
+.phrase.derniere {
+  color: var(--text);
+}
+.phrase .qui {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ecoute);
+  background: var(--ecoute-soft);
+}
+.phrase.moi .qui {
+  color: var(--parle);
+  background: var(--accent-soft);
+}
+.phrase .qui .i {
+  width: 13px;
+  height: 13px;
+}
+.phrase > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.phrase p {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.phrase p.dit {
+  font-size: 13px;
+  color: var(--text2);
+}

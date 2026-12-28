@@ -24,6 +24,7 @@ use crate::pipeline::whole_sentence::WholeSentence;
 use crate::ports::clock::Timestamp;
 use crate::session::state::SessionState;
 use crate::session::supervisor::{Supervisor, SupervisorOutput};
+use crate::text::fragment::TextKind;
 
 /// Step the published playback backlog is rounded down to, so the snapshot
 /// does not change on every block.
@@ -34,6 +35,8 @@ const BACKLOG_STEP: Duration = Duration::from_millis(10);
 pub enum TranslationSink<'a> {
     /// The chain, mixed and played as it comes.
     Chain,
+    /// Nowhere: the user reads the translation instead of hearing it.
+    Silent,
     /// The whole-sentence sink, played once each sentence is over.
     Sentence(&'a mut WholeSentence),
     /// Memory, for a file ("speak" to a file): never played.
@@ -53,6 +56,10 @@ pub struct OutboundState {
     peaks: DirectionLevels,
     longest_backlog: Duration,
     untranslated: UntranslatedWatch,
+    /// Translated words came since they were last taken.
+    words_received: bool,
+    /// A translated voice came and was left out since last taken.
+    voice_left_out: bool,
     changed: bool,
     /// Only the sending counters changed: published at a slower pace.
     counters_changed: bool,
@@ -83,6 +90,8 @@ impl OutboundState {
             peaks: DirectionLevels::default(),
             longest_backlog: Duration::ZERO,
             untranslated: UntranslatedWatch::default(),
+            words_received: false,
+            voice_left_out: false,
             changed: false,
             counters_changed: false,
             usage_changed: false,
@@ -144,6 +153,17 @@ impl OutboundState {
         std::mem::take(&mut self.usage_changed)
     }
 
+    /// Whether translated words came since the last call.
+    pub fn take_words_received(&mut self) -> bool {
+        std::mem::take(&mut self.words_received)
+    }
+
+    /// Whether a translated voice came and was not played, the user reading
+    /// it instead, since the last call.
+    pub fn take_voice_left_out(&mut self) -> bool {
+        std::mem::take(&mut self.voice_left_out)
+    }
+
     /// Highest peaks since the last call.
     pub fn take_peaks(&mut self) -> DirectionLevels {
         std::mem::take(&mut self.peaks)
@@ -189,13 +209,25 @@ impl OutboundState {
                 SupervisorOutput::Translated(pcm) => {
                     // Judged as received, whether it is played, kept for
                     // the end of a sentence or recorded.
-                    self.untranslated.received(&pcm);
+                    let voice = self.untranslated.received(&pcm);
                     match &mut sink {
                         TranslationSink::Chain => {
                             outbound.push_translation(&pcm);
                         }
+                        TranslationSink::Silent => self.voice_left_out |= voice,
                         TranslationSink::Sentence(sentence) => sentence.push(&pcm),
                         TranslationSink::Memory(recording) => recording.push(&pcm),
+                    }
+                }
+                // A voice being tried is no part of the conversation.
+                SupervisorOutput::Text(fragment) => {
+                    self.words_received |= fragment.kind == TextKind::Translated;
+                    let trial = matches!(&sink, TranslationSink::Sentence(s) if s.is_on_request());
+                    if !trial {
+                        events.push_back(EngineEvent::Text {
+                            direction: self.direction,
+                            fragment,
+                        });
                     }
                 }
                 SupervisorOutput::OutputChanged(route) => {

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core events, pausing and resuming translation, its own title bar (move, minimise, close, settings, floating mode), its height fitted to what it shows, the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, closing the message about a reset usage, the update offered (its status, installing it or putting it off), the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page), and its settings page (favourite languages and voices, what closing the window does, the look of the floating bubble, starting mode, global shortcuts (switch and pause), the voice and its previews, spending thresholds, whether updates are looked for, audio, API keys, leaving \"try my voice\"). Only the application's commands it invokes.",
+  "description": "Main window: core events, pausing and resuming translation, its own title bar (move, minimise, close, settings, floating mode), its size fitted to what it shows (the text panel beside included), the on-screen text of the translation (its lines so far, its panel, whether the others are received as voice, text or both), the first-use walkthrough (languages, favourite languages, key assistant with Google's key page, try my voice, consent), the modes' own choices (call scope, the call or \"listen\" application asked at start), the \"speak\" recording (saved through a native dialog opened by Rust, discarded, its folder opened), why a start asked by the shortcut or the tray icon was refused, closing the message about a reset usage, the update offered (its status, installing it or putting it off), the virtual cable (its status, running the setup program of VB-Audio that Anyvox ships, its official page), and its settings page (favourite languages and voices, what closing the window does, the look of the floating bubble, starting mode, global shortcuts (switch and pause), the voice and its previews, spending thresholds, whether updates are looked for, audio, API keys, leaving \"try my voice\"). Only the application's commands it invokes.",
   "windows": [
     "main"
   ],
@@ -12,6 +12,7 @@
     "core:window:allow-minimize",
     "core:window:allow-close",
     "allow-fit-main",
+    "allow-widen-main",
     "allow-get-snapshot",
     "allow-set-translation-enabled",
     "allow-set-translation-paused",
@@ -47,6 +48,9 @@
     "allow-leave-try-voice",
     "allow-set-close-action",
     "allow-set-bubble-style",
+    "allow-set-received-as",
+    "allow-set-text-panel-open",
+    "allow-text-lines",
     "allow-voice-list",
     "allow-set-voice",
     "allow-set-favorite-voices",

@@ -70,6 +70,17 @@ pub mod ipc {
         main_fit::fit(&app, &window, height)
     }
 
+    /// Makes the main window wider by the panel it shows beside (logical
+    /// pixels); 0 without one.
+    #[tauri::command]
+    pub fn widen_main(
+        app: AppHandle,
+        window: WebviewWindow,
+        beside: f64,
+    ) -> Result<(), ShellError> {
+        main_fit::widen(&app, &window, beside)
+    }
+
     /// Room above and below the bubble on its screen; `None` if unknown.
     #[tauri::command]
     pub fn bubble_room(app: AppHandle, window: WebviewWindow) -> Option<BubbleRoom> {

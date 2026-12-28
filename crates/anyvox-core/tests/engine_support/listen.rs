@@ -123,15 +123,20 @@ impl Harness {
         volume_restore: MemoryVolumeRestore,
     ) -> Self {
         let mut h = Self::with_volumes(policy, listen_settings(), app_volume, volume_restore);
-        h.devices.set_apps(vec![AppAudioInfo {
+        h.add_listened_app();
+        h
+    }
+
+    /// Adds the application and headphones, then enters [`Mode::Listen`].
+    pub fn add_listened_app(&mut self) {
+        self.devices.set_apps(vec![AppAudioInfo {
             id: listen_app(),
             display_name: "Player".to_owned(),
             is_browser: false,
         }]);
-        h.add_headphones();
-        h.step(&[0.0; BLOCK_SAMPLES]);
-        h.command(EngineCommand::SetMode(Mode::Listen));
-        h
+        self.add_headphones();
+        self.step(&[0.0; BLOCK_SAMPLES]);
+        self.command(EngineCommand::SetMode(Mode::Listen));
     }
 
     /// Latest capture of the listened application.

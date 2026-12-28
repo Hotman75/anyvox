@@ -12,6 +12,7 @@ use crate::config::voices::VoiceChoice;
 use crate::metrics::usage::TokenUsage;
 use crate::ports::notify::Notify;
 use crate::session::close_reason::CloseReason;
+use crate::text::fragment::TextFragment;
 
 /// Parameters fixed for the whole life of a session. Changing any of them
 /// means opening a new session.
@@ -31,6 +32,9 @@ pub enum SessionEvent {
     /// Translated audio: PCM16 mono at 24 kHz. Blocks of zeros are passed on
     /// as received; the core decides what counts as activity.
     Audio(Vec<i16>),
+    /// A piece of the words spoken, or of their translation. It usually
+    /// comes about a second before the matching audio.
+    Text(TextFragment),
     /// The service announced the end of the session within `time_left`.
     GoAway {
         /// Time before the service closes the session.
@@ -51,6 +55,7 @@ impl fmt::Debug for SessionEvent {
                 .debug_struct("Audio")
                 .field("samples", &samples.len())
                 .finish(),
+            Self::Text(fragment) => f.debug_tuple("Text").field(fragment).finish(),
             Self::GoAway { time_left } => f
                 .debug_struct("GoAway")
                 .field("time_left", time_left)

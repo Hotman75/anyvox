@@ -30,6 +30,13 @@ impl Scenario {
         }
     }
 
+    /// Normal flow, with the transcriptions of both languages.
+    pub fn transcribed() -> Self {
+        let mut scenario = Self::normal();
+        scenario.translate.transcriptions = true;
+        scenario
+    }
+
     /// Output sent in bursts of `blocks` blocks at once.
     pub fn bursts(blocks: usize) -> Self {
         let mut scenario = Self::normal();

@@ -31,6 +31,28 @@
     "cancel": "Annuler",
     "close": "Fermer"
   },
+  "text": {
+    "title": "Texte",
+    "show": "Afficher le texte",
+    "hide": "Masquer le texte",
+    "lines": "Conversation en texte",
+    "me": "Moi",
+    "them": "L'autre",
+    "empty": "Démarre la traduction : les phrases traduites s'affichent ici. Rien n'est enregistré.",
+    "waiting": "Les phrases traduites s'affichent ici dès que quelqu'un parle.",
+    "voiceOnly": "Tu as choisi la voix seule : les phrases de l'autre ne s'affichent pas.",
+    "showOthers": "Les afficher aussi",
+    "section": "Voix et sous-titres",
+    "received": "Ce que je reçois",
+    "receivedHint": {
+      "voice": "Tu entends la traduction",
+      "voiceAndText": "Tu l'entends, et tu la lis à droite de la fenêtre",
+      "text": "Tu la lis seulement, au même prix. La voix d'origine reste à son volume"
+    },
+    "voice": "Voix",
+    "voiceAndText": "Voix + texte",
+    "textOnly": "Texte"
+  },
   "titleBar": {
     "back": "Retour",
     "settings": "Réglages",

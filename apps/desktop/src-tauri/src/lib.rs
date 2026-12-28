@@ -42,6 +42,7 @@ pub mod spending_notice;
 pub mod start_needs;
 pub mod start_refusals;
 pub mod startup_dialog;
+pub mod text_visibility;
 pub mod toggle_shortcut;
 pub mod translation_model;
 pub mod tray;

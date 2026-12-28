@@ -6,6 +6,8 @@ import { useOnboardingEntry } from "./features/onboarding/useOnboardingEntry";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { useResumeShortcut } from "./features/settings/useResumeShortcut";
 import { useSettingsRequests } from "./features/settings/useSettingsRequests";
+import { TextPanel } from "./features/text-panel/TextPanel";
+import { useRoomBeside } from "./features/text-panel/useRoomBeside";
 import { TitleBar } from "./features/title-bar/TitleBar";
 import { useEngine } from "./state/engine";
 import { useSettingsPage } from "./state/settingsPage";
@@ -18,7 +20,8 @@ import "./features/mode-window/mode-window.css";
  * current mode; the settings take their place while they are open. "Later"
  * puts the walkthrough off until the next start of the app, or until a key
  * is added. Until Rust answers, only the title bar on the window
- * background: neither screen flashes in for the other.
+ * background: neither screen flashes in for the other. The text panel, when
+ * open, stands beside the modes.
  */
 export function MainWindow() {
   const snapshot = useEngine((s) => s.snapshot);
@@ -32,9 +35,16 @@ export function MainWindow() {
   useFocusAfterSettings(settingsOpen);
   useSquareWhenFilled();
 
-  if (!snapshot) return <Waiting />;
   const walkthrough =
-    unfinished && entry !== null && !(entry === "postponed" && canPostpone(snapshot));
+    snapshot !== null &&
+    unfinished &&
+    entry !== null &&
+    !(entry === "postponed" && canPostpone(snapshot));
+  const modes = snapshot !== null && !walkthrough && !(unfinished && entry === null);
+  // The room stays while the settings, over the whole window, are open.
+  const panel = useRoomBeside(modes && snapshot.settings.textPanelOpen);
+
+  if (!snapshot) return <Waiting />;
   return (
     <>
       {page !== null && <SettingsPage page={page} snapshot={snapshot} />}
@@ -51,7 +61,10 @@ export function MainWindow() {
       ) : settingsOpen ? null : unfinished && entry === null ? (
         <Waiting />
       ) : (
-        <ModeWindow snapshot={snapshot} />
+        <div className="duo">
+          <ModeWindow snapshot={snapshot} />
+          {panel && <TextPanel snapshot={snapshot} />}
+        </div>
       )}
     </>
   );

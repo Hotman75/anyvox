@@ -284,8 +284,9 @@ impl OutboundDirection {
         self.envelope.played(slot, played);
         self.envelope
             .playback(self.outbound.downlink().playback().stats());
-        let translated =
-            report.translation_samples > 0 && self.outbound.output() == OutputRoute::Translation;
+        // Read instead of heard, the translation counts from its arrival.
+        let received = self.state.take_voice_left_out() || report.translation_samples > 0;
+        let translated = received && self.outbound.output() == OutputRoute::Translation;
         if let Some(latency) = self.latency.block_written(now, translated) {
             self.state
                 .set_latency(latency, self.latency.median().unwrap_or(latency));

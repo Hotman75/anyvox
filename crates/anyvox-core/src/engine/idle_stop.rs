@@ -12,9 +12,12 @@ use crate::ports::clock::Timestamp;
 
 impl Engine {
     /// Switches translation off once no active direction has heard speech
-    /// nor the headphones played a translation for long enough.
+    /// nor the user received a translation, played or written, for long
+    /// enough.
     pub(super) fn check_idle_stop(&mut self, now: Timestamp) {
-        if !self.toggle.is_on() || self.is_paused() || self.hears_something() {
+        // Taken on every tick: only words received since the last one count.
+        let words = self.inbound.state_mut().take_words_received();
+        if !self.toggle.is_on() || self.is_paused() || words || self.hears_something() {
             self.quiet_since = None;
             return;
         }

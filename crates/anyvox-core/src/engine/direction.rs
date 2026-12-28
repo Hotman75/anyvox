@@ -129,6 +129,8 @@ pub struct OutboundDirection {
     pub(super) recording: Option<Recording>,
     sentence_config: WholeSentenceConfig,
     recording_max: std::time::Duration,
+    /// Whether the translated voice is left out (read on screen instead).
+    voice_silenced: bool,
     /// Whether the supervisor was last told that speech is going on.
     pub(super) relayed_speaking: bool,
     /// Envelope of what this direction played.
@@ -201,6 +203,7 @@ impl OutboundDirection {
             mic_gate: MicGate::default(),
             echo_blocks: 0,
             compensation: Compensation::new(),
+            voice_silenced: false,
             envelope: EnvelopeTrace::new(),
         }
     }
@@ -260,6 +263,15 @@ impl OutboundDirection {
     /// Volume of what this direction plays (the translation, inbound).
     pub fn set_volume(&mut self, volume: Volume) {
         self.outbound.set_output_gain(volume.gain());
+    }
+
+    /// Leaves the translated voice out, or plays it again, at once: what
+    /// was waiting to be played is dropped.
+    pub fn set_voice_silenced(&mut self, silenced: bool) {
+        if silenced && !self.voice_silenced {
+            self.outbound.purge_translation();
+        }
+        self.voice_silenced = silenced;
     }
 
     /// The source is at `factor` of its own level from `from` (the
@@ -515,6 +527,7 @@ impl OutboundDirection {
         let sink = match (self.sentence.as_mut(), self.recording.as_mut()) {
             (Some(sentence), _) => TranslationSink::Sentence(sentence),
             (None, Some(recording)) => TranslationSink::Memory(recording),
+            (None, None) if self.voice_silenced => TranslationSink::Silent,
             (None, None) => TranslationSink::Chain,
         };
         self.state

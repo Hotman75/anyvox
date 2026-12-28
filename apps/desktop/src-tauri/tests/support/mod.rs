@@ -25,12 +25,14 @@ use anyvox_core::ports::devices::{DeviceFlow, DeviceId, DeviceKind};
 use anyvox_core::ports::virtual_mic::VirtualMicStatus;
 use anyvox_core::ports::volume_restore::NoVolumeRestore;
 use anyvox_core::session::policy::Policy;
+use anyvox_desktop::bridge::text_log::TextLog;
 use anyvox_desktop::bridge::{self, UiSink};
 use anyvox_desktop::dto::envelope::DirectionEnvelopeDto;
 use anyvox_desktop::dto::event::EventDto;
 use anyvox_desktop::dto::levels::LevelsDto;
+use anyvox_desktop::dto::text_line::TextLineDto;
 use anyvox_desktop::shell::Shell;
-use anyvox_fake_gemini::{FakeConfig, FakeGemini};
+use anyvox_fake_gemini::{FakeConfig, FakeGemini, Scenario};
 use anyvox_gemini::{Endpoint, GeminiConnector};
 use anyvox_testkit::fake_calendar::FakeCalendar;
 use anyvox_testkit::fake_devices::{FakeDevices, FakeDevicesHandle, device};
@@ -56,6 +58,7 @@ pub struct RecordingSink {
     events: Mutex<Vec<EventDto>>,
     levels: Mutex<Vec<(Instant, LevelsDto)>>,
     envelopes: Mutex<Vec<DirectionEnvelopeDto>>,
+    texts: Mutex<Vec<TextLineDto>>,
 }
 
 impl UiSink for RecordingSink {
@@ -69,6 +72,10 @@ impl UiSink for RecordingSink {
 
     fn envelope(&self, envelope: &DirectionEnvelopeDto) {
         lock(&self.envelopes).push(envelope.clone());
+    }
+
+    fn text(&self, line: &TextLineDto) {
+        lock(&self.texts).push(line.clone());
     }
 }
 
@@ -89,6 +96,11 @@ impl RecordingSink {
         lock(&self.envelopes).clear();
     }
 
+    /// Lines of text delivered so far.
+    pub fn texts(&self) -> Vec<TextLineDto> {
+        lock(&self.texts).clone()
+    }
+
     /// Sound trace batches delivered so far.
     pub fn envelopes(&self) -> Vec<DirectionEnvelopeDto> {
         lock(&self.envelopes).clone()
@@ -103,6 +115,8 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 pub struct Rig {
     pub shell: Shell,
     pub sink: Arc<RecordingSink>,
+    /// The lines the text panel reads when it opens.
+    pub text: Arc<TextLog>,
     pub devices: FakeDevicesHandle,
     /// The credential store the engine writes to (clones share it).
     pub secrets: MemorySecretStore,
@@ -125,15 +139,26 @@ impl Rig {
         Self::start_with_usage(key, MemoryUsageStore::new())
     }
 
+    /// As [`Rig::start`] with the key stored, against `scenario`.
+    pub fn start_with_scenario(scenario: Scenario) -> Self {
+        Self::start_with(Key::Stored, MemoryUsageStore::new(), scenario)
+    }
+
     /// As [`Rig::start`], with the totals `usage` holds.
     pub fn start_with_usage(key: Key, usage: MemoryUsageStore) -> Self {
+        Self::start_with(key, usage, Scenario::normal())
+    }
+
+    fn start_with(key: Key, usage: MemoryUsageStore, scenario: Scenario) -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()
             .expect("runtime");
         let fake = runtime
-            .block_on(FakeGemini::start(FakeConfig::new(KEY)))
+            .block_on(FakeGemini::start(
+                FakeConfig::new(KEY).with_scenario(scenario),
+            ))
             .expect("fake server");
         let endpoint = Endpoint::new(fake.ws_url(), fake.voices_url()).expect("endpoint");
         let secrets = Arc::new(match key {
@@ -188,10 +213,13 @@ impl Rig {
         let (handle, events, worker) = worker::spawn(deps, Policy::default()).expect("engine");
         let shell = Shell::new(handle);
         let sink = Arc::new(RecordingSink::default());
-        let bridge = bridge::spawn(events, sink.clone(), shell.levels().clone()).expect("bridge");
+        let text = Arc::new(TextLog::default());
+        let bridge = bridge::spawn(events, sink.clone(), shell.levels().clone(), text.clone())
+            .expect("bridge");
         Self {
             shell,
             sink,
+            text,
             devices,
             secrets: stored,
             worker: Some(worker),

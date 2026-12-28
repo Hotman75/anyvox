@@ -1,6 +1,6 @@
 //! What a [`Supervisor`](crate::session::supervisor::Supervisor) hands to
-//! the engine. Its `Debug` shows the length of translated audio, never the
-//! samples.
+//! the engine. Its `Debug` shows the length of translated audio and of
+//! text, never their content.
 
 use std::fmt;
 
@@ -9,6 +9,7 @@ use crate::error::ErrorCode;
 use crate::metrics::usage::TokenUsage;
 use crate::session::close_reason::CloseReason;
 use crate::session::state::SessionState;
+use crate::text::fragment::TextFragment;
 
 /// Something the engine has to pass on (interface, playback, usage).
 #[derive(Clone, PartialEq, Eq)]
@@ -21,6 +22,8 @@ pub enum SupervisorOutput {
     Error(ErrorCode),
     /// Translated audio to play, PCM16 mono at 24 kHz, in playing order.
     Translated(Vec<i16>),
+    /// A piece of text to show, in order.
+    Text(TextFragment),
     /// The session whose translation is played changed (or closed): the
     /// next translated audio starts a new response.
     PlayedSessionChanged,
@@ -41,6 +44,7 @@ impl fmt::Debug for SupervisorOutput {
                 .debug_struct("Translated")
                 .field("samples", &samples.len())
                 .finish(),
+            Self::Text(fragment) => f.debug_tuple("Text").field(fragment).finish(),
             Self::PlayedSessionChanged => f.write_str("PlayedSessionChanged"),
             Self::Usage(usage) => f.debug_tuple("Usage").field(usage).finish(),
             Self::Closed(reason) => f.debug_tuple("Closed").field(reason).finish(),

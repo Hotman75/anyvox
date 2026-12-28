@@ -283,6 +283,7 @@ fn on_payload(payload: &[u8], shared: &Shared, usage: &mut UsageAccumulator) -> 
                 shared.set_ready();
             }
             ServerMessage::Audio(samples) => shared.emit(SessionEvent::Audio(samples)),
+            ServerMessage::Text(fragment) => shared.emit(SessionEvent::Text(fragment)),
             ServerMessage::GoAway(time_left) => {
                 log::info!("gemini: goAway received");
                 shared.emit(SessionEvent::GoAway { time_left });

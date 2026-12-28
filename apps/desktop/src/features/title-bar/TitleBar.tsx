@@ -3,17 +3,17 @@ import appIcon from "../../assets/app-icon.svg";
 import wordmarkDark from "../../assets/wordmark-dark.svg";
 import wordmarkLight from "../../assets/wordmark-light.svg";
 import { Icon } from "../../components/ui/Icon";
-import {
-  closeWindow,
-  minimizeWindow,
-  showBubbleWindow,
-} from "../../ipc/window";
+import { showBubbleWindow } from "../../ipc/window";
+import { useEngine } from "../../state/engine";
 import { useSettingsPage } from "../../state/settingsPage";
+import { TextPanelButton } from "../text-panel/TextPanelButton";
+import { WindowButtons } from "./WindowButtons";
 import "./title-bar.css";
 
 interface TitleBarProps {
   /**
-   * `main`: name, gear, floating mode, minimise and close. `settings`: back
+   * `main`: name, gear, floating mode, text panel, minimise and close (the
+   * last two move to the panel's own bar while it shows). `settings`: back
    * arrow, title, minimise and close. `simple` (first use): name, minimise and close.
    */
   variant: "main" | "settings" | "simple";
@@ -23,36 +23,11 @@ interface TitleBarProps {
   onBack?: () => void;
 }
 
-/** Minimise and close, at the end of every title bar. */
-function WindowButtons() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <button
-        type="button"
-        aria-label={t("titleBar.minimize")}
-        title={t("titleBar.minimize")}
-        onClick={() => void minimizeWindow()}
-      >
-        <Icon name="min" />
-      </button>
-      <button
-        type="button"
-        className="fermer"
-        aria-label={t("titleBar.close")}
-        title={t("titleBar.close")}
-        onClick={() => void closeWindow()}
-      >
-        <Icon name="x" />
-      </button>
-    </>
-  );
-}
-
 /** Title bar drawn by the interface (the windows have no system frame). */
 export function TitleBar({ variant, brand = true, onBack }: TitleBarProps) {
   const { t } = useTranslation();
   const openSettings = useSettingsPage((s) => s.open);
+  const panelOpen = useEngine((s) => s.snapshot?.settings.textPanelOpen ?? false);
   if (variant === "settings") {
     return (
       <header className="tb tb-reg" data-tauri-drag-region>
@@ -105,7 +80,8 @@ export function TitleBar({ variant, brand = true, onBack }: TitleBarProps) {
           <Icon name="float" />
         </button>
       )}
-      <WindowButtons />
+      {variant === "main" && <TextPanelButton />}
+      {!(variant === "main" && panelOpen) && <WindowButtons />}
     </header>
   );
 }

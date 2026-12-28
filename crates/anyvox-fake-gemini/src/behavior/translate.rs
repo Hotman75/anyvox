@@ -35,6 +35,9 @@ pub struct TranslateBehavior {
     /// After `audioStreamEnd`, once the output is drained, sends blocks of
     /// zeros without end (observed on the service).
     pub zero_tail: bool,
+    /// Sends one piece of each transcription per second of input: the words
+    /// spoken, then their translation (observed on the service).
+    pub transcriptions: bool,
 }
 
 impl Default for TranslateBehavior {
@@ -44,6 +47,7 @@ impl Default for TranslateBehavior {
             tokens_per_second: 25,
             resumption_updates: true,
             zero_tail: false,
+            transcriptions: false,
         }
     }
 }
@@ -63,6 +67,8 @@ pub(crate) struct Translator {
     resumption_every: Option<Duration>,
     next_resumption: Option<Instant>,
     resumption_count: u64,
+    transcriptions: bool,
+    transcribed: u64,
 }
 
 impl Translator {
@@ -85,10 +91,13 @@ impl Translator {
             resumption_every,
             next_resumption: resumption_every.map(|every| now + every),
             resumption_count: 0,
+            transcriptions: behavior.transcriptions,
+            transcribed: 0,
         }
     }
 
-    /// Client audio arrived; returns the usage reports it completes.
+    /// Client audio arrived; returns the usage reports and transcriptions it
+    /// completes.
     pub(crate) fn on_audio(&mut self, samples: &[i16], now: Instant) -> Vec<String> {
         self.next_zero = None;
         self.pending.extend_from_slice(samples);
@@ -101,6 +110,12 @@ impl Translator {
         while self.unreported_samples >= INPUT_RATE as u64 {
             self.unreported_samples -= INPUT_RATE as u64;
             out.push(wire::usage(self.tokens_per_second, self.tokens_per_second));
+            if self.transcriptions {
+                self.transcribed += 1;
+                let count = self.transcribed;
+                out.push(wire::input_transcription(&format!(" spoken{count}")));
+                out.push(wire::output_transcription(&format!(" translated{count}")));
+            }
         }
         out
     }

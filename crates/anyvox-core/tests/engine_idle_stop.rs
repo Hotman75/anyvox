@@ -9,9 +9,12 @@ use anyvox_core::api::command::EngineCommand;
 use anyvox_core::api::event::EngineEvent;
 use anyvox_core::api::recording::RecordingState;
 use anyvox_core::config::direction::Direction;
+use anyvox_core::config::received_as::ReceivedAs;
 use anyvox_core::error::ErrorCode;
 use anyvox_core::pipeline::recording::MAX_RECORDING;
+use anyvox_core::ports::translation::SessionEvent;
 use anyvox_core::session::policy::Policy;
+use anyvox_core::text::fragment::{TextFragment, TextKind};
 use anyvox_testkit::signals;
 use engine_support::speak::{quiet, recording, talk, voice};
 use engine_support::{Harness, listen, speak};
@@ -128,5 +131,27 @@ fn a_translation_heard_without_detected_speech_puts_the_stop_off() {
     assert!(h.snapshot().translation_enabled, "12 s of translation");
     echo.answer_silence = false;
     listen::play(&mut h, &mut echo, &silence);
+    assert!(!h.snapshot().translation_enabled);
+}
+
+#[test]
+fn words_received_put_the_stop_off() {
+    let mut h = Harness::listen(policy());
+    let mut echo = listen::echo();
+    h.command(EngineCommand::SetTextPanelOpen(true));
+    h.command(EngineCommand::SetTextVisible(true));
+    h.command(EngineCommand::SetReceivedAs(ReceivedAs::Text));
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    let speech = signals::speech_like(listen::RATE, Duration::from_secs(3), 11);
+    listen::play(&mut h, &mut echo, &speech);
+    let pause = signals::silence(listen::RATE, Duration::from_secs(5));
+    for _ in 0..3 {
+        listen::play(&mut h, &mut echo, &pause);
+        let words = TextFragment::new(TextKind::Translated, "Bonjour");
+        assert!(h.service.sessions()[0].emit(SessionEvent::Text(words)));
+    }
+    assert!(h.snapshot().translation_enabled, "15 s of words");
+    listen::play(&mut h, &mut echo, &pause);
+    listen::play(&mut h, &mut echo, &pause);
     assert!(!h.snapshot().translation_enabled);
 }

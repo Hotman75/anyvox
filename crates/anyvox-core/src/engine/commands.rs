@@ -115,6 +115,20 @@ impl Engine {
             EngineCommand::SetBubbleStyle(style) => {
                 self.edit_settings(|s| s.bubble_style = style);
             }
+            EngineCommand::SetReceivedAs(received) => {
+                if self.edit_settings(|s| s.received_as = received) {
+                    self.apply_playback_settings();
+                }
+            }
+            EngineCommand::SetTextPanelOpen(open) => {
+                if self.edit_settings(|s| s.text_panel_open = open) {
+                    self.apply_playback_settings();
+                }
+            }
+            EngineCommand::SetTextVisible(visible) => {
+                self.text_visible = visible;
+                self.apply_playback_settings();
+            }
             EngineCommand::SetSpeakerMode(on) => {
                 if self.edit_settings(|s| s.speaker_mode = on) {
                     self.apply_playback_settings();

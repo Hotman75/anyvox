@@ -42,6 +42,9 @@ impl Supervisor {
                     self.outputs
                         .push_back(SupervisorOutput::PlayedSessionChanged);
                 }
+                for fragment in self.text.set_route(route) {
+                    self.outputs.push_back(SupervisorOutput::Text(fragment));
+                }
                 for samples in self.playback.set_route(route) {
                     self.outputs
                         .push_back(SupervisorOutput::Translated(samples));

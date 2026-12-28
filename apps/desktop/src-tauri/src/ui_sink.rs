@@ -6,10 +6,12 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
 use crate::bridge::levels::LevelSubscriptions;
-use crate::bridge::{ENVELOPE_CHANNEL, EVENT_CHANNEL, LEVELS_CHANNEL, UiSink};
+use crate::bridge::{ENVELOPE_CHANNEL, EVENT_CHANNEL, LEVELS_CHANNEL, TEXT_CHANNEL, UiSink};
 use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
+use crate::dto::text_line::TextLineDto;
+use crate::window::MAIN;
 use crate::{outside_toggle, spending_notice, tray_menu};
 
 /// [`UiSink`] emitting engine events to every webview of the application,
@@ -64,6 +66,13 @@ impl UiSink for TauriSink {
             let _ = self
                 .app
                 .emit_to(window.as_str(), ENVELOPE_CHANNEL, envelope);
+        }
+    }
+
+    /// To the only window that shows text.
+    fn text(&self, line: &TextLineDto) {
+        if self.app.emit_to(MAIN, TEXT_CHANNEL, line).is_err() {
+            log::debug!("text not delivered");
         }
     }
 }

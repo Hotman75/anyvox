@@ -72,6 +72,7 @@ mod tests {
     use anyvox_core::config::currency::CurrencyCode;
     use anyvox_core::config::key_slot::KeySlot;
     use anyvox_core::config::languages::{LanguageCode, LanguagePair};
+    use anyvox_core::config::received_as::ReceivedAs;
     use anyvox_core::config::shortcut::Shortcut;
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
     use anyvox_core::config::start_mode::StartMode;
@@ -141,6 +142,8 @@ mod tests {
             ],
             close_action: CloseAction::Quit,
             bubble_style: BubbleStyle::Compact,
+            received_as: ReceivedAs::Text,
+            text_panel_open: true,
         }
     }
 

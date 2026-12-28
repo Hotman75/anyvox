@@ -72,6 +72,7 @@
   color: #fff;
 }
 .tb button.gear,
+.tb button.volet,
 .tb button.flottant {
   border: 0;
   width: 32px;
@@ -81,16 +82,22 @@
   color: var(--text2);
 }
 /* The floating-mode button sits between the gear and the system buttons. */
-.tb button.gear + button.flottant {
+.tb button.gear + button.flottant,
+.tb button.flottant + button.volet {
   margin-left: -6px;
 }
 .tb button.gear:focus-visible,
+.tb button.volet:focus-visible,
 .tb button.flottant:focus-visible {
   border-radius: 50%;
 }
 .tb button.gear:hover,
+.tb button.volet:hover,
 .tb button.flottant:hover {
   color: var(--text);
+}
+.tb button.volet[aria-expanded="true"] {
+  color: var(--accent);
 }
 .tb button.retour {
   border: 0;

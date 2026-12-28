@@ -18,6 +18,7 @@ use crate::error::ErrorCode;
 use crate::metrics::budget::SpendingAlert;
 use crate::metrics::usage::UsageSnapshot;
 use crate::session::state::SessionState;
+use crate::text::fragment::TextFragment;
 
 /// Change notification from the engine.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,6 +51,14 @@ pub enum EngineEvent {
         direction: Direction,
         /// New route.
         output: OutputRoute,
+    },
+    /// A piece of what was said or of its translation, to show on screen.
+    /// Private: never log its text (its `Debug` hides it).
+    Text {
+        /// Direction concerned.
+        direction: Direction,
+        /// The words.
+        fragment: TextFragment,
     },
     /// An error to show; `direction` is `None` when it concerns both.
     Error {
