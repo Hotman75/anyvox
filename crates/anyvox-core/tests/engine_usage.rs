@@ -76,6 +76,22 @@ fn a_paid_key_costs_and_a_free_one_does_not() {
 }
 
 #[test]
+fn a_typed_text_is_accounted_for_while_translation_is_off() {
+    let usage = MemoryUsageStore::new();
+    let mut h = start(KeySlot::Paid, &usage);
+    let tokens = TokenUsage {
+        input_tokens: 100,
+        output_tokens: 10,
+    };
+    h.command(EngineCommand::AddTextUsage { tokens, paid: true });
+    h.run(&silence(0.1));
+    let shown = h.snapshot().usage;
+    assert_eq!(shown.today.cost, UsdMicros(60));
+    assert_eq!(shown.month.tokens, tokens);
+    assert_eq!(shown.peak_input_per_minute, 0);
+}
+
+#[test]
 fn the_session_starts_afresh_when_switched_on_again() {
     let mut h = start(KeySlot::Paid, &MemoryUsageStore::new());
     use_some(&mut h);

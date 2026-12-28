@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ReceivedAs, TextLine } from "./types";
+import type { ReceivedAs, TextLine, TypedTranslation } from "./types";
 
 /** Chooses how the user receives the others. */
 export const setReceivedAs = (received: ReceivedAs) =>
@@ -22,3 +22,7 @@ export const setSubtitlesOwnWords = (shown: boolean) =>
 
 /** Every line of the current translation, oldest first. */
 export const textLines = () => invoke<TextLine[]>("text_lines");
+
+/** Translates what the user typed into the other person's language. */
+export const translateTypedText = (text: string) =>
+  invoke<TypedTranslation>("translate_typed_text", { text });

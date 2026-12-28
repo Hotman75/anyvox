@@ -13,6 +13,10 @@ pub struct PriceList {
     pub input_per_million: UsdMicros,
     /// Price of a million output audio tokens.
     pub output_per_million: UsdMicros,
+    /// Price of a million input tokens of a typed text.
+    pub text_input_per_million: UsdMicros,
+    /// Price of a million output tokens of its translation.
+    pub text_output_per_million: UsdMicros,
     /// Input tokens the free tier accepts per minute.
     pub free_input_tokens_per_minute: u64,
 }

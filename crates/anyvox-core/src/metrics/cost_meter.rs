@@ -16,13 +16,26 @@ pub struct CostMeter {
 }
 
 impl CostMeter {
-    /// Cost of `tokens` at `prices`, with the remainder of the previous
-    /// calls.
+    /// Cost of audio `tokens` at `prices`, with the remainder of the
+    /// previous calls.
     pub fn charge(&mut self, tokens: TokenUsage, prices: &PriceList) -> UsdMicros {
+        self.charge_at(tokens, prices.input_per_million, prices.output_per_million)
+    }
+
+    /// Same as [`CostMeter::charge`], for the tokens of a typed text.
+    pub fn charge_text(&mut self, tokens: TokenUsage, prices: &PriceList) -> UsdMicros {
+        self.charge_at(
+            tokens,
+            prices.text_input_per_million,
+            prices.text_output_per_million,
+        )
+    }
+
+    fn charge_at(&mut self, tokens: TokenUsage, input: UsdMicros, output: UsdMicros) -> UsdMicros {
         let part = |count: u64, price: UsdMicros| u128::from(count) * u128::from(price.0);
         // Two products of 64-bit figures: saturates only on absurd input.
-        let due = part(tokens.input_tokens, prices.input_per_million)
-            .saturating_add(part(tokens.output_tokens, prices.output_per_million))
+        let due = part(tokens.input_tokens, input)
+            .saturating_add(part(tokens.output_tokens, output))
             .saturating_add(self.remainder);
         self.remainder = due % PRICE_UNIT;
         UsdMicros(u64::try_from(due / PRICE_UNIT).unwrap_or(u64::MAX))

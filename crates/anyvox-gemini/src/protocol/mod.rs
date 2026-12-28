@@ -8,5 +8,6 @@ pub(crate) mod interaction;
 pub(crate) mod server_msg;
 pub(crate) mod setup;
 pub(crate) mod speech_refusal;
+pub(crate) mod text_generation;
 pub(crate) mod voice_list;
 pub(crate) mod wav;

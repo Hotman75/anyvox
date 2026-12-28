@@ -17,6 +17,7 @@ pub mod settings_store;
 pub mod sink;
 pub mod source;
 pub mod stream_health;
+pub mod text_translation;
 pub mod translation;
 pub mod usage_store;
 pub mod virtual_mic;

@@ -6,6 +6,7 @@ import type { Snapshot } from "../../ipc/types";
 import { useEngine } from "../../state/engine";
 import { useText } from "../../state/text";
 import { WindowButtons } from "../title-bar/WindowButtons";
+import { TypedText } from "../typed-text/TypedText";
 import { chooseReceivedAs } from "./receive";
 import { TextLineItem } from "./TextLineItem";
 import { useStickToEnd } from "./useStickToEnd";
@@ -70,6 +71,7 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
           <TextLineItem key={line.id} line={line} latest={i === shown.length - 1} />
         ))}
       </ol>
+      <TypedText languages={settings.languages} />
     </aside>
   );
 }

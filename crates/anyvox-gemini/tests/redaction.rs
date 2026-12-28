@@ -5,11 +5,13 @@ mod common;
 
 use std::sync::Mutex;
 
+use anyvox_core::config::languages::LanguageCode;
 use anyvox_core::config::voices::VoiceName;
+use anyvox_core::ports::text_translation::{TextTranslation, TypedText};
 use anyvox_core::ports::voice_catalog::VoiceCatalog;
 use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_fake_gemini::{FakeConfig, Scenario};
-use anyvox_gemini::{GeminiVoiceCatalog, GeminiVoicePreview};
+use anyvox_gemini::{GeminiTextTranslation, GeminiVoiceCatalog, GeminiVoicePreview};
 use common::*;
 
 /// Distinctive key, searched for in every captured line.
@@ -72,6 +74,21 @@ fn key_never_reaches_logs_events_or_errors() {
             "{preview:?} {:?}",
             said.map(|samples| samples.len())
         ));
+    }
+    // Typed text: one translated, one the model does not answer for.
+    for (key, text) in [(SECRET, SENTENCE), ("other", SENTENCE)] {
+        let translation = GeminiTextTranslation::with_settings(
+            MemorySecrets::with_key(key),
+            harness.endpoint(),
+            &fast_config(),
+        );
+        let typed = TypedText {
+            text: text.into(),
+            from: LanguageCode::new("fr").unwrap(),
+            into: LanguageCode::new("en").unwrap(),
+        };
+        let answer = translation.translate(&typed);
+        seen.push(format!("{translation:?} {typed:?} {answer:?}"));
     }
     session.pair.tx.close();
     seen.extend(session.until_closed().iter().map(|e| format!("{e:?}")));

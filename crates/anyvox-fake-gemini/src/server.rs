@@ -11,7 +11,7 @@ use tokio::task::JoinSet;
 use crate::recorder::Recorder;
 use crate::scenario::Scenario;
 use crate::timescale::TimeScale;
-use crate::{connection, interactions, request_head, voices};
+use crate::{connection, generate_content, interactions, request_head, voices};
 
 /// Path of the Live API WebSocket endpoint (as on the real service).
 pub const LIVE_PATH: &str =
@@ -20,6 +20,8 @@ pub const LIVE_PATH: &str =
 pub const VOICES_PATH: &str = "/v1beta/voices";
 /// Path of the speech requests (as on the real service).
 pub const INTERACTIONS_PATH: &str = "/v1beta/interactions";
+/// Path the models are under (as on the real service).
+pub const MODELS_PATH: &str = "/v1beta/models";
 
 /// Settings of a fake server.
 #[derive(Clone)]
@@ -39,6 +41,8 @@ pub struct FakeConfig {
     pub voices_status: Option<u16>,
     /// Answers the speech requests with this HTTP status instead.
     pub interactions_status: Option<u16>,
+    /// Answers the typed texts with this HTTP status instead.
+    pub text_status: Option<u16>,
 }
 
 impl FakeConfig {
@@ -54,6 +58,7 @@ impl FakeConfig {
             voices_page_size: 2,
             voices_status: None,
             interactions_status: None,
+            text_status: None,
         }
     }
 
@@ -80,6 +85,7 @@ impl fmt::Debug for FakeConfig {
             .field("voices_page_size", &self.voices_page_size)
             .field("voices_status", &self.voices_status)
             .field("interactions_status", &self.interactions_status)
+            .field("text_status", &self.text_status)
             .finish()
     }
 }
@@ -122,6 +128,9 @@ impl FakeGemini {
                     };
                     match head.path() {
                         VOICES_PATH => voices::serve(stream, head, &state).await,
+                        path if path.starts_with(MODELS_PATH) => {
+                            generate_content::serve(stream, head, &state).await;
+                        }
                         INTERACTIONS_PATH => interactions::serve(stream, head, &state).await,
                         _ => connection::serve(stream, &state).await,
                     }
@@ -148,6 +157,11 @@ impl FakeGemini {
     /// URL of the voice list.
     pub fn voices_url(&self) -> String {
         format!("http://{}{VOICES_PATH}", self.addr)
+    }
+
+    /// URL the models are under.
+    pub fn models_url(&self) -> String {
+        format!("http://{}{MODELS_PATH}", self.addr)
     }
 
     /// URL of the speech requests.

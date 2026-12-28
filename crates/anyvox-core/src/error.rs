@@ -28,6 +28,8 @@ pub enum ErrorCode {
     ConfigurationRejected,
     /// The selected voice is not in the list of known voices.
     VoiceUnknown,
+    /// The service declined to translate a typed text.
+    TextRefused,
     /// Network failure or unreachable service.
     Network,
     /// Unexpected or malformed message from the service.
@@ -85,7 +87,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 30] = [
+    pub const ALL: [ErrorCode; 31] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::KeyVerificationRequired,
@@ -94,6 +96,7 @@ impl ErrorCode {
         Self::BudgetReached,
         Self::ConfigurationRejected,
         Self::VoiceUnknown,
+        Self::TextRefused,
         Self::Network,
         Self::Protocol,
         Self::DeviceNotFound,
@@ -144,6 +147,7 @@ impl ErrorCode {
             Self::BudgetReached => "budget_reached",
             Self::ConfigurationRejected => "configuration_rejected",
             Self::VoiceUnknown => "voice_unknown",
+            Self::TextRefused => "text_refused",
             Self::Network => "network",
             Self::Protocol => "protocol",
             Self::DeviceNotFound => "device_not_found",

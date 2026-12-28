@@ -16,6 +16,9 @@ const GOOGLE_VOICES_URL: &str = "https://generativelanguage.googleapis.com/v1bet
 const GOOGLE_INTERACTIONS_URL: &str =
     "https://generativelanguage.googleapis.com/v1beta/interactions";
 
+/// Models of the real service, answering typed texts.
+const GOOGLE_MODELS_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+
 /// Hosts that may be reached without TLS.
 const LOOPBACK_HOSTS: [&str; 4] = ["127.0.0.1", "[::1]", "::1", "localhost"];
 
@@ -25,6 +28,7 @@ pub struct Endpoint {
     live_url: String,
     voices_url: String,
     interactions_url: Option<String>,
+    models_url: Option<String>,
 }
 
 /// An address [`Endpoint::new`] refuses.
@@ -42,6 +46,9 @@ pub enum EndpointError {
     /// The speech address is not a usable `https://` (or loopback
     /// `http://`) URL.
     InteractionsUrl,
+    /// The address of the models is not a usable `https://` (or loopback
+    /// `http://`) URL.
+    ModelsUrl,
 }
 
 impl fmt::Display for EndpointError {
@@ -51,6 +58,7 @@ impl fmt::Display for EndpointError {
             Self::VoicesUrl => "unsupported voice-list address",
             Self::CatalogUrl => "unsupported language catalog address",
             Self::InteractionsUrl => "unsupported speech address",
+            Self::ModelsUrl => "unsupported models address",
         })
     }
 }
@@ -64,6 +72,7 @@ impl Endpoint {
             live_url: GOOGLE_LIVE_URL.to_owned(),
             voices_url: GOOGLE_VOICES_URL.to_owned(),
             interactions_url: Some(GOOGLE_INTERACTIONS_URL.to_owned()),
+            models_url: Some(GOOGLE_MODELS_URL.to_owned()),
         }
     }
 
@@ -88,6 +97,7 @@ impl Endpoint {
             live_url,
             voices_url,
             interactions_url: None,
+            models_url: None,
         })
     }
 
@@ -99,6 +109,17 @@ impl Endpoint {
             return Err(EndpointError::InteractionsUrl);
         }
         self.interactions_url = Some(url);
+        Ok(self)
+    }
+
+    /// Same addresses, with typed texts sent to the models under `url`; same
+    /// rules as [`Endpoint::new`], and unavailable until given as well.
+    pub fn with_models_url(mut self, url: impl Into<String>) -> Result<Self, EndpointError> {
+        let url = url.into();
+        if !is_allowed(&url, "https", "http") {
+            return Err(EndpointError::ModelsUrl);
+        }
+        self.models_url = Some(url);
         Ok(self)
     }
 
@@ -115,6 +136,11 @@ impl Endpoint {
     /// URL of the speech requests, if known.
     pub fn interactions_url(&self) -> Option<&str> {
         self.interactions_url.as_deref()
+    }
+
+    /// URL the models are under, if known.
+    pub fn models_url(&self) -> Option<&str> {
+        self.models_url.as_deref()
     }
 }
 

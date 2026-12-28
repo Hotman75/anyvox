@@ -53,11 +53,23 @@ pub struct SpeechRequestRecord {
     pub key_accepted: bool,
 }
 
+/// One typed text to translate. Never the text itself, only its length.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TextRequestRecord {
+    /// Requested model.
+    pub model: String,
+    /// Length of the text, in characters.
+    pub text_chars: usize,
+    /// The key matched the one the fake expects.
+    pub key_accepted: bool,
+}
+
 #[derive(Debug, Default)]
 struct Inner {
     connections: Vec<ConnectionRecord>,
     voice_requests: Vec<VoiceRequestRecord>,
     speech_requests: Vec<SpeechRequestRecord>,
+    text_requests: Vec<TextRequestRecord>,
 }
 
 /// Shared log of client activity. Cloning shares the same log.
@@ -82,6 +94,15 @@ impl Recorder {
 
     pub(crate) fn add_speech_request(&self, record: SpeechRequestRecord) {
         self.lock().speech_requests.push(record);
+    }
+
+    /// Every typed text so far.
+    pub fn text_requests(&self) -> Vec<TextRequestRecord> {
+        self.lock().text_requests.clone()
+    }
+
+    pub(crate) fn add_text_request(&self, record: TextRequestRecord) {
+        self.lock().text_requests.push(record);
     }
 
     pub(crate) fn add_connection(&self, record: ConnectionRecord) -> usize {

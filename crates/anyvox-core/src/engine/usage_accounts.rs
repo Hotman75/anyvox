@@ -15,6 +15,7 @@ use crate::config::key_slot::KeySlot;
 use crate::engine::direction::Events;
 use crate::engine::engine::{Engine, EngineDeps};
 use crate::error::ErrorCode;
+use crate::metrics::usage::TokenUsage;
 use crate::metrics::usage_ledger::UsageLedger;
 use crate::ports::clock::Timestamp;
 
@@ -97,6 +98,14 @@ impl Engine {
             .saturating_add(self.inbound.state().usage());
         let paid = self.pays();
         self.accounts.ledger.account(now, total, paid);
+    }
+
+    /// Adds what a typed text used to the accounts, shown and saved like the
+    /// rest at the next publication.
+    pub(super) fn add_text_usage(&mut self, tokens: TokenUsage, paid: bool) {
+        self.accounts.ledger.account_text(tokens, paid);
+        self.usage_pending = true;
+        self.last_usage = None;
     }
 
     /// Starts the session's figures afresh: translation is switched on.

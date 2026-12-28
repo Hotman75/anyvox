@@ -17,8 +17,8 @@ use crate::bubble_window::BubblePosition;
 use crate::cable_setup;
 use crate::commands::{
     api_key, app_icon, cable, devices, engine, external, languages, listen, mode, onboarding,
-    recording, settings, shortcut, speak, spending, text, updates as updates_cmd, usage, voices,
-    window as window_cmd,
+    recording, settings, shortcut, speak, spending, text, typed_text, updates as updates_cmd,
+    usage, voices, window as window_cmd,
 };
 use crate::dto::language_catalog::LanguageCatalogDto;
 use crate::exiting::Exiting;
@@ -134,6 +134,7 @@ pub fn run() {
             text::ipc::set_received_as,
             text::ipc::set_text_panel_open,
             text::ipc::text_lines,
+            typed_text::ipc::translate_typed_text,
             text::ipc::set_subtitles_shown,
             text::ipc::set_subtitles_pinned,
             text::ipc::set_subtitles_own_words,
@@ -184,6 +185,7 @@ pub fn run() {
                 handle,
                 events,
                 voices,
+                typed_texts,
                 mut wiring,
             } = wiring::start(&data_dir, start_translation_model(&data_dir)?)?;
             let shell = Shell::new(handle);
@@ -191,6 +193,7 @@ pub fn run() {
             app.manage(shell.clone());
             updates::start(app.handle(), &shell, shut_down)?;
             app.manage(voices);
+            app.manage(typed_texts);
             let sink = Arc::new(TauriSink::new(app.handle().clone(), shell.levels().clone()));
             let text = Arc::new(TextLog::default());
             app.manage(text.clone());

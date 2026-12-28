@@ -46,6 +46,8 @@ struct PricingFileV1 {
     retrieved: String,
     input_audio_usd_per_million_tokens: f64,
     output_audio_usd_per_million_tokens: f64,
+    input_text_usd_per_million_tokens: f64,
+    output_text_usd_per_million_tokens: f64,
     free_tier: FreeTierV1,
 }
 
@@ -88,6 +90,8 @@ pub fn parse(bytes: &[u8]) -> Result<PriceList, PricingFileError> {
         retrieved: file.retrieved,
         input_per_million: price(file.input_audio_usd_per_million_tokens)?,
         output_per_million: price(file.output_audio_usd_per_million_tokens)?,
+        text_input_per_million: price(file.input_text_usd_per_million_tokens)?,
+        text_output_per_million: price(file.output_text_usd_per_million_tokens)?,
         free_input_tokens_per_minute: file.free_tier.input_tokens_per_minute,
     })
 }
@@ -110,6 +114,8 @@ mod tests {
             r#"{{"schema":1,"retrieved":"{retrieved}","later":1,
             "input_audio_usd_per_million_tokens":{input},
             "output_audio_usd_per_million_tokens":21.0,
+            "input_text_usd_per_million_tokens":0.3,
+            "output_text_usd_per_million_tokens":2.5,
             "free_tier":{{"input_tokens_per_minute":{limit}}}}}"#
         )
         .into_bytes()
@@ -120,6 +126,8 @@ mod tests {
         let prices = embedded().unwrap();
         assert!(prices.input_per_million > UsdMicros::ZERO);
         assert!(prices.output_per_million > UsdMicros::ZERO);
+        assert!(prices.text_input_per_million > UsdMicros::ZERO);
+        assert!(prices.text_output_per_million > UsdMicros::ZERO);
     }
 
     #[test]
@@ -130,6 +138,8 @@ mod tests {
                 retrieved: "2027-01-03".into(),
                 input_per_million: UsdMicros(3_500_000),
                 output_per_million: UsdMicros(21_000_000),
+                text_input_per_million: UsdMicros(300_000),
+                text_output_per_million: UsdMicros(2_500_000),
                 free_input_tokens_per_minute: 20_000,
             })
         );

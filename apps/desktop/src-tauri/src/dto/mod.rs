@@ -28,6 +28,7 @@ pub mod speak;
 pub mod start_mode;
 pub mod state;
 pub mod text_line;
+pub mod typed_translation;
 pub mod update;
 pub mod usage;
 pub mod voice_info;

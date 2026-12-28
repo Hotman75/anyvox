@@ -20,6 +20,7 @@ use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
 use crate::error::ErrorCode;
 use crate::metrics::cost::UsdMicros;
+use crate::metrics::usage::TokenUsage;
 use crate::pipeline::recording::RecordedAudio;
 use crate::ports::app_audio::AppId;
 use crate::ports::devices::DeviceId;
@@ -201,6 +202,14 @@ pub enum EngineCommand {
     /// recording to a file; published with the recording, so the
     /// interface can wait for it.
     SetRecordingSaving(bool),
+    /// Accounts for a typed text the application had translated with the
+    /// `paid` key or the free one; this works while translation is off too.
+    AddTextUsage {
+        /// Tokens the service counted.
+        tokens: TokenUsage,
+        /// Whether they were used with the paid key: only then do they cost.
+        paid: bool,
+    },
     /// Stops every stream and session before the application exits.
     Shutdown,
 }

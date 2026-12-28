@@ -1,0 +1,42 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "../../i18n";
+import { calls, invokeMock } from "../../test/tauri";
+import { TypedText } from "./TypedText";
+
+const FR_EN = { mine: "fr", theirs: "en" };
+
+describe("TypedText", () => {
+  beforeEach(() => void i18n.changeLanguage("en"));
+
+  it("translates with Enter, then copies", async () => {
+    invokeMock.mockResolvedValue({ status: "translated", text: "scaffolding" });
+    const user = userEvent.setup();
+    const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    render(<TypedText languages={FR_EN} />);
+    const field = screen.getByLabelText("Translate a word or a sentence");
+    await user.type(field, "échafaudage{Enter}");
+    expect(await screen.findByText("scaffolding")).toBeTruthy();
+    expect(calls("translate_typed_text")).toContainEqual({ text: "échafaudage" });
+    expect((field as HTMLTextAreaElement).value).toBe("échafaudage");
+    await user.click(screen.getByRole("button", { name: "Copy the translation" }));
+    expect(copy).toHaveBeenCalledWith("scaffolding");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+
+  it("says why there is no translation", async () => {
+    invokeMock.mockResolvedValue({ status: "refused", code: "text_refused", retryAfterMs: null });
+    render(<TypedText languages={FR_EN} />);
+    await userEvent.type(screen.getByRole("textbox"), "mot{Enter}");
+    expect(await screen.findByText(i18n.t("errors.text_refused"))).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("waits for the languages", () => {
+    render(<TypedText languages={null} />);
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox");
+    expect(field.disabled).toBe(true);
+    expect(field.placeholder).toBe("Choose both languages first");
+  });
+});

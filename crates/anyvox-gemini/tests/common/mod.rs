@@ -96,6 +96,7 @@ impl Harness {
     pub fn endpoint(&self) -> Endpoint {
         Endpoint::new(self.fake.ws_url(), self.fake.voices_url())
             .and_then(|endpoint| endpoint.with_interactions_url(self.fake.interactions_url()))
+            .and_then(|endpoint| endpoint.with_models_url(self.fake.models_url()))
             .expect("loopback endpoint")
     }
 

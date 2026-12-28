@@ -53,6 +53,13 @@
     "voiceAndText": "Voice + text",
     "textOnly": "Text"
   },
+  "typed": {
+    "label": "Translate a word or a sentence",
+    "placeholder": "Type here…",
+    "noLanguages": "Choose both languages first",
+    "copy": "Copy the translation",
+    "copied": "Copied"
+  },
   "subtitles": {
     "label": "Anyvox subtitles",
     "waiting": "Subtitles show here as soon as someone speaks.",
@@ -638,6 +645,7 @@
     "budget_reached": "Your monthly spending limit is reached.",
     "configuration_rejected": "The service refused the session settings. Try another language or another voice.",
     "voice_unknown": "This voice is not available.",
+    "text_refused": "Gemini did not translate this text. Try wording it differently.",
     "network": "The service cannot be reached. Check your internet connection.",
     "protocol": "The service answered unexpectedly. Try again in a moment.",
     "device_not_found": "This audio device does not exist any more. Choose another one in Settings > Audio.",

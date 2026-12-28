@@ -275,6 +275,6 @@ fn the_bubble_does_not_read_the_text() {
     assert!(
         !all_permissions("bubble.json")
             .iter()
-            .any(|p| p == "allow-text-lines")
+            .any(|p| p == "allow-text-lines" || p == "allow-translate-typed-text")
     );
 }

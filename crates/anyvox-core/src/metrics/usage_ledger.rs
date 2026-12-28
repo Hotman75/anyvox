@@ -93,6 +93,31 @@ impl UsageLedger {
             sent_audio,
             cost,
         };
+        self.add(used);
+        let minute = self.minute.add(now, tokens.input_tokens);
+        self.record.peak_input_per_minute = self.record.peak_input_per_minute.max(minute);
+    }
+
+    /// Accounts for a typed text that used `tokens`. The peak per minute
+    /// stays that of the voice: another model translates texts, with its own
+    /// limits.
+    pub fn account_text(&mut self, tokens: TokenUsage, paid: bool) {
+        if tokens == TokenUsage::default() {
+            return;
+        }
+        let cost = if paid {
+            self.meter.charge_text(tokens, &self.prices)
+        } else {
+            UsdMicros::ZERO
+        };
+        self.add(UsageTotals {
+            tokens,
+            cost,
+            ..UsageTotals::default()
+        });
+    }
+
+    fn add(&mut self, used: UsageTotals) {
         for account in [
             &mut self.session,
             &mut self.record.today,
@@ -100,8 +125,6 @@ impl UsageLedger {
         ] {
             *account = account.saturating_add(used);
         }
-        let minute = self.minute.add(now, tokens.input_tokens);
-        self.record.peak_input_per_minute = self.record.peak_input_per_minute.max(minute);
         self.unsaved = true;
     }
 
@@ -153,6 +176,8 @@ mod tests {
         PriceList {
             input_per_million: UsdMicros(3_500_000),
             output_per_million: UsdMicros(21_000_000),
+            text_input_per_million: UsdMicros(300_000),
+            text_output_per_million: UsdMicros(2_500_000),
             ..PriceList::default()
         }
     }
@@ -200,6 +225,30 @@ mod tests {
         // Nor once the paid key takes over.
         ledger.account(at(1), used(2_000), true);
         assert_eq!(ledger.snapshot().month.cost, UsdMicros(3_500));
+    }
+
+    #[test]
+    fn a_typed_text_costs_its_own_price_and_leaves_the_voice_alone() {
+        let mut ledger = UsageLedger::new(prices(), date(11, 5), None);
+        ledger.account(at(0), used(1_000), true);
+        ledger.mark_saved();
+        let text = TokenUsage {
+            input_tokens: 1_000,
+            output_tokens: 100,
+        };
+        ledger.account_text(text, true);
+        assert!(ledger.is_unsaved());
+        let shown = ledger.snapshot();
+        assert_eq!(shown.session.cost, UsdMicros(3_500 + 300 + 250));
+        assert_eq!(shown.month.tokens.input_tokens, 2_000);
+        assert_eq!(shown.peak_input_per_minute, 1_000);
+        // The voice goes on from its own total.
+        ledger.account(at(1), used(2_000), true);
+        assert_eq!(ledger.snapshot().today.tokens.input_tokens, 3_000);
+        // Free: counted, not priced.
+        ledger.account_text(text, false);
+        assert_eq!(ledger.snapshot().today.tokens.input_tokens, 4_000);
+        assert_eq!(ledger.snapshot().today.cost, UsdMicros(7_000 + 550));
     }
 
     #[test]

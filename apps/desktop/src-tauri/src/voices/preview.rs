@@ -9,11 +9,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use anyvox_core::api::snapshot::EngineSnapshot;
 use anyvox_core::config::direction::Direction;
-use anyvox_core::config::key_slot::KeySlot;
 use anyvox_core::config::voices::VoiceName;
 use anyvox_core::engine::device_watch::{resolve_cable, resolve_headphones};
 use anyvox_core::error::ErrorCode;
-use anyvox_core::metrics::budget::is_reached;
 use anyvox_core::ports::devices::DeviceId;
 use anyvox_core::ports::voice_preview::VoicePreview;
 use anyvox_store::voice_sentences_file::VoiceSentences;
@@ -23,6 +21,7 @@ use super::player;
 use super::sounds::Sounds;
 use super::turns::{Ticket, Turns};
 use crate::shell::Shell;
+use crate::spending_cap::cap_spent;
 
 /// Speaks and plays the previews.
 pub struct VoicePreviews {
@@ -93,14 +92,6 @@ impl fmt::Debug for VoicePreviews {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("VoicePreviews").finish_non_exhaustive()
     }
-}
-
-/// Whether the month's cap is spent and stops spending, on the engine's own
-/// condition: a paid key, and a user who asked to stop at the cap.
-fn cap_spent(snapshot: &EngineSnapshot) -> bool {
-    snapshot.api_keys.active == KeySlot::Paid
-        && snapshot.settings.stop_at_cap
-        && is_reached(snapshot.usage.month.cost, snapshot.settings.monthly_cap)
 }
 
 /// The endpoint the user hears translations on.

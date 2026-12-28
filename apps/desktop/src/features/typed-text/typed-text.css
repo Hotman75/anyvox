@@ -1,0 +1,93 @@
+/* Typed text: a card of two lines, what the user types over its translation. */
+.saisie {
+  flex: none;
+  margin-top: auto;
+  padding: 12px 20px 20px;
+}
+.saisie > label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: var(--text2);
+}
+.saisie-carte {
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  background: var(--layer);
+}
+.saisie-carte:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.saisie-ligne {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 42px;
+  padding: 10px 12px;
+}
+.saisie-ligne.traduite {
+  border-top: 1px solid var(--stroke);
+}
+.saisie-ligne .code {
+  margin-top: 2px;
+}
+.saisie textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 84px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  /* Grows with the text, up to four lines. */
+  field-sizing: content;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 21px;
+}
+.saisie textarea::placeholder {
+  color: var(--text3);
+}
+.saisie output {
+  flex: 1;
+  min-width: 0;
+  max-height: 110px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--text);
+}
+/* The translation of what was typed just before. */
+.saisie output.attente {
+  color: var(--text3);
+}
+.saisie .copier {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -3px -4px -3px 0;
+  border-radius: 8px;
+  color: var(--text2);
+}
+.saisie .copier:hover {
+  color: var(--text);
+  background: var(--layer-h);
+}
+.saisie .copier .i {
+  width: 16px;
+  height: 16px;
+}
+.saisie-erreur {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text2);
+}

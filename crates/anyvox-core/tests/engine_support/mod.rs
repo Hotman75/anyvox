@@ -99,6 +99,8 @@ pub fn test_prices() -> PriceList {
         retrieved: "2026-11-01".to_owned(),
         input_per_million: UsdMicros(1_000_000),
         output_per_million: UsdMicros(2_000_000),
+        text_input_per_million: UsdMicros(500_000),
+        text_output_per_million: UsdMicros(1_000_000),
         free_input_tokens_per_minute: 1_000,
     }
 }

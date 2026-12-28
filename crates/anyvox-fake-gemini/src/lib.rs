@@ -13,6 +13,7 @@
 pub mod behavior;
 mod connection;
 pub mod fixtures;
+mod generate_content;
 mod http_response;
 mod interactions;
 mod link;
@@ -25,7 +26,9 @@ mod timescale;
 mod voices;
 mod wire;
 
-pub use recorder::{ConnectionRecord, Recorder, SpeechRequestRecord, VoiceRequestRecord};
+pub use recorder::{
+    ConnectionRecord, Recorder, SpeechRequestRecord, TextRequestRecord, VoiceRequestRecord,
+};
 pub use scenario::Scenario;
-pub use server::{FakeConfig, FakeGemini, INTERACTIONS_PATH, LIVE_PATH, VOICES_PATH};
+pub use server::{FakeConfig, FakeGemini, INTERACTIONS_PATH, LIVE_PATH, MODELS_PATH, VOICES_PATH};
 pub use timescale::TimeScale;

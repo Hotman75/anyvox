@@ -125,6 +125,11 @@ export type CloseAction = "tray" | "quit";
 /** How the user receives the others: translated voice, text, or both. */
 export type ReceivedAs = "voice" | "voiceAndText" | "text";
 
+/** Answer to a typed text: its translation, or why there is none. */
+export type TypedTranslation =
+  | { status: "translated"; text: string }
+  | { status: "refused"; code: ErrorCode; retryAfterMs: number | null };
+
 /** One line of the conversation as text; the same `id` comes again as it grows. */
 export interface TextLine {
   id: number;

@@ -49,6 +49,7 @@ pub const COMMANDS: &[&str] = &[
     "set_received_as",
     "set_text_panel_open",
     "text_lines",
+    "translate_typed_text",
     "set_subtitles_shown",
     "set_subtitles_pinned",
     "set_subtitles_own_words",

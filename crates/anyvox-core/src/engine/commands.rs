@@ -206,6 +206,7 @@ impl Engine {
             EngineCommand::DiscardRecording => self.discard_recording(),
             EngineCommand::DiscardRecordingIf(saved) => self.discard_recording_if(&saved),
             EngineCommand::SetRecordingSaving(on) => self.recording_saving = on,
+            EngineCommand::AddTextUsage { tokens, paid } => self.add_text_usage(tokens, paid),
             EngineCommand::Shutdown => self.shutdown(),
         }
         self.publish(now);
