@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "subtitles",
+  "description": "Subtitle band: core events, moving itself, reading the settings and the text of the conversation, pinning and closing itself. Nothing else.",
+  "windows": ["subtitles"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "allow-get-snapshot",
+    "allow-text-lines",
+    "allow-set-subtitles-pinned",
+    "allow-set-subtitles-shown"
+  ]
+}

@@ -44,7 +44,7 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
-        text_visibility::refresh(app);
+        text_visibility::refresh(app, MAIN);
         return;
     }
     // Not managed yet if a second launch arrives during start-up.
@@ -83,7 +83,7 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
                     }
                     main_fit::resume(&events);
                     // Minimising and restoring resize it.
-                    text_visibility::refresh(&events);
+                    text_visibility::refresh(&events, MAIN);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
                     if let Some(main) = events.get_webview_window(MAIN) {
@@ -100,13 +100,13 @@ pub fn open_as(app: &AppHandle, reveal: Reveal) {
                 WindowEvent::Destroyed => {
                     window_places::save(&events);
                     release_page(&events, &shell);
-                    text_visibility::page_lost(&events);
+                    text_visibility::page_lost(&events, MAIN);
                     log::info!("window destroyed");
                 }
                 _ => {}
             });
             reveal::show(&window, reveal);
-            text_visibility::page_opened(app);
+            text_visibility::page_opened(app, MAIN);
         }
         Err(error) => log::error!("window creation failed: {error}"),
     }

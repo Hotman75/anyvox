@@ -202,6 +202,12 @@ export interface Settings {
   receivedAs: ReceivedAs;
   /** The text panel shows beside the main window's modes. */
   textPanelOpen: boolean;
+  /** The subtitle band is asked for; it shows when text is received. */
+  subtitlesShown: boolean;
+  /** The subtitle band stays above the other windows. */
+  subtitlesPinned: boolean;
+  /** The subtitle band also shows what the user says. */
+  subtitlesOwnWords: boolean;
   /** Mode the application starts in. */
   startMode: StartMode;
   /** Global shortcut that switches translation; `null` when disabled. */

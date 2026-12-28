@@ -22,7 +22,9 @@ pub struct WindowPlaces {
     /// The main window.
     pub main: Option<MainPlace>,
     /// The floating bubble.
-    pub bubble: Option<BubblePlace>,
+    pub bubble: Option<CornerPlace>,
+    /// The subtitle band.
+    pub subtitles: Option<CornerPlace>,
 }
 
 /// Place and size of the main window, in physical pixels.
@@ -40,9 +42,9 @@ pub struct MainPlace {
     pub scale: f64,
 }
 
-/// Top-left corner of the bubble's window, in physical pixels.
+/// Top-left corner of a window of fixed size, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct BubblePlace {
+pub struct CornerPlace {
     /// Left edge.
     pub x: i32,
     /// Top edge.
@@ -117,10 +119,26 @@ mod tests {
                 height: 800,
                 scale: 1.25,
             }),
-            bubble: Some(BubblePlace { x: 700, y: -2 }),
+            bubble: Some(CornerPlace { x: 700, y: -2 }),
+            subtitles: Some(CornerPlace { x: 300, y: 900 }),
         };
         JsonWindowPlaces::new(&dir).save(places).unwrap();
         assert_eq!(JsonWindowPlaces::new(&dir).load(), places);
+        std::fs::remove_dir_all(dir.root()).unwrap();
+    }
+
+    #[test]
+    fn a_file_older_than_the_band_keeps_the_other_places() {
+        let dir = scratch("older");
+        std::fs::create_dir_all(dir.root()).unwrap();
+        std::fs::write(
+            dir.window_places_path(),
+            r#"{"version":1,"main":null,"bubble":{"x":1,"y":2}}"#,
+        )
+        .unwrap();
+        let read = JsonWindowPlaces::new(&dir).load();
+        assert_eq!(read.bubble, Some(CornerPlace { x: 1, y: 2 }));
+        assert_eq!(read.subtitles, None);
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 
@@ -139,7 +157,8 @@ mod tests {
         }
         let places = WindowPlaces {
             main: None,
-            bubble: Some(BubblePlace { x: 1, y: 2 }),
+            bubble: Some(CornerPlace { x: 1, y: 2 }),
+            subtitles: None,
         };
         store.save(places).unwrap();
         assert_eq!(store.load(), places);

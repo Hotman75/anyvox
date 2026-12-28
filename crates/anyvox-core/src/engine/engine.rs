@@ -138,8 +138,10 @@ pub struct Engine {
     pub(super) recording_saving: bool,
     /// Since when nothing is heard while translation is on (automatic stop).
     pub(super) quiet_since: Option<Timestamp>,
-    /// Whether a window can show the text now.
+    /// Whether the text panel can be read now.
     pub(super) text_visible: bool,
+    /// Whether the subtitle band can be read now.
+    pub(super) subtitles_visible: bool,
     /// Playback counters (outbound, inbound) when translation was switched on.
     pub(super) playback_at_start: [PlaybackStats; 2],
     /// Usage of the session, the day and the month.
@@ -215,6 +217,7 @@ impl Engine {
             recording_saving: false,
             quiet_since: None,
             text_visible: false,
+            subtitles_visible: false,
             playback_at_start: [PlaybackStats::default(); 2],
             accounts,
             budget_spent: false,

@@ -1,16 +1,17 @@
 import { useEffect } from "react";
 import { BubbleWindow } from "./features/bubble/BubbleWindow";
+import { SubtitlesWindow } from "./features/subtitles/SubtitlesWindow";
 import { applyUiLanguage } from "./i18n";
 import { useEngine } from "./state/engine";
 import { MainWindow } from "./MainWindow";
 import { useTheme } from "./theme/useTheme";
 
 /** The window to draw, chosen by the URL the shell opened (`?view=`). */
-type View = "main" | "bubble";
+type View = "main" | "bubble" | "subtitles";
 
 function currentView(): View {
   const asked = new URLSearchParams(window.location.search).get("view");
-  return asked === "bubble" ? asked : "main";
+  return asked === "bubble" || asked === "subtitles" ? asked : "main";
 }
 
 export function App() {
@@ -24,5 +25,6 @@ export function App() {
   useEffect(() => applyUiLanguage(uiLanguage), [uiLanguage]);
 
   if (view === "bubble") return <BubbleWindow />;
+  if (view === "subtitles") return <SubtitlesWindow />;
   return <MainWindow />;
 }

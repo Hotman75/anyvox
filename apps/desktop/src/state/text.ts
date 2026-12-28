@@ -25,7 +25,7 @@ export interface TextStore {
   connect: () => () => void;
 }
 
-/** Text of the conversation, held only while the panel shows. */
+/** Text of the conversation, held only while the panel or the band shows. */
 export const useText = create<TextStore>((set) => ({
   lines: [],
   connect: () => {

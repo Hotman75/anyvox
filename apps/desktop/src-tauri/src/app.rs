@@ -31,6 +31,7 @@ use crate::settings_requests::SettingsRequests;
 use crate::shell::Shell;
 use crate::start_refusals::StartRefusals;
 use crate::startup_dialog;
+use crate::subtitles_window::{self, SubtitlesPosition};
 use crate::text_visibility::TextVisibility;
 use crate::toggle_shortcut::windows_keys::WindowsKeys;
 use crate::toggle_shortcut::{PauseShortcut, ToggleShortcut};
@@ -83,6 +84,7 @@ pub fn run() {
         .manage(SettingsRequests::default())
         .manage(BubblePosition::default())
         .manage(BubbleLift::default())
+        .manage(SubtitlesPosition::default())
         .manage(MainPlacement::default())
         .manage(MainFit::default())
         .manage(StartRefusals::default())
@@ -132,6 +134,9 @@ pub fn run() {
             text::ipc::set_received_as,
             text::ipc::set_text_panel_open,
             text::ipc::text_lines,
+            text::ipc::set_subtitles_shown,
+            text::ipc::set_subtitles_pinned,
+            text::ipc::set_subtitles_own_words,
             settings::ipc::set_speaker_mode,
             settings::ipc::set_translation_volume,
             settings::ipc::set_hear_own_translation,
@@ -201,6 +206,7 @@ pub fn run() {
             app.manage(pause);
             window_places::load(app.handle(), &data_dir);
             window::open(app.handle());
+            subtitles_window::sync(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!());

@@ -36,6 +36,8 @@ export const ICONS = {
   wave: '<path d="M3 12h2.5l2-4 3 9 3-12 3 10 2-3H21"/>',
   /** Text panel, on the right of the window. */
   panel: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
+  /** Kept above the other windows. */
+  pin: '<path d="M8.5 3.5h7M9.5 3.5v6L6.5 13v1.5h11V13l-3-3.5v-6M12 14.5v6"/>',
   /** Floating mode: an arrow folding down into the pill-shaped bubble. */
   float: '<path d="M3.5 4l6 6"/><path d="M9.5 5.5V10H5"/><rect x="8" y="13.5" width="12.5" height="6.5" rx="3.25"/>',
   /** Asleep: stopped by itself after a long silence. */

@@ -46,13 +46,16 @@ impl Engine {
     /// Applies the playback settings: speaker mode (the microphone closes
     /// while the inbound translation plays), the translation volume, and
     /// the voice left out for text alone, as long as the text can be read.
+    /// A band released from the front does not count: another window may
+    /// cover it, and the translation would be lost.
     pub(super) fn apply_playback_settings(&mut self) {
         self.apply_mic_closing();
         self.inbound
             .set_volume(self.snapshot.settings.translation_volume);
         let settings = &self.snapshot.settings;
-        let read =
-            !settings.received_as.is_spoken() && settings.text_panel_open && self.text_visible;
-        self.inbound.set_voice_silenced(read);
+        let read = (settings.text_panel_open && self.text_visible)
+            || (settings.subtitles.shown && settings.subtitles.pinned && self.subtitles_visible);
+        self.inbound
+            .set_voice_silenced(read && !settings.received_as.is_spoken());
     }
 }

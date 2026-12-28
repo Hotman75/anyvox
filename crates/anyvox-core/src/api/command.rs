@@ -105,10 +105,19 @@ pub enum EngineCommand {
     SetReceivedAs(ReceivedAs),
     /// Opens or closes the text panel.
     SetTextPanelOpen(bool),
-    /// Tells whether a window can show the text now. Not saved, and off at
+    /// Tells whether the text panel can be read now. Not saved, and off at
     /// start: with text alone, the voice is heard while nothing shows the
     /// text, so the translation is never lost.
     SetTextVisible(bool),
+    /// Shows or hides the subtitle band.
+    SetSubtitlesShown(bool),
+    /// Keeps the subtitle band above the other windows, or not.
+    SetSubtitlesPinned(bool),
+    /// Shows the user's own translated words in the band too, or not.
+    SetSubtitlesOwnWords(bool),
+    /// Tells whether the subtitle band can be read now; same rule as
+    /// [`Self::SetTextVisible`].
+    SetSubtitlesVisible(bool),
     /// Switches speaker mode on or off.
     SetSpeakerMode(bool),
     /// Sets the volume of the translation played to the user.

@@ -1,5 +1,5 @@
-//! On-screen text: how the others are received, the text panel, and the
-//! lines so far.
+//! On-screen text: how the others are received, the text panel, the
+//! subtitle band, and the lines so far.
 
 use anyvox_core::api::command::EngineCommand;
 
@@ -15,6 +15,21 @@ pub fn set_received_as(shell: &Shell, received: ReceivedAsDto) -> Result<(), She
 /// Shows or hides the text panel of the main window.
 pub fn set_text_panel_open(shell: &Shell, open: bool) -> Result<(), ShellError> {
     shell.send(EngineCommand::SetTextPanelOpen(open))
+}
+
+/// Shows or hides the subtitle band.
+pub fn set_subtitles_shown(shell: &Shell, shown: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetSubtitlesShown(shown))
+}
+
+/// Keeps the subtitle band above the other windows, or not.
+pub fn set_subtitles_pinned(shell: &Shell, pinned: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetSubtitlesPinned(pinned))
+}
+
+/// Also shows what the user says in the subtitle band, or not.
+pub fn set_subtitles_own_words(shell: &Shell, shown: bool) -> Result<(), ShellError> {
+    shell.send(EngineCommand::SetSubtitlesOwnWords(shown))
 }
 
 /// The Tauri commands, called by the interface.
@@ -40,6 +55,21 @@ pub mod ipc {
     #[tauri::command]
     pub fn set_text_panel_open(shell: State<'_, Shell>, open: bool) -> Result<(), ShellError> {
         super::set_text_panel_open(&shell, open)
+    }
+
+    #[tauri::command]
+    pub fn set_subtitles_shown(shell: State<'_, Shell>, shown: bool) -> Result<(), ShellError> {
+        super::set_subtitles_shown(&shell, shown)
+    }
+
+    #[tauri::command]
+    pub fn set_subtitles_pinned(shell: State<'_, Shell>, pinned: bool) -> Result<(), ShellError> {
+        super::set_subtitles_pinned(&shell, pinned)
+    }
+
+    #[tauri::command]
+    pub fn set_subtitles_own_words(shell: State<'_, Shell>, shown: bool) -> Result<(), ShellError> {
+        super::set_subtitles_own_words(&shell, shown)
     }
 
     /// The lines of the current translation, for a window just opened.

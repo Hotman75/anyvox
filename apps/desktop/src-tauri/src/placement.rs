@@ -106,6 +106,18 @@ pub fn top_centered(size: (u32, u32), area: Rect, gap: i32) -> Rect {
     )
 }
 
+/// A window of `size` in the middle of `area`'s width, `gap` above its
+/// bottom edge.
+pub fn bottom_centered(size: (u32, u32), area: Rect, gap: i32) -> Rect {
+    let top = area.bottom() - i64::from(size.1) - i64::from(gap);
+    Rect::new(
+        middle(area.x, area.width, size.0),
+        i32::try_from(top).unwrap_or(area.y),
+        size.0,
+        size.1,
+    )
+}
+
 /// Start of a segment of `len` centred in `[start, start + room)`.
 fn middle(start: i32, room: u32, len: u32) -> i32 {
     let centred = i64::from(start) + (i64::from(room) - i64::from(len)) / 2;
@@ -245,6 +257,15 @@ mod tests {
         assert_eq!(
             top_centered((420, 64), LEFT_SCREEN, 8),
             Rect::new(-850, 208, 420, 64)
+        );
+    }
+
+    #[test]
+    fn the_subtitles_start_at_the_bottom_in_the_middle() {
+        let area = Rect::new(-1000, 200, 1000, 600);
+        assert_eq!(
+            bottom_centered((760, 112), area, 24),
+            Rect::new(-880, 664, 760, 112)
         );
     }
 

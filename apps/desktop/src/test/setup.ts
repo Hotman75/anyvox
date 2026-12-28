@@ -38,6 +38,7 @@ vi.mock("@tauri-apps/api/dpi", () => ({
 }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
+    label: "main",
     minimize: vi.fn(),
     close: vi.fn(),
     setSize: vi.fn(() => Promise.resolve()),

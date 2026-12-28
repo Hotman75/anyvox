@@ -178,6 +178,69 @@ fn with_the_panel_closed_the_voice_is_heard() {
     assert!(loudest(&h.heard()) > 0.2, "translation lost");
 }
 
+/// Text alone, read in the subtitle band only.
+fn text_alone_in_the_band(h: &mut Harness) {
+    h.command(EngineCommand::SetSubtitlesShown(true));
+    h.command(EngineCommand::SetSubtitlesVisible(true));
+    h.command(EngineCommand::SetReceivedAs(ReceivedAs::Text));
+}
+
+#[test]
+fn the_band_is_enough_to_read_text_alone() {
+    let mut h = Harness::listen(Policy::default());
+    let mut echo = echo();
+    text_alone_in_the_band(&mut h);
+    h.command(EngineCommand::SetTranslationEnabled(true));
+    play(&mut h, &mut echo, &speech_then_silence(5));
+
+    assert!(loudest(&h.heard()) < 1e-3, "voice played");
+}
+
+#[test]
+fn the_voice_is_heard_once_the_band_cannot_be_read() {
+    for gone in [
+        EngineCommand::SetSubtitlesVisible(false),
+        EngineCommand::SetSubtitlesShown(false),
+        // Another window may cover it.
+        EngineCommand::SetSubtitlesPinned(false),
+    ] {
+        let mut h = Harness::listen(Policy::default());
+        let mut echo = echo();
+        text_alone_in_the_band(&mut h);
+        h.command(EngineCommand::SetTranslationEnabled(true));
+        h.command(gone);
+        play(&mut h, &mut echo, &speech_then_silence(5));
+
+        assert!(loudest(&h.heard()) > 0.2, "translation lost");
+    }
+}
+
+#[test]
+fn closing_the_band_gives_the_voice_back_in_the_settings_too() {
+    let mut h = Harness::listen(Policy::default());
+    text_alone_in_the_band(&mut h);
+    h.command(EngineCommand::SetTextPanelOpen(true));
+    h.command(EngineCommand::SetSubtitlesShown(false));
+    let received = |h: &Harness| h.snapshot().settings.received_as;
+    assert_eq!(received(&h), ReceivedAs::Text, "still read in the panel");
+    h.command(EngineCommand::SetSubtitlesShown(true));
+    h.command(EngineCommand::SetTextPanelOpen(false));
+    h.command(EngineCommand::SetSubtitlesShown(false));
+    assert_eq!(received(&h), ReceivedAs::VoiceAndText);
+}
+
+#[test]
+fn the_band_settings_are_kept() {
+    let mut h = Harness::listen(Policy::default());
+    let band = h.snapshot().settings.subtitles;
+    assert!(!band.shown && band.pinned && !band.own_words);
+    h.command(EngineCommand::SetSubtitlesShown(true));
+    h.command(EngineCommand::SetSubtitlesPinned(false));
+    h.command(EngineCommand::SetSubtitlesOwnWords(true));
+    let band = h.snapshot().settings.subtitles;
+    assert!(band.shown && !band.pinned && band.own_words);
+}
+
 #[test]
 fn the_delay_is_measured_with_text_alone() {
     let mut h = Harness::listen(Policy::default());

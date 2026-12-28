@@ -7,6 +7,7 @@ use crate::config::favorite_languages::normalize_favorites;
 use crate::config::favorite_voices::normalize_favorite_voices;
 use crate::config::mode::Mode;
 use crate::config::original_volume::floored;
+use crate::config::received_as::ReceivedAs;
 use crate::engine::engine::Engine;
 
 impl Engine {
@@ -127,6 +128,30 @@ impl Engine {
             }
             EngineCommand::SetTextVisible(visible) => {
                 self.text_visible = visible;
+                self.apply_playback_settings();
+            }
+            EngineCommand::SetSubtitlesShown(shown) => {
+                let changed = self.edit_settings(|s| {
+                    s.subtitles.shown = shown;
+                    // Nowhere left to read: the setting tells what is heard.
+                    if !shown && !s.text_panel_open && s.received_as == ReceivedAs::Text {
+                        s.received_as = ReceivedAs::VoiceAndText;
+                    }
+                });
+                if changed {
+                    self.apply_playback_settings();
+                }
+            }
+            EngineCommand::SetSubtitlesPinned(pinned) => {
+                if self.edit_settings(|s| s.subtitles.pinned = pinned) {
+                    self.apply_playback_settings();
+                }
+            }
+            EngineCommand::SetSubtitlesOwnWords(own) => {
+                self.edit_settings(|s| s.subtitles.own_words = own);
+            }
+            EngineCommand::SetSubtitlesVisible(visible) => {
+                self.subtitles_visible = visible;
                 self.apply_playback_settings();
             }
             EngineCommand::SetSpeakerMode(on) => {

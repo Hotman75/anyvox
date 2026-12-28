@@ -21,6 +21,7 @@ pub mod settings;
 pub mod shortcut;
 pub mod speak;
 pub mod start_mode;
+pub mod subtitles;
 pub mod theme;
 pub mod voice_info;
 pub mod voices;

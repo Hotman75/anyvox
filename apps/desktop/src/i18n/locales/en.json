@@ -46,12 +46,25 @@
     "received": "What I receive",
     "receivedHint": {
       "voice": "You hear the translation",
-      "voiceAndText": "You hear it, and read it on the right of the window",
+      "voiceAndText": "You hear it, and read it on screen",
       "text": "You only read it, at the same price. The original voice keeps its volume"
     },
     "voice": "Voice",
     "voiceAndText": "Voice + text",
     "textOnly": "Text"
+  },
+  "subtitles": {
+    "label": "Anyvox subtitles",
+    "waiting": "Subtitles show here as soon as someone speaks.",
+    "close": "Close the subtitle band",
+    "band": "Subtitle band",
+    "bandHint": "The translation in large type, in a band you place anywhere on the screen",
+    "pin": "Always on top",
+    "pinHint": "Keep on top",
+    "unpinHint": "Stop keeping on top",
+    "pinRowHint": "Otherwise it goes behind the window you use, and the voice comes back if you chose “Text”",
+    "ownWords": "Also show what I say",
+    "ownWordsHint": "Your translation, as the other person hears it"
   },
   "titleBar": {
     "back": "Back",

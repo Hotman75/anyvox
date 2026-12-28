@@ -76,6 +76,7 @@ mod tests {
     use anyvox_core::config::shortcut::Shortcut;
     use anyvox_core::config::speak::{SpeakOutput, SpeakPlayback};
     use anyvox_core::config::start_mode::StartMode;
+    use anyvox_core::config::subtitles::SubtitleBand;
     use anyvox_core::config::theme::Theme;
     use anyvox_core::config::voices::{VoiceChoice, VoiceName};
     use anyvox_core::config::volume::Volume;
@@ -144,6 +145,11 @@ mod tests {
             bubble_style: BubbleStyle::Compact,
             received_as: ReceivedAs::Text,
             text_panel_open: true,
+            subtitles: SubtitleBand {
+                shown: true,
+                pinned: false,
+                own_words: true,
+            },
         }
     }
 

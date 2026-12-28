@@ -84,7 +84,7 @@ fn all_permissions(file: &str) -> Vec<String> {
         .collect()
 }
 
-const FILES: [&str; 2] = ["default.json", "bubble.json"];
+const FILES: [&str; 3] = ["default.json", "bubble.json", "subtitles.json"];
 
 /// Asserts that each of `commands` is granted in `owner` and nowhere else.
 fn granted_only_in(owner: &str, commands: &[&str]) {
@@ -221,17 +221,17 @@ fn updates_are_chosen_and_put_off_in_the_main_window() {
 }
 
 #[test]
-fn the_bubble_neither_tells_nor_installs_an_update() {
+fn only_the_main_window_tells_and_installs_an_update() {
     for command in ["allow-update-status", "allow-install-update"] {
         for file in FILES {
             let granted = all_permissions(file).iter().any(|p| p == command);
-            assert_eq!(granted, file != "bubble.json", "{file}: {command}");
+            assert_eq!(granted, file == "default.json", "{file}: {command}");
         }
     }
 }
 
 #[test]
-fn the_bubble_has_nothing_to_do_with_the_cable_setup() {
+fn only_the_main_window_sets_the_cable_up() {
     for command in [
         "allow-open-cable-page",
         "allow-cable-setup-status",
@@ -239,7 +239,7 @@ fn the_bubble_has_nothing_to_do_with_the_cable_setup() {
     ] {
         for file in FILES {
             let granted = all_permissions(file).iter().any(|p| p == command);
-            assert_eq!(granted, file != "bubble.json", "{file}: {command}");
+            assert_eq!(granted, file == "default.json", "{file}: {command}");
         }
     }
 }
@@ -250,6 +250,31 @@ fn the_usage_reset_is_closed_where_it_is_told() {
         let granted = all_permissions(file)
             .iter()
             .any(|p| p == "allow-dismiss-usage-reset");
-        assert_eq!(granted, file != "bubble.json", "{file}");
+        assert_eq!(granted, file == "default.json", "{file}");
     }
+}
+
+#[test]
+fn the_subtitles_only_read_the_text_move_pin_and_close() {
+    assert_eq!(
+        all_permissions("subtitles.json"),
+        [
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "core:window:allow-start-dragging",
+            "allow-get-snapshot",
+            "allow-text-lines",
+            "allow-set-subtitles-pinned",
+            "allow-set-subtitles-shown",
+        ]
+    );
+}
+
+#[test]
+fn the_bubble_does_not_read_the_text() {
+    assert!(
+        !all_permissions("bubble.json")
+            .iter()
+            .any(|p| p == "allow-text-lines")
+    );
 }

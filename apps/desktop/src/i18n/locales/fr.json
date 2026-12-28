@@ -46,12 +46,25 @@
     "received": "Ce que je reçois",
     "receivedHint": {
       "voice": "Tu entends la traduction",
-      "voiceAndText": "Tu l'entends, et tu la lis à droite de la fenêtre",
+      "voiceAndText": "Tu l'entends, et tu la lis à l'écran",
       "text": "Tu la lis seulement, au même prix. La voix d'origine reste à son volume"
     },
     "voice": "Voix",
     "voiceAndText": "Voix + texte",
     "textOnly": "Texte"
+  },
+  "subtitles": {
+    "label": "Sous-titres Anyvox",
+    "waiting": "Les sous-titres s'affichent ici dès que quelqu'un parle.",
+    "close": "Fermer le bandeau",
+    "band": "Bandeau de sous-titres",
+    "bandHint": "La traduction en grand, dans un bandeau à placer où tu veux sur l'écran",
+    "pin": "Toujours au premier plan",
+    "pinHint": "Garder au premier plan",
+    "unpinHint": "Ne plus garder au premier plan",
+    "pinRowHint": "Sinon, il passe derrière la fenêtre que tu utilises, et la voix revient si tu as choisi « Texte »",
+    "ownWords": "Afficher aussi ce que je dis",
+    "ownWordsHint": "Ta traduction, telle que l'autre l'entend"
   },
   "titleBar": {
     "back": "Retour",

@@ -11,6 +11,7 @@ use crate::config::received_as::ReceivedAs;
 use crate::config::shortcut::Shortcut;
 use crate::config::speak::{SpeakOutput, SpeakPlayback};
 use crate::config::start_mode::StartMode;
+use crate::config::subtitles::SubtitleBand;
 use crate::config::theme::Theme;
 use crate::config::voices::{VoiceChoice, VoiceName};
 use crate::config::volume::Volume;
@@ -109,6 +110,8 @@ pub struct Settings {
     pub received_as: ReceivedAs,
     /// Whether the text panel is open beside the main window.
     pub text_panel_open: bool,
+    /// The floating subtitle band.
+    pub subtitles: SubtitleBand,
     /// Mode the application starts in.
     pub start_mode: StartMode,
     /// Global shortcut switching translation; `None` for none.
@@ -161,6 +164,7 @@ impl Default for Settings {
             bubble_style: BubbleStyle::Full,
             received_as: ReceivedAs::Voice,
             text_panel_open: false,
+            subtitles: SubtitleBand::default(),
             start_mode: StartMode::default(),
             toggle_shortcut: Some(Shortcut::default()),
             pause_shortcut: Some(Shortcut::default_pause()),

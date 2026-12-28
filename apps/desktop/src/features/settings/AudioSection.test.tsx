@@ -116,6 +116,7 @@ describe("AudioSection", () => {
   it("has no switch for the sides of a call: the main window chooses them", () => {
     render(<AudioSection snapshot={snapshot()} />);
     expect(screen.getAllByRole("switch").map((e) => e.getAttribute("aria-labelledby"))).toEqual([
+      "a-band",
       "a-hp",
       "a-speak-echo",
     ]);

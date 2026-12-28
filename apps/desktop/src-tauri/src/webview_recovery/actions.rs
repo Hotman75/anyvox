@@ -16,6 +16,7 @@ use crate::exiting::Exiting;
 use crate::main_placement;
 use crate::reveal::Reveal;
 use crate::shell::Shell;
+use crate::subtitles_window::{self, SUBTITLES};
 use crate::text_visibility;
 use crate::window::{self, MAIN};
 
@@ -50,9 +51,7 @@ pub fn on_failure(app: &AppHandle, label: &str, failure: Failure) {
         }
         Decision::GivenUp => {
             log::error!("web view recovery given up in {label}");
-            if label == MAIN {
-                text_visibility::page_lost(app);
-            }
+            text_visibility::page_lost(app, label);
             return;
         }
     }
@@ -113,6 +112,7 @@ fn recreate(app: &AppHandle, label: &str) {
             let _ = old.destroy();
         }
         BUBBLE => bubble_window::close(app),
+        SUBTITLES => subtitles_window::close(app),
         _ => return,
     }
     if !wait_gone(app, label) {
@@ -128,15 +128,14 @@ fn recreate(app: &AppHandle, label: &str) {
 }
 
 /// Opens the window labelled `label` again, shown as `reveal` says, unless
-/// the application is exiting or the other window took its turn.
+/// the application is exiting, the other window took its turn or it is back
+/// already.
 fn reopen(app: &AppHandle, label: &str, reveal: Reveal) {
     if is_exiting(app) {
         log::info!("web view not rebuilt in {label}: exiting");
         return;
     }
-    let main_open = app.get_webview_window(MAIN).is_some();
-    let bubble_open = app.get_webview_window(BUBBLE).is_some();
-    if !may_reopen(label, main_open, bubble_open) {
+    if !may_reopen(label, |other| app.get_webview_window(other).is_some()) {
         log::info!("web view not rebuilt in {label}: another window is shown");
         return;
     }
@@ -144,6 +143,8 @@ fn reopen(app: &AppHandle, label: &str, reveal: Reveal) {
         MAIN => window::open_as(app, reveal),
         // Never left without a window.
         BUBBLE if !bubble_window::open_as(app, reveal) => window::open_as(app, reveal),
+        // Unless turned off meanwhile.
+        SUBTITLES => subtitles_window::open_as(app, reveal),
         _ => {}
     }
     log::info!("web view rebuilt in {label}");

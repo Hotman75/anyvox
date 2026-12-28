@@ -15,6 +15,7 @@ use anyvox_core::config::received_as::ReceivedAs;
 use anyvox_core::config::settings::Settings;
 use anyvox_core::config::shortcut::Shortcut;
 use anyvox_core::config::start_mode::StartMode;
+use anyvox_core::config::subtitles::SubtitleBand;
 use anyvox_core::config::theme::Theme;
 use anyvox_core::config::voices::VoiceName;
 use anyvox_core::config::volume::Volume;
@@ -128,6 +129,10 @@ pub(crate) struct SettingsV1 {
     /// before it existed (then `"voice"`).
     received_as: String,
     text_panel_open: bool,
+    subtitles_shown: bool,
+    /// Absent in files written before it existed (then `true`).
+    subtitles_pinned: bool,
+    subtitles_own_words: bool,
     /// `"call"`, `"listen"` or `"speak"`; absent in files written before it
     /// existed (then `"call"`).
     start_mode: String,
@@ -220,6 +225,9 @@ impl From<&Settings> for SettingsV1 {
             bubble_style: bubble_style_name(s.bubble_style).to_owned(),
             received_as: received_as_name(s.received_as).to_owned(),
             text_panel_open: s.text_panel_open,
+            subtitles_shown: s.subtitles.shown,
+            subtitles_pinned: s.subtitles.pinned,
+            subtitles_own_words: s.subtitles.own_words,
             start_mode: start_mode_name(s.start_mode).to_owned(),
             toggle_shortcut: s
                 .toggle_shortcut
@@ -297,6 +305,11 @@ impl SettingsV1 {
             bubble_style: parse_bubble_style(&self.bubble_style).unwrap_or(defaults.bubble_style),
             received_as: parse_received_as(&self.received_as).unwrap_or(defaults.received_as),
             text_panel_open: self.text_panel_open,
+            subtitles: SubtitleBand {
+                shown: self.subtitles_shown,
+                pinned: self.subtitles_pinned,
+                own_words: self.subtitles_own_words,
+            },
             start_mode: parse_start_mode(&self.start_mode).unwrap_or(defaults.start_mode),
             // Invalid text is the default; only `null` means none.
             toggle_shortcut: self
@@ -728,6 +741,11 @@ mod tests {
             bubble_style: BubbleStyle::Compact,
             received_as: ReceivedAs::VoiceAndText,
             text_panel_open: true,
+            subtitles: SubtitleBand {
+                shown: true,
+                pinned: false,
+                own_words: true,
+            },
             ..Settings::default()
         };
         let json = serde_json::to_value(SettingsV1::from(&settings)).unwrap();
@@ -752,6 +770,7 @@ mod tests {
         assert_eq!(old.bubble_style, BubbleStyle::Full);
         assert_eq!(old.received_as, ReceivedAs::Voice);
         assert!(!old.text_panel_open);
+        assert_eq!(old.subtitles, SubtitleBand::default());
         assert_eq!(old.theme, Theme::Dark, "the rest is kept");
     }
 

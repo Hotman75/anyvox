@@ -11,6 +11,7 @@ use crate::dto::envelope::DirectionEnvelopeDto;
 use crate::dto::event::EventDto;
 use crate::dto::levels::LevelsDto;
 use crate::dto::text_line::TextLineDto;
+use crate::subtitles_window::{self, SUBTITLES};
 use crate::window::MAIN;
 use crate::{outside_toggle, spending_notice, tray_menu};
 
@@ -18,7 +19,7 @@ use crate::{outside_toggle, spending_notice, tray_menu};
 /// and level frames and sound trace batches to the subscribed windows only. Without a window,
 /// emitting does nothing. A spending threshold reached also shows a Windows
 /// notification, the tray menu follows the translation switch and the
-/// interface language, and a start asked outside the windows then refused
+/// interface language, the subtitles follow their settings, and a start asked outside the windows then refused
 /// shows the main window.
 pub struct TauriSink {
     app: AppHandle,
@@ -52,6 +53,9 @@ impl UiSink for TauriSink {
         {
             tray_menu::refresh(&self.app);
         }
+        if let EventDto::SettingsChanged(_) = event {
+            subtitles_window::sync(&self.app);
+        }
         outside_toggle::observe(&self.app, event);
     }
 
@@ -69,10 +73,12 @@ impl UiSink for TauriSink {
         }
     }
 
-    /// To the only window that shows text.
+    /// To the only windows that show text.
     fn text(&self, line: &TextLineDto) {
-        if self.app.emit_to(MAIN, TEXT_CHANNEL, line).is_err() {
-            log::debug!("text not delivered");
+        for window in [MAIN, SUBTITLES] {
+            if self.app.emit_to(window, TEXT_CHANNEL, line).is_err() {
+                log::debug!("text not delivered");
+            }
         }
     }
 }

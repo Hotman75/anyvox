@@ -1,0 +1,100 @@
+/* Subtitle band. The window is see-through: only the band and its shadow
+   are drawn. Its size is set in subtitles_window.rs. */
+html.view-subtitles,
+html.view-subtitles body {
+  background: transparent;
+}
+.bandeau-page {
+  height: 100%;
+  /* Room for the shadow. */
+  padding: 10px;
+}
+.bandeau {
+  --precedent: #9aa1ac;
+  position: relative;
+  height: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  color: var(--text);
+  /* No desktop blur behind a web view: nearly opaque instead. */
+  background: var(--bubble-bg);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 var(--hl);
+  cursor: grab;
+}
+.light .bandeau {
+  --precedent: #626872;
+  border-color: var(--stroke-hi);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 var(--hl);
+}
+/* Two lines high: a long sentence takes both, and pushes the one before it
+   out at the top. As much room left as right, to stay centred. */
+.bandeau-texte {
+  position: absolute;
+  inset: auto 48px 14px;
+  height: 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  text-align: center;
+}
+.bandeau-texte p {
+  flex: none;
+  margin: 0;
+  font-size: 22px;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+  color: var(--precedent);
+}
+.bandeau-texte p.en-cours {
+  color: var(--text);
+}
+.bandeau-texte p.attente {
+  margin: auto 0;
+  font-size: 15px;
+}
+.bandeau-texte .moi {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--parle);
+}
+.bandeau-texte .moi .i {
+  width: 16px;
+  height: 16px;
+}
+.bandeau-actions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.bandeau-actions button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--text3);
+}
+.bandeau-actions button .i {
+  width: 16px;
+  height: 16px;
+}
+.bandeau-actions button:hover {
+  color: var(--text);
+  background: var(--layer);
+}
+.bandeau-actions button[aria-pressed="true"] {
+  color: var(--accent);
+}

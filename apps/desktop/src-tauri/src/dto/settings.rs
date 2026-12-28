@@ -198,6 +198,12 @@ pub struct SettingsDto {
     pub received_as: ReceivedAsDto,
     /// Whether the main window shows its text panel.
     pub text_panel_open: bool,
+    /// Whether the subtitle band is asked for.
+    pub subtitles_shown: bool,
+    /// Whether the subtitle band stays above the other windows.
+    pub subtitles_pinned: bool,
+    /// Whether the subtitle band also shows what the user says.
+    pub subtitles_own_words: bool,
     /// Mode the application starts in.
     pub start_mode: StartModeDto,
     /// Global shortcut that switches translation; `null` when disabled.
@@ -287,6 +293,9 @@ impl From<&Settings> for SettingsDto {
             bubble_style: settings.bubble_style.into(),
             received_as: settings.received_as.into(),
             text_panel_open: settings.text_panel_open,
+            subtitles_shown: settings.subtitles.shown,
+            subtitles_pinned: settings.subtitles.pinned,
+            subtitles_own_words: settings.subtitles.own_words,
             start_mode: settings.start_mode.into(),
             toggle_shortcut: settings
                 .toggle_shortcut
