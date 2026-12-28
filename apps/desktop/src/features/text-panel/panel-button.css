@@ -1,0 +1,27 @@
+/* Icon buttons of the text panel, bare as in the title bar. One that makes a
+   part of the panel float is in the accent colour while its window is open. */
+.volet-texte .bouton-volet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text2);
+}
+.volet-texte .bouton-volet:disabled {
+  opacity: 0.45;
+}
+.volet-texte .bouton-volet:hover:enabled {
+  color: var(--text);
+  background: var(--layer-h);
+}
+.volet-texte .bouton-volet:focus-visible {
+  border-radius: 50%;
+}
+.volet-texte .bouton-volet[aria-pressed="true"] {
+  color: var(--accent);
+}

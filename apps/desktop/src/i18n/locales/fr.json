@@ -52,6 +52,9 @@
     "voice": "Voix",
     "voiceAndText": "Voix + texte",
     "textOnly": "Texte",
+    "voiceOff": "Couper la voix traduite",
+    "voiceOn": "Remettre la voix traduite",
+    "noVoice": "L'autre n'est pas traduit dans ce mode",
     "floatSubtitles": "Sous-titres en flottant",
     "floatTyped": "Saisie en flottant"
   },
@@ -623,7 +626,7 @@
     },
     "consent": {
       "title": "Préviens les personnes de l'appel",
-      "accept": "Je dirai aux personnes de l'appel que leur voix est traduite, et je ne traduis que si elles sont d'accord."
+      "accept": "Ma voix, celle des autres et le texte que je tape partent chez Google pour être traduits. Je dirai aux personnes de l'appel que leur voix est traduite, et je ne traduis que si elles sont d'accord."
     },
     "tryVoice": {
       "title": "Essaie ta voix",

@@ -48,6 +48,25 @@ describe("TextPanel", () => {
     expect(calls("set_received_as")).toEqual([{ received: "voiceAndText" }]);
   });
 
+  it.each([
+    { receivedAs: "voiceAndText", button: "Turn off the translated voice", then: "text" },
+    { receivedAs: "voice", button: "Turn off the translated voice", then: "text" },
+    { receivedAs: "text", button: "Turn on the translated voice", then: "voiceAndText" },
+  ] as const)("silences or brings back the voice ($receivedAs)", async (c) => {
+    show(c.receivedAs, []);
+    await userEvent.click(screen.getByRole("button", { name: c.button }));
+    expect(calls("set_received_as")).toEqual([{ received: c.then }]);
+  });
+
+  it("has no voice to silence when only the user is translated", () => {
+    const s = snapshot((x) => void (x.settings.callScope = "mine"));
+    render(<TextPanel snapshot={s} />);
+    const button = screen.getByRole<HTMLButtonElement>("button", {
+      name: "The other person is not translated in this mode",
+    });
+    expect(button.disabled).toBe(true);
+  });
+
   it("puts the subtitles and the typed translation in their own windows", async () => {
     show("voiceAndText", []);
     const subtitles = screen.getByRole("button", { name: "Floating subtitles" });

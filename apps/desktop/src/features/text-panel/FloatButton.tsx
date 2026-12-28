@@ -1,7 +1,7 @@
 import { Icon } from "../../components/ui/Icon";
 import { errorCode } from "../../ipc/errors";
 import { useEngine } from "../../state/engine";
-import "./float-button.css";
+import "./panel-button.css";
 
 interface FloatButtonProps {
   /** What floats, for a screen reader and on hover. */
@@ -16,7 +16,7 @@ export function FloatButton({ label, floating, toggle }: FloatButtonProps) {
   return (
     <button
       type="button"
-      className="detacher"
+      className="bouton-volet"
       aria-label={label}
       aria-pressed={floating}
       title={label}

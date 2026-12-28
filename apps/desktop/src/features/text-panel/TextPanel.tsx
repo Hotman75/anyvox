@@ -13,6 +13,7 @@ import { FloatButton } from "./FloatButton";
 import { bandActive, chooseReceivedAs, toggleSubtitles } from "./receive";
 import { TextLineItem } from "./TextLineItem";
 import { useStickToEnd } from "./useStickToEnd";
+import { VoiceButton } from "./VoiceButton";
 import "./text-panel.css";
 
 /**
@@ -41,6 +42,7 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
           {t("text.title")}
         </h2>
         <span className="tb-sp" data-tauri-drag-region />
+        <VoiceButton snapshot={snapshot} />
         <FloatButton
           label={t("text.floatSubtitles")}
           floating={bandActive(settings)}

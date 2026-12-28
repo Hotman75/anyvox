@@ -1,5 +1,5 @@
 import { setReceivedAs, setSubtitlesShown, setTextPanelOpen } from "../../ipc/text";
-import type { ReceivedAs, Settings } from "../../ipc/types";
+import type { ReceivedAs, Settings, Snapshot } from "../../ipc/types";
 
 type Current = Pick<Settings, "receivedAs" | "textPanelOpen" | "subtitlesShown">;
 
@@ -41,3 +41,11 @@ export async function chooseReceivedAs(received: ReceivedAs, current: Current): 
   if (received !== "voice" && nowhere) await setTextPanelOpen(true);
   await setReceivedAs(received);
 }
+
+/** Whether the current mode translates someone else than the user. */
+export const othersTranslated = ({ mode, assembly, settings }: Snapshot) =>
+  assembly.listen !== null && !(mode === "call" && settings.callScope === "mine");
+
+/** Silences the others' translated voice, leaving their text, or brings it back. */
+export const toggleVoice = (current: Current): Promise<void> =>
+  chooseReceivedAs(current.receivedAs === "text" ? "voiceAndText" : "text", current);

@@ -52,6 +52,9 @@
     "voice": "Voice",
     "voiceAndText": "Voice + text",
     "textOnly": "Text",
+    "voiceOff": "Turn off the translated voice",
+    "voiceOn": "Turn on the translated voice",
+    "noVoice": "The other person is not translated in this mode",
     "floatSubtitles": "Floating subtitles",
     "floatTyped": "Floating typed translation"
   },
@@ -623,7 +626,7 @@
     },
     "consent": {
       "title": "Tell the people in the call",
-      "accept": "I will tell the people in the call that their voice is translated, and I only translate if they agree."
+      "accept": "My voice, the others' voices and the text I type go to Google to be translated. I will tell the people in the call that their voice is translated, and I only translate if they agree."
     },
     "tryVoice": {
       "title": "Try your voice",
