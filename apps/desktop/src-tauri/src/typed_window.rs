@@ -123,8 +123,8 @@ pub fn toggle(app: &AppHandle) {
     });
 }
 
-/// Opens the window whatever is still to set up: its page asks for a missing
-/// consent, and says what else is missing.
+/// Opens the window whatever is still to set up: its page says
+/// what is missing.
 fn act(app: &AppHandle, press: Press) {
     match press {
         Press::Open => open_as(app, Reveal::Focused),

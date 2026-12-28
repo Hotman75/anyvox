@@ -60,11 +60,6 @@ html.view-typed body {
   flex: 1;
   min-height: 0;
 }
-.flottante .saisie-accord {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
 .flottante .saisie textarea {
   max-height: 42px;
 }

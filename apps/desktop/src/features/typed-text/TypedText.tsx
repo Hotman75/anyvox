@@ -2,7 +2,6 @@ import { type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "
 import { useTranslation } from "react-i18next";
 import type { ErrorCode, KeySlot, LanguagePair } from "../../ipc/types";
 import { languageBadge } from "../../lib/languages";
-import { ConsentRequest } from "./ConsentRequest";
 import { CopyButton } from "./CopyButton";
 import type { TypedTranslator } from "./translator";
 import { typedTranslator } from "./typedTranslator";
@@ -45,8 +44,7 @@ export function TypedText({
   const pair = languages ? `${languages.mine}>${languages.theirs}` : "";
   useEffect(() => translator.setLanguages(pair), [translator, pair]);
   useEffect(() => translator.setKey(activeKey), [translator, activeKey]);
-  const unaccepted = error === "consent_missing";
-  const said = unaccepted ? notice : (error ?? notice);
+  const said = error ?? notice;
   const ready = languages !== null;
   useEffect(() => {
     if (!autoFocus || !ready) return;
@@ -84,31 +82,22 @@ export function TypedText({
             }}
           />
         </div>
-        {unaccepted ? (
-          <ConsentRequest
-            onAccepted={() => {
-              translator.submit();
-              field.current?.focus();
-            }}
-          />
-        ) : (
-          <div className="saisie-ligne traduite">
-            {languages && <span className="code">{languageBadge(languages.theirs)}</span>}
-            <output
-              htmlFor={id}
-              dir="auto"
-              lang={languages?.theirs}
-              className={pending ? "attente" : undefined}
-              // Read aloud when asked for, not at each pause: that would cover
-              // the call.
-              aria-live={asked ? "polite" : "off"}
-              aria-busy={pending}
-            >
-              {translation || (pending && !error ? "…" : "")}
-            </output>
-            {translation && !pending && <CopyButton text={translation} />}
-          </div>
-        )}
+        <div className="saisie-ligne traduite">
+          {languages && <span className="code">{languageBadge(languages.theirs)}</span>}
+          <output
+            htmlFor={id}
+            dir="auto"
+            lang={languages?.theirs}
+            className={pending ? "attente" : undefined}
+            // Read aloud when asked for, not at each pause: that would cover
+            // the call.
+            aria-live={asked ? "polite" : "off"}
+            aria-busy={pending}
+          >
+            {translation || (pending && !error ? "…" : "")}
+          </output>
+          {translation && !pending && <CopyButton text={translation} />}
+        </div>
       </div>
       <p className="saisie-erreur" role="status">
         {said && t(`errors.${said}`, { defaultValue: t("errors.unknown") })}

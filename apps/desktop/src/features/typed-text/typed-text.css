@@ -37,25 +37,6 @@
 .saisie-ligne .code {
   margin-top: 2px;
 }
-/* The consent notice, in place of the translation. */
-.saisie-accord {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--stroke);
-}
-.saisie-accord p {
-  flex: 1 1 200px;
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text2);
-}
-.saisie-accord .btn {
-  flex: none;
-}
 .saisie textarea {
   flex: 1;
   min-width: 0;

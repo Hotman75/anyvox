@@ -30,7 +30,7 @@ export type OutputRoute = "translation" | "silence" | "original";
 
 /**
  * Error code (core codes plus the shell's: `invalid_argument`,
- * `consent_missing`, `engine_stopped`, `browser_unavailable`, `api_key_changed`,
+ * `engine_stopped`, `browser_unavailable`, `api_key_changed`,
  * `recording_busy`, `folder_unavailable`, and the recording file's
  * `recording_exists`, `recording_access_denied`, `recording_folder_missing`,
  * `recording_disk_full`, `recording_too_long`, `recording_invalid_name`,

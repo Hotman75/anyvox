@@ -65,8 +65,6 @@
     "windowLabel": "Anyvox typed translation",
     "close": "Close the typed translation",
     "closeHint": "Close (Esc)",
-    "consent": "What I type goes to Google to be translated. In a call, I tell the others that their voice is translated, and I only translate if they agree.",
-    "accept": "I agree",
     "window": "Typed translation in its own window",
     "windowHint": "A small window to type a word during a call, wherever you want on the screen"
   },
@@ -678,7 +676,6 @@
     "shortcut_duplicate": "Another Anyvox shortcut already uses these keys. Choose another one.",
     "shortcut_unavailable": "Windows refused this shortcut. Choose another one.",
     "internal": "Something went wrong inside Anyvox.",
-    "consent_missing": "Finish setting up Anyvox in its window first.",
     "invalid_argument": "This value is not valid.",
     "engine_stopped": "Anyvox is shutting down.",
     "browser_unavailable": "The browser could not be opened.",

@@ -79,18 +79,17 @@ fn translates_into_the_other_language_and_counts_the_tokens() {
 }
 
 #[test]
-fn nothing_is_sent_before_the_consent_notice_is_accepted() {
+fn a_text_is_translated_whatever_the_first_run_notice() {
     let rig = Rig::start(Key::Stored);
-    let (fake, texts) = texts();
+    let (_, texts) = texts();
     settings::set_consent_accepted(&rig.shell, false).unwrap();
     assert!(wait_for(WAIT, || {
         !rig.shell.engine().snapshot().settings.consent_accepted
     }));
-    assert_eq!(
+    assert!(matches!(
         texts.translate(&rig.shell, "un"),
-        Err(ShellError::ConsentMissing)
-    );
-    assert!(fake.0.lock().unwrap().is_empty());
+        Ok(TypedTranslationDto::Translated { .. })
+    ));
 }
 
 #[test]
