@@ -16,6 +16,8 @@ never pass through the author of Anyvox, and the app sends no statistics.
   you listen to, depending on the mode. Google sends back the translated voice.
 - **The languages and the voice you choose** and, when you listen to a voice, a sample sentence
   supplied with Anyvox.
+- **The words you type** in the text panel to have them translated. They are sent as you type, at each
+  short pause, without pressing Enter.
 - **Your Gemini key**, which tells Google who is asking.
 
 Google also sees your IP address, as for any connection.
@@ -39,7 +41,7 @@ the law requires it.
 - **Your key** is stored in the Windows Credential Manager, never in a file, and is only used to talk
   to Google.
 - **Settings, usage totals and logs** stay in `%LOCALAPPDATA%\Anyvox`. Logs never contain audio,
-  translated text or your key.
+  typed or translated text, or your key.
 - **The display engine** of the window (Microsoft WebView2) keeps its own files in
   `%LOCALAPPDATA%\io.github.hotman75.anyvox`.
 

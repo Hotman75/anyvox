@@ -43,6 +43,7 @@ describe("TypedTranslator", () => {
       translation: "[mot]",
       pending: false,
       error: null,
+      asked: false,
     });
   });
 
@@ -110,6 +111,45 @@ describe("TypedTranslator", () => {
     expect(sent()).toHaveLength(1);
     await pass(PAUSE_MS + 1);
     expect(sent()).toHaveLength(2);
+  });
+
+  it("gives up after a few tries, until asked again", async () => {
+    answer(() => ({ status: "refused", code: "quota_exceeded", retryAfterMs: 1_000 }));
+    typed.type("mot");
+    await pass(3_600_000);
+    expect(sent()).toHaveLength(3);
+    expect(typed.current()).toMatchObject({ pending: false, error: "quota_exceeded" });
+    typed.submit();
+    await pass(1);
+    expect(sent()).toHaveLength(4);
+  });
+
+  it("forgets the wait with another key", async () => {
+    answer(() => ({ status: "refused", code: "quota_exceeded", retryAfterMs: 60_000 }));
+    typed.type("mot");
+    await pass(PAUSE_MS + 1);
+    answer(translated);
+    typed.setKey("paid");
+    await pass(PAUSE_MS + 1);
+    expect(typed.current().translation).toBe("[mot]");
+  });
+
+  it("drops the refusal of another text", async () => {
+    answer(() => ({ status: "refused", code: "text_refused", retryAfterMs: null }));
+    typed.type("mot");
+    await pass(PAUSE_MS + 1);
+    typed.type("mots");
+    expect(typed.current()).toMatchObject({ pending: true, error: null });
+  });
+
+  it("keeps the text of a closed field, and answers it once open again", async () => {
+    typed.type("mot");
+    close();
+    await pass(1_000);
+    expect(sent()).toEqual([]);
+    typed.subscribe(() => {});
+    await pass(PAUSE_MS + 1);
+    expect(typed.current().translation).toBe("[mot]");
   });
 
   it("leaves other refusals to the user", async () => {

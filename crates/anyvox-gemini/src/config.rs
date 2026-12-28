@@ -4,7 +4,8 @@ use std::time::Duration;
 
 /// Model of the Live Translate API.
 const DEFAULT_MODEL: &str = "models/gemini-4-live-translate";
-/// Model translating typed texts.
+/// Model translating typed texts; its prices are in `data/pricing.json`, to be
+/// changed together.
 const DEFAULT_TEXT_MODEL: &str = "gemini-3.5-flash-lite";
 /// Speech model saying the voice previews.
 const DEFAULT_PREVIEW_MODEL: &str = "gemini-3.8-flash-tts";

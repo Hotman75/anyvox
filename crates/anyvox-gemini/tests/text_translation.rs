@@ -78,6 +78,7 @@ fn key_errors() {
 fn service_errors_and_redirections() {
     for (status, code, retry_after) in [
         (302, ErrorCode::Protocol, None),
+        (400, ErrorCode::TextUnavailable, None),
         (
             429,
             ErrorCode::QuotaExceeded,

@@ -71,7 +71,7 @@ export function TextPanel({ snapshot }: { snapshot: Snapshot }) {
           <TextLineItem key={line.id} line={line} latest={i === shown.length - 1} />
         ))}
       </ol>
-      <TypedText languages={settings.languages} />
+      <TypedText languages={settings.languages} activeKey={settings.activeKey} />
     </aside>
   );
 }

@@ -44,6 +44,8 @@ impl TypedTexts {
         if cap_spent(&snapshot) {
             return Ok(TypedTranslationDto::refused(ErrorCode::BudgetReached, None));
         }
+        // The key itself is read just after: switched in between, one text at
+        // most is accounted for at the other key's price.
         let paid = snapshot.api_keys.active == KeySlot::Paid;
         let answer = self.0.translate(&TypedText {
             text: text.to_owned(),

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import { calls, invokeMock } from "../../test/tauri";
+import { TypedTranslator } from "./translator";
 import { TypedText } from "./TypedText";
 
 const FR_EN = { mine: "fr", theirs: "en" };
@@ -14,7 +15,7 @@ describe("TypedText", () => {
     invokeMock.mockResolvedValue({ status: "translated", text: "scaffolding" });
     const user = userEvent.setup();
     const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(<TypedText languages={FR_EN} />);
+    render(<TypedText languages={FR_EN} activeKey="free" translator={new TypedTranslator()} />);
     const field = screen.getByLabelText("Translate a word or a sentence");
     await user.type(field, "échafaudage{Enter}");
     expect(await screen.findByText("scaffolding")).toBeTruthy();
@@ -25,16 +26,26 @@ describe("TypedText", () => {
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
   });
 
+  it("says when the copy failed", async () => {
+    invokeMock.mockResolvedValue({ status: "translated", text: "word" });
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
+    render(<TypedText languages={FR_EN} activeKey="free" translator={new TypedTranslator()} />);
+    await user.type(screen.getByRole("textbox"), "mot{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Copy the translation" }));
+    expect(await screen.findByRole("button", { name: "Could not copy" })).toBeTruthy();
+  });
+
   it("says why there is no translation", async () => {
     invokeMock.mockResolvedValue({ status: "refused", code: "text_refused", retryAfterMs: null });
-    render(<TypedText languages={FR_EN} />);
+    render(<TypedText languages={FR_EN} activeKey="free" translator={new TypedTranslator()} />);
     await userEvent.type(screen.getByRole("textbox"), "mot{Enter}");
     expect(await screen.findByText(i18n.t("errors.text_refused"))).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("waits for the languages", () => {
-    render(<TypedText languages={null} />);
+    render(<TypedText languages={null} activeKey="free" translator={new TypedTranslator()} />);
     const field = screen.getByRole<HTMLTextAreaElement>("textbox");
     expect(field.disabled).toBe(true);
     expect(field.placeholder).toBe("Choose both languages first");

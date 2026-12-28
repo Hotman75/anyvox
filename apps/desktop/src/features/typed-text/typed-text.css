@@ -85,6 +85,9 @@
   width: 16px;
   height: 16px;
 }
+.saisie-erreur:empty {
+  margin: 0;
+}
 .saisie-erreur {
   margin: 8px 0 0;
   font-size: 13px;

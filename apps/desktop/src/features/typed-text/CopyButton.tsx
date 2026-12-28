@@ -2,36 +2,38 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../components/ui/Icon";
 
-/** How long the button says that the text was copied. */
-const COPIED_MS = 1_600;
+/** How long the button says what came of the copy. */
+const SAID_MS = 1_600;
 
-/** Copies a text, and says so for a moment. */
+type Outcome = "copied" | "copyFailed";
+const ICON = { copy: "copy", copied: "check", copyFailed: "err" } as const;
+
+/** Copies a text, and says for a moment whether it did. */
 export function CopyButton({ text }: { text: string }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState<string | null>(null);
-  const done = copied === text;
+  const [last, setLast] = useState<{ text: string; outcome: Outcome } | null>(null);
+  const shown = last?.text === text ? last.outcome : "copy";
 
   useEffect(() => {
-    if (copied === null) return;
-    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    if (!last) return;
+    const timer = setTimeout(() => setLast(null), SAID_MS);
     return () => clearTimeout(timer);
-  }, [copied]);
+  }, [last]);
 
   return (
     <button
       type="button"
       className="copier"
-      aria-label={t(done ? "typed.copied" : "typed.copy")}
-      title={t(done ? "typed.copied" : "typed.copy")}
+      aria-label={t(`typed.${shown}`)}
+      title={t(`typed.${shown}`)}
       onClick={() =>
-        // Refused by the system: the text stays selectable.
         navigator.clipboard.writeText(text).then(
-          () => setCopied(text),
-          () => {},
+          () => setLast({ text, outcome: "copied" }),
+          () => setLast({ text, outcome: "copyFailed" }),
         )
       }
     >
-      <Icon name={done ? "check" : "copy"} />
+      <Icon name={ICON[shown]} />
     </button>
   );
 }

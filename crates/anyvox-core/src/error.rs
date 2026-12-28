@@ -30,6 +30,8 @@ pub enum ErrorCode {
     VoiceUnknown,
     /// The service declined to translate a typed text.
     TextRefused,
+    /// The service does not translate typed texts with this key or from here.
+    TextUnavailable,
     /// Network failure or unreachable service.
     Network,
     /// Unexpected or malformed message from the service.
@@ -87,7 +89,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in declaration order.
-    pub const ALL: [ErrorCode; 31] = [
+    pub const ALL: [ErrorCode; 32] = [
         Self::ApiKeyMissing,
         Self::ApiKeyRejected,
         Self::KeyVerificationRequired,
@@ -97,6 +99,7 @@ impl ErrorCode {
         Self::ConfigurationRejected,
         Self::VoiceUnknown,
         Self::TextRefused,
+        Self::TextUnavailable,
         Self::Network,
         Self::Protocol,
         Self::DeviceNotFound,
@@ -148,6 +151,7 @@ impl ErrorCode {
             Self::ConfigurationRejected => "configuration_rejected",
             Self::VoiceUnknown => "voice_unknown",
             Self::TextRefused => "text_refused",
+            Self::TextUnavailable => "text_unavailable",
             Self::Network => "network",
             Self::Protocol => "protocol",
             Self::DeviceNotFound => "device_not_found",

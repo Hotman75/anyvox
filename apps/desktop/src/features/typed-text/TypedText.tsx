@@ -1,28 +1,35 @@
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import type { LanguagePair } from "../../ipc/types";
+import type { KeySlot, LanguagePair } from "../../ipc/types";
 import { languageBadge } from "../../lib/languages";
 import { CopyButton } from "./CopyButton";
-import { TypedTranslator } from "./translator";
+import type { TypedTranslator } from "./translator";
+import { typedTranslator } from "./typedTranslator";
 import "./typed-text.css";
 
 /** Longest text the engine takes, in characters. */
 const MAX_CHARS = 500;
 
+interface TypedTextProps {
+  languages: LanguagePair | null;
+  activeKey: KeySlot;
+  translator?: TypedTranslator;
+}
+
 /**
  * A word or a sentence typed by the user, translated into the other person's
  * language while they type. Works without any voice translation running.
  */
-export function TypedText({ languages }: { languages: LanguagePair | null }) {
+export function TypedText({ languages, activeKey, translator = typedTranslator }: TypedTextProps) {
   const { t } = useTranslation();
-  const [translator] = useState(() => new TypedTranslator());
-  const { text, translation, pending, error } = useSyncExternalStore(
+  const { text, translation, pending, error, asked } = useSyncExternalStore(
     translator.subscribe,
     translator.current,
   );
   const id = useId();
   const pair = languages ? `${languages.mine}>${languages.theirs}` : "";
   useEffect(() => translator.setLanguages(pair), [translator, pair]);
+  useEffect(() => translator.setKey(activeKey), [translator, activeKey]);
 
   return (
     <section className="saisie">
@@ -44,7 +51,7 @@ export function TypedText({ languages }: { languages: LanguagePair | null }) {
               // Enter also ends the composition of a Japanese or Chinese word.
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
               e.preventDefault();
-              translator.submit();
+              if (!e.repeat) translator.submit();
             }}
           />
         </div>
@@ -55,6 +62,9 @@ export function TypedText({ languages }: { languages: LanguagePair | null }) {
             dir="auto"
             lang={languages?.theirs}
             className={pending ? "attente" : undefined}
+            // Read aloud when asked for, not at each pause: that would cover
+            // the call.
+            aria-live={asked ? "polite" : "off"}
             aria-busy={pending}
           >
             {translation || (pending && !error ? "…" : "")}
@@ -62,11 +72,9 @@ export function TypedText({ languages }: { languages: LanguagePair | null }) {
           {translation && !pending && <CopyButton text={translation} />}
         </div>
       </div>
-      {error && (
-        <p className="saisie-erreur" role="status">
-          {t(`errors.${error}`)}
-        </p>
-      )}
+      <p className="saisie-erreur" role="status">
+        {error && t(`errors.${error}`)}
+      </p>
     </section>
   );
 }

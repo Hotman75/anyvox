@@ -58,7 +58,8 @@
     "placeholder": "Type here…",
     "noLanguages": "Choose both languages first",
     "copy": "Copy the translation",
-    "copied": "Copied"
+    "copied": "Copied",
+    "copyFailed": "Could not copy"
   },
   "subtitles": {
     "label": "Anyvox subtitles",
@@ -646,6 +647,7 @@
     "configuration_rejected": "The service refused the session settings. Try another language or another voice.",
     "voice_unknown": "This voice is not available.",
     "text_refused": "Gemini did not translate this text. Try wording it differently.",
+    "text_unavailable": "Gemini does not accept to translate text with this key, or from this country.",
     "network": "The service cannot be reached. Check your internet connection.",
     "protocol": "The service answered unexpectedly. Try again in a moment.",
     "device_not_found": "This audio device does not exist any more. Choose another one in Settings > Audio.",

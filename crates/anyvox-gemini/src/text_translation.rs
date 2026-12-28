@@ -13,7 +13,7 @@ use ureq::Agent;
 use crate::config::ClientConfig;
 use crate::endpoint::Endpoint;
 use crate::http::{self, error_kind};
-use crate::protocol::close::classify_http;
+use crate::protocol::close::{CloseReason, classify_http};
 use crate::protocol::text_generation::{Answer, read_answer, retry_after, translation_request};
 use crate::transport::{KEY_HEADER, key_header};
 
@@ -73,6 +73,8 @@ impl TextTranslation for GeminiTextTranslation {
             .header(KEY_HEADER, header?)
             .header("content-type", "application/json")
             .send(translation_request(typed))
+            // Timed out, the service may still have counted a few tokens
+            // that the usage accounts will not see.
             .map_err(|error| {
                 log::warn!("gemini: text request failed ({})", error_kind(&error));
                 ErrorCode::Network
@@ -88,9 +90,12 @@ impl TextTranslation for GeminiTextTranslation {
                 ErrorCode::Network
             })?;
         if status != 200 {
-            let code = classify_http(status, &body)
-                .error_code()
-                .unwrap_or(ErrorCode::Protocol);
+            let code = match classify_http(status, &body) {
+                // Said of a voice session elsewhere: here, nothing the user
+                // can set explains it.
+                CloseReason::Configuration => ErrorCode::TextUnavailable,
+                reason => reason.error_code().unwrap_or(ErrorCode::Protocol),
+            };
             log::warn!("gemini: text refused with status {status} ({code:?})");
             return Err(TextRefusal {
                 retry_after: retry_after(&body),
