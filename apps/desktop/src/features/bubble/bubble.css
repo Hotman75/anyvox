@@ -274,8 +274,8 @@ html.view-bubble body {
   border-color: var(--accent);
   background: var(--accent);
 }
-/* Typed translation (TypedButton.tsx). */
-.bulle .clavier {
+/* The floating windows: subtitles (SubtitlesButton.tsx), typed translation (TypedButton.tsx). */
+.bulle .outil {
   width: 28px;
   height: 28px;
   border: 0;
@@ -287,20 +287,20 @@ html.view-bubble body {
   flex: none;
   color: var(--text2);
 }
-.bulle .clavier:hover {
+.bulle .outil:hover {
   color: var(--text);
   background: var(--layer);
 }
-.bulle .clavier .i {
+.bulle .outil .i {
   width: 16px;
   height: 16px;
 }
-.bulle .clavier.ouvert {
+.bulle .outil.ouvert {
   color: var(--on-accent);
   background: var(--accent);
 }
 .bulle .pb:focus-visible,
-.bulle .clavier:focus-visible,
+.bulle .outil:focus-visible,
 .bulle .pp:focus-visible,
 .bulle .retour:focus-visible {
   border-radius: 50%;

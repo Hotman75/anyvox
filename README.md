@@ -32,7 +32,7 @@ transcription, translation and text-to-speech steps. You bring your own Gemini A
   are kept for 90 seconds, so translation comes back without waiting.
 - In Call and Listen, the translation can also be read: as a voice, as a voice and text, or as text
   only. The sentences show in a panel of the window, or in a subtitle band you place anywhere on
-  the screen.
+  the screen and show or hide from the floating bubble.
 - Forgot a word? Type it, or a whole sentence, and read its translation in the other language,
   during a call or not: in the text panel, or in a small floating window (`Ctrl+Alt+K` by default).
 - Interface in English and French, light and dark.

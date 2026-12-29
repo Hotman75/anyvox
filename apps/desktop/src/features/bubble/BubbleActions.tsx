@@ -5,6 +5,7 @@ import { errorCode } from "../../ipc/errors";
 import { showMainWindow } from "../../ipc/window";
 import { useEngine } from "../../state/engine";
 import { PauseButton } from "../pause/PauseButton";
+import { SubtitlesButton } from "./SubtitlesButton";
 import { TypedButton } from "./TypedButton";
 
 interface BubbleActionsProps {
@@ -20,8 +21,8 @@ interface BubbleActionsProps {
 }
 
 /**
- * End of the bubble: typed translation, pause or resume while translating, start or stop
- * translating, then back to the main window.
+ * End of the bubble: subtitles, typed translation, pause or resume while translating,
+ * start or stop translating, then back to the main window.
  */
 export function BubbleActions({ on, paused = false, opensMain }: BubbleActionsProps) {
   const { t } = useTranslation();
@@ -34,6 +35,7 @@ export function BubbleActions({ on, paused = false, opensMain }: BubbleActionsPr
   // The main button keeps its place whatever it does, and so the focus.
   return (
     <>
+      {!opensMain && <SubtitlesButton />}
       {!opensMain && <TypedButton />}
       {on && !opensMain && <PauseButton paused={paused} className="pp" />}
       {opensMain ? (

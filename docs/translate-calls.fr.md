@@ -49,7 +49,8 @@ et ton vrai micro reste le micro de l'appel.
 
 - **La lire :** **Afficher le texte**, en haut de la fenêtre, ouvre un volet avec les phrases
   traduites, celles de l'autre et les tiennes. Le bouton haut-parleur du volet coupe et remet la voix
-  traduite. **Sous-titres en flottant** les affiche dans un bandeau à placer où tu veux sur l'écran.
+  traduite. **Sous-titres en flottant** les affiche dans un bandeau à placer où tu veux sur l'écran ;
+  un bouton de la bulle flottante fait pareil.
 - **Taper un mot :** quand un mot te manque, écris-le sous **Traduire un mot ou une phrase**, dans le
   volet, et lis-le dans l'autre langue. `Ctrl+Alt+K` ouvre le même champ dans une petite fenêtre
   flottante, et `Échap` la ferme. Ce que tu tapes part chez Google pendant que tu écris.

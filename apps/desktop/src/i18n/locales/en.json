@@ -550,6 +550,8 @@
     }
   },
   "bubble": {
+    "showText": "Show the text of the translation",
+    "hideText": "Hide the text of the translation",
     "typed": "Translate a word or a sentence",
     "label": "Anyvox floating bubble",
     "idleStopped": "Stopped: 10 min without speech",

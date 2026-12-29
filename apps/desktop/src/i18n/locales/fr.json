@@ -550,6 +550,8 @@
     }
   },
   "bubble": {
+    "showText": "Afficher le texte de la traduction",
+    "hideText": "Masquer le texte de la traduction",
     "typed": "Traduire un mot ou une phrase",
     "label": "Bulle flottante Anyvox",
     "idleStopped": "Arrêtée : 10 min sans parole",

@@ -47,7 +47,8 @@ and your real microphone stays the microphone of the call.
 
 - **Read it:** **Show text**, at the top of the window, opens a panel with the translated sentences,
   the other person's and yours. The speaker button of the panel turns the translated voice off and
-  on. **Floating subtitles** shows them in a band you place anywhere on the screen.
+  on. **Floating subtitles** shows them in a band you place anywhere on the screen;
+  a button of the floating bubble does the same.
 - **Type it:** when you miss a word, write it under **Translate a word or a sentence**, in the panel,
   and read it in the other language. `Ctrl+Alt+K` opens the same field in a small floating window,
   and `Esc` closes it. What you type goes to Google as you type.

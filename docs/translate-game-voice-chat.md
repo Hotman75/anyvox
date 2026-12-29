@@ -36,8 +36,8 @@ Without leaving the game, `Ctrl+Alt+T` starts and stops the translation, and `Ct
 resumes it. `Ctrl+Alt+K` opens a small window to type a word and read its translation. You can change
 these shortcuts in Settings > General.
 
-To read your teammates over the game, turn on **Subtitle band** in Settings > Audio and place it on
-the screen. If the game hides it in full screen, try its borderless window mode.
+To read your teammates over the game, turn on **Subtitle band** in Settings > Audio, or press the text
+button of the floating bubble, and place it on the screen. If the game hides it in full screen, try its borderless window mode.
 
 When you can, use Discord for the voice: Anyvox hears the whole app it translates, and the sound of
 Discord holds only voices. In the game itself, music and effects play along with your teammates.

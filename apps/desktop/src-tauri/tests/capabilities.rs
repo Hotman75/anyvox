@@ -196,7 +196,7 @@ fn no_window_is_granted_the_dialog_file_notification_shortcut_or_updater_plugins
 }
 
 #[test]
-fn the_bubble_switches_mode_call_scope_and_languages() {
+fn the_bubble_switches_mode_call_scope_languages_and_subtitles() {
     let bubble = all_permissions("bubble.json");
     for command in [
         "allow-set-mode",
@@ -205,6 +205,8 @@ fn the_bubble_switches_mode_call_scope_and_languages() {
         "allow-set-favorite-languages",
         "allow-fit-bubble",
         "allow-bubble-room",
+        "allow-set-received-as",
+        "allow-set-subtitles-shown",
     ] {
         assert!(bubble.iter().any(|p| p == command), "bubble: {command}");
     }

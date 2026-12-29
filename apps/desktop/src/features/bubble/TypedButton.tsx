@@ -14,7 +14,7 @@ export function TypedButton() {
   return (
     <button
       type="button"
-      className={open ? "clavier ouvert" : "clavier"}
+      className={open ? "outil ouvert" : "outil"}
       aria-label={label}
       aria-pressed={open}
       title={label}

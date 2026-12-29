@@ -40,6 +40,8 @@ export const ICONS = {
   panel: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15"/>',
   /** Kept above the other windows. */
   pin: '<path d="M8.5 3.5h7M9.5 3.5v6L6.5 13v1.5h11V13l-3-3.5v-6M12 14.5v6"/>',
+  /** Text of the translation, in the subtitle band. */
+  text: '<path d="M5 4.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 4v-4H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><path d="M7 9h10M7 12.5h6"/>',
   /** Typed translation. */
   keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.1M10.2 10h.1M13.8 10h.1M17.4 10h.1M8 14.2h8"/>',
   /** Floating mode: an arrow folding down into the pill-shaped bubble. */
