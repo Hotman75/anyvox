@@ -1,8 +1,8 @@
 {
-  "version": "0.3.1",
+  "version": "0.4.0",
   "channel": "stable",
-  "file": "Anyvox_0.3.1_x64-setup.exe",
-  "sha256": "e22ba5d7bc3f2e5eff5f5ca2d95f5462f7fc76d536fe7971dc29a3aded06dd8d",
-  "size": 6049296,
-  "date": "2026-12-22"
+  "file": "Anyvox_0.4.0_x64-setup.exe",
+  "sha256": "adc249c32e9c33686d8e4f262e87018a73dfcf53b7faeac40e59cde44ebf0147",
+  "size": 6121590,
+  "date": "2026-12-29"
 }
