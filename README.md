@@ -1,17 +1,48 @@
 # Anyvox
 
-Real-time voice translation for voice calls on Windows, in both directions.
+**Live voice translation for any call on your PC. The others install nothing.**
 
-Anyvox sits between your microphone and your call app (Discord, Teams, Zoom, Meet, games):
+[![A supplier speaks Japanese in a call; Anyvox plays the English translation while they talk](docs/images/demo.gif)](https://youtube.com/shorts/xdBFyj_-9Zg)
+
+*Real Anyvox output, from a synthetic Japanese voice, in a staged call.
+[Hear a real one](https://youtube.com/shorts/xdBFyj_-9Zg): a Japanese teacher, real audio, real delay.*
+
+You speak your language, they hear theirs, and the other way round: in Discord, Teams, Zoom, Meet or
+the voice chat of your games. Anyvox also translates videos and live streams, as a voice in your
+headphones, with subtitles if you want. Free and open source, for Windows 11.
+
+**[Download](https://anyvox.app/download)** · [Website](https://anyvox.app) ·
+[Installation guide](docs/install.md) · [Guide en français](docs/install.fr.md)
+
+## Before you start
+
+- **Not instant.** The translation arrives a few seconds after the speech, while the person is still talking.
+- **You bring your own Gemini API key**, free to start with. The voices go to Google to be translated.
+- **The installer is not signed**, so Windows may show a warning.
+- **For others to hear your translated voice**, you need VB-CABLE, a virtual audio cable that the
+  installer offers.
+- **It is a young project**: expect rough edges.
+
+## The quickest way to try it
+
+Translate a video, without VB-CABLE and without calling anyone:
+
+1. [Install Anyvox](docs/install.md), and refuse VB-CABLE if you like: you can add it later.
+2. Paste your [free Gemini key](docs/gemini-key.md).
+3. Play a video in a language you don't speak, choose **Listen**, pick your browser, and start.
+
+More in [Translate a video](docs/translate-videos.md), [a call](docs/translate-calls.md) or
+[the voice chat of a game](docs/translate-game-voice-chat.md).
+
+## How it works
+
+Anyvox sits between your microphone and your call app:
 
 - **Outgoing**: you speak your language, the other side hears a translated voice.
 - **Incoming**: they speak theirs, you hear a translated voice in your headset.
 
 Translation is direct speech-to-speech through the Gemini Live Translate API, with no separate
-transcription, translation and text-to-speech steps. You bring your own Gemini API key.
-
-> **Status: early development.** The first public version is out (see [Installation](#installation));
-> expect rough edges.
+transcription, translation and text-to-speech steps.
 
 ## What it does
 
@@ -152,6 +183,8 @@ effects.
 Rust for the audio core, [Tauri](https://tauri.app) for the desktop shell.
 
 ## Development
+
+To report a bug or propose a change, read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 Requirements: Windows, [rustup](https://rustup.rs), the Visual Studio C++ build tools, and Node.js
 (version in `apps/desktop/.nvmrc`). The Rust version is pinned in `rust-toolchain.toml` and installed

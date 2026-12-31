@@ -1,0 +1,34 @@
+name: Something does not work
+description: No sound, a wrong translation, an error, a crash
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: In English or in French. Never paste your Gemini API key.
+  - type: input
+    id: version
+    attributes:
+      label: Anyvox version
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Call, Listen, Speak, Not related to a mode]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App and languages
+      description: The call app, game or browser, and the two languages.
+      placeholder: Discord, French to English
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the steps to reproduce it, and the message shown if there is one.
+    validations:
+      required: true
